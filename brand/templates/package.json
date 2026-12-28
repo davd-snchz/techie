@@ -8,6 +8,7 @@
     "marks": "node marks.mjs",
     "render": "node render.mjs",
     "ui": "node ui/build.mjs",
+    "galaxy": "node galaxy/build.mjs",
     "setup": "playwright install chromium"
   },
   "engines": {
