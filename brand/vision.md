@@ -1,6 +1,6 @@
 # Vision
 
-> Status: draft v0.1. Source of truth for what the Techie brand means.
+> Status: draft v0.2. Source of truth for what the Techie brand means.
 > Everything visual or written should be traceable back to this file.
 
 ## The 5-second read
@@ -9,14 +9,14 @@
 
 In Spanish: **Lo que viene, y cuánto te queda.**
 
-## The idea: redshift
+## The idea: edge
 
-Light that falls into a black hole shifts from blue to red. In Techie, dates do the same.
-An Opportunity that is far away is blue. As its date comes closer it turns green, yellow,
-orange and red, and then the Black Hole takes it.
+An Application Window is wide when it opens and closes on one exact moment. So it is drawn as
+a **blade**: thick at its opening, a sharp point at its closing date. You can see time running
+out without reading a number.
 
-So colour is not decoration here. **Colour is the time left.** Someone who has never read a
-word of the interface should be able to tell what is close and what can wait.
+Around the blades there is a sky. A date is a star that grows as it gets closer, an Event is a
+burst, and now is a Black Hole that takes whatever has passed.
 
 ## Where it comes from
 
@@ -25,14 +25,13 @@ Techie is a child of the [my-space-base](https://github.com/davd-snchz/my-space-
 | | my-space-base | Techie |
 |---|---|---|
 | Subject | A person and his own light | Your dates and the time left |
-| Mark | An eclipse: a dark disk over a sun | The same disk, now a Black Hole, with time falling into it |
-| Colour | Black, white and one dark red, for details | Five vivid colours, each with a meaning |
-| Feeling | Introspective, elevated | Clear, awake, on your side |
-| Surface | Paper, grain, screentone | Flat and clean, no texture |
-| Corners | Square | Round, like the ring and the disk |
-| Type | Geist, Geist Mono and a serif accent | Geist and Geist Mono, with the number as the hero |
+| Mark | An eclipse | A burst with a star cut out of it and one red point |
+| Red | A dark eclipse red, for details | A brighter red that means one thing: a week or less |
+| Line | Thin, engraved | Heavy and sharp: blades, bursts, speed lines |
+| Type | Geist with a serif accent | Wide, black Archivo, with Geist to read |
+| Feeling | Introspective, elevated | Awake, direct, on your side |
 
-What stays: the disk, the sky, Geist, thin lines, and much more empty space than ornament.
+What stays: ink on paper, the sky, manga as a reference, Geist, and empty space.
 
 ## Who it is for
 
@@ -43,24 +42,22 @@ What stays: the disk, the sky, Geist, thin lines, and much more empty space than
 ## Values
 
 1. **Clear first.** What to do next is obvious before anything is beautiful.
-2. **Calm urgency.** Techie says how much time is left. It never scolds, and never invents pressure.
-3. **Honest colour.** A colour always means the same thing. If nothing depends on time, there is no colour.
+2. **Sharp, not aggressive.** The shapes cut; the words never do. Techie does not scold or invent pressure.
+3. **One red, one meaning.** Red is the last week. A screen without red is good news.
 4. **Shared luck.** An Opportunity is worth more when someone else also hears about it in time.
 
 ## How it looks
 
-- **Colour is for what you can still act on, or still look forward to.** Not open yet,
-  applied, discarded and passed have no colour. A quiet screen is good news.
-- **Shape says what it is.** An Application Window is a ring, because it is an opening. An
-  Event is a solid disk, because it is a thing that happens. Colour is never the only sign.
-- **Day to decide, night to explore.** The Timeline and the Feed live on day by default and
-  have a night version. The Galaxy is always night.
-- **The number is the image.** The time left is the largest thing in a view.
-- **Ink outlines on day.** Every vivid shape on a light surface has a thin ink outline. It
-  makes yellow readable, and it keeps the line art of the parent brand.
-- **Slow sky.** The Galaxy turns so slowly that you notice it only when you look away and back.
+- **Paper, ink and one red.** No other colour.
+- **Shape says what it is, size says how close it is.** Colour is never the only sign.
+- **Day for the Timeline and the Feed, night for the Galaxy.** Those are the defaults. Every
+  view has both versions.
+- **Every line works.** A line behind the content is there because it measures something. The
+  Galaxy has three distances and nothing else.
+- **Nothing is round** except the Black Hole and the distances around it.
+- **The number is the image.** The days left are the largest thing in a view.
 
 ## What the brand is not
 
-An alarm clock, a corporate job board, a productivity guru, a game that rewards streaks,
-or a science fiction interface.
+An alarm clock, a corporate job board, a productivity guru, a war game, or a science fiction
+interface.
