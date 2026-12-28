@@ -79,11 +79,20 @@ These are the looks. Scale, layout and interaction belong to the
 
 - An Opportunity that is not selected is only a shape: no name, no number, no date. The scale is always written.
 - One panel speaks about one Opportunity: the count, the name, the date, the Category and the place. It keeps its size.
-- **Timeline**: with nothing selected, the panel is about the one with the least time left. Its spike grows, and the blade or burst of its next date appears at the tip, with no box behind it. The panel has no box either: it stands on the background.
+- **Timeline**: with nothing selected, the panel is about the one that speaks first. It only changes when the person points at, focuses or selects another spike, never on its own. Its spike grows, and the blade or burst of its next date appears at the tip, with no box behind it. The panel has no box either: it stands on the background.
 - **Galaxy**: with nothing selected, the panel is a preview that moves to the next one every five seconds, from the least time left to the most. Previous, Pause and Next are always at hand.
 - With a mouse, the Star or the spike under the pointer speaks too, without selecting it. The keyboard focus does the same.
 - That change is not the turning of the Galaxy. The Galaxy turns on its own, always, and a new preview never moves a Star.
 - When one is selected in the Galaxy, the preview stops and the other Stars fade. Letting go starts again from the least time left.
+
+### Who speaks first
+
+The one whose Next Date has the least time left. Two kinds go after all the others, and only speak first when nothing else is left:
+
+- What is applied to and has only an Application Window. It stays in sight, hollow and with its check, until it closes.
+- An Event under way, from the day after it starts. It says "Under way, ends in 3 days".
+
+The Timeline and the preview of the Galaxy use this same order.
 
 ### On a phone
 
