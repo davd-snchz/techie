@@ -34,9 +34,10 @@ const fillOf = (o, on, pattern) => (on || !['unopened', 'applied'].includes(o.ki
 
 /** Puts every Opportunity on its day. Those of the same day and side stand next to each other. */
 export function plant(list, zoom) {
-  const same = {};
+  const same = {}, many = {};
+  for (const o of list) { const key = `${o.n} ${sideOf(o)}`; many[key] = (many[key] ?? 0) + 1; }
   return list.map((o) => {
-    const side = sideOf(o), key = `${o.n} ${side}`, order = (same[key] = (same[key] ?? -1) + 1), to = placeOf(o.n, zoom) + order * 10, [, a, b] = tagOf(o, zoom, '');
+    const side = sideOf(o), key = `${o.n} ${side}`, order = (same[key] = (same[key] ?? -1) + 1), to = placeOf(o.n, zoom) + order * (zoom > 60 ? Math.min(26, (zoom - 24) / many[key]) : 10), [, a, b] = tagOf(o, zoom, '');
     return { o, side, a, b, to, base: to, rest: reach(o), long: reach(o), bend: 0, tag: 1 };
   });
 }
@@ -73,7 +74,7 @@ export function meadow(items, on, { zoom, calendar, end = calendar.last, pattern
   for (let d = 1; d < end; d++) {
     const week = d % 7 === 0, w = week ? 1.8 : 0.6, x = placeOf(d, zoom);
     ticks += `M${f(x - w)} ${axis + 4}L${x} ${axis + (week ? 20 : 11)}L${f(x + w)} ${axis + 4}Z`;
-    if (d % (zoom > 20 ? 7 : 14) === 0) out += `<text x="${x}" y="${axis + 35}" class="line-day" text-anchor="middle" ${behind}>${calendar.days[d]}</text>`;
+    if (d % (zoom > 60 ? 1 : zoom > 20 ? 7 : 14) === 0) out += `<text x="${x}" y="${axis + 35}" class="line-day" text-anchor="middle" ${behind}>${zoom > 60 && calendar.named ? calendar.named[d] : calendar.days[d]}</text>`;
   }
   for (const [d, name] of calendar.months) if (d < end) out += `<text x="${placeOf(d, zoom) + 6}" y="${axis + 56}" class="line-month" ${behind}>${name}</text>`;
   const line = `<path d="${ticks}M0 ${axis - 8}H${now}L${placeOf(end, zoom)} ${axis - 1}V${axis + 1}L${now} ${axis + 8}H0Z" fill="${TEXT}"/>`, w = calendar.today.length * 12 + 36;
@@ -83,7 +84,7 @@ export function meadow(items, on, { zoom, calendar, end = calendar.last, pattern
 
 /** The same spike on a phone, where the line runs down the left edge. */
 export function lying(o, on, pattern) {
-  const [tag, a] = tagOf(o, 3.2, pattern), long = on ? 74 : reach(o) * 1.5 - 20;
+  const [tag, a] = tagOf(o, 3.2, pattern), long = on ? 172 : reach(o) * 1.2 - 24;
   return `<svg width="100%" height="44" aria-hidden="true"><defs>${hatch(pattern, TEXT, BG)}</defs><path d="M0 11L${f(long)} 25L0 ${on ? 29 : 23}Z" fill="${fillOf(o, on, pattern)}" stroke="${colourOf(o)}" stroke-width="1.2"/>${on ? `<g transform="translate(${f(long + 8 - a)} 22)">${tag}</g>` : ''}</svg>`;
 }
 /** The rows of the phone, grouped by month. `row` draws each Opportunity. */

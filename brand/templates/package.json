@@ -10,6 +10,7 @@
     "ui": "node ui/build.mjs",
     "galaxy": "node galaxy/build.mjs",
     "timeline": "node timeline/build.mjs",
+    "timeline:prototype": "node timeline/prototype/build.mjs",
     "setup": "playwright install chromium"
   },
   "engines": {
