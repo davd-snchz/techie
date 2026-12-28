@@ -19,6 +19,6 @@ To use a Chromium you already have: `CHROMIUM_PATH=/path/to/chrome npm run rende
 
 - Words are in `copy.json`. A post turns red when `days` is seven or less.
 - The Opportunities in the drawings are invented and live in `sample.json`, counted from the date in `today`.
-- `ui/` holds the interface: `ui.css` (look), `icons.mjs`, `kit.mjs` (elements), `views.mjs` (views). It is a design
+- `ui/` holds the interface: `ui.css` (look), `icons.mjs`, `kit.mjs` (elements), `views.mjs` (views), `crowd.mjs` (many invented Opportunities, to see a full view). It is a design
   reference; the product reads the same tokens. `npm run ui` fails if anything is wider than its screen.
 - After changing a colour, run `check`, `marks` and `render`, in that order.
