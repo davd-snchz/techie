@@ -1,6 +1,6 @@
 # Specs
 
-> Status: draft v0.3. How to use the brand, in the same sections as the my-space-base brand
+> Status: draft v0.4. How to use the brand, in the same sections as the my-space-base brand
 > page. Values live in `tokens.json`; when a number here and a token differ, the token wins.
 
 ## 01 Mark
@@ -57,27 +57,34 @@ one point is red: the date that comes next.
 | Closing date | The point of the blade, with the days left | Star. Eight points in the last week, four before | Ink, or red in the last week |
 | Event | Burst of twelve points, solid. Larger in its last week | The same burst | Ink, never red |
 | Event of several days | The burst with a blade as its tail | The same, along the curve | Ink |
-| Event ahead, but the window closed without applying | Grey burst, no large number | The same | Grey |
 | Closes today | A red blade and the largest star, with the time | The largest star | Red |
-| No exact date | Off the scale, with a dotted line and a hollow star | Not shown | Grey |
-| Applied | Hollow blade with a check | Its Event with a check, or a hollow star with a check | Ink |
-| Discarded | Hidden until its filter is on. Hollow blade, `text-muted`, name struck through | Not shown | Grey |
-| Passed | Left of today, `text-muted` | A small star inside the Black Hole | Grey |
+| Applied | Hollow blade with a check | Its next date, with a check when selected | Ink |
+| Discarded | Not shown. It has its own list | Not shown | - |
+| Passed | Not shown | Inside the Black Hole, as a list | - |
 | Now | The large star on the line | The Black Hole | Ink |
 
-- The thread that joins the Stars of an Opportunity is a thin blade along the same curve.
-- Behind the Galaxy there are only three circles: 7, 30 and 90 days.
+- At rest, each Opportunity in the Galaxy is only the Star of its next date. Its blade, its thread and the rest of its Stars appear when it is selected.
+- Behind the Galaxy there are only the four golden curves, as hairlines, and the words "7, 30 and 90 days". (Proposed; David is choosing among four concepts.)
 - Speed lines are for posts and empty states. Never behind the Timeline, the Galaxy or text to read.
 
 These are the looks. Scale, layout and interaction belong to the
 [Timeline](https://github.com/davd-snchz/techie/issues/10) and
 [Galaxy](https://github.com/davd-snchz/techie/issues/11) prototypes.
 
+### Only one speaks
+
+- An Opportunity that is not selected is only a shape: no name, no number, no date. The scale is always written.
+- One panel speaks about one Opportunity: the count, the name, the date, the Category and the place. It keeps its size.
+- **Timeline**: with nothing selected, the panel is about the one with the least time left. The shape it speaks of stands on a slanted tab with the colours of the panel.
+- **Galaxy**: with nothing selected, the panel is a preview that moves to the next one every five seconds, from the least time left to the most. Previous, Pause and Next are always at hand.
+- That change is not the turning of the Galaxy. The Galaxy turns on its own, always, and a new preview never moves a Star.
+- When one is selected in the Galaxy, the preview stops and the other Stars fade. Letting go starts again from the least time left.
+
 ### On a phone
 
-- The Timeline is a blade that runs down the left edge. Every branch leaves to the right, in order of its next date.
-- The days left stand at the right of the name, only in the last week. An empty stretch of three weeks or more is written down.
-- The Galaxy writes the days left beside its closest Stars, and their names in a panel below.
+- The Timeline is a blade that runs down the left edge. Every branch leaves to the right, in order of its next date, and the panel stays in sight at the top.
+- An empty stretch of three weeks or more is written down.
+- The Galaxy keeps its panel at the bottom.
 
 ## 06 Interface
 
@@ -87,8 +94,9 @@ writes a page with all of them, by day and at night, wide and on a phone.
 - **Buttons**: one main button per view, solid ink. The others are outlined, or quiet when they delete. 44 px at least.
 - **States**: hover makes the edge heavier, focus adds an outline 3 px away, loading turns a star, disabled is dashed.
 - **Fields**: white or `panel`, square, with the label above. An error is a heavy lower edge, an icon and how to fix it.
-- **Deleting** is never red. It has the bin, says what it deletes and asks first, or offers to undo.
+- **Deleting** is never red. It has the bin, says what it deletes and asks first, because it is permanent. Undo is only for changes of Status.
 - **Icons**: solid, on a 24 px grid, with cut ends. An icon alone always has a name for screen readers.
+- **Category**: eight fixed ones, each with its icon and its name.
 - **Navigation**: Timeline, Galaxy, Feed. The current one has a blade under it. On a phone, a bar at the bottom with Add in the centre.
 - **Layers** (publish, add, report) sit in the centre, or rise from the bottom on a phone.
 - **A number never goes without its verb**: "Opens in 12 days", not "12 days".
@@ -115,4 +123,5 @@ Rendered by `templates/`. Platform sizes change: check them again on the day you
 
 - The Galaxy turns once every ten minutes.
 - The swallow plays once when a date passes: the star stretches towards the Black Hole and falls in.
-- With reduced motion everything is still, and nothing is lost: shape and size already say it.
+- The preview of the Galaxy changes with a short fade. Pause stops it.
+- With reduced motion everything is still, the preview stays on the first one, and nothing is lost: shape and size already say it.
