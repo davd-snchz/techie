@@ -22,3 +22,17 @@ Techie shows what a person has to do next, and how much time is left to do it.
 ## Domain
 
 - Use the terms in `GLOSSARY.md`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `davd-snchz/techie`, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/domain.md`.
