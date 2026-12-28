@@ -78,12 +78,13 @@ These are the looks. Scale, layout and interaction belong to the
 ### Only one speaks
 
 - An Opportunity that is not selected is only a shape: no name, no number, no date. The scale is always written.
-- One panel speaks about one Opportunity: the count, the name, the date, the Category and the place. It keeps its size.
+- The panel speaks about one Opportunity: the count, the name, the date, the Category and the place. It keeps its size. Its name and a button both open the full details.
 - **Timeline**: with nothing selected, the panel is about the one that speaks first. It only changes when the person points at, focuses or selects another spike, never on its own. Its spike grows, and the blade or burst of its next date appears at the tip, with no box behind it. The panel has no box either: it stands on the background.
-- **Galaxy**: with nothing selected, the panel is a preview that moves to the next one every five seconds, from the least time left to the most. Previous, Pause and Next are always at hand.
-- With a mouse, the Star or the spike under the pointer speaks too, without selecting it. The keyboard focus does the same.
+- **Galaxy**: the panel only exists while a Star is selected, so the shape stays clean. Before that, a small snippet floats next to one Star: the name, the count with its verb and the exact date, with no buttons and no very large count.
+- With nothing selected, the snippet is a preview that moves to the next Star every five seconds, in the order below. Previous, Pause and Next are in a small bar outside the disc. With the preview off, the bar goes too and no text is left over the Stars.
+- With a mouse, the spike or the Star under the pointer speaks too, without selecting it: in the panel of the Timeline, in the snippet of the Galaxy. The keyboard focus does the same. There is never more than one snippet: the preview waits, and goes on when the pointer leaves.
 - That change is not the turning of the Galaxy. The Galaxy turns on its own, always, and a new preview never moves a Star.
-- When one is selected in the Galaxy, the preview stops and the other Stars fade. Letting go starts again from the least time left.
+- When one is selected in the Galaxy, the panel appears, the preview stops and the other Stars fade. The pointer can still bring up the snippet of another one, to compare. Letting go removes the panel and starts the preview again from the first one.
 
 ### Who speaks first
 
@@ -98,7 +99,7 @@ The Timeline and the preview of the Galaxy use this same order.
 
 - The Timeline is a blade that runs down the left edge. Every spike leaves to the right, in order of its next date, and the panel stays in sight at the top, over a thin line. Touching a spike selects it; spikes cannot be bent.
 - An empty stretch of three weeks or more is written down.
-- The Galaxy keeps its panel at the bottom. A finger only turns it and selects: Stars cannot be pulled.
+- In the Galaxy the snippet of the preview floats as on a wide screen. Touching a Star selects it at once and the panel rises from the bottom; touching the background closes it. A finger only turns the Galaxy and selects: Stars cannot be pulled.
 
 ### The Timeline answers
 
