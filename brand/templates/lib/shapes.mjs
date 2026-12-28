@@ -18,9 +18,8 @@ export function star(x, y, r, attrs, { points = 4, waist = 0.14, minor = 0, turn
   return `<path d="M${p.join('L')}Z" ${attrs}/>`;
 }
 
-/** An Event: a burst of fourteen points with a star cut out of it. */
-export const burst = (x, y, r, fg, bg) =>
-  star(x, y, r, `fill="${fg}"`, { points: 14, waist: 0.55 }) + star(x, y, r * 0.4, `fill="${bg}"`, { waist: 0.2 });
+/** An Event: twelve deep points and a solid centre. The mark has fourteen, a star cut out and a red point. */
+export const burst = (x, y, r, fg) => star(x, y, r, `fill="${fg}"`, { points: 12, waist: 0.5 });
 
 /** The check of an Opportunity that is already applied to. */
 export const check = (x, y, fg, size = 1) =>
