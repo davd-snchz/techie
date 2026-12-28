@@ -34,13 +34,12 @@ export const eventSize = (o) => (o.event[0] <= tokens['time.week.max-days'] ? 27
 const FIRST = -7;
 
 /**
- * Timeline over `width` px. Returns the drawing and its height.
- * In the product nothing is written beside the shapes: the `selected` one stands on a tab with
- * the colours of the panel that speaks about it. `names` writes them all, for images out of the product.
+ * Timeline with every name written, for images out of the product, where nobody can point at a spike.
+ * Covers `width` px. Returns the drawing and its height. The one of the product is in spikes.mjs.
  */
-export function timeline({ mode = 'day', lang = 'en', items = core, width = 1600, last: end = LAST, names = false, selected } = {}) {
-  const c = surface(mode), inverse = surface(mode === 'day' ? 'night' : 'day'), id = `hatch-line-${mode}-${drawings++}`;
-  const lane0 = names ? 104 : 90, laneStep = names ? 82 : 46;
+export function timeline({ mode = 'day', lang = 'en', items = core, width = 1600, last: end = LAST } = {}) {
+  const c = surface(mode), id = `hatch-line-${mode}-${drawings++}`;
+  const lane0 = 104, laneStep = 82;
   const x = (d) => 104 + ((Math.max(d, FIRST) - FIRST) / (end - FIRST)) * (width - 206);
   const wide = (words, size) => words.length * size;
   const shown = items
@@ -54,7 +53,7 @@ export function timeline({ mode = 'day', lang = 'en', items = core, width = 1600
       const meta = `${sentence(o, lang)}${kind === 'closing' && o.window[1] === 0 ? '' : ` · ${exact(o, lang)}`}`;
       const offset = o.window ? 0 : tail ? 60 : 36;
       let edge = Math.max(tip + (kind === 'closing' ? 60 : kind === 'applied' ? 38 : 20), o.event ? (tailX || eventX) + 30 : 0);
-      if (names) edge = Math.max(edge, start + offset + wide(o[lang], 11.6), start + offset + wide(meta, 8.5), o.window && o.event ? eventX + 40 + wide(eventDates(o.event, lang), 8.5) : 0);
+      edge = Math.max(edge, start + offset + wide(o[lang], 11.6), start + offset + wide(meta, 8.5), o.window && o.event ? eventX + 40 + wide(eventDates(o.event, lang), 8.5) : 0);
       return { o, kind, start, tip, eventX, tailX, meta, offset, end: edge };
     })
     .sort((a, b) => b.start - a.start || a.end - b.end);
@@ -81,7 +80,7 @@ export function timeline({ mode = 'day', lang = 'en', items = core, width = 1600
   };
   const axis = reach(-1) + 52, height = axis + reach(1) + 52, now = x(0);
 
-  let out = `<defs>${hatch(id, c.text, c.bg)}${hatch(`${id}-on`, inverse.text, inverse.bg)}</defs><path d="M0 ${axis - 8}H${f(now)}L${width} ${axis}L${f(now)} ${axis + 8}H0Z" fill="${c.text}"/>`;
+  let out = `<defs>${hatch(id, c.text, c.bg)}</defs><path d="M0 ${axis - 8}H${f(now)}L${width} ${axis}L${f(now)} ${axis + 8}H0Z" fill="${c.text}"/>`;
   for (let d = 1; d < end; d++) {
     const week = d % 7 === 0, w = week ? 1.8 : 0.6;
     out += `<path d="M${f(x(d) - w)} ${axis - 4}L${f(x(d))} ${axis - (week ? 20 : 11)}L${f(x(d) + w)} ${axis - 4}Z" fill="${c.text}"/>`;
@@ -90,27 +89,23 @@ export function timeline({ mode = 'day', lang = 'en', items = core, width = 1600
   for (let d = nextMonth(0); d < end; d = nextMonth(d)) out += text(x(d), axis - 28, monthName(d, lang), 'name', c.muted, `${halo(c.bg)} text-anchor="middle" style="font-size:14px"`);
 
   for (const { o, kind, start, tip, eventX, tailX, meta, offset, lane, side, end: edge } of placed) {
-    const on = o.id === selected, s = on ? inverse : c;
-    const y = axis + side * (lane0 + lane * laneStep), urgent = kind === 'closing', w = on ? 7 : 4;
-    out += `<path d="M${f(start - lean(lane) - w)} ${axis}L${f(start)} ${y}L${f(start - lean(lane) + w)} ${axis}Z" fill="${urgent && !on ? c.urgent : c.text}"/>`;
-    if (on) out += `<path d="M${f(start - (o.window ? 12 : 40))} ${y - 25}H${f(edge + 14)}l-9 50H${f(start - (o.window ? 21 : 49))}Z" fill="${c.text}"/>`;
+    const y = axis + side * (lane0 + lane * laneStep), urgent = kind === 'closing', w = 4;
+    out += `<path d="M${f(start - lean(lane) - w)} ${axis}L${f(start)} ${y}L${f(start - lean(lane) + w)} ${axis}Z" fill="${urgent ? c.urgent : c.text}"/>`;
     if (o.window) {
-      out += blade(start, tip, y, bladeStyle(kind, s, on ? `${id}-on` : id));
+      out += blade(start, tip, y, bladeStyle(kind, c, id));
       let from = tip + 6;
-      if (kind === 'applied') { out += check(tip + 20, y, s.text, 0.8); from = tip + 40; }
-      if (urgent && names && o.window[1] > 0) { out += text(tip + 12, y + 14, o.window[1], 'black', s.urgent, 'font-size="40"'); from = tip + 54; }
-      if (urgent && o.window[1] === 0) { out += closing(tip + 30, y, names ? 0 : 5, s); from = tip + 80; }
-      if (o.event) out += `<path d="M${f(from)} ${y}H${f(eventX)}" stroke="${s.text}" stroke-width="${outline}"/>`;
-      if (o.event && names) out += text(eventX + 32, y + 5, eventDates(o.event, lang), 'meta', c.muted, halo(c.bg));
+      if (kind === 'applied') { out += check(tip + 20, y, c.text, 0.8); from = tip + 40; }
+      if (urgent && o.window[1] > 0) { out += text(tip + 12, y + 14, o.window[1], 'black', c.urgent, 'font-size="40"'); from = tip + 54; }
+      if (urgent && o.window[1] === 0) { out += closing(tip + 30, y, 0, c); from = tip + 80; }
+      if (o.event) out += `<path d="M${f(from)} ${y}H${f(eventX)}" stroke="${c.text}" stroke-width="${outline}"/>`;
+      if (o.event) out += text(eventX + 32, y + 5, eventDates(o.event, lang), 'meta', c.muted, halo(c.bg));
     }
     if (o.event) {
-      if (tailX && !(names && o.window)) out += `<path d="M${f(eventX)} ${y - 9}L${f(tailX)} ${y}L${f(eventX)} ${y + 9}Z" fill="${s.text}"/>`;
-      out += burst(eventX, y, Math.min(eventSize(o), names ? 27 : 23), s.text);
+      if (tailX && !o.window) out += `<path d="M${f(eventX)} ${y - 9}L${f(tailX)} ${y}L${f(eventX)} ${y + 9}Z" fill="${c.text}"/>`;
+      out += burst(eventX, y, Math.min(eventSize(o), 27), c.text);
     }
-    if (names) {
-      const tx = o.window ? start : eventX + offset;
-      out += text(tx, o.window ? y - 21 : y - 3, o[lang], 'name', c.text, halo(c.bg)) + text(tx, o.window ? y + 33 : y + 17, meta, 'meta', urgent ? c.urgent : c.muted, halo(c.bg));
-    }
+    const tx = o.window ? start : eventX + offset;
+    out += text(tx, o.window ? y - 21 : y - 3, o[lang], 'name', c.text, halo(c.bg)) + text(tx, o.window ? y + 33 : y + 17, meta, 'meta', urgent ? c.urgent : c.muted, halo(c.bg));
   }
   const tag = today[lang].length * 13 + 30;
   out += star(now, axis, 48, `fill="${c.text}" stroke="${c.bg}" stroke-width="8" paint-order="stroke"`, { waist: 0.16, minor: 0.5 });
