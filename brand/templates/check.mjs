@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fails when a colour pair the brand relies on loses its contrast (WCAG 2.2).
-import { STEPS, stepColor, tokens } from './lib/tokens.mjs';
+import { tokens } from './lib/tokens.mjs';
 
 const luminance = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -18,17 +18,12 @@ const TEXT = 4.5, SHAPE = 3;
 const pairs = [];
 for (const mode of ['day', 'night']) {
   const role = (name) => tokens[`role.${mode}.${name}`];
-  for (const bg of ['bg', 'bg-subtle']) {
-    pairs.push([`${mode}: text on ${bg}`, role('text'), role(bg), TEXT]);
-    pairs.push([`${mode}: text-muted on ${bg}`, role('text-muted'), role(bg), TEXT]);
+  for (const bg of ['bg', 'panel']) {
+    for (const text of ['text', 'text-muted', 'urgent']) pairs.push([`${mode}: ${text} on ${bg}`, role(text), role(bg), TEXT]);
     pairs.push([`${mode}: focus on ${bg}`, role('focus'), role(bg), SHAPE]);
   }
   pairs.push([`${mode}: on-action on action`, role('on-action'), role('action'), TEXT]);
-}
-for (const step of STEPS) {
-  pairs.push([`text on time.${step}`, tokens['role.on-time'], stepColor(step), TEXT]);
-  pairs.push([`day: outline around time.${step}`, tokens['role.day.outline'], stepColor(step), SHAPE]);
-  for (const bg of ['bg', 'bg-subtle']) pairs.push([`night: time.${step} on ${bg}`, stepColor(step), tokens[`role.night.${bg}`], SHAPE]);
+  pairs.push([`${mode}: on-urgent on urgent`, role('on-urgent'), role('urgent'), TEXT]);
 }
 
 let failed = 0;
