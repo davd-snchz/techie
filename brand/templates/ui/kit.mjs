@@ -37,6 +37,15 @@ export function kit({ mode = 'day', lang = 'en' } = {}) {
   /** One of several, each with its icon. */
   const picks = (list, on) => `<div class="picks">${list.map(([glyph, label], i) => `<button type="button" class="chip ${i === on ? 'on' : ''}" aria-pressed="${i === on}">${icon(glyph)}${label}</button>`).join('')}</div>`;
   const toggle = (label, on) => `<button type="button" class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${label}"></button>`;
+  /** What the person can change in the Galaxy. The first time: black, all, two minutes, with lines and with preview. */
+  const galaxyOptions = ({ colour = 0, show = 0, minutes = 0, lines = true, preview = true } = {}) => {
+    const option = (label, control) => `<div class="field"><span class="label">${label}</span>${control}</div>`;
+    const turn = (label, on) => `<div class="row far" style="flex-wrap:nowrap"><span class="label">${label}</span>${toggle(label, on)}</div>`;
+    return `${option(t('Colour', 'Color'), tabs([t('Black', 'Negro'), t('White', 'Blanco')], colour))}
+      ${option(t('Show', 'Mostrar'), tabs([t('All', 'Todas'), t('Next 30', '30 próximas'), t('Next 8', '8 próximas')], show))}
+      ${option(t('Minutes per turn', 'Minutos por vuelta'), tabs(['2', '4', '10'], minutes))}
+      ${turn(t('Lines', 'Líneas'), lines)}${turn(t('Change the preview every 5 seconds', 'Cambiar la vista previa cada 5 segundos'), preview)}`;
+  };
   const tag = (label, solid) => `<span class="tag ${solid ? 'solid' : ''}"><span>${label}</span></span>`;
   const state = (on) => tabs([t('Pending', 'Pendiente'), t('Applied', 'Solicitada'), t('Discarded', 'Descartada')], on);
 
@@ -104,5 +113,5 @@ export function kit({ mode = 'day', lang = 'en' } = {}) {
   const toast = (text, action) => `<div class="toast ${inverse}" role="status"><span>${text}</span>${action ? `<button type="button">${action}</button>` : ''}</div>`;
   const notice = (glyph, text, action = '') => `<div class="notice">${icon(glyph)}<p>${text}</p>${action}</div>`;
 
-  return { mode, lang, t, inverse, c, f, icon, button, main, only, vote, field, problem, codes, chips, tabs, picks, box, toggle, tag, state, shape, when, count, place, category, small, stem, about, logo, slab, toast, notice, eventDates: (e) => eventDates(e, lang), exact: (o, options) => exact(o, lang, options) };
+  return { mode, lang, t, inverse, c, f, icon, button, main, only, vote, field, problem, codes, chips, tabs, picks, box, toggle, galaxyOptions, tag, state, shape, when, count, place, category, small, stem, about, logo, slab, toast, notice, eventDates: (e) => eventDates(e, lang), exact: (o, options) => exact(o, lang, options) };
 }
