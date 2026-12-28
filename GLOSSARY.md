@@ -8,6 +8,10 @@ Techie keeps track of the things a person could apply to or attend, and shows ho
 Something a person may want to apply to or attend, such as a scholarship, a hackathon or a job offer. It has an **Application Window**, an **Event**, or both.
 _Avoid_: Entry, item, task
 
+**Category**:
+The subject of an **Opportunity**, chosen from a fixed list, such as scholarship, hackathon or meetup. It says nothing about which dates the **Opportunity** has.
+_Avoid_: Tag, type, kind
+
 **Application Window**:
 The period in which a person can apply to an **Opportunity**. It always has a closing date, and may have an opening date. In Spanish: "plazo".
 _Avoid_: Request, submission
