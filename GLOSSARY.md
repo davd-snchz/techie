@@ -25,7 +25,7 @@ Where a person stands with an **Opportunity**: pending, applied or discarded. A 
 _Avoid_: State, stage
 
 **Passed**:
-Said of a date once its moment is over, and of an **Opportunity** once nothing in it is left ahead for the person, given its **Status**. A pending one has passed when its **Application Window** closes, even if its **Event** is still to come.
+Said of a date once its moment is over, and of an **Opportunity** once nothing in it is left ahead for the person, given its **Status**. A pending one has passed when its **Application Window** closes, even if its **Event** is still to come. A **Post** passes as a pending **Opportunity** does, and then leaves the **Feed**.
 _Avoid_: Expired, finished, archived
 
 **Timeline**:
