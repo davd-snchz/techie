@@ -1,0 +1,71 @@
+# Voice
+
+> Status: draft v0.1. Techie speaks English and Spanish. Neither is a translation of the
+> other: each line is written to sound natural in its own language.
+
+## In one line
+
+**A friend who keeps track of the dates.** Says what is next, says how long you have, and stops.
+
+## Principles
+
+1. **The date first.** Start with the time left or the action. The explanation comes after, if it is needed.
+2. **Facts, not pressure.** "Closes tomorrow", never "Hurry!" or "Last chance!".
+3. **Never guilt.** Something passed. It does not say you missed it.
+4. **Exact words.** One name for each thing, the one in the table below.
+5. **Space stays in the names.** Galaxy, Star and Black Hole are enough. No "launch", "mission" or "to the stars".
+6. **You, one to one.** In Spanish, "tú", and wording that does not assume the reader's gender.
+
+## Words in the interface
+
+The meaning of each term is in [`GLOSSARY.md`](../GLOSSARY.md). The Spanish column proposes
+the interface word; only "plazo" was already settled there.
+
+| Term | English | Spanish |
+|---|---|---|
+| Opportunity | Opportunity | Oportunidad |
+| Application Window | Applications: "Applications close tomorrow" | Plazo: "El plazo cierra mañana" |
+| Event | Event | Evento |
+| Timeline | Timeline | Línea de tiempo |
+| Galaxy | Galaxy | Galaxia |
+| Star | Star | Estrella |
+| Black Hole | Black Hole | Agujero negro |
+| Feed | Feed | Feed |
+| Post | Post | Publicación |
+| Upvote | Upvote | Voto |
+| Pending | Pending | Pendiente |
+| Applied | Applied | Solicitada |
+| Discarded | Discarded | Descartada |
+
+## Saying how long is left
+
+| Situation | English | Spanish |
+|---|---|---|
+| Closes today | Closes today, 23:59 | Cierra hoy, 23:59 |
+| Closes tomorrow | Closes tomorrow | Cierra mañana |
+| More than a day | 6 days left | Quedan 6 días |
+| Not open yet | Opens in 12 days | Abre en 12 días |
+| Event ahead | Starts in 24 days | Empieza en 24 días |
+| Event under way | Happening now | En curso |
+| Passed | Closed on 6 Mar | Cerró el 6 mar |
+
+- Count in days. Use hours only on the last day.
+- Always show the exact date near the count, in mono: `Sat 6 Mar 2027, 23:59` / `sáb 6 mar 2027, 23:59`.
+- Numbers are digits, also below ten.
+
+## Examples
+
+| Moment | English | Spanish |
+|---|---|---|
+| Empty Timeline | Nothing here yet. Add the first thing you don't want to miss. | Aquí no hay nada todavía. Añade lo primero que no quieras perderte. |
+| Marked as applied | Applied. We'll keep the event in sight. | Solicitada. El evento sigue a la vista. |
+| Nothing close | Nothing closes this week. | Esta semana no cierra nada. |
+| Black Hole | What has passed. | Lo que ya pasó. |
+| Published | Published in the Feed. | Publicado en el Feed. |
+| Error | That didn't save. Your text is still here, try again. | No se ha guardado. Tu texto sigue aquí, prueba otra vez. |
+
+## Formatting
+
+- Sentence case everywhere. The name is **Techie** in text; the wordmark is lowercase.
+- No exclamation marks and no emoji.
+- Buttons are a verb and, if needed, its object: "Add", "Open website" / "Añadir", "Abrir web".
