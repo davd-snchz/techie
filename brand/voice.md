@@ -19,23 +19,30 @@
 ## Words in the interface
 
 The meaning of each term is in [`GLOSSARY.md`](../GLOSSARY.md). The Spanish column proposes
-the interface word; only "plazo" was already settled there.
+the interface word. "Timeline" and "Feed" stay in English in both languages, and "Timeline"
+is feminine in Spanish: "la Timeline".
 
 | Term | English | Spanish |
 |---|---|---|
 | Opportunity | Opportunity | Oportunidad |
+| Category | Category | Categoría |
 | Application Window | Applications: "Applications close tomorrow" | Plazo: "El plazo cierra mañana" |
 | Event | Event | Evento |
-| Timeline | Timeline | Línea de tiempo |
+| Timeline | Timeline | Timeline |
 | Galaxy | Galaxy | Galaxia |
 | Star | Star | Estrella |
 | Black Hole | Black Hole | Agujero negro |
 | Feed | Feed | Feed |
 | Post | Post | Publicación |
 | Upvote | Upvote | Voto |
+| Report | Report | Denuncia. The button: "Denunciar" |
+| Public Name | Public Name | Nombre público |
+| Administrator | Administrator | Administración |
+| Status | Status | Estado |
 | Pending | Pending | Pendiente |
 | Applied | Applied | Solicitada |
 | Discarded | Discarded | Descartada |
+| Passed | Passed: "This Post has passed" | Pasada: "Esta publicación ya pasó" |
 
 ## Saying how long is left
 
@@ -46,7 +53,7 @@ the interface word; only "plazo" was already settled there.
 | More than a day | 6 days left | Quedan 6 días |
 | Not open yet | Opens in 12 days | Abre en 12 días |
 | Event ahead | Starts in 24 days | Empieza en 24 días |
-| Event under way | Happening now | En curso |
+| Event under way | Under way, ends tomorrow | En curso, termina mañana |
 | Passed | Closed on 6 Mar | Cerró el 6 mar |
 
 - Count in days. Use hours only on the last day.
