@@ -24,6 +24,14 @@ _Avoid_: Using "event" for the whole **Opportunity**
 Where a person stands with an **Opportunity**: pending, applied or discarded. A discarded **Opportunity** leaves the **Timeline** and the **Galaxy**, and never enters the **Black Hole**.
 _Avoid_: State, stage
 
+**Next Date**:
+The date an **Opportunity** is placed and counted by: the closest one still ahead of the person, given its **Status**. Once applied, it is a date of the **Event** if there is one, even while the **Application Window** is still open.
+_Avoid_: Deadline
+
+**Urgent**:
+Said of a closing date a week or less away, in a pending **Opportunity**. An opening or an **Event** is never urgent, however close.
+_Avoid_: Using "urgent" for anything that is only near
+
 **Passed**:
 Said of a date once its moment is over, and of an **Opportunity** once nothing in it is left ahead for the person, given its **Status**. A pending one has passed when its **Application Window** closes, even if its **Event** is still to come. A **Post** passes as a pending **Opportunity** does, and then leaves the **Feed**.
 _Avoid_: Expired, finished, archived
