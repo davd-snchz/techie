@@ -20,6 +20,10 @@ _Avoid_: Request, submission
 The period in which the **Opportunity** itself takes place, from its start to its end.
 _Avoid_: Using "event" for the whole **Opportunity**
 
+**Status**:
+Where a person stands with an **Opportunity**: pending, applied or discarded. A discarded **Opportunity** leaves the **Timeline** and the **Galaxy**, and never enters the **Black Hole**.
+_Avoid_: State, stage
+
 **Timeline**:
 A person's own **Opportunities**, shown as a line with branches in order of time.
 _Avoid_: Calendar, list
