@@ -19,7 +19,7 @@ const sky = (w, h, cx, cy, reach, options) => svg(w, h, `<g transform="translate
 const quiet = { scale: false, selected: 'hackathon' };
 /** The Timeline scaled to a width. */
 const line = (w, options) => {
-  const { svg: drawing, width, height } = timeline({ names: true, ...options });
+  const { svg: drawing, width, height } = timeline(options);
   return svg(w, Math.round((height * w) / width), drawing, `0 0 ${width} ${height}`);
 };
 
