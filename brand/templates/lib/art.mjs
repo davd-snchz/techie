@@ -1,6 +1,6 @@
 // The Timeline and the Galaxy, drawn with the brand. Both take any list of Opportunities
 // and place it on their own. They show the look; the prototypes decide scale and interaction.
-import { at, burst, check, f, hatch, polar, star } from './shapes.mjs';
+import { burst, check, f, hatch, polar, star } from './shapes.mjs';
 import { isUrgent, starSize, surface, tokens } from './tokens.mjs';
 import { byTimeLeft, core, date, days, eventDates, exact, isAhead, monthName, nextMonth, sentence, situation, today } from './words.mjs';
 
@@ -122,26 +122,38 @@ const PHI = (1 + Math.sqrt(5)) / 2, YEAR = 365;
 /** Stars of the Galaxy grow as their date gets closer, on the same steps as time. */
 const dot = (days) => (days <= 1 ? 30 : days <= 7 ? 24 : days <= 30 ? 15 : days <= 90 ? 10 : 7);
 
+/** The Galaxy is a disc seen at a slant, with a little perspective: what is near looks larger. */
+const TILT = 0.85, ROLL = -9 * (Math.PI / 180), CAMERA = 3.2;
+const slant = ([x, y], reach) => {
+  const s = CAMERA / (CAMERA - (y * Math.sin(TILT)) / reach), u = x * s, v = y * Math.cos(TILT) * s;
+  return Object.assign([u * Math.cos(ROLL) - v * Math.sin(ROLL), u * Math.sin(ROLL) + v * Math.cos(ROLL)], { s });
+};
+
 /**
- * Galaxy around (0, 0), with `reach` as the radius of a year from now.
+ * Galaxy in space around (0, 0), with `reach` as the radius of a year from now.
  * At rest each Opportunity is only the Star of its next date, on one of four golden curves.
+ * `lines` draws those curves. How it moves is in `../galaxy/`.
  * The one in `selected` shows its blade, its thread and the rest of its Stars. `dim` fades the others.
  */
-export function galaxy({ mode = 'night', lang = 'en', items = core, reach = 560, selected, dim = false, scale = true } = {}) {
+export function galaxy({ mode = 'night', lang = 'en', items = core, reach = 560, selected, dim = false, scale = true, lines: curves = true } = {}) {
   const c = surface(mode), id = `hatch-galaxy-${mode}-${drawings++}`, unit = Math.max(0.72, reach / 520);
   const hole = reach * 0.13, first = hole * 1.35;
   const radius = (d) => first + ((reach - first) * Math.log(1 + Math.min(d, YEAR))) / Math.log(1 + YEAR);
   const angle = (r, arm) => arm * 90 + (Math.log(r / hole) / Math.log(PHI)) * 90;
-  const on = (r, arm) => polar(0, 0, r, angle(r, arm));
+  const flat = (r, arm) => polar(0, 0, r, angle(r, arm));
+  const on = (r, arm) => slant(flat(r, arm), reach);
+  const path = (points) => points.map(([x, y]) => `${f(x)} ${f(y)}`).join('L');
   /** A blade that follows the curve, thick at the first radius and sharp at the second. */
   const curve = (from, to, arm, thick, attrs) => {
     const edge = [], back = [];
     for (let i = 0; i <= 60; i++) {
       const u = i / 60, r = from * (to / from) ** u, half = (thick * (1 - u)) / 2 + 0.6;
-      edge.push(at(0, 0, r + half, angle(r, arm)));
-      back.unshift(at(0, 0, r - half, angle(r, arm)));
+      const p = on(r, arm), q = on(r * 1.004, arm), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+      const nx = (-(q[1] - p[1]) / l) * half * p.s, ny = ((q[0] - p[0]) / l) * half * p.s;
+      edge.push([p[0] + nx, p[1] + ny]);
+      back.unshift([p[0] - nx, p[1] - ny]);
     }
-    return `<path d="M${edge.join('L')}L${back.join('L')}Z" ${attrs}/>`;
+    return `<path d="M${path(edge)}L${path(back)}Z" ${attrs}/>`;
   };
   const mark = (type, [x, y], r, colour, urgent) =>
     type === 'event' ? burst(x, y, r * 0.8, colour) : type === 'opens' ? star(x, y, r, `fill="${c.bg}" stroke="${colour}" stroke-width="${outline}"`, { waist: 0.28 }) : star(x, y, r, `fill="${colour}"`, { waist: 0.16, minor: urgent ? 0.45 : 0 });
@@ -155,10 +167,10 @@ export function galaxy({ mode = 'night', lang = 'en', items = core, reach = 560,
   };
 
   let lines = `<defs>${hatch(id, c.text, c.bg)}</defs>`, stars = '', chosen = '';
-  for (let arm = 0; arm < 4; arm++) {
-    let d = '';
-    for (let r = hole; r < reach * 1.02; r *= 1.03) d += `${d ? 'L' : 'M'}${at(0, 0, r, angle(r, arm))}`;
-    lines += `<path d="${d}" fill="none" stroke="${c.line}" stroke-width="${outline}"/>`;
+  if (curves) for (let arm = 0; arm < 4; arm++) {
+    const points = [];
+    for (let r = hole; r < reach * 1.02; r *= 1.03) points.push(on(r, arm));
+    lines += `<path d="M${path(points)}" fill="none" stroke="${c.line}" stroke-width="${outline}"/>`;
   }
   const spots = [], points = {};
   items.filter(isAhead).sort(byTimeLeft).forEach((o, i) => {
@@ -173,7 +185,7 @@ export function galaxy({ mode = 'night', lang = 'en', items = core, reach = 560,
       }
     spots.push(best);
     points[o.id] = best.p;
-    if (o.id !== selected) { stars += mark(type, best.p, size, colour, urgent); return; }
+    if (o.id !== selected) { stars += mark(type, best.p, size * best.p.s, colour, urgent); return; }
     const kind = situation(o), style = kind === 'unopened' ? bladeStyle(kind, c, id) : `fill="${colour}"`;
     let from = best.r;
     if (kind === 'unopened') {
@@ -187,13 +199,15 @@ export function galaxy({ mode = 'night', lang = 'en', items = core, reach = 560,
     chosen += mark(type, best.p, Math.max(size * 1.4, 28 * unit), colour, urgent);
     if (kind === 'applied') chosen += check(best.p[0] + 30 * unit, best.p[1] - 24 * unit, c.text, 0.8);
   });
+  /** The ring of the Black Hole passes behind it and then in front. */
+  const ringOf = (from, to) => `<path d="M${path(Array.from({ length: 46 }, (_, i) => slant(polar(0, 0, hole * 1.3, from + ((to - from) * i) / 45), reach)))}" fill="none" stroke="${c.text}" stroke-width="2"/>`;
   // The scale is written on one of the curves, so that no circle is needed.
   if (scale) for (const d of [7, 30, 90]) {
-    const [x, y] = polar(0, 0, radius(d), angle(radius(d), 0) + 45);
+    const [x, y] = slant(polar(0, 0, radius(d), angle(radius(d), 0) + 45), reach);
     lines += text(x, y + 5, days(d, lang), 'meta', c.muted, `text-anchor="middle" style="font-size:12px"`);
   }
-  return { svg: `${lines}<g${dim ? ' opacity=".45"' : ''}>${stars}</g>${chosen}${blackHole(hole, c)}`, points, radius: reach };
+  return { svg: `${lines}<g${dim ? ' opacity=".45"' : ''}>${ringOf(180, 360)}${blackHole(hole * 0.8, c)}${ringOf(0, 180)}${stars}</g>${chosen}`, points, radius: reach };
 }
 
-/** The Black Hole: always dark, with today's star inside. */
-export const blackHole = (r, c) => `<circle r="${f(r)}" fill="${tokens['color.ink']}" stroke="${c.text}" stroke-width="2"/>` + star(0, 0, r * 0.55, `fill="${tokens['color.paper']}"`, { waist: 0.16, minor: 0.5 });
+/** The Black Hole: always dark, and empty. */
+export const blackHole = (r, c) => `<circle r="${f(r)}" fill="${tokens['color.ink']}" stroke="${c.text}" stroke-width="2"/>`;
