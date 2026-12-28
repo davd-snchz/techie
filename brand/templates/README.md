@@ -15,6 +15,6 @@ npm run render -- --scale 2 # double-size copies
 
 To use a Chromium you already have: `CHROMIUM_PATH=/path/to/chrome npm run render`.
 
-- Words are in `copy.json`. A post takes its colour from `days`.
-- The Opportunities in the drawings are invented and live in `sample.json`.
+- Words are in `copy.json`. A post turns red when `days` is seven or less.
+- The Opportunities in the drawings are invented and live in `sample.json`, counted from the date in `today`.
 - After changing a colour, run `check`, `marks` and `render`, in that order.

@@ -1,76 +1,129 @@
-// Illustration language: windows, events, the Timeline and the Galaxy.
-// These drawings show the brand in use. They are not the design of the interface.
-import { stepColor, stepFor, tokens } from './tokens.mjs';
-import { CENTRE, markShapes } from './mark.mjs';
+// The Timeline and the Galaxy, drawn with the brand.
+// They show how the brand looks in use. Scale and interaction are decided by the prototypes.
+import { at, burst, check, f, hatch, polar, random, star } from './shapes.mjs';
+import { isUrgent, starSize, surface, tokens } from './tokens.mjs';
+import { date, sample, words } from './words.mjs';
+
+const text = (x, y, content, cls, fill, extra = '') => `<text x="${f(x)}" y="${f(y)}" class="${cls}" fill="${fill}" ${extra}>${content}</text>`;
+const halo = (colour) => `stroke="${colour}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
+const outline = tokens['border.outline'];
+/** The star of a closing date: it grows, gains points and turns red as it gets closer. */
+export const closing = (x, y, days, c) =>
+  star(x, y, starSize(days), `fill="${isUrgent(days) ? c.urgent : c.text}"`, isUrgent(days) ? { waist: 0.12, minor: 0.42 } : { waist: 0.12 });
+
+/** A straight Application Window: thick when it opens, a point when it closes. */
+export const blade = (x1, x2, y, attrs) => `<path d="M${f(x1)} ${y - 17}L${f(x2)} ${y}L${f(x1 + 16)} ${y + 17}L${f(x1 + 9)} ${y + 2}Z" ${attrs}/>`;
+
+const WIDTH = 1600, FIRST = -9, LAST = 95;
+
+/** Timeline: 1600 × 860. */
+export function timeline(mode, lang) {
+  const c = surface(mode), t = words[lang], id = `hatch-line-${mode}`;
+  const x = (days) => 120 + ((Math.max(days, FIRST) - FIRST) / (LAST - FIRST)) * 1400;
+  const axis = 430, now = x(0);
+  let out = `<defs>${hatch(id, c.text, c.bg)}</defs>`;
+  out += `<path d="M0 ${axis - 9}H${now}L${WIDTH} ${axis}L${now} ${axis + 9}H0Z" fill="${c.text}"/>`;
+  for (let d = 1; d < LAST; d++) {
+    const week = d % 7 === 0, w = week ? 2 : 0.6;
+    out += `<path d="M${f(x(d) - w)} ${axis - 5}L${f(x(d))} ${axis - (week ? 24 : 13)}L${f(x(d) + w)} ${axis - 5}Z" fill="${c.text}"/>`;
+    if (d % 14 === 0) out += text(x(d), axis + 27, date(d, lang, false), 'meta', c.text, 'text-anchor="middle"');
+  }
+  for (const o of sample.opportunities) {
+    const y = axis + o.lane, start = x(o.window ? o.window[0] : o.event), lean = Math.abs(o.lane) * 0.22;
+    const closes = o.window?.[1], urgent = closes !== undefined && !o.applied && isUrgent(closes);
+    const colour = urgent ? c.urgent : c.text;
+    out += `<path d="M${f(start - lean - 5)} ${axis}L${f(start)} ${y}L${f(start - lean + 5)} ${axis}Z" fill="${colour}"/>`;
+    let end = start;
+    if (o.window) {
+      const tip = x(closes), pending = o.window[0] > 0;
+      const attrs = o.applied ? `fill="${c.bg}" stroke="${c.text}" stroke-width="${outline}"` : pending ? `fill="url(#${id})" stroke="${c.text}" stroke-width="${outline}"` : `fill="${colour}"`;
+      out += blade(start, tip, y, attrs);
+      if (o.applied) {
+        out += check(tip + 21, y, c.text) + text(tip + 46, y - 5, o[lang], 'name', c.text) + text(tip + 46, y + 17, t.applied, 'meta', c.muted);
+        end = tip + 350;
+      } else if (urgent) {
+        const size = closes <= 1 ? 98 : 74;
+        out += text(tip + 14, y + size * 0.36, closes, 'black', c.urgent, `font-size="${size}"`);
+        out += text(start, y - (closes <= 1 ? 46 : 32), o[lang], 'name', c.text) + text(start + 4, y + 58, t.closes(closes), 'meta', c.urgent);
+        end = tip + 92;
+      } else if (closes > 80) {
+        out += text(start + 28, y - 24, o[lang], 'name', c.text) + text(tip, y + 36, `${t.closes(closes)} · ${t.days(closes)}`, 'meta', c.muted, 'text-anchor="end"');
+      } else {
+        const opens = pending ? `${t.opens(o.window[0])} · ` : '';
+        out += text(tip + 14, y - 5, o[lang], 'name', c.text) + text(tip + 14, y + 17, `${opens}${t.closes(closes)} · ${t.days(closes)}`, 'meta', c.muted);
+      }
+    }
+    if (o.event) {
+      const ex = x(o.event);
+      if (o.window) out += `<path d="M${f(end)} ${y}H${f(ex)}" stroke="${c.text}" stroke-width="${outline}"/>`;
+      out += burst(ex, y, 36, c.text, c.bg);
+      out += text(ex + 46, y - 5, o.window ? t.event : o[lang], 'name', c.text) + text(ex + 46, y + 17, o.window ? date(o.event, lang) : `${t.starts(o.event)} · ${t.days(o.event)}`, 'meta', c.muted);
+    }
+  }
+  out += star(now, axis, 64, `fill="${c.text}" stroke="${c.bg}" stroke-width="4"`, { waist: 0.16, minor: 0.5 });
+  const tag = t.today.length * 14 + 32;
+  out += `<path d="M${now - tag / 2 + 4} ${axis + 50}h${tag}l-8 26h${-tag}Z" fill="${c.text}"/>` + text(now, axis + 69, t.today, 'black', c.bg, 'font-size="17" text-anchor="middle"');
+  return out;
+}
 
 const PHI = (1 + Math.sqrt(5)) / 2;
-const f = (n) => +n.toFixed(2);
-const role = (mode, name) => tokens[`role.${mode}.${name}`];
-const px = (name) => parseFloat(tokens[name]);
 
-/** One date as a Star. kind: 'window' (ring), 'event' (disk), 'unopened' (dashed), 'applied' (check), 'discarded' (struck), 'passed' (dot). */
-export function star(kind, { x, y, r, days, mode }) {
-  const at = `cx="${f(x)}" cy="${f(y)}"`;
-  const outline = mode === 'day' ? px('border.outline') : 0;
-  const muted = role(mode, 'text-muted');
-  const color = days === undefined ? muted : stepColor(stepFor(days));
-  const w = r * 0.5;
-  if (kind === 'event') return `<circle ${at} r="${f(r)}" fill="${color}" stroke="${role(mode, 'outline')}" stroke-width="${outline}"/>`;
-  if (kind === 'window')
-    return `<circle ${at} r="${f(r - w / 2)}" fill="${role(mode, 'bg')}"/>${outline ? `<circle ${at} r="${f(r - w / 2)}" fill="none" stroke="${role(mode, 'outline')}" stroke-width="${f(w + outline)}"/>` : ''}<circle ${at} r="${f(r - w / 2)}" fill="none" stroke="${color}" stroke-width="${f(w - outline)}"/>`;
-  if (kind === 'unopened') return `<circle ${at} r="${f(r - 1)}" fill="${role(mode, 'bg')}" stroke="${muted}" stroke-width="2" stroke-dasharray="${f(r * 0.45)} ${f(r * 0.33)}"/>`;
-  if (kind === 'applied')
-    return `<circle ${at} r="${f(r - 1)}" fill="${role(mode, 'bg')}" stroke="${role(mode, 'text')}" stroke-width="2"/><path d="M${f(x - r * 0.42)} ${f(y + r * 0.02)}l${f(r * 0.3)} ${f(r * 0.32)}l${f(r * 0.54)} ${f(-r * 0.64)}" fill="none" stroke="${role(mode, 'text')}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
-  if (kind === 'discarded')
-    return `<circle ${at} r="${f(r - 1)}" fill="${role(mode, 'bg')}" stroke="${muted}" stroke-width="1"/><path d="M${f(x - r * 0.95)} ${f(y + r * 0.95)}L${f(x + r * 0.95)} ${f(y - r * 0.95)}" stroke="${muted}" stroke-width="1"/>`;
-  return `<circle ${at} r="${f(r * 0.28)}" fill="${muted}"/>`;
-}
-
-/** The Galaxy: four copies of one golden-ratio curve, with the Black Hole in the centre. */
-export function galaxy(size, items) {
-  const c = size / 2, hole = size * 0.075, edge = size * 0.47;
-  const place = (days, arm) => {
-    const u = Math.log(1 + days) / Math.log(366);
-    const r = hole * 1.75 * (edge / (hole * 1.75)) ** u;
-    const a = (Math.log(r / hole) / Math.log(PHI)) * (Math.PI / 2) + (arm * Math.PI) / 2;
-    return { x: c + r * Math.cos(a), y: c + r * Math.sin(a) };
-  };
-  let out = '';
-  for (let arm = 0; arm < 4; arm++) {
-    const p = Array.from({ length: 121 }, (_, i) => place(366 ** (i / 120) - 1, arm)).map(({ x, y }) => `${f(x)} ${f(y)}`);
-    out += `<path d="M${p.join('L')}" fill="none" stroke="${role('night', 'border')}" stroke-width="${f(size / 480)}"/>`;
-  }
-  for (const { arm, dates } of items) {
-    const p = dates.map((d) => place(d.days, arm));
-    if (p.length > 1) out += `<path d="M${p.map(({ x, y }) => `${f(x)} ${f(y)}`).join('L')}" fill="none" stroke="${role('night', 'text-muted')}" stroke-width="${f(size / 480)}"/>`;
-    dates.forEach((d, i) => (out += star(d.kind, { ...p[i], r: d.r ?? size * 0.02, days: d.days, mode: 'night' })));
-  }
-  const s = (hole * 2.2) / 64;
-  out += `<circle cx="${c}" cy="${c}" r="${f(hole * 1.3)}" fill="${role('night', 'bg')}"/><g transform="translate(${f(c - CENTRE.x * s)} ${f(c - CENTRE.y * s)}) scale(${f(s)})">${markShapes({ disk: tokens['color.paper'] })}</g>`;
-  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">${out}</svg>`;
-}
-
-/** Bars over a scale of days: hollow for an Application Window, solid for an Event. */
-export function timeline(w, rows, { mode = 'day', span = 100, rowHeight = 64, zoom = 1 } = {}) {
-  const left = 14, x = (d) => left + (d / span) * (w - left - 14), h = rows.length * rowHeight + 24;
-  let out = `<line x1="${left}" y1="0" x2="${left}" y2="${h}" stroke="${role(mode, 'text')}" stroke-width="3"/>`;
-  rows.forEach((row, i) => {
-    const y = i * rowHeight + rowHeight * 0.62, b = 20;
-    out += `<line x1="${left + 1.5}" y1="${y}" x2="${f(x(row.dates.at(-1).to))}" y2="${y}" stroke="${role(mode, 'border')}" stroke-width="2"/>`;
-    for (const d of row.dates) {
-      const x1 = x(d.from), width = Math.max(x(d.to) - x1, b);
-      const box = `x="${f(x1)}" y="${y - b / 2}" width="${f(width)}" height="${b}" rx="${b / 2}"`;
-      const color = stepColor(stepFor(d.days)), t = px('border.window');
-      const outline = mode === 'day' ? px('border.outline') : 0;
-      const bg = role(mode, 'bg');
-      if (d.kind === 'event') out += `<rect ${box} fill="${color}" stroke="${role(mode, 'outline')}" stroke-width="${outline}"/>`;
-      else if (d.kind === 'window') {
-        out += `<rect ${box} fill="${color}" stroke="${role(mode, 'outline')}" stroke-width="${outline}"/>`;
-        out += `<rect x="${f(x1 + t)}" y="${y - b / 2 + t}" width="${f(Math.max(width - 2 * t, 0))}" height="${b - 2 * t}" rx="${b / 2 - t}" fill="${bg}" stroke="${role(mode, 'outline')}" stroke-width="${outline}"/>`;
-      } else if (d.kind === 'unopened') out += `<rect ${box} fill="${bg}" stroke="${role(mode, 'text-muted')}" stroke-width="2" stroke-dasharray="7 5"/>`;
-      else out += star('applied', { x: x1 + b / 2, y, r: b / 2 + 2, mode });
+/** Galaxy around (0, 0), night unless told otherwise. `reach` is the radius of the last day. */
+export function galaxy(lang, { mode = 'night', reach = 560, labels = true } = {}) {
+  const c = surface(mode), t = words[lang], id = `hatch-galaxy-${mode}`;
+  const hole = reach * 0.17, first = hole * 1.4;
+  const radius = (days) => first * (reach / first) ** (Math.log(1 + Math.max(days, 0)) / Math.log(LAST + 1));
+  const angle = (r, arm) => arm * 90 + (Math.log(r / hole) / Math.log(PHI)) * 90;
+  const place = (days, arm) => polar(0, 0, radius(days), angle(radius(days), arm));
+  /** A blade that follows the curve, thick at the first radius and sharp at the second. */
+  const curve = (from, to, arm, thick, attrs) => {
+    const edge = [], back = [];
+    for (let i = 0; i <= 60; i++) {
+      const u = i / 60, r = from * (to / from) ** u, half = (thick * (1 - u)) / 2;
+      edge.push(at(0, 0, r + half, angle(r, arm)));
+      back.unshift(at(0, 0, r - half, angle(r, arm)));
     }
-    out += `<text x="${left + 18}" y="${y - 19}" font-family="var(--font-family-text)" font-weight="500" font-size="15" fill="${role(mode, 'text')}">${row.name}</text>`;
-  });
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w * zoom}" height="${h * zoom}" aria-hidden="true">${out}</svg>`;
+    return `<path d="M${edge.join('L')}L${back.join('L')}Z" ${attrs}/>`;
+  };
+  let out = `<defs>${hatch(id, c.text, c.bg)}</defs>`, names = '';
+  const name = ([dx, dy, anchor], [x, y], title, detail, colour = c.muted) => {
+    names += text(x + dx, y + dy, title, 'name', c.text, `${halo(c.bg)} text-anchor="${anchor}"`) + text(x + dx, y + dy + 21, detail, 'meta', colour, `${halo(c.bg)} text-anchor="${anchor}"`);
+  };
+  // Only what helps to read: three distances, and nothing else behind the Stars.
+  for (const [days, where] of [[7, 42], [30, 35], [90, 100]]) {
+    const r = radius(days), [lx, ly] = polar(0, 0, r, where);
+    out += `<circle r="${f(r)}" fill="none" stroke="${c.line}"/>`;
+    names += text(lx, ly + 5, t.days(days), 'meta', c.muted, `${halo(c.bg)} text-anchor="middle"`);
+  }
+  for (const o of sample.opportunities) {
+    const [opens, closes] = o.window ?? [];
+    if (o.window && !o.applied) {
+      const p = place(closes, o.arm), urgent = isUrgent(closes);
+      if (o.event) out += curve(radius(closes), radius(o.event), o.arm, 7, `fill="${c.text}"`);
+      if (opens > 0) {
+        out += curve(radius(opens), radius(closes), o.arm, 30, `fill="url(#${id})" stroke="${c.text}" stroke-width="${outline}"`);
+        out += star(...place(opens, o.arm), 17, `fill="${c.bg}" stroke="${c.text}" stroke-width="${outline}"`, { waist: 0.25 });
+      } else out += curve(hole * 0.9, radius(closes), o.arm, 34, `fill="${urgent ? c.urgent : c.text}"`);
+      out += closing(...p, closes, c);
+      name(o.label, p, o[lang], opens > 0 ? `${t.opens(opens)} · ${t.days(closes)}` : closes === 1 ? t.closes(1) : `${t.closes(closes)} · ${t.days(closes)}`, urgent ? c.urgent : c.muted);
+    }
+    if (o.event) {
+      const p = place(o.event, o.arm);
+      out += burst(...p, 31, c.text, c.bg);
+      if (o.applied) out += check(p[0] + 38, p[1] - 28, c.text, 0.85);
+      name(o.eventLabel, p, o.window && !o.applied ? `${t.event}: ${o[lang]}` : o[lang], o.applied ? `${t.applied} · ${t.days(o.event)}` : `${t.starts(o.event)} · ${t.days(o.event)}`);
+    }
+  }
+  out += blackHole(hole, c);
+  return out + (labels ? names : '');
+}
+
+/** The Black Hole: always dark, with a torn edge, today's star and what has passed inside. */
+export function blackHole(r, c) {
+  const next = random(12), edge = [];
+  for (let i = 0; i < 56; i++) edge.push(at(0, 0, r * (1.12 + next() ** 2 * 0.42), (i * 360) / 56 + 7), at(0, 0, r * 0.98, ((i + 0.5) * 360) / 56));
+  const light = tokens['color.paper'];
+  let out = `<path d="M${edge.join('L')}Z" fill="${c.text}"/><circle r="${f(r * 0.95)}" fill="${tokens['color.ink']}"/>`;
+  for (let i = 0; i < 18; i++) out += star(...polar(0, 0, r * (0.4 + next() * 0.45), next() * 360), 3 + next() * 6, `fill="${light}" opacity="${f(0.3 + next() * 0.5)}"`, { waist: 0.2 });
+  return out + star(0, 0, r * 0.5, `fill="${light}"`, { waist: 0.16, minor: 0.5 });
 }
