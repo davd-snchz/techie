@@ -51,7 +51,7 @@ A copy of an **Opportunity** that a person has published in the **Feed**. Adding
 _Avoid_: Publication, share
 
 **Upvote**:
-A person's mark that a **Post** is worth seeing. The **Feed** can be ordered by age or by **Upvotes**.
+A person's mark that a **Post** is worth seeing. Each person gives at most one per **Post**, never to their own, and can take it back. The **Feed** can be ordered by age or by **Upvotes**.
 _Avoid_: Like, rating
 
 **Public Name**:
