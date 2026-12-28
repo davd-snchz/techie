@@ -16,7 +16,8 @@ Techie shows what a person has to do next, and how much time is left to do it.
 
 ## Brand
 
-- The look follows the brand in [my-space-base](https://github.com/davd-snchz/my-space-base), folder `brand/`. `brand/tokens.json` there is the source of design values.
+- Techie has its own brand, derived from [my-space-base](https://github.com/davd-snchz/my-space-base) (folder `brand/`) but with its own palette and aesthetic goal. David writes it.
+- Until it exists, do not copy the my-space-base palette into Techie. Keep prototypes in greyscale.
 
 ## Domain
 
