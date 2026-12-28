@@ -15,6 +15,10 @@ An Application Window is wide when it opens and closes on one exact moment. So i
 a **blade**: thick at its opening, a sharp point at its closing date. You can see time running
 out without reading a number.
 
+In the Timeline, the edge is a **spike**. Each Opportunity is one, standing on its next date:
+the closer the date, the longer the spike. The blade appears at its tip when the person points
+at it, so a full Timeline stays quiet and only one Opportunity speaks.
+
 Around the blades there is a sky. A date is a star that grows as it gets closer, an Event is a
 burst, and now is a Black Hole that takes whatever has passed.
 
