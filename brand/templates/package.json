@@ -1,0 +1,21 @@
+{
+  "name": "techie-brand-templates",
+  "private": true,
+  "type": "module",
+  "description": "Techie marks and images, rendered from brand/tokens.json.",
+  "scripts": {
+    "check": "node check.mjs",
+    "marks": "node marks.mjs",
+    "render": "node render.mjs",
+    "setup": "playwright install chromium"
+  },
+  "engines": {
+    "node": ">=20.11"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^6.0.1",
+    "@fontsource-variable/geist-mono": "^6.0.1",
+    "fontkit": "^3.1.1",
+    "playwright": "^1.63.0"
+  }
+}
