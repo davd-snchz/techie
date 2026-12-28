@@ -16,8 +16,11 @@ Techie shows what a person has to do next, and how much time is left to do it.
 
 ## Brand
 
-- Techie has its own brand, derived from [my-space-base](https://github.com/davd-snchz/my-space-base) (folder `brand/`) but with its own palette and aesthetic goal. David writes it.
-- Until it exists, do not copy the my-space-base palette into Techie. Keep prototypes in greyscale.
+- The brand lives in `brand/`: `vision.md`, `voice.md`, `specs.md`, `tokens.json` (W3C Design Tokens), `assets/` (marks) and `templates/` (images in code).
+- It derives from [my-space-base](https://github.com/davd-snchz/my-space-base) (folder `brand/`) but has its own palette and aesthetic goal. Do not copy the my-space-base palette into Techie.
+- `brand/tokens.json` is the only source of design values. Never hard-code a colour outside it.
+- The `time` colours mean the time left and nothing else. Never use them for buttons, links or errors.
+- `brand/assets/` is generated: run `npm run marks` in `brand/templates/`, do not edit the files by hand.
 
 ## Domain
 
