@@ -1,13 +1,22 @@
 {
-  "$description": "Invented Opportunities for the drawings, in days from 'today'. 'lane' is the height in the Timeline drawing, 'arm' one of the four curves of the Galaxy. Labels in the Galaxy are placed by hand: [x, y, anchor].",
+  "$description": "Invented Opportunities for the drawings, in days from 'today'. 'window' is [opens, closes], 'event' is [starts, ends]. 'core' marks the seven that the image pieces use.",
   "today": "2026-12-28",
   "opportunities": [
-    { "id": "hackathon", "en": "City hackathon", "es": "Hackathon de la ciudad", "window": [-12, 1], "event": 19, "lane": -320, "arm": 0, "label": [-46, 70, "start"], "eventLabel": [-42, -2, "end"] },
-    { "id": "internship", "en": "Summer internship", "es": "Prácticas de verano", "window": [-5, 6], "lane": 300, "arm": 1, "label": [40, 22, "start"] },
-    { "id": "job", "en": "Junior backend job", "es": "Oferta backend junior", "window": [-3, 27], "lane": -215, "arm": 2, "label": [-24, -26, "end"] },
-    { "id": "jam", "en": "Winter game jam", "es": "Game jam de invierno", "event": 33, "lane": 105, "arm": 0, "eventLabel": [-20, -62, "start"] },
-    { "id": "grant", "en": "Research grant", "es": "Beca de investigación", "window": [12, 45], "lane": -110, "arm": 3, "label": [-28, -2, "end"] },
-    { "id": "conference", "en": "Student conference", "es": "Congreso de estudiantes", "window": [-20, 4], "applied": true, "event": 74, "lane": 395, "arm": 0, "eventLabel": [42, 2, "start"] },
-    { "id": "master", "en": "Robotics master", "es": "Máster en robótica", "window": [20, 88], "lane": 200, "arm": 1, "label": [-26, -2, "end"] }
+    { "id": "hackathon", "core": true, "en": "City hackathon", "es": "Hackathon de la ciudad", "window": [-12, 1], "event": [19, 20], "place": { "en": "Córdoba", "es": "Córdoba" }, "tags": { "en": ["hackathon"], "es": ["hackathon"] } },
+    { "id": "internship", "core": true, "en": "Summer internship", "es": "Prácticas de verano", "window": [-5, 6], "place": { "en": "Online", "es": "En línea" }, "tags": { "en": ["internship"], "es": ["prácticas"] } },
+    { "id": "job", "core": true, "en": "Junior backend job", "es": "Oferta backend junior", "window": [-3, 27], "place": { "en": "Seville or online", "es": "Sevilla o en línea" }, "tags": { "en": ["job"], "es": ["empleo"] } },
+    { "id": "jam", "core": true, "en": "Winter game jam", "es": "Game jam de invierno", "event": [33, 35], "place": { "en": "Online", "es": "En línea" }, "tags": { "en": ["hackathon"], "es": ["hackathon"] } },
+    { "id": "grant", "core": true, "en": "Research grant", "es": "Beca de investigación", "window": [12, 45], "place": { "en": "Granada", "es": "Granada" }, "tags": { "en": ["grant"], "es": ["beca"] } },
+    { "id": "conference", "core": true, "en": "Student conference", "es": "Congreso de estudiantes", "window": [-20, 4], "status": "applied", "event": [74, 76], "place": { "en": "Madrid", "es": "Madrid" }, "tags": { "en": ["conference"], "es": ["congreso"] } },
+    { "id": "master", "core": true, "en": "Robotics master", "es": "Máster en robótica", "window": [20, 88], "place": { "en": "Málaga", "es": "Málaga" }, "tags": { "en": ["studies"], "es": ["estudios"] } },
+    { "id": "languages", "en": "Language grant", "es": "Beca de idiomas", "window": [-9, 0], "place": { "en": "Online", "es": "En línea" }, "tags": { "en": ["grant"], "es": ["beca"] } },
+    { "id": "marathon", "en": "Code marathon", "es": "Maratón de código", "event": [-1, 1], "place": { "en": "Online", "es": "En línea" }, "tags": { "en": ["hackathon"], "es": ["hackathon"] } },
+    { "id": "talk", "en": "Robotics talk", "es": "Charla de robótica", "event": [5, 5], "place": { "en": "Córdoba", "es": "Córdoba" }, "tags": { "en": ["talk"], "es": ["charla"] } },
+    { "id": "fair", "en": "Job fair", "es": "Foro de empleo", "window": [-30, -10], "event": [40, 40], "place": { "en": "Seville", "es": "Sevilla" }, "tags": { "en": ["job"], "es": ["empleo"] } },
+    { "id": "lab", "en": "Lab internship", "es": "Prácticas en laboratorio", "window": [-4, 45], "status": "applied", "place": { "en": "Granada", "es": "Granada" }, "tags": { "en": ["internship"], "es": ["prácticas"] } },
+    { "id": "autumn", "en": "Autumn programme", "es": "Programa de otoño", "vague": { "en": "Autumn 2027", "es": "Otoño de 2027" }, "place": { "en": "Berlin", "es": "Berlín" }, "tags": { "en": ["studies"], "es": ["estudios"] } },
+    { "id": "exchange", "en": "International exchange for final-year engineering students", "es": "Intercambio internacional para estudiantes de último curso de ingeniería", "window": [30, 214], "place": { "en": "Turin", "es": "Turín" }, "tags": { "en": ["studies"], "es": ["estudios"] } },
+    { "id": "contest", "en": "Drone contest", "es": "Concurso de drones", "window": [-6, 18], "status": "discarded", "place": { "en": "Valencia", "es": "Valencia" }, "tags": { "en": ["contest"], "es": ["concurso"] } },
+    { "id": "volunteer", "en": "Conference volunteers", "es": "Voluntariado del congreso", "window": [-40, -8], "place": { "en": "Málaga", "es": "Málaga" }, "tags": { "en": ["conference"], "es": ["congreso"] } }
   ]
 }
