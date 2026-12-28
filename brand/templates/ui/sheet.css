@@ -23,5 +23,3 @@
 .frame{border:1px solid var(--line)}
 @media(max-width:800px){.frames{grid-template-columns:minmax(0,1fr)}.frame[data-width="390"]{max-width:390px}.sheet{padding:var(--space-4)}}
 @media(max-width:480px){.sheet .tab{padding:0 9px;font-size:13px}}
-.on-tab{background:none;position:relative;isolation:isolate;padding:0 12px;margin-left:-4px;color:var(--text)}
-.on-tab::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--bg);transform:skewX(-10.3deg)}

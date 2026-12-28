@@ -4,7 +4,8 @@ import path from 'node:path';
 import { blade, bladeStyle, eventSize } from '../lib/art.mjs';
 import { burst, check, f, hatch, star } from '../lib/shapes.mjs';
 import { BRAND } from '../lib/tokens.mjs';
-import { byTimeLeft, categories, eventDates, exact, isAhead, monthName, nextDay, sentence, situation, today } from '../lib/words.mjs';
+import { LINE, lying, meadow, plant, speaking, spike, stemRows } from '../lib/spikes.mjs';
+import { byTimeLeft, categories, eventDates, exact, facts, isAhead, lineCalendar, nextDay, sentence, situation } from '../lib/words.mjs';
 import { icon } from './icons.mjs';
 
 const colours = { bg: 'var(--bg)', text: 'var(--text)', muted: 'var(--muted)', line: 'var(--line)', urgent: 'var(--urgent)' };
@@ -86,23 +87,22 @@ export function kit({ mode = 'day', lang = 'en' } = {}) {
   const category = (o) => small(o.category, categories[o.category][lang]);
   const place = (o) => small(o.mode === 'online' ? 'online' : 'place', o.place ? o.place[lang] + (o.mode === 'both' ? t(' or online', ' o en línea') : '') : t('Online', 'En línea'));
 
-  /**
-   * The Timeline on a phone: the line runs down the left edge and every branch leaves to the right.
-   * Nothing is written beside the shapes; the `selected` one stands on a tab with the colours of its panel.
-   */
+  /** The Timeline, wide: only spikes, and the `selected` one with its tag. */
+  const line = (items, selected, zoom = 30, width = 1280) => {
+    const planted = plant(items.filter(isAhead).sort(byTimeLeft).map(facts), zoom), on = planted.find((i) => i.o.id === selected);
+    if (on) on.long = LINE.full;
+    return `<svg viewBox="0 0 ${width} ${LINE.height}">${meadow(planted, on, { zoom, calendar: lineCalendar(lang, 380), pattern: `hatch-line-${mode}-${drawings++}` })}</svg>`;
+  };
+  /** The Timeline on a phone: the line runs down the left edge and every spike leaves to the right. */
   const stem = (items, selected) => {
-    const rows = [];
-    let group, last = 0;
-    for (const o of items.filter(isAhead).sort(byTimeLeft)) {
-      const n = nextDay(o), running = situation(o) === 'running', on = o.id === selected;
-      const name = running ? t('Under way', 'En curso') : n <= 7 ? t('This week', 'Esta semana') : ((m) => m[0].toUpperCase() + m.slice(1))(monthName(n, lang));
-      if (!running && n - last >= 21) rows.push(`<li class="head gap">${t(`Nothing for ${Math.floor((n - last) / 7)} weeks`, `Nada durante ${Math.floor((n - last) / 7)} semanas`)}</li>`);
-      if (name !== group) rows.push(`<li class="head">${(group = name)}</li>`);
-      if (!running) last = n;
-      const twig = `<svg class="twig" width="46" height="22" aria-hidden="true"><path d="M0 0L46 11L0 ${on ? 18 : 12}Z" fill="${urgent(o) && !on ? c.urgent : c.text}"/></svg>`;
-      rows.push(`<li>${twig}<button type="button" class="on-stem ${on ? `${inverse} on` : ''}" aria-pressed="${on}" aria-label="${o[lang]}. ${sentence(o, lang)}">${shape(o, 240)}</button></li>`);
-    }
-    return `<ul class="stem"><li style="padding:0 0 6px 34px"><svg style="position:absolute;left:-14px;top:-12px" width="50" height="50" aria-hidden="true">${star(25, 25, 24, `fill="${c.text}" stroke="${c.bg}" stroke-width="5" paint-order="stroke"`, { waist: 0.16, minor: 0.5 })}</svg>${tag(today[lang], true)}</li>${rows.join('')}</ul>`;
+    const list = items.filter(isAhead).sort(byTimeLeft), say = Object.fromEntries(list.map((o) => [o.id, `${o[lang]}. ${sentence(o, lang)}`]));
+    return `<ul class="stem">${stemRows(list.map(facts), lineCalendar(lang, 380), (o) => `<button type="button" aria-pressed="${o.id === selected}" aria-label="${say[o.id]}">${lying(o, o.id === selected, `hatch-stem-${mode}-${drawings++}`)}</button>`)}</ul>`;
+  };
+  /** One Opportunity in the Timeline: its spike at rest and, next to it, when it speaks. */
+  const spikes = (o) => {
+    const [rest, on] = [0, 0].map(() => plant([facts(o)], 6)[0]), pattern = `hatch-spike-${mode}-${drawings++}`;
+    rest.base = 24; on.base = on.side < 0 ? 190 : 120; on.long = LINE.full;
+    return `<svg viewBox="0 ${on.side < 0 ? 0 : LINE.axis - 12} 350 220" width="100%"><defs>${hatch(pattern, c.text, c.bg)}</defs>${spike(rest, false, pattern)}${speaking(on, 6, pattern)}<path d="M0 ${LINE.axis - 5}H350V${LINE.axis + 5}H0Z" fill="${c.text}"/></svg>`;
   };
 
   /** What is said about the one Opportunity that is selected, or in preview. It keeps its size when it changes. */
@@ -113,5 +113,5 @@ export function kit({ mode = 'day', lang = 'en' } = {}) {
   const toast = (text, action) => `<div class="toast ${inverse}" role="status"><span>${text}</span>${action ? `<button type="button">${action}</button>` : ''}</div>`;
   const notice = (glyph, text, action = '') => `<div class="notice">${icon(glyph)}<p>${text}</p>${action}</div>`;
 
-  return { mode, lang, t, inverse, c, f, icon, button, main, only, vote, field, problem, codes, chips, tabs, picks, box, toggle, galaxyOptions, tag, state, shape, when, count, place, category, small, stem, about, logo, slab, toast, notice, eventDates: (e) => eventDates(e, lang), exact: (o, options) => exact(o, lang, options) };
+  return { mode, lang, t, inverse, c, f, icon, button, main, only, vote, field, problem, codes, chips, tabs, picks, box, toggle, galaxyOptions, tag, state, shape, when, count, place, category, small, line, stem, spikes, about, logo, slab, toast, notice, eventDates: (e) => eventDates(e, lang), exact: (o, options) => exact(o, lang, options) };
 }
