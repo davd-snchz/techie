@@ -11,10 +11,14 @@ npm run marks               # writes brand/assets/*.svg
 npm run render              # writes every piece to out/ (git-ignored)
 npm run render -- og post   # only some pieces
 npm run render -- --scale 2 # double-size copies
+npm run ui                  # every element and view: out/ui/index-en.html and images
+npm run ui -- --lang es --page   # only the page, in Spanish
 ```
 
 To use a Chromium you already have: `CHROMIUM_PATH=/path/to/chrome npm run render`.
 
 - Words are in `copy.json`. A post turns red when `days` is seven or less.
 - The Opportunities in the drawings are invented and live in `sample.json`, counted from the date in `today`.
+- `ui/` holds the interface: `ui.css` (look), `icons.mjs`, `kit.mjs` (elements), `views.mjs` (views). It is a design
+  reference; the product reads the same tokens. `npm run ui` fails if anything is wider than its screen.
 - After changing a colour, run `check`, `marks` and `render`, in that order.
