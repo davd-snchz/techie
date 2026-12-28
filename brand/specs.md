@@ -1,6 +1,6 @@
 # Specs
 
-> Status: draft v0.4. How to use the brand, in the same sections as the my-space-base brand
+> Status: draft v0.5. How to use the brand, in the same sections as the my-space-base brand
 > page. Values live in `tokens.json`; when a number here and a token differ, the token wins.
 
 ## 01 Mark
@@ -64,7 +64,8 @@ one point is red: the date that comes next.
 | Now | The large star on the line | The Black Hole | Ink |
 
 - At rest, each Opportunity in the Galaxy is only the Star of its next date. Its blade, its thread and the rest of its Stars appear when it is selected.
-- Behind the Galaxy there are only the four golden curves, as hairlines, and the words "7, 30 and 90 days". (Proposed; David is choosing among four concepts.)
+- The Galaxy is a disc in space, seen at a slant. What is near looks a little larger.
+- Behind it there are only the four golden curves, as hairlines, and the words "7, 30 and 90 days". The Black Hole is empty and has one thin ring.
 - Speed lines are for posts and empty states. Never behind the Timeline, the Galaxy or text to read.
 
 These are the looks. Scale, layout and interaction belong to the
@@ -77,6 +78,7 @@ These are the looks. Scale, layout and interaction belong to the
 - One panel speaks about one Opportunity: the count, the name, the date, the Category and the place. It keeps its size.
 - **Timeline**: with nothing selected, the panel is about the one with the least time left. The shape it speaks of stands on a slanted tab with the colours of the panel.
 - **Galaxy**: with nothing selected, the panel is a preview that moves to the next one every five seconds, from the least time left to the most. Previous, Pause and Next are always at hand.
+- With a mouse, the Star under the pointer speaks too, without selecting it. The keyboard focus does the same.
 - That change is not the turning of the Galaxy. The Galaxy turns on its own, always, and a new preview never moves a Star.
 - When one is selected in the Galaxy, the preview stops and the other Stars fade. Letting go starts again from the least time left.
 
@@ -84,7 +86,16 @@ These are the looks. Scale, layout and interaction belong to the
 
 - The Timeline is a blade that runs down the left edge. Every branch leaves to the right, in order of its next date, and the panel stays in sight at the top.
 - An empty stretch of three weeks or more is written down.
-- The Galaxy keeps its panel at the bottom.
+- The Galaxy keeps its panel at the bottom. A finger only turns it and selects: Stars cannot be pulled.
+
+### The Galaxy answers
+
+`npm run galaxy` in `templates/` writes a page to play with. It is the reference for everything here.
+
+- **Turn**: dragging the background turns the Galaxy and changes its slant.
+- **Pull**, with a mouse: a Star can be pulled from its place. A thread ties it to that place, gets thinner as it stretches and has a longest length. On letting go, the Star springs back. Its date never changes.
+- **Collide**: a Star that is pulled pushes the others aside. If it goes fast it hits them, gently. Each one goes back on its own thread.
+- **Options**, for the person to play with: black or white, all the Opportunities or only the next 30 or 8, 2, 4 or 10 minutes per turn, lines, and the change of preview. The first time: black, all, 2 minutes, with lines and with preview.
 
 ## 06 Interface
 
@@ -121,7 +132,7 @@ Rendered by `templates/`. Platform sizes change: check them again on the day you
 
 ## Motion
 
-- The Galaxy turns once every ten minutes.
+- The Galaxy turns once every two minutes. While a Star is selected, pulled or under the pointer it slows down to a seventh, without stopping.
 - The swallow plays once when a date passes: the star stretches towards the Black Hole and falls in.
 - The preview of the Galaxy changes with a short fade. Pause stops it.
 - With reduced motion everything is still, the preview stays on the first one, and nothing is lost: shape and size already say it.
