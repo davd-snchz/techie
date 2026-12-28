@@ -24,6 +24,10 @@ _Avoid_: Using "event" for the whole **Opportunity**
 Where a person stands with an **Opportunity**: pending, applied or discarded. A discarded **Opportunity** leaves the **Timeline** and the **Galaxy**, and never enters the **Black Hole**.
 _Avoid_: State, stage
 
+**Passed**:
+Said of a date once its moment is over, and of an **Opportunity** once nothing in it is left ahead for the person, given its **Status**. A pending one has passed when its **Application Window** closes, even if its **Event** is still to come.
+_Avoid_: Expired, finished, archived
+
 **Timeline**:
 A person's own **Opportunities**, shown as a line with branches in order of time.
 _Avoid_: Calendar, list
