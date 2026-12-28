@@ -41,14 +41,24 @@ export function views(k) {
   /** `preview`: the information changes on its own every five seconds, because nothing is selected. */
   const galaxyView = ({ items = mine, id = 'languages', preview = true } = {}) => {
     const o = byId(id), ahead = items.filter(isAhead).sort(byTimeLeft), options = { mode, lang, items, selected: id, dim: !preview };
-    const wide = galaxy({ ...options, reach: 430 }), phone = galaxy({ ...options, reach: 182, scale: false });
+    const wide = galaxy({ ...options, reach: 455 }), phone = galaxy({ ...options, reach: 174, scale: false });
     const label = preview ? t(`Preview, ${ahead.indexOf(o) + 1} of ${ahead.length}`, `Vista previa, ${ahead.indexOf(o) + 1} de ${ahead.length}`) : t('Selected', 'Seleccionada');
     const say = `<div class="stack">${preview ? '<span class="pace" aria-hidden="true"></span>' : ''}${k.about(o, label)}<div class="row far fill">${steps(!preview)}${button(t('See details', 'Ver ficha'))}</div></div>`;
     return inside('galaxy', `<div class="sky wide-only"><svg width="1280" height="920" viewBox="0 0 1280 920"><g transform="translate(815 455)">${wide.svg}</g></svg></div>
       <div class="wide-only aside" style="position:absolute;left:32px;bottom:32px;width:330px">${say}</div>
       <div class="wide-only over">${button(t('See as a list', 'Ver como lista'), { glyph: 'timeline' })}</div>
-      <div class="controls wide-only">${only('add', t('Zoom in', 'Acercar'))}${only('less', t('Zoom out', 'Alejar'))}${only('recentre', t('Back to the centre', 'Volver al centro'))}</div>
-      <div class="phone-only" style="margin:-14px -8px 0"><svg width="374" height="380" viewBox="-187 -190 374 380">${phone.svg}</svg></div><div class="phone-only sheet-up">${say}</div>`);
+      <div class="controls wide-only">${only('add', t('Zoom in', 'Acercar'))}${only('less', t('Zoom out', 'Alejar'))}${only('recentre', t('Back to the centre', 'Volver al centro'))}${only('options', t('Galaxy options', 'Opciones de la galaxia'))}</div>
+      <div class="phone-only" style="margin:-14px -8px 0;position:relative"><div style="position:absolute;right:8px;top:14px">${only('options', t('Galaxy options', 'Opciones de la galaxia'))}</div><svg width="374" height="380" viewBox="-187 -190 374 380">${phone.svg}</svg></div><div class="phone-only sheet-up">${say}</div>`);
+  };
+
+  /** What the person can change in the Galaxy. The first time: night, all, two minutes, with lines and with preview. */
+  const galaxyOptions = () => {
+    const option = (label, control) => `<div class="field"><span class="label">${label}</span>${control}</div>`;
+    const turn = (label, on) => `<div class="row far" style="flex-wrap:nowrap"><span class="label">${label}</span>${k.toggle(label, on)}</div>`;
+    return layer(galaxyView(), t('Galaxy options', 'Opciones de la galaxia'), `${option(t('Colour', 'Color'), k.tabs([t('Black', 'Negro'), t('White', 'Blanco')]))}
+      ${option(t('Show', 'Mostrar'), k.tabs([t('All', 'Todas'), t('Next 30', '30 próximas'), t('Next 8', '8 próximas')]))}
+      ${option(t('Minutes per turn', 'Minutos por vuelta'), k.tabs(['2', '4', '10']))}
+      ${turn(t('Lines', 'Líneas'), true)}${turn(t('Change the preview every 5 seconds', 'Cambiar la vista previa cada 5 segundos'), true)}`);
   };
 
   const dates = (o) => {
@@ -144,6 +154,7 @@ export function views(k) {
     v('timeline-many', 'Timeline with 40', 'Timeline con 40', 1, () => timelineView(many)),
     v('galaxy', 'Galaxy, in preview (changes every 5 s)', 'Galaxia, en vista previa (cambia cada 5 s)', 1, () => galaxyView(), { night: true, size: tall }),
     v('galaxy-selected', 'Galaxy, with one selected', 'Galaxia, con una seleccionada', 1, () => galaxyView({ id: 'hackathon', preview: false }), { night: true, size: tall }),
+    v('galaxy-options', 'Options of the Galaxy', 'Opciones de la galaxia', 1, galaxyOptions, { night: true, size: tall }),
     v('galaxy-many', 'Galaxy with 40', 'Galaxia con 40', 1, () => galaxyView({ items: many, id: 'grant' }), { night: true, size: tall }),
     v('detail', 'Opportunity details', 'Ficha de la oportunidad', 1, () => detail(byId('hackathon'))),
     v('form', 'Add or edit', 'Añadir o editar', 1, () => formView()),
