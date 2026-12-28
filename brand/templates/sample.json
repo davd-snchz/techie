@@ -1,23 +1,13 @@
 {
-  "$description": "Invented Opportunities for the drawings, in days from today. 'days' is the time left that sets the colour.",
-  "timeline": {
-    "en": ["City hackathon", "Summer internship", "Research scholarship", "Student conference"],
-    "es": ["Hackathon de la ciudad", "Prácticas de verano", "Beca de investigación", "Congreso de estudiantes"],
-    "dates": [
-      [{ "kind": "window", "from": 0, "to": 1, "days": 1 }, { "kind": "event", "from": 24, "to": 27, "days": 24 }],
-      [{ "kind": "window", "from": 0, "to": 6, "days": 6 }, { "kind": "event", "from": 88, "to": 100, "days": 88 }],
-      [{ "kind": "unopened", "from": 12, "to": 62, "days": 62 }],
-      [{ "kind": "applied", "from": 0, "to": 1, "days": 1 }, { "kind": "event", "from": 74, "to": 77, "days": 74 }]
-    ]
-  },
-  "galaxy": [
-    { "arm": 0, "dates": [{ "kind": "window", "days": 1 }, { "kind": "event", "days": 24 }] },
-    { "arm": 1, "dates": [{ "kind": "window", "days": 6 }, { "kind": "event", "days": 88 }] },
-    { "arm": 2, "dates": [{ "kind": "unopened", "days": 12 }, { "kind": "window", "days": 62 }] },
-    { "arm": 3, "dates": [{ "kind": "applied", "days": 4 }, { "kind": "event", "days": 74 }] },
-    { "arm": 0, "dates": [{ "kind": "window", "days": 140 }, { "kind": "event", "days": 230 }] },
-    { "arm": 3, "dates": [{ "kind": "window", "days": 27 }] },
-    { "arm": 2, "dates": [{ "kind": "event", "days": 190 }] },
-    { "arm": 1, "dates": [{ "kind": "window", "days": 300 }] }
+  "$description": "Invented Opportunities for the drawings, in days from 'today'. 'lane' is the height in the Timeline drawing, 'arm' one of the four curves of the Galaxy. Labels in the Galaxy are placed by hand: [x, y, anchor].",
+  "today": "2026-12-28",
+  "opportunities": [
+    { "id": "hackathon", "en": "City hackathon", "es": "Hackathon de la ciudad", "window": [-12, 1], "event": 19, "lane": -320, "arm": 0, "label": [-46, 70, "start"], "eventLabel": [-42, -2, "end"] },
+    { "id": "internship", "en": "Summer internship", "es": "Prácticas de verano", "window": [-5, 6], "lane": 300, "arm": 1, "label": [40, 22, "start"] },
+    { "id": "job", "en": "Junior backend job", "es": "Oferta backend junior", "window": [-3, 27], "lane": -215, "arm": 2, "label": [-24, -26, "end"] },
+    { "id": "jam", "en": "Winter game jam", "es": "Game jam de invierno", "event": 33, "lane": 105, "arm": 0, "eventLabel": [-20, -62, "start"] },
+    { "id": "grant", "en": "Research grant", "es": "Beca de investigación", "window": [12, 45], "lane": -110, "arm": 3, "label": [-28, -2, "end"] },
+    { "id": "conference", "en": "Student conference", "es": "Congreso de estudiantes", "window": [-20, 4], "applied": true, "event": 74, "lane": 395, "arm": 0, "eventLabel": [42, 2, "start"] },
+    { "id": "master", "en": "Robotics master", "es": "Máster en robótica", "window": [20, 88], "lane": 200, "arm": 1, "label": [-26, -2, "end"] }
   ]
 }

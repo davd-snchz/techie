@@ -1,18 +1,19 @@
 {
   "avatar": [{ "name": "day" }, { "name": "night" }],
   "og": [
-    { "name": "en", "title": "What’s next,\nand how long\nyou have.", "desc": "Hackathons, internships, scholarships and jobs, by the time left." },
-    { "name": "es", "title": "Lo que viene,\ny cuánto\nte queda.", "desc": "Hackathons, prácticas, becas y empleos, según el tiempo que queda." }
+    { "name": "en", "title": "What’s next,\nand how long\nyou have." },
+    { "name": "es", "title": "Lo que viene,\ny cuánto\nte queda." }
   ],
-  "social-preview": [{ "name": "techie", "lang": "en", "title": "What’s next,\nand how long\nyou have." }],
+  "social-preview": [{ "name": "techie", "lang": "en", "title": "What’s next,\nand how long you have." }],
   "post": [
-    { "name": "week-en", "days": 6, "count": "6", "unit": "days left", "title": "Summer internship", "desc": "Applications close on Saturday." },
-    { "name": "week-es", "days": 6, "count": "6", "unit": "días", "title": "Prácticas de verano", "desc": "El plazo cierra el sábado." },
-    { "name": "now-en", "days": 1, "count": "1", "unit": "day left", "title": "City hackathon", "desc": "Applications close tomorrow." },
-    { "name": "season-en", "days": 74, "count": "74", "unit": "days left", "title": "Student conference", "desc": "You applied. Now you wait." }
+    { "name": "now-en", "days": 1, "unit": "day left", "title": "City hackathon", "desc": "Applications close tomorrow." },
+    { "name": "now-es", "days": 1, "unit": "día", "title": "Hackathon de la ciudad", "desc": "El plazo cierra mañana." },
+    { "name": "later-en", "days": 27, "unit": "days left", "title": "Junior backend job", "desc": "Applications close on Sunday 24 January." }
   ],
   "story": [
     { "name": "en", "title": "Every date falls\ntowards now." },
     { "name": "es", "title": "Todas las fechas\ncaen hacia hoy." }
-  ]
+  ],
+  "timeline": [{ "name": "en" }, { "name": "es" }, { "name": "night-es", "mode": "night" }],
+  "galaxy": [{ "name": "en" }, { "name": "es" }, { "name": "day-es", "mode": "day" }]
 }
