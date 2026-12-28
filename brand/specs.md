@@ -1,6 +1,6 @@
 # Specs
 
-> Status: draft v0.5. How to use the brand, in the same sections as the my-space-base brand
+> Status: draft v0.6. How to use the brand, in the same sections as the my-space-base brand
 > page. Values live in `tokens.json`; when a number here and a token differ, the token wins.
 
 ## 01 Mark
@@ -63,6 +63,8 @@ one point is red: the date that comes next.
 | Passed | Not shown | Inside the Black Hole, as a list | - |
 | Now | The large star on the line | The Black Hole | Ink |
 
+- The table says how an Opportunity looks when it speaks. At rest, in the Timeline it is only a spike on its next date: Applications go up and Events go down, and the closer the date, the longer the spike. Red, hatched and hollow keep their meaning.
+- Images out of the product, where nobody can point at a spike, draw the blades with their names instead.
 - At rest, each Opportunity in the Galaxy is only the Star of its next date. Its blade, its thread and the rest of its Stars appear when it is selected.
 - The Galaxy is a disc in space, seen at a slant. What is near looks a little larger.
 - Behind it there are only the four golden curves, as hairlines, and the words "7, 30 and 90 days". The Black Hole is empty and has one thin ring.
@@ -76,17 +78,25 @@ These are the looks. Scale, layout and interaction belong to the
 
 - An Opportunity that is not selected is only a shape: no name, no number, no date. The scale is always written.
 - One panel speaks about one Opportunity: the count, the name, the date, the Category and the place. It keeps its size.
-- **Timeline**: with nothing selected, the panel is about the one with the least time left. The shape it speaks of stands on a slanted tab with the colours of the panel.
+- **Timeline**: with nothing selected, the panel is about the one with the least time left. Its spike grows, and the blade or burst of its next date appears at the tip, with no box behind it. The panel has no box either: it stands on the background.
 - **Galaxy**: with nothing selected, the panel is a preview that moves to the next one every five seconds, from the least time left to the most. Previous, Pause and Next are always at hand.
-- With a mouse, the Star under the pointer speaks too, without selecting it. The keyboard focus does the same.
+- With a mouse, the Star or the spike under the pointer speaks too, without selecting it. The keyboard focus does the same.
 - That change is not the turning of the Galaxy. The Galaxy turns on its own, always, and a new preview never moves a Star.
 - When one is selected in the Galaxy, the preview stops and the other Stars fade. Letting go starts again from the least time left.
 
 ### On a phone
 
-- The Timeline is a blade that runs down the left edge. Every branch leaves to the right, in order of its next date, and the panel stays in sight at the top.
+- The Timeline is a blade that runs down the left edge. Every spike leaves to the right, in order of its next date, and the panel stays in sight at the top, over a thin line. Touching a spike selects it; spikes cannot be bent.
 - An empty stretch of three weeks or more is written down.
 - The Galaxy keeps its panel at the bottom. A finger only turns it and selects: Stars cannot be pulled.
+
+### The Timeline answers
+
+`npm run timeline` in `templates/` writes a page to play with. It is the reference for everything here.
+
+- **Bend**, with a mouse: a spike can be taken by its tip and bent sideways, like grass. Its base stays on its date, it bends its neighbours, and its blade hides meanwhile. On letting go, all of them come back with one soft sway.
+- **Move**: dragging anywhere else moves the line through time. A button says how many are further on, and another one goes back to today.
+- **Options**: all the Opportunities or only the next 30 or 8, weeks or months, and white or black. The first time: all, weeks and white.
 
 ### The Galaxy answers
 
