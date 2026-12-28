@@ -1,6 +1,6 @@
 # Specs
 
-> Status: draft v0.6. How to use the brand, in the same sections as the my-space-base brand
+> Status: draft v0.7. How to use the brand, in the same sections as the my-space-base brand
 > page. Values live in `tokens.json`; when a number here and a token differ, the token wins.
 
 ## 01 Mark
@@ -107,7 +107,7 @@ The Timeline and the preview of the Galaxy use this same order.
 
 - **Bend**, with a mouse: a spike can be taken by its tip and bent sideways, like grass. Its base stays on its date, it bends its neighbours, and its blade hides meanwhile. On letting go, all of them come back with one soft sway.
 - **Move**: dragging anywhere else moves the line through time. A button says how many are further on, and another one goes back to today.
-- **Options**: all the Opportunities or only the next 30 or 8, weeks or months, and white or black. The first time: all, weeks and white.
+- **Options**: all the Opportunities or only the next 30 or 8, and weeks or months. The first time: all and weeks.
 
 ### The Galaxy answers
 
@@ -116,7 +116,7 @@ The Timeline and the preview of the Galaxy use this same order.
 - **Turn**: dragging the background turns the Galaxy and changes its slant.
 - **Pull**, with a mouse: a Star can be pulled from its place. A thread ties it to that place, gets thinner as it stretches and has a longest length. On letting go, the Star springs back. Its date never changes.
 - **Collide**: a Star that is pulled pushes the others aside. If it goes fast it hits them, gently. Each one goes back on its own thread, with one soft bounce at most.
-- **Options**, for the person to play with: black or white, all the Opportunities or only the next 30 or 8, 2, 4 or 10 minutes per turn, lines, and the change of preview. The first time: black, all, 2 minutes, with lines and with preview.
+- **Options**, for the person to play with: all the Opportunities or only the next 30 or 8, 2, 4 or 10 minutes per turn, lines, and the change of preview. The first time: all, 2 minutes, with lines and with preview.
 
 ## 06 Interface
 
@@ -129,10 +129,20 @@ writes a page with all of them, by day and at night, wide and on a phone.
 - **Deleting** is never red. It has the bin, says what it deletes and asks first, because it is permanent. Undo is only for changes of Status.
 - **Icons**: solid, on a 24 px grid, with cut ends. An icon alone always has a name for screen readers.
 - **Category**: eight fixed ones, each with its icon and its name.
+- **Day or night** is chosen only in Settings: By view, Day or Night. By view is the default: day for the Timeline, the Feed and everything else, night for the Galaxy. It does not follow the theme of the device. No view has a switch of its own.
 - **Navigation**: Timeline, Galaxy, Feed. The current one has a blade under it. On a phone, a bar at the bottom with Add in the centre.
 - **Layers** (publish, add, report) sit in the centre, or rise from the bottom on a phone.
 - **A number never goes without its verb**: "Opens in 12 days", not "12 days".
 - "Continue with Google" must follow Google's own rules for its button. Check them when it is built.
+
+### Drawings to update
+
+`templates/` still draws some things as they were in v0.6. Where they differ, this file wins:
+
+- The panel of the Galaxy at rest, instead of the snippet.
+- The white or black switch in the Timeline and the Galaxy, and "Auto" in Settings.
+- Something applied to that has only an Application Window, in order with the rest instead of after them.
+- An Event under way goes last from the day it starts, instead of the day after.
 
 ## 07 Voice
 
