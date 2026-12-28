@@ -1,6 +1,6 @@
 # Voice
 
-> Status: draft v0.1. Techie speaks English and Spanish. Neither is a translation of the
+> Status: draft v0.2. Techie speaks English and Spanish. Neither is a translation of the
 > other: each line is written to sound natural in its own language.
 
 ## In one line
@@ -66,6 +66,6 @@ the interface word; only "plazo" was already settled there.
 
 ## Formatting
 
-- Sentence case everywhere. The name is **Techie** in text; the wordmark is lowercase.
+- Sentence case everywhere. The name is **Techie** in text; the wordmark is in capitals.
 - No exclamation marks and no emoji.
 - Buttons are a verb and, if needed, its object: "Add", "Open website" / "Añadir", "Abrir web".
