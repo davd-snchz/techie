@@ -27,9 +27,10 @@ one point is red: the date that comes next.
 | Paper | `color.paper`, `color.panel` | Day background, cards |
 | Ink | `color.ink`, `color.panel-on-ink` | Text and blades, night background |
 | Grey | `color.muted`, `color.line` and their night pairs | Secondary text, hairlines |
-| Edge | `color.edge`, `color.edge-on-ink` | Dates in their last week |
+| Edge | `color.edge`, `color.edge-on-ink` | Pending closing dates in their last week |
 
-- Red is only for a date that is a week or less away, as text or shape, and for the point of the mark.
+- Red is only for the closing date of a pending Opportunity, a week or less away, as text or shape, and for the point of the mark. It means there is still something to do and little time for it.
+- An opening, an Event or anything already applied to is never red. Size and the count say it is close.
 - Never red: buttons, links, focus, errors, the Feed's Upvotes, decoration.
 - Errors use an icon and words. Destructive actions say what they do.
 - `npm run check` in `templates/` verifies every pair (WCAG 2.2 AA).

@@ -19,7 +19,7 @@ Techie shows what a person has to do next, and how much time is left to do it.
 - The brand lives in `brand/`: `vision.md`, `voice.md`, `specs.md`, `tokens.json` (W3C Design Tokens), `assets/` (marks) and `templates/` (images in code).
 - It derives from [my-space-base](https://github.com/davd-snchz/my-space-base) (folder `brand/`) but has its own palette and aesthetic goal. Do not copy the my-space-base palette into Techie.
 - `brand/tokens.json` is the only source of design values. Never hard-code a colour outside it.
-- Red (`role.*.urgent`) means a date that is a week or less away, and nothing else. Never use it for buttons, links or errors.
+- Red (`role.*.urgent`) means the closing date of a pending Opportunity, a week or less away, and nothing else. An opening or an Event is never red. Never use it for buttons, links or errors.
 - The Timeline and the Feed are day by default; the Galaxy is night by default.
 - `brand/assets/` is generated: run `npm run marks` in `brand/templates/`, do not edit the files by hand.
 

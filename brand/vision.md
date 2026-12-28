@@ -30,7 +30,7 @@ Techie is a child of the [my-space-base](https://github.com/davd-snchz/my-space-
 |---|---|---|
 | Subject | A person and his own light | Your dates and the time left |
 | Mark | An eclipse | A burst with a star cut out of it and one red point |
-| Red | A dark eclipse red, for details | A brighter red that means one thing: a week or less |
+| Red | A dark eclipse red, for details | A brighter red that means one thing: a week or less to apply |
 | Line | Thin, engraved | Heavy and sharp: blades, bursts, speed lines |
 | Type | Geist with a serif accent | Wide, black Archivo, with Geist to read |
 | Feeling | Introspective, elevated | Awake, direct, on your side |
@@ -47,7 +47,7 @@ What stays: ink on paper, the sky, manga as a reference, Geist, and empty space.
 
 1. **Clear first.** What to do next is obvious before anything is beautiful.
 2. **Sharp, not aggressive.** The shapes cut; the words never do. Techie does not scold or invent pressure.
-3. **One red, one meaning.** Red is the last week. A screen without red is good news.
+3. **One red, one meaning.** Red is the last week to apply. A screen without red is good news.
 4. **Shared luck.** An Opportunity is worth more when someone else also hears about it in time.
 
 ## How it looks
