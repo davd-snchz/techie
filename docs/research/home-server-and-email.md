@@ -2,6 +2,53 @@
 
 Research for [issue #7](https://github.com/davd-snchz/techie/issues/7). Checked on 2026-12-28. Prices exclude VAT unless stated. Lines marked _Inference_ are reasoning, not something a source says.
 
+## Short summary
+
+- **Exposing it.** Three routes work: Cloudflare Tunnel (free, no open ports, works behind carrier-grade NAT, hides the home IP), open ports with a reverse proxy (free, but needs a public IPv4 and shows the home IP), and a small relay server (from about €5.49 a month, hides the home IP, no dependence on Cloudflare). Tailscale Funnel is out: it cannot use David's own domain.
+- **MCP works through all three.** Creating, reading and editing Opportunities are short calls that can answer with plain JSON. If a reply streams, it must send something at least every 125 seconds behind Cloudflare, and every 60 seconds behind a default nginx.
+- **Claude reaches connectors over IPv4 and port 443 only.** An IPv6-only home connection with open ports will therefore not work for MCP.
+- **Email.** Resend, Brevo, Mailjet and Mailgun have usable free tiers (100 to 300 emails a day). Sending over standard SMTP makes the provider a configuration value, so switching means new credentials and DNS records, not new code.
+- **Backups.** A nightly `pg_dump`, encrypted by restic into storage outside the house, restores on any machine. Expected cost is zero while it stays under 10 GB.
+
+**Suggested starting point:** Cloudflare Tunnel, Resend over SMTP, and `pg_dump` with restic to Backblaze B2. The main reason to choose differently is an audience in Spain; see the first open choice.
+
+## Open choices for David
+
+1. **Which route in.** The tunnel is the cheapest and simplest. Against it: Cloudflare handles the traffic unencrypted, can end a free service at any time, needs the domain's DNS, and some of its addresses are blocked in Spain during football matches. The relay avoids those points for about €5.49 to €6.49 a month and one more machine to maintain. Open ports only make sense with a public IPv4 and no concern about showing the home IP.
+2. **Which email provider.** Resend is the plainest fit, but stores account data in the United States and stops at 100 emails a day. Brevo allows 300 a day but puts its logo on every free email. Mailjet allows 200 a day; whether its logo appears on codes is unverified. Amazon SES has no such daily ceiling and costs cents, with more setup.
+3. **How much data may be lost.** A nightly dump can lose up to a day of changes. Dumping every hour is a cheap improvement. Continuous archiving narrows it to about a minute, with much more to run.
+4. **Where backups live.** Backblaze B2 or Cloudflare R2, both with 10 GB free. If the tunnel is chosen, B2 avoids having the site and its backups depend on one account.
+
+## What David must check
+
+**Server**
+
+- [ ] Processor type (x86 or ARM), so that the Docker images match.
+- [ ] Free memory and disk, and whether the disk is healthy.
+- [ ] Whether it stays on all day, and starts again by itself, containers included, after a power cut.
+- [ ] What else runs on it, and whether ports 80 and 443 are already taken.
+- [ ] Which ports Docker already publishes. Published ports bypass `ufw` ([Docker](https://docs.docker.com/engine/network/packet-filtering-firewalls/)).
+- [ ] Whether the server can be separated from the rest of the home network, such as a guest network or VLAN.
+
+**Connection**
+
+- [ ] Whether there is a public IPv4. Compare the WAN address shown by the router with the address a "what is my IP" page shows. If they differ, or the WAN address is in `100.64.0.0/10`, it is carrier-grade NAT ([RFC 6598](https://datatracker.ietf.org/doc/html/rfc6598)).
+- [ ] Whether the provider uses IPv6 with shared IPv4, and whether it offers a public IPv4 on request, and at what price.
+- [ ] Whether the IP address is fixed or changes.
+- [ ] Whether the provider blocks incoming ports 80 and 443. Only matters for open ports.
+- [ ] Whether the network allows outgoing port 7844 (TCP and UDP) for the tunnel, 587 or 465 for email, and UDP for WireGuard.
+- [ ] Upload speed, and whether the contract allows hosting a public service.
+- [ ] Which country most users will be in. If Spain, read [Blocking in Spain](#blocking-in-spain).
+
+**Domain**
+
+- [ ] Which domain, where it is registered, when it expires, and whether renewal is automatic.
+- [ ] Whether its nameservers can be moved to Cloudflare, and whether DNSSEC is on. It must be turned off before the move ([Cloudflare](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/)).
+- [ ] What already uses the domain: other sites, and above all existing email (MX, SPF, DKIM, DMARC). Copy every record before moving.
+- [ ] Whether any present or past record shows the home IP.
+- [ ] Which subdomain Techie gets, and which one sends email, for example `auth.example.com`.
+- [ ] Whether the DNS provider has an API, needed for changing IPs and for certificates without open ports.
+
 ## Exposing the server
 
 | | Cloudflare Tunnel | Open ports and reverse proxy | Relay server |
