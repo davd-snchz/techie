@@ -122,7 +122,7 @@ Issue #8 covers this in depth. What matters for the stack:
 | Option | Google | Emailed code | OAuth server for MCP | Extra container |
 | --- | --- | --- | --- | --- |
 | **Better Auth** 1.7.32 | [Yes](https://better-auth.com/docs/authentication/google) | [Yes](https://better-auth.com/docs/plugins/email-otp) | [Yes](https://better-auth.com/docs/plugins/mcp): CIMD, and DCR if enabled | No |
-| **Auth.js** | Yes | Not checked | None found | No |
+| **Auth.js** | [Popular services](https://github.com/nextauthjs/next-auth); Google not checked by name | Not checked | None found | No |
 | **node-oidc-provider** 9.16.4 | No, build it | No, build it | [Yes](https://github.com/panva/node-oidc-provider): DCR stable, CIMD experimental | No |
 | **Logto** (self-hosted) | Social sign-in; Google not checked by name | [Sign-up confirmed](https://docs.logto.io/end-user-flows/sign-up-and-sign-in/sign-up); sign-in not checked | [CIMD](https://docs.logto.io/integrate-logto/third-party-applications/dynamic-apps); no general DCR found | Yes |
 | **Keycloak** | Not checked | Not checked | [DCR supported; CIMD and resource indicators experimental](https://www.keycloak.org/securing-apps/mcp-authz-server) | Yes |
