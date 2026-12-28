@@ -116,3 +116,58 @@ These are design suggestions (_Inference_):
 - Treat a provider rejection as a visible error, and suggest Google sign-in.
 - Turn off open and click tracking, and send short plain emails.
 - Alert David at around 80% of the daily quota.
+
+## Backing up Postgres
+
+### Method
+
+| | `pg_dump` on a schedule | Continuous archiving |
+| --- | --- | --- |
+| Data at risk | Since the last dump | About a minute with [`archive_timeout`](https://www.postgresql.org/docs/current/continuous-archiving.html) set that way |
+| Restores to | Newer Postgres versions and [other processor types](https://www.postgresql.org/docs/current/backup-dump.html) | The same major version and a compatible machine |
+| Scope | One database | The whole server only |
+| Effort | Low | High: base backups plus an unbroken chain of logs |
+
+`pg_dump` suits Techie: the data is small and must be portable. It takes a [consistent snapshot without blocking](https://www.postgresql.org/docs/current/backup-dump.html) the app. Points to respect:
+
+- It does not include roles. Save them with [`pg_dumpall --globals-only`](https://www.postgresql.org/docs/current/backup-dump.html), treating that file as secret, or recreate the role at the destination and restore with `--no-owner`.
+- It [refuses to dump a server newer than itself](https://www.postgresql.org/docs/current/app-pgdump.html), and loading into an older major version is not guaranteed. Run it from the same Postgres image as the database.
+
+### Encrypting and storing
+
+- [restic](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html) encrypts before upload and works with S3-compatible storage. **Losing its password means losing the backups**, so keep it off the server too, for example in a password manager.
+- Use [`--stdin-from-command`](https://restic.readthedocs.io/en/stable/040_backup.html), not a pipe. With a pipe, a failed dump can be saved as a successful empty backup.
+- Keep, for example, 7 daily, 4 weekly and 6 monthly copies with [`forget` and `prune`](https://restic.readthedocs.io/en/stable/060_forget.html).
+
+| Storage | Free | Beyond that | Downloading |
+| --- | --- | --- | --- |
+| [Backblaze B2](https://www.backblaze.com/cloud-storage/pricing) | 10 GB | $6.95/TB a month | Free up to 3 times the stored amount |
+| [Cloudflare R2](https://developers.cloudflare.com/r2/pricing/) | 10 GB | $0.0185/GB a month; $0.015 until 15 March 2027 for subscriptions started before 1 January 2027 | Free |
+
+R2 needs a [subscription through a checkout](https://developers.cloudflare.com/r2/get-started/), even for the free amount.
+
+Also back up, encrypted, what the database does not hold: the Compose file, environment settings, signing keys, and tunnel or WireGuard credentials. _Inference:_ a key stored on the server that can delete backups lets an intruder delete them too, so use a restricted key or a second copy.
+
+### Restoring elsewhere
+
+1. Install Docker on the new machine and copy the Compose file and secrets.
+2. Start only Postgres, on the same or a newer major version.
+3. Fetch the latest copy with `restic restore` or `restic dump`.
+4. Create the role and an empty database from `template0`, then run `pg_restore --no-owner --exit-on-error`.
+5. Run [`ANALYZE`](https://www.postgresql.org/docs/current/backup-dump.html), start the app, and compare row counts.
+6. Point the entrance at the new machine. With the tunnel, run `cloudflared` there with the same token and stop the old one first, so that two copies of the database never receive traffic.
+
+A backup counts only once restored. Practise this before launch and every few months, run [`restic check --read-data-subset`](https://restic.readthedocs.io/en/stable/045_working_with_repos.html) regularly, and send an alert when a nightly backup does not finish.
+
+## Not verified
+
+- David's server, connection and domain: nothing was probed, hence the checklist.
+- Behaviour of real MCP calls through each route. Conclusions come from documentation; no test was run.
+- Connection limits of AI clients other than Claude.
+- Brevo: its help pages refused direct reading, so its figures come from search extracts of those pages. Its paid price was not found.
+- Mailjet: whether free transactional emails carry its logo. Its pages conflict or refused reading.
+- Postmark: the approval process comes from a search extract of its own page.
+- SMTP support in Brevo and Mailjet is stated on their pages; for Mailgun, Postmark and SES it is from general knowledge.
+- Restoring continuous archives only to the same major version: the page read calls them "extremely server-version-specific" without giving the exact rule.
+- Whether email deliverability differs between providers. Only their own marketing claims were found.
+- Hetzner's exposure to the blocks in Spain.
