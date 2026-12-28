@@ -63,5 +63,5 @@ The unique name a person chooses when creating their account, shown on their **P
 _Avoid_: Username, nickname, handle
 
 **Administrator**:
-The person who looks after the **Feed**: they can delete any **Post** and block an account. A blocked account cannot publish or upvote, but keeps its **Timeline**.
+The person who looks after the **Feed**: they can delete any **Post** and block an account. A blocked account cannot publish or upvote, but keeps its **Timeline**. While it is blocked, its **Posts** are hidden and its **Upvotes** do not count.
 _Avoid_: Moderator, owner
