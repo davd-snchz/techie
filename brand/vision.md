@@ -53,8 +53,8 @@ What stays: ink on paper, the sky, manga as a reference, Geist, and empty space.
 - **Day for the Timeline and the Feed, night for the Galaxy.** Those are the defaults. Every
   view has both versions.
 - **Every line works.** A line behind the content is there because it measures something. The
-  Galaxy has its golden curves and three distances, and nothing else.
-- **Nothing is round** except the Black Hole and the curves around it.
+  Galaxy has its golden curves and three distances, and nothing else, and the person can hide the curves.
+- **Nothing is round** except the Black Hole, its ring and the curves around it.
 - **The number is the image.** The days left are the largest thing in a view, and only one
   Opportunity shows them at a time.
 
