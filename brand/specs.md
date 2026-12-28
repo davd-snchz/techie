@@ -94,7 +94,7 @@ These are the looks. Scale, layout and interaction belong to the
 
 - **Turn**: dragging the background turns the Galaxy and changes its slant.
 - **Pull**, with a mouse: a Star can be pulled from its place. A thread ties it to that place, gets thinner as it stretches and has a longest length. On letting go, the Star springs back. Its date never changes.
-- **Collide**: a Star that is pulled pushes the others aside. If it goes fast it hits them, gently. Each one goes back on its own thread.
+- **Collide**: a Star that is pulled pushes the others aside. If it goes fast it hits them, gently. Each one goes back on its own thread, with one soft bounce at most.
 - **Options**, for the person to play with: black or white, all the Opportunities or only the next 30 or 8, 2, 4 or 10 minutes per turn, lines, and the change of preview. The first time: black, all, 2 minutes, with lines and with preview.
 
 ## 06 Interface
