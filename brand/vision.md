@@ -17,7 +17,8 @@ out without reading a number.
 
 In the Timeline, the edge is a **spike**. Each Opportunity is one, standing on its next date:
 the closer the date, the longer the spike. The blade appears at its tip when the person points
-at it, so a full Timeline stays quiet and only one Opportunity speaks.
+at it, so a full Timeline stays quiet and only one Opportunity speaks. On a phone, where nobody
+can point, each one has its words written.
 
 Around the blades there is a sky. A date is a star that grows as it gets closer, an Event is a
 burst, and now is a Black Hole that takes whatever has passed.
@@ -60,7 +61,7 @@ What stays: ink on paper, the sky, manga as a reference, Geist, and empty space.
   Galaxy has its golden curves and three distances, and nothing else, and the person can hide the curves.
 - **Nothing is round** except the Black Hole, its ring and the curves around it.
 - **The number is the image.** The days left are the largest thing in a view, and only one
-  Opportunity shows them at a time.
+  Opportunity shows them that large.
 
 ## What the brand is not
 

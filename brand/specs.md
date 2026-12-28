@@ -1,6 +1,6 @@
 # Specs
 
-> Status: draft v0.7. How to use the brand, in the same sections as the my-space-base brand
+> Status: draft v0.8. How to use the brand, in the same sections as the my-space-base brand
 > page. Values live in `tokens.json`; when a number here and a token differ, the token wins.
 
 ## 01 Mark
@@ -71,11 +71,13 @@ one point is red: the date that comes next.
 - Behind it there are only the four golden curves, as hairlines, and the words "7, 30 and 90 days". The Black Hole is empty and has one thin ring.
 - Speed lines are for posts and empty states. Never behind the Timeline, the Galaxy or text to read.
 
-These are the looks. Scale, layout and interaction belong to the
-[Timeline](https://github.com/davd-snchz/techie/issues/10) and
-[Galaxy](https://github.com/davd-snchz/techie/issues/11) prototypes.
+The scale, layout and interaction of the Timeline were tried in its
+[prototype](https://github.com/davd-snchz/techie/issues/10). Those of the Galaxy belong to
+[its own](https://github.com/davd-snchz/techie/issues/11).
 
 ### Only one speaks
+
+This is the rule of the Galaxy, and of the Timeline on a wide screen. On a phone, every branch of the Timeline has its words.
 
 - An Opportunity that is not selected is only a shape: no name, no number, no date. The scale is always written.
 - The panel speaks about one Opportunity: the count, the name, the date, the Category and the place. It keeps its size. Its name and a button both open the full details.
@@ -97,8 +99,13 @@ The Timeline and the preview of the Galaxy use this same order.
 
 ### On a phone
 
-- The Timeline is a blade that runs down the left edge. Every spike leaves to the right, in order of its next date, and the panel stays in sight at the top, over a thin line. Touching a spike selects it; spikes cannot be bent.
-- An empty stretch of three weeks or more is written down.
+- The Timeline is a blade that runs down the left edge, evenly spaced, with a branch to the right for each date still ahead, in order of time. The closer the date, the longer the branch.
+- Every branch has its words: the time left with its verb, the name and the exact date. There is no panel. The first branch is the one that speaks first, and the only one with the very large count and its buttons in sight.
+- An Opportunity has one branch for each of its dates, so it can appear twice: "6 days left" and, further down, "Starts in 19 days". The Next Date is in ink, or red if it is urgent; the later ones are thinner, in grey, and say whose they are. Once applied, a date of its Application Window has no branch if there is an Event.
+- At the tip, an Event has its burst and an opening has a hollow star over a hatched branch. A closing date is only the point.
+- Touching a branch opens it in place, with the Category, the place and the buttons, and underlines the other branch of the same Opportunity. "See details" opens the full details.
+- The branches are grouped under "This week" and then by month. An empty stretch of three weeks or more is written down.
+- One filter: all, pending or applied. There is no scale and no number of Opportunities to choose.
 - In the Galaxy the snippet of the preview floats as on a wide screen. Touching a Star selects it at once and the panel rises from the bottom; touching the background closes it. A finger only turns the Galaxy and selects: Stars cannot be pulled.
 
 ### The Timeline answers
@@ -107,7 +114,8 @@ The Timeline and the preview of the Galaxy use this same order.
 
 - **Bend**, with a mouse: a spike can be taken by its tip and bent sideways, like grass. Its base stays on its date, it bends its neighbours, and its blade hides meanwhile. On letting go, all of them come back with one soft sway.
 - **Move**: dragging anywhere else moves the line through time. A button says how many are further on, and another one goes back to today.
-- **Options**: all the Opportunities or only the next 30 or 8, and weeks or months. The first time: all and weeks.
+- **Options**: all the Opportunities or only the next 30 or 8, and days, weeks or months. It always opens in weeks: the scale never changes on its own, however full the week is.
+- **Days** is for a full week: each day has its weekday and date, and the spikes of one day stand apart, so that each can be pointed at. In weeks and months they stand close together.
 
 ### The Galaxy answers
 
@@ -143,6 +151,8 @@ writes a page with all of them, by day and at night, wide and on a phone.
 - The white or black switch in the Timeline and the Galaxy, and "Auto" in Settings.
 - Something applied to that has only an Application Window, in order with the rest instead of after them.
 - An Event under way goes last from the day it starts, instead of the day after.
+- The Timeline on a phone, with nameless spikes and a panel, instead of branches with words.
+- The Timeline on a wide screen without the scale of days, and with the spikes of the Events crossing the dates written under the line. Those dates must stay clear.
 
 ## 07 Voice
 
