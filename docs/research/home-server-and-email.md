@@ -76,3 +76,43 @@ _Inference:_ a comment line every 15 to 30 seconds satisfies all of them. That a
 - Validate the `Origin` header on the MCP endpoint, as the [specification requires](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 - Trust forwarded visitor addresses only from the known proxy; otherwise limits on sign-in attempts can be dodged.
 - Keep administration (SSH) off the public route.
+
+## Sending email
+
+One sign-in code is one email, so 100 a day means about 100 email sign-ins a day. Google sign-ins use none.
+
+| Provider | Free tier | Next step | Points to weigh |
+| --- | --- | --- | --- |
+| [Resend](https://resend.com/pricing) | 100/day, 3,000/month, 3 domains | $20/month for 50,000 | Over the limit it [rejects with error 429 and does not queue](https://resend.com/docs/knowledge-base/account-quotas-and-limits). Can send from Ireland, but [stores account data in the US](https://resend.com/docs/dashboard/domains/regions). |
+| [Brevo](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan) | 300/day | Not verified | Every free email carries "Sent with Brevo". Up to 1,000 extra emails wait in a queue, too late for a code. Account needs approval. |
+| [Mailjet](https://www.mailjet.com/pricing/) | 200/day, 6,000/month | $8.10/month, billed yearly, for 8,000 | Free campaigns carry its logo; unclear for codes. |
+| [Mailgun](https://www.mailgun.com/pricing/) | 100/day, 3,000/month, 1 domain | $15/month for 10,000 | Keeps logs for 1 day only. |
+| [Postmark](https://postmarkapp.com/pricing) | 100/**month** | $15/month for 10,000 | Free tier is only enough for testing. New accounts are [reviewed by hand](https://postmarkapp.com/support/article/1084-how-does-the-account-approval-process-work). |
+| [Amazon SES](https://aws.amazon.com/ses/pricing/) | Only credits for new AWS customers | $0.16 per 1,000 (Essentials), no fixed fee | Starts [restricted to verified recipients and 200/day](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html); leaving that needs a request, answered within 96 hours. |
+| [Cloudflare Email Service](https://developers.cloudflare.com/email-service/platform/pricing/) | Only to verified addresses | [Workers Paid, from $5/month](https://developers.cloudflare.com/workers/platform/pricing/), 3,000 included | More dependence on Cloudflare. |
+
+### DNS records
+
+- **What Gmail requires.** [All senders](https://support.google.com/a/answer/81126?hl=en) need SPF or DKIM, TLS, valid reverse DNS and a spam rate below 0.3%. The provider handles TLS and reverse DNS for its own servers (_Inference_). From 5,000 messages a day, SPF, DKIM and DMARC are all required. Set up all three from the start.
+- **What each provider asks for.** Exact values appear in its dashboard after adding the domain:
+  - Resend: DKIM and SPF through [TXT and MX or CNAME records](https://resend.com/docs/add-a-domain), by default under `send.`.
+  - Brevo: a verification TXT, DKIM (one TXT or two CNAMEs) and [DMARC](https://help.brevo.com/hc/en-us/articles/12163873383186-Authenticate-your-domain-with-Brevo-Brevo-code-DKIM-DMARC).
+  - Mailgun: [SPF, DKIM, a tracking CNAME and MX](https://documentation.mailgun.com/docs/mailgun/user-manual/domains/domains-verify). MX is for receiving; do not replace existing mail records with it.
+  - Postmark: [DKIM and a Return-Path CNAME](https://postmarkapp.com/support/article/how-do-i-verify-a-domain).
+- **On Cloudflare DNS,** email CNAMEs must be "DNS only", not proxied, or [verification fails](https://resend.com/docs/add-a-domain).
+- **Use a subdomain** such as `auth.example.com`. Resend [recommends it](https://resend.com/docs/dashboard/domains/introduction) to keep reputations apart, and it leaves the main domain's email untouched.
+
+### Switching providers
+
+- Resend ([SMTP settings](https://resend.com/docs/send-with-smtp)), Brevo, Mailjet, Mailgun, Postmark and SES accept standard SMTP. Keep host, port, user, password and sender in configuration, and avoid provider templates.
+- Prepare a second provider's DNS records in advance. DNS can take up to 72 hours to verify, too long during an outage. DKIM records from several providers can coexist when their selectors differ; a domain must have only one SPF record, so give each provider its own return-path subdomain (_Inference_).
+- If a relay server is ever used to send, Hetzner [blocks ports 25 and 465 by default but not 587](https://docs.hetzner.com/cloud/servers/faq/).
+
+### Making codes arrive
+
+These are design suggestions (_Inference_):
+
+- Limit code requests per address, per visitor IP and overall. Otherwise one bot can spend the daily quota and lock out everyone who signs in by email.
+- Treat a provider rejection as a visible error, and suggest Google sign-in.
+- Turn off open and click tracking, and send short plain emails.
+- Alert David at around 80% of the daily quota.
