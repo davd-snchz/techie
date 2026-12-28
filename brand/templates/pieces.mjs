@@ -16,10 +16,10 @@ const piece = (mode, w, h, html) => `<div class="piece ${mode}" style="width:${w
 const svg = (w, h, content, box = `0 0 ${w} ${h}`) => `<svg width="${w}" height="${h}" viewBox="${box}">${content}</svg>`;
 /** The Galaxy in a box of w × h, with (cx, cy) as its centre and `reach` as its radius. */
 const sky = (w, h, cx, cy, reach, options) => svg(w, h, `<g transform="translate(${cx} ${cy}) scale(${reach / 560})">${galaxy(options).svg}</g>`);
-const quiet = { label: () => false };
+const quiet = { scale: false, selected: 'hackathon' };
 /** The Timeline scaled to a width. */
 const line = (w, options) => {
-  const { svg: drawing, width, height } = timeline(options);
+  const { svg: drawing, width, height } = timeline({ names: true, ...options });
   return svg(w, Math.round((height * w) / width), drawing, `0 0 ${width} ${height}`);
 };
 
@@ -59,6 +59,6 @@ export const pieces = {
   },
   galaxy: {
     width: 1600, height: 1240,
-    render: ({ name, mode = 'night' }) => piece(mode, 1600, 1240, sky(1600, 1240, 800, 615, 560, { mode, lang: name.slice(-2) })),
+    render: ({ name, mode = 'night' }) => piece(mode, 1600, 1240, sky(1600, 1240, 800, 615, 560, { mode, lang: name.slice(-2), selected: 'hackathon' })),
   },
 };
