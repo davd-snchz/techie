@@ -100,8 +100,8 @@ const draw = () => {
   const drawStar = (s) => {
     const p = place(s), colour = s.o.urgent ? c.urgent : c.text, pulled = Math.hypot(s.x, s.y);
     if (pulled > (s === held?.star ? 1.5 : 5)) {
-      // The thread gets thinner as it stretches, and swings a little on the way back.
-      const l = pulled, nx = -s.y / l, ny = s.x / l, swing = Math.max(-40, Math.min(40, (s.vx * nx + s.vy * ny) * 0.05 + (s === held?.star ? 0 : Math.sin(performance.now() / 28) * Math.min(9, Math.hypot(s.vx, s.vy) * 0.012))));
+      // The thread gets thinner as it stretches, and bends a little when it moves sideways.
+      const l = pulled, nx = -s.y / l, ny = s.x / l, swing = Math.max(-40, Math.min(40, (s.vx * nx + s.vy * ny) * 0.05));
       g.beginPath(); g.moveTo(p.ax, p.ay); g.quadraticCurveTo((p.ax + p.x) / 2 + nx * swing, (p.ay + p.y) / 2 + ny * swing, p.x, p.y);
       g.strokeStyle = colour; g.lineWidth = 3.4 - 2.2 * (pulled / THREAD); g.stroke();
       needles(p.ax, p.ay, 7, { waist: 0.71 }); g.fillStyle = c.bg; g.fill(); g.lineWidth = 1.6; g.stroke();
@@ -159,7 +159,7 @@ const move = (dt) => {
         const to = d < soft ? d : soft + (THREAD - soft) * (1 - Math.exp(-(d - soft) / (THREAD - soft)));
         tx = (dx / d) * to; ty = (dy / d) * to;
       }
-      const pull = mine ? 900 : 130, drag = mine ? 55 : 8.5;
+      const pull = mine ? 900 : 130, drag = mine ? 55 : 16.5; // one soft bounce on the way back, and no more
       s.vx += ((tx - s.x) * pull - s.vx * drag) * q; s.vy += ((ty - s.y) * pull - s.vy * drag) * q;
       s.x += s.vx * q; s.y += s.vy * q;
     });
@@ -187,7 +187,7 @@ const collide = (a, b, ha, hb, touch) => {
   a.x -= (nx * over * ma) / sum; a.y -= (ny * over * ma) / sum; b.x += (nx * over * mb) / sum; b.y += (ny * over * mb) / sum;
   const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
   if (closing <= 0) return;
-  const push = (closing * (0.2 + 2.6 * Math.max(0, Math.min(1, (closing - HIT[0]) / (HIT[1] - HIT[0]))))) / sum;
+  const push = (closing * (0.2 + 2.2 * Math.max(0, Math.min(1, (closing - HIT[0]) / (HIT[1] - HIT[0]))))) / sum;
   a.vx -= nx * push * ma; a.vy -= ny * push * ma; b.vx += nx * push * mb; b.vy += ny * push * mb;
 };
 const frame = (now) => {
