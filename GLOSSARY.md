@@ -53,3 +53,7 @@ _Avoid_: Publication, share
 **Upvote**:
 A person's mark that a **Post** is worth seeing. The **Feed** can be ordered by age or by **Upvotes**.
 _Avoid_: Like, rating
+
+**Public Name**:
+The unique name a person chooses when creating their account, shown on their **Posts**. It is never taken from their email address or their Google account.
+_Avoid_: Username, nickname, handle
