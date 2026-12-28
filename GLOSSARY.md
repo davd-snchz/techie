@@ -57,3 +57,7 @@ _Avoid_: Like, rating
 **Public Name**:
 The unique name a person chooses when creating their account, shown on their **Posts**. It is never taken from their email address or their Google account.
 _Avoid_: Username, nickname, handle
+
+**Administrator**:
+The person who looks after the **Feed**: they can delete any **Post** and block an account. A blocked account cannot publish or upvote, but keeps its **Timeline**.
+_Avoid_: Moderator, owner
