@@ -5,39 +5,15 @@
 //   npm run render -- --scale 2 og    double-size copies
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
-import { cssVariables } from './lib/tokens.mjs';
+import { css } from './lib/page.mjs';
 import { pieces } from './pieces.mjs';
 
 const { values, positionals } = parseArgs({ options: { scale: { type: 'string', default: '1' } }, allowPositionals: true });
 const scale = Number(values.scale);
 const unknown = positionals.filter((id) => !pieces[id]);
 if (unknown.length) throw new Error(`Unknown pieces: ${unknown.join(', ')}. There are: ${Object.keys(pieces).join(', ')}`);
-
-const require = createRequire(import.meta.url);
-const face = (family, file, extra = '') =>
-  `@font-face{font-family:"${family}";src:url(data:font/woff2;base64,${fs.readFileSync(require.resolve(file)).toString('base64')}) format("woff2");font-weight:100 900;${extra}}`;
-const css = `
-${face('Archivo', '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2', 'font-stretch:62% 125%')}
-${face('Geist', '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2')}
-${face('Geist Mono', '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2')}
-:root{${cssVariables}}
-*{box-sizing:border-box;margin:0}
-body{font:var(--font-weight-regular) 16px/var(--font-leading-body) var(--font-family-text)}
-svg{display:block}
-.piece{position:relative;overflow:hidden}
-.day{background:var(--role-day-bg);color:var(--role-day-text)}
-.night{background:var(--role-night-bg);color:var(--role-night-text)}
-.day .muted{color:var(--role-day-text-muted)}
-.night .muted{color:var(--role-night-text-muted)}
-.mono{font-family:var(--font-family-mono)}
-.display,.black{font-family:var(--font-family-display);font-weight:var(--font-weight-black);font-stretch:calc(var(--font-stretch-black) * 1%)}
-.display{letter-spacing:var(--font-tracking-display);line-height:var(--font-leading-display)}
-.black{letter-spacing:-.05em}
-.name{font:var(--font-weight-bold) 22px var(--font-family-display);font-stretch:calc(var(--font-stretch-bold) * 1%)}
-.meta{font:var(--font-weight-regular) 14px var(--font-family-mono)}`;
 
 const copy = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'copy.json'), 'utf8'));
 const out = path.join(import.meta.dirname, 'out');
