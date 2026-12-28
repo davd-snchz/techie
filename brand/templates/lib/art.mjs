@@ -1,8 +1,8 @@
 // The Timeline and the Galaxy, drawn with the brand. Both take any list of Opportunities
 // and place it on their own. They show the look; the prototypes decide scale and interaction.
-import { at, burst, check, f, hatch, polar, random, star } from './shapes.mjs';
+import { at, burst, check, f, hatch, polar, star } from './shapes.mjs';
 import { isUrgent, starSize, surface, tokens } from './tokens.mjs';
-import { core, date, days, eventDates, exact, monthName, nextMonth, sentence, situation, today } from './words.mjs';
+import { byTimeLeft, core, date, days, eventDates, exact, isAhead, monthName, nextMonth, sentence, situation, today } from './words.mjs';
 
 const text = (x, y, content, cls, fill, extra = '') => `<text x="${f(x)}" y="${f(y)}" class="${cls}" fill="${fill}" ${extra}>${content}</text>`;
 const halo = (colour) => `stroke="${colour}" stroke-width="8" stroke-linejoin="round" paint-order="stroke"`;
@@ -28,38 +28,43 @@ export function bladeStyle(kind, c, hatchId) {
 export const blade = (x1, x2, y, attrs, half = 13) =>
   `<path d="M${f(x1)} ${y - half}L${f(Math.max(x2, x1 + half * 2))} ${y}L${f(x1 + half * 0.95)} ${y + half}L${f(x1 + half * 0.55)} ${y + half * 0.12}Z" ${attrs}/>`;
 
-const eventColour = (o, c) => (['closed', 'discarded', 'passed'].includes(situation(o)) ? c.muted : c.text);
 /** Red never reaches an Event: a close one grows instead. */
 export const eventSize = (o) => (o.event[0] <= tokens['time.week.max-days'] ? 27 : 21);
 
-const FIRST = -7, LANE = 82, NEAR = 104;
+const FIRST = -7;
 
-/** Timeline over `width` px. Returns the drawing and its height. */
-export function timeline({ mode = 'day', lang = 'en', items = core, width = 1600, last: end = LAST } = {}) {
-  const c = surface(mode), id = `hatch-line-${mode}-${drawings++}`;
+/**
+ * Timeline over `width` px. Returns the drawing and its height.
+ * In the product nothing is written beside the shapes: the `selected` one stands on a tab with
+ * the colours of the panel that speaks about it. `names` writes them all, for images out of the product.
+ */
+export function timeline({ mode = 'day', lang = 'en', items = core, width = 1600, last: end = LAST, names = false, selected } = {}) {
+  const c = surface(mode), inverse = surface(mode === 'day' ? 'night' : 'day'), id = `hatch-line-${mode}-${drawings++}`;
+  const lane0 = names ? 104 : 90, laneStep = names ? 82 : 46;
   const x = (d) => 104 + ((Math.max(d, FIRST) - FIRST) / (end - FIRST)) * (width - 206);
   const wide = (words, size) => words.length * size;
   const shown = items
-    .filter((o) => !['vague', 'passed', 'discarded'].includes(situation(o)) && (o.window?.[1] ?? o.event[0]) <= end)
+    .filter((o) => isAhead(o) && (o.window?.[1] ?? o.event[0]) <= end)
     .map((o) => {
-      const kind = situation(o), own = o.window && kind !== 'closed';
-      const start = x(own ? o.window[0] : o.event[0]);
-      const tip = own ? x(o.window[1]) : start;
-      const eventX = o.event && x(Math.max(o.event[0], 0));
-      const meta = kind === 'closing' ? sentence(o, lang) + (o.window[1] > 0 ? ` · ${exact(o, lang)}` : '') : `${sentence(o, lang)} · ${exact(o, lang)}`;
-      const offset = own ? 0 : o.event[1] > o.event[0] ? 60 : 36;
-      let edge = Math.max(start + offset + wide(o[lang], 11.6), start + offset + wide(meta, 8.5), tip + (kind === 'closing' ? 60 : 20));
-      if (own && o.event) edge = Math.max(edge, eventX + 40 + wide(eventDates(o.event, lang), 8.5));
-      return { o, kind, own, start, tip, eventX, meta, offset, end: edge };
+      const kind = situation(o), tail = o.event?.[1] > o.event?.[0];
+      const start = x(o.window ? o.window[0] : o.event[0]);
+      const tip = o.window ? Math.max(x(o.window[1]), start + 26) : start;
+      const eventX = o.event && Math.max(x(Math.max(o.event[0], 0)), o.window ? tip + 44 : 0);
+      const tailX = tail && Math.max(x(Math.min(o.event[1], end)), eventX + 50);
+      const meta = `${sentence(o, lang)}${kind === 'closing' && o.window[1] === 0 ? '' : ` · ${exact(o, lang)}`}`;
+      const offset = o.window ? 0 : tail ? 60 : 36;
+      let edge = Math.max(tip + (kind === 'closing' ? 60 : kind === 'applied' ? 38 : 20), o.event ? (tailX || eventX) + 30 : 0);
+      if (names) edge = Math.max(edge, start + offset + wide(o[lang], 11.6), start + offset + wide(meta, 8.5), o.window && o.event ? eventX + 40 + wide(eventDates(o.event, lang), 8.5) : 0);
+      return { o, kind, start, tip, eventX, tailX, meta, offset, end: edge };
     })
     .sort((a, b) => b.start - a.start || a.end - b.end);
 
   // Each one takes the closest free lane, above or below, that no branch crosses.
   const placed = [];
-  const lean = (lane) => (NEAR + lane * LANE) * 0.2;
+  const lean = (lane) => (lane0 + lane * laneStep) * 0.2;
   const cuts = (far, near) => {
     const branch = far.start - lean(far.lane) + lean(near.lane);
-    return far.lane > near.lane && branch > near.start - 10 && branch < near.end;
+    return far.lane > near.lane && branch > near.start - (near.o.window ? 10 : 34) && branch < near.end;
   };
   const crosses = (a, b) => a.side === b.side && ((a.lane === b.lane && a.start - 24 < b.end && b.start - 24 < a.end) || cuts(a, b) || cuts(b, a));
   for (const item of shown) {
@@ -72,11 +77,11 @@ export function timeline({ mode = 'day', lang = 'en', items = core, width = 1600
   }
   const reach = (side) => {
     const lanes = placed.filter((i) => i.side === side).map((i) => i.lane);
-    return lanes.length ? NEAR + Math.max(...lanes) * LANE : 24;
+    return lanes.length ? lane0 + Math.max(...lanes) * laneStep : 24;
   };
   const axis = reach(-1) + 52, height = axis + reach(1) + 52, now = x(0);
 
-  let out = `<defs>${hatch(id, c.text, c.bg)}</defs><path d="M0 ${axis - 8}H${f(now)}L${width} ${axis}L${f(now)} ${axis + 8}H0Z" fill="${c.text}"/>`;
+  let out = `<defs>${hatch(id, c.text, c.bg)}${hatch(`${id}-on`, inverse.text, inverse.bg)}</defs><path d="M0 ${axis - 8}H${f(now)}L${width} ${axis}L${f(now)} ${axis + 8}H0Z" fill="${c.text}"/>`;
   for (let d = 1; d < end; d++) {
     const week = d % 7 === 0, w = week ? 1.8 : 0.6;
     out += `<path d="M${f(x(d) - w)} ${axis - 4}L${f(x(d))} ${axis - (week ? 20 : 11)}L${f(x(d) + w)} ${axis - 4}Z" fill="${c.text}"/>`;
@@ -84,26 +89,28 @@ export function timeline({ mode = 'day', lang = 'en', items = core, width = 1600
   }
   for (let d = nextMonth(0); d < end; d = nextMonth(d)) out += text(x(d), axis - 28, monthName(d, lang), 'name', c.muted, `${halo(c.bg)} text-anchor="middle" style="font-size:14px"`);
 
-  for (const { o, kind, own, start, tip, eventX, meta, offset, lane, side } of placed) {
-    const y = axis + side * (NEAR + lane * LANE), urgent = kind === 'closing', ink = kind === 'closed' ? c.muted : c.text;
-    out += `<path d="M${f(start - lean(lane) - 4)} ${axis}L${f(start)} ${y}L${f(start - lean(lane) + 4)} ${axis}Z" fill="${urgent ? c.urgent : ink}"/>`;
-    if (own) {
-      out += blade(start, tip, y, bladeStyle(kind, c, id));
-      let end = tip + 6;
-      if (kind === 'applied') { out += check(tip + 20, y, c.text, 0.8); end = tip + 40; }
-      if (urgent && o.window[1] > 0) { out += text(tip + 12, y + 14, o.window[1], 'black', c.urgent, 'font-size="40"'); end = tip + 54; }
-      if (urgent && o.window[1] === 0) { out += closing(tip + 30, y, 0, c); end = tip + 80; }
-      if (o.event) {
-        out += `<path d="M${f(end)} ${y}H${f(eventX)}" stroke="${c.text}" stroke-width="${outline}"/>` + burst(eventX, y, eventSize(o), c.text);
-        out += text(eventX + 32, y + 5, eventDates(o.event, lang), 'meta', c.muted, halo(c.bg));
-      }
-    } else {
-      const last = x(o.event[1]);
-      if (o.event[1] > o.event[0]) out += `<path d="M${f(eventX)} ${y - 9}L${f(Math.max(last, eventX + 50))} ${y}L${f(eventX)} ${y + 9}Z" fill="${ink}"/>`;
-      out += burst(eventX, y, eventSize(o), eventColour(o, c));
+  for (const { o, kind, start, tip, eventX, tailX, meta, offset, lane, side, end: edge } of placed) {
+    const on = o.id === selected, s = on ? inverse : c;
+    const y = axis + side * (lane0 + lane * laneStep), urgent = kind === 'closing', w = on ? 7 : 4;
+    out += `<path d="M${f(start - lean(lane) - w)} ${axis}L${f(start)} ${y}L${f(start - lean(lane) + w)} ${axis}Z" fill="${urgent && !on ? c.urgent : c.text}"/>`;
+    if (on) out += `<path d="M${f(start - (o.window ? 12 : 40))} ${y - 25}H${f(edge + 14)}l-9 50H${f(start - (o.window ? 21 : 49))}Z" fill="${c.text}"/>`;
+    if (o.window) {
+      out += blade(start, tip, y, bladeStyle(kind, s, on ? `${id}-on` : id));
+      let from = tip + 6;
+      if (kind === 'applied') { out += check(tip + 20, y, s.text, 0.8); from = tip + 40; }
+      if (urgent && names && o.window[1] > 0) { out += text(tip + 12, y + 14, o.window[1], 'black', s.urgent, 'font-size="40"'); from = tip + 54; }
+      if (urgent && o.window[1] === 0) { out += closing(tip + 30, y, names ? 0 : 5, s); from = tip + 80; }
+      if (o.event) out += `<path d="M${f(from)} ${y}H${f(eventX)}" stroke="${s.text}" stroke-width="${outline}"/>`;
+      if (o.event && names) out += text(eventX + 32, y + 5, eventDates(o.event, lang), 'meta', c.muted, halo(c.bg));
     }
-    const tx = own ? start : eventX + offset;
-    out += text(tx, own ? y - 21 : y - 3, o[lang], 'name', kind === 'closed' ? c.muted : c.text, halo(c.bg)) + text(tx, own ? y + 33 : y + 17, meta, 'meta', urgent ? c.urgent : c.muted, halo(c.bg));
+    if (o.event) {
+      if (tailX && !(names && o.window)) out += `<path d="M${f(eventX)} ${y - 9}L${f(tailX)} ${y}L${f(eventX)} ${y + 9}Z" fill="${s.text}"/>`;
+      out += burst(eventX, y, Math.min(eventSize(o), names ? 27 : 23), s.text);
+    }
+    if (names) {
+      const tx = o.window ? start : eventX + offset;
+      out += text(tx, o.window ? y - 21 : y - 3, o[lang], 'name', c.text, halo(c.bg)) + text(tx, o.window ? y + 33 : y + 17, meta, 'meta', urgent ? c.urgent : c.muted, halo(c.bg));
+    }
   }
   const tag = today[lang].length * 13 + 30;
   out += star(now, axis, 48, `fill="${c.text}" stroke="${c.bg}" stroke-width="8" paint-order="stroke"`, { waist: 0.16, minor: 0.5 });
@@ -111,114 +118,82 @@ export function timeline({ mode = 'day', lang = 'en', items = core, width = 1600
   return { svg: out, width, height };
 }
 
-const PHI = (1 + Math.sqrt(5)) / 2;
+const PHI = (1 + Math.sqrt(5)) / 2, YEAR = 365;
+/** Stars of the Galaxy grow as their date gets closer, on the same steps as time. */
+const dot = (days) => (days <= 1 ? 30 : days <= 7 ? 24 : days <= 30 ? 15 : days <= 90 ? 10 : 7);
 
 /**
- * Galaxy around (0, 0). `reach` is the radius of the last day.
- * `label` decides which names are written: all of them, or only what is close.
- * `counts` writes the days left instead of the names, for narrow screens.
+ * Galaxy around (0, 0), with `reach` as the radius of a year from now.
+ * At rest each Opportunity is only the Star of its next date, on one of four golden curves.
+ * The one in `selected` shows its blade, its thread and the rest of its Stars. `dim` fades the others.
  */
-export function galaxy({ mode = 'night', lang = 'en', items = core, reach = 560, label = () => true, counts = false, selected, bound = reach * 1.4 } = {}) {
-  const c = surface(mode), id = `hatch-galaxy-${mode}-${drawings++}`;
-  const hole = reach * 0.17, first = hole * 1.4;
-  const radius = (d) => first * (reach / first) ** (Math.log(1 + Math.max(Math.min(d, LAST), 0)) / Math.log(LAST + 1));
+export function galaxy({ mode = 'night', lang = 'en', items = core, reach = 560, selected, dim = false, scale = true } = {}) {
+  const c = surface(mode), id = `hatch-galaxy-${mode}-${drawings++}`, unit = Math.max(0.72, reach / 520);
+  const hole = reach * 0.13, first = hole * 1.35;
+  const radius = (d) => first + ((reach - first) * Math.log(1 + Math.min(d, YEAR))) / Math.log(1 + YEAR);
   const angle = (r, arm) => arm * 90 + (Math.log(r / hole) / Math.log(PHI)) * 90;
-  const place = (d, arm) => polar(0, 0, radius(d), angle(radius(d), arm));
+  const on = (r, arm) => polar(0, 0, r, angle(r, arm));
   /** A blade that follows the curve, thick at the first radius and sharp at the second. */
   const curve = (from, to, arm, thick, attrs) => {
     const edge = [], back = [];
     for (let i = 0; i <= 60; i++) {
-      const u = i / 60, r = from * (to / from) ** u, half = (thick * (1 - u)) / 2;
+      const u = i / 60, r = from * (to / from) ** u, half = (thick * (1 - u)) / 2 + 0.6;
       edge.push(at(0, 0, r + half, angle(r, arm)));
       back.unshift(at(0, 0, r - half, angle(r, arm)));
-      if (i % 2 === 0) taken.push(polar(-half - 3, -half - 3, r, angle(r, arm)).concat(half * 2 + 6, half * 2 + 6));
     }
     return `<path d="M${edge.join('L')}L${back.join('L')}Z" ${attrs}/>`;
   };
-
-  // What an Opportunity covers on its curve, from the Black Hole outwards.
-  const span = (o) => {
-    const kind = situation(o);
-    if (['vague', 'passed', 'discarded'].includes(kind)) return null;
-    if (kind === 'closing' || kind === 'open') return [0, o.event ? o.event[0] : o.window[1]];
-    if (kind === 'unopened') return [o.window[0], o.event ? o.event[0] : o.window[1]];
-    return o.event ? [Math.max(o.event[0], 0), Math.max(o.event[0], 0)] : [o.window[1], o.window[1]];
+  const mark = (type, [x, y], r, colour, urgent) =>
+    type === 'event' ? burst(x, y, r * 0.8, colour) : type === 'opens' ? star(x, y, r, `fill="${c.bg}" stroke="${colour}" stroke-width="${outline}"`, { waist: 0.28 }) : star(x, y, r, `fill="${colour}"`, { waist: 0.16, minor: urgent ? 0.45 : 0 });
+  /** The dates that are still ahead for the person. */
+  const dates = (o) => {
+    const kind = situation(o), list = [];
+    if (kind === 'unopened') list.push(['opens', o.window[0]]);
+    if (o.window && (kind !== 'applied' && kind !== 'running' || !o.event)) list.push(['closes', o.window[1]]);
+    if (o.event) list.push(['event', Math.max(o.event[0], 0)]);
+    return list;
   };
-  const arms = [[], [], [], []], placed = [];
-  const size = 46;
-  for (const o of items.map((o) => ({ o, s: span(o) })).filter(({ s }) => s).sort((a, b) => a.s[0] - b.s[0] || b.s[1] - a.s[1])) {
-    const from = radius(o.s[0]) - (o.s[0] ? size : 0), to = radius(o.s[1]) + size;
-    const room = arms.map((taken) => taken.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, to) - Math.max(a, from)), 0));
-    const arm = room.indexOf(Math.min(...room));
-    arms[arm].push([from, to]);
-    placed.push({ ...o, arm });
-  }
 
-  let out = `<defs>${hatch(id, c.text, c.bg)}</defs>`, names = '';
-  const taken = [[-hole, -hole, hole * 2, hole * 2]], waiting = [];
-  const overlap = ([a, b, w, h]) => taken.reduce((sum, [p, q, u, v, weight = 1]) => sum + weight * Math.max(0, Math.min(a + w, p + u) - Math.max(a, p)) * Math.max(0, Math.min(b + h, q + v) - Math.max(b, q)), 0);
-  /** Writes a name on the side of its Star where it covers the least. */
-  const name = ([x, y], title, detail, colour) => {
-    if (counts) {
-      names += text(x + (x < 0 ? -14 : 14), y - 12, title, 'black', colour, `${halo(c.bg)} font-size="28" text-anchor="${x < 0 ? 'end' : 'start'}"`);
-      return;
-    }
-    const words = title.length > 34 ? title.slice(0, 32).trimEnd() + '…' : title;
-    const w = Math.max(words.length * 11.6, detail.length * 8.5);
-    const sides = [];
-    for (const dy of [-6, 24, -38, 52, -66, 80, -94]) for (const gap of [36, 52]) sides.push([gap, dy, 'start'], [-gap, dy, 'end']);
-    sides.push([0, 56, 'middle'], [0, -62, 'middle']);
-    const box = ([dx, dy, side]) => [x + dx - (side === 'end' ? w : side === 'middle' ? w / 2 : 0), y + dy - 16, w, 40];
-    const cost = (s) => overlap(box(s)) + Math.max(0, Math.abs(box(s)[0] + w / 2) + w / 2 - bound) * 200;
-    const spot = sides.reduce((best, s) => (cost(s) < cost(best) ? s : best));
-    taken.push([...box(spot), 5]);
-    const [dx, dy, side] = spot, extra = `${halo(c.bg)} text-anchor="${side}"`;
-    names += text(x + dx, y + dy, words, 'name', c.text, extra) + text(x + dx, y + dy + 20, detail, 'meta', colour, extra);
-  };
-  // Only what helps to read: three distances, and nothing else behind the Stars.
-  for (const [d, where] of [[7, 42], [30, 35], [90, 100]]) {
-    const r = radius(d), [lx, ly] = polar(0, 0, r, where);
-    out += `<circle r="${f(r)}" fill="none" stroke="${c.line}"/>`;
-    names += text(lx, ly + 5, days(d, lang), 'meta', c.muted, `${halo(c.bg)} text-anchor="middle"`);
-    taken.push([lx - 34, ly - 10, 68, 20]);
+  let lines = `<defs>${hatch(id, c.text, c.bg)}</defs>`, stars = '', chosen = '';
+  for (let arm = 0; arm < 4; arm++) {
+    let d = '';
+    for (let r = hole; r < reach * 1.02; r *= 1.03) d += `${d ? 'L' : 'M'}${at(0, 0, r, angle(r, arm))}`;
+    lines += `<path d="${d}" fill="none" stroke="${c.line}" stroke-width="${outline}"/>`;
   }
-  const points = {};
-  for (const { o, arm } of placed) {
-    const kind = situation(o), dim = selected && selected !== o.id ? 'opacity=".38"' : '';
-    let part = '';
-    const stars = [];
-    if (['closing', 'open', 'unopened'].includes(kind)) {
-      const [opens, closes] = o.window;
-      if (o.event) part += curve(radius(closes), radius(o.event[0]), arm, 7, `fill="${c.text}"`);
-      part += curve(kind === 'unopened' ? radius(opens) : hole * 0.9, radius(closes), arm, 30, bladeStyle(kind, c, id));
-      if (kind === 'unopened') part += star(...place(opens, arm), 17, `fill="${c.bg}" stroke="${c.text}" stroke-width="${outline}"`, { waist: 0.25 });
-      part += closing(...place(closes, arm), closes, c);
-      stars.push([place(kind === 'unopened' ? opens : closes, arm), counts ? closes || today[lang].toLowerCase() : o[lang], `${sentence(o, lang)}${closes > 0 ? ' · ' + exact(o, lang) : ''}`, kind === 'closing' ? c.urgent : c.muted]);
+  const spots = [], points = {};
+  items.filter(isAhead).sort(byTimeLeft).forEach((o, i) => {
+    const list = dates(o), [type, day] = list[0], size = dot(day) * unit, urgent = situation(o) === 'closing', colour = urgent ? c.urgent : c.text;
+    // The arm with most room, and a small step outwards if it is still too close to another.
+    let best;
+    for (let push = 0; push < 9 && !(best?.gap > 1); push++)
+      for (let k = 0; k < 4; k++) {
+        const arm = (i + k) % 4, r = radius(day) + push * 7 * unit, p = on(r, arm);
+        const gap = Math.min(9, ...spots.map((s) => Math.hypot(s.p[0] - p[0], s.p[1] - p[1]) / (size + s.size + 4)));
+        if (!best || gap > best.gap + 0.01) best = { p, r, arm, gap, size };
+      }
+    spots.push(best);
+    points[o.id] = best.p;
+    if (o.id !== selected) { stars += mark(type, best.p, size, colour, urgent); return; }
+    const kind = situation(o), style = kind === 'unopened' ? bladeStyle(kind, c, id) : `fill="${colour}"`;
+    let from = best.r;
+    if (kind === 'unopened') {
+      from = Math.max(radius(o.window[1]), best.r + 40 * unit);
+      chosen += curve(best.r, from, best.arm, 24 * unit, style) + mark('closes', on(from, best.arm), 20 * unit, c.text);
+    } else chosen += curve(hole, best.r, best.arm, 24 * unit, style);
+    if (o.event && type !== 'event') {
+      const to = Math.max(radius(Math.max(o.event[0], 0)), from + 40 * unit);
+      chosen += curve(from, to, best.arm, 5 * unit, `fill="${c.text}"`) + mark('event', on(to, best.arm), 24 * unit, c.text);
     }
-    if (kind === 'applied' && !o.event) part += star(...place(o.window[1], arm), 20, `fill="${c.bg}" stroke="${c.text}" stroke-width="${outline}"`, { waist: 0.22 });
-    if (o.event) {
-      const p = place(o.event[0], arm), r = eventSize(o) + 4;
-      if (o.event[1] > o.event[0] && o.event[0] > 0) part += curve(radius(o.event[0]), radius(o.event[1]) + 22, arm, 16, `fill="${eventColour(o, c)}"`);
-      part += burst(...p, r, eventColour(o, c));
-    }
-    const last = o.event ? place(o.event[0], arm) : place(o.window[1], arm);
-    if (kind === 'applied') part += check(last[0] + 34, last[1] - 26, c.text, 0.8);
-    if (!stars.length) stars.push([last, o[lang], `${sentence(o, lang)} · ${exact(o, lang)}`, c.muted]);
-    points[o.id] = stars[0][0];
-    out += `<g ${dim}>${part}</g>`;
-    for (const [px, py] of [stars[0][0], last]) taken.push([px - 28, py - 28, 56, 56]);
-    if (label(o)) waiting.push(...stars);
+    chosen += mark(type, best.p, Math.max(size * 1.4, 28 * unit), colour, urgent);
+    if (kind === 'applied') chosen += check(best.p[0] + 30 * unit, best.p[1] - 24 * unit, c.text, 0.8);
+  });
+  // The scale is written on one of the curves, so that no circle is needed.
+  if (scale) for (const d of [7, 30, 90]) {
+    const [x, y] = polar(0, 0, radius(d), angle(radius(d), 0) + 45);
+    lines += text(x, y + 5, days(d, lang), 'meta', c.muted, `text-anchor="middle" style="font-size:12px"`);
   }
-  waiting.forEach((s) => name(...s));
-  return { svg: out + blackHole(hole, c) + names, points, radius: reach };
+  return { svg: `${lines}<g${dim ? ' opacity=".45"' : ''}>${stars}</g>${chosen}${blackHole(hole, c)}`, points, radius: reach };
 }
 
-/** The Black Hole: always dark, with a torn edge, today's star and what has passed inside. */
-export function blackHole(r, c) {
-  const next = random(12), edge = [];
-  for (let i = 0; i < 56; i++) edge.push(at(0, 0, r * (1.12 + next() ** 2 * 0.42), (i * 360) / 56 + 7), at(0, 0, r * 0.98, ((i + 0.5) * 360) / 56));
-  const light = tokens['color.paper'];
-  let out = `<path d="M${edge.join('L')}Z" fill="${c.text}"/><circle r="${f(r * 0.95)}" fill="${tokens['color.ink']}"/>`;
-  for (let i = 0; i < 18; i++) out += star(...polar(0, 0, r * (0.4 + next() * 0.45), next() * 360), 3 + next() * 6, `fill="${light}" opacity="${f(0.3 + next() * 0.5)}"`, { waist: 0.2 });
-  return out + star(0, 0, r * 0.5, `fill="${light}"`, { waist: 0.16, minor: 0.5 });
-}
+/** The Black Hole: always dark, with today's star inside. */
+export const blackHole = (r, c) => `<circle r="${f(r)}" fill="${tokens['color.ink']}" stroke="${c.text}" stroke-width="2"/>` + star(0, 0, r * 0.55, `fill="${tokens['color.paper']}"`, { waist: 0.16, minor: 0.5 });
