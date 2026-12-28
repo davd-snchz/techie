@@ -54,6 +54,10 @@ _Avoid_: Publication, share
 A person's mark that a **Post** is worth seeing. Each person gives at most one per **Post**, never to their own, and can take it back. The **Feed** can be ordered by age or by **Upvotes**.
 _Avoid_: Like, rating
 
+**Report**:
+A person's notice to the **Administrator** that a **Post** should not be in the **Feed**. It never hides the **Post** by itself.
+_Avoid_: Flag, complaint
+
 **Public Name**:
 The unique name a person chooses when creating their account, shown on their **Posts**. It is never taken from their email address or their Google account.
 _Avoid_: Username, nickname, handle
