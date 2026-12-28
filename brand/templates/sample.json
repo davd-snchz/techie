@@ -1,0 +1,23 @@
+{
+  "$description": "Invented Opportunities for the drawings, in days from today. 'days' is the time left that sets the colour.",
+  "timeline": {
+    "en": ["City hackathon", "Summer internship", "Research scholarship", "Student conference"],
+    "es": ["Hackathon de la ciudad", "Prácticas de verano", "Beca de investigación", "Congreso de estudiantes"],
+    "dates": [
+      [{ "kind": "window", "from": 0, "to": 1, "days": 1 }, { "kind": "event", "from": 24, "to": 27, "days": 24 }],
+      [{ "kind": "window", "from": 0, "to": 6, "days": 6 }, { "kind": "event", "from": 88, "to": 100, "days": 88 }],
+      [{ "kind": "unopened", "from": 12, "to": 62, "days": 62 }],
+      [{ "kind": "applied", "from": 0, "to": 1, "days": 1 }, { "kind": "event", "from": 74, "to": 77, "days": 74 }]
+    ]
+  },
+  "galaxy": [
+    { "arm": 0, "dates": [{ "kind": "window", "days": 1 }, { "kind": "event", "days": 24 }] },
+    { "arm": 1, "dates": [{ "kind": "window", "days": 6 }, { "kind": "event", "days": 88 }] },
+    { "arm": 2, "dates": [{ "kind": "unopened", "days": 12 }, { "kind": "window", "days": 62 }] },
+    { "arm": 3, "dates": [{ "kind": "applied", "days": 4 }, { "kind": "event", "days": 74 }] },
+    { "arm": 0, "dates": [{ "kind": "window", "days": 140 }, { "kind": "event", "days": 230 }] },
+    { "arm": 3, "dates": [{ "kind": "window", "days": 27 }] },
+    { "arm": 2, "dates": [{ "kind": "event", "days": 190 }] },
+    { "arm": 1, "dates": [{ "kind": "window", "days": 300 }] }
+  ]
+}
