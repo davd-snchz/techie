@@ -93,3 +93,14 @@ export const categories = {
 
 export const eventDates = ([from, to], lang) =>
   from === to ? date(from, lang) : `${date(from, lang, { weekday: false })} ${lang === 'es' ? 'a' : 'to'} ${date(to, lang, { weekday: false })}`;
+
+/** What the drawings need to know of an Opportunity, as plain data. */
+export const facts = (o) => ({ id: o.id, kind: situation(o), n: Math.max(0, nextDay(o)), window: o.window, event: o.event, status: o.status ?? 'pending' });
+
+/** The words of the line, from today to the day `last`. */
+export function lineCalendar(lang, last) {
+  const month = (d) => ((name) => name[0].toUpperCase() + name.slice(1))(monthName(d, lang)), months = [];
+  for (let d = nextMonth(0); d < last; d = nextMonth(d)) months.push([d, month(d)]);
+  const say = lang === 'es' ? { week: 'Esta semana', running: 'En curso', nothing: 'Nada durante # semanas' } : { week: 'This week', running: 'Under way', nothing: 'Nothing for # weeks' };
+  return { last, months, month: month(0), days: Array.from({ length: last + 1 }, (_, d) => date(d, lang, { weekday: false })), today: today[lang], ...say };
+}

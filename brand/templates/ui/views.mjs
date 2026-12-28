@@ -1,7 +1,7 @@
 // Every view of Techie. Each one is responsive HTML: the same markup is drawn wide and on a phone.
 import { galaxy, timeline } from '../lib/art.mjs';
 import { star } from '../lib/shapes.mjs';
-import { byId, byTimeLeft, categories, core, date, isAhead, sample } from '../lib/words.mjs';
+import { byId, byTimeLeft, categories, core, date, isAhead, nextDay, sample } from '../lib/words.mjs';
 import { crowd } from './crowd.mjs';
 
 const mine = sample.opportunities;
@@ -27,14 +27,15 @@ export function views(k) {
 
   // Priority 1 --------------------------------------------------------
   const filters = `<div class="row scroll">${k.chips([t('All', 'Todas'), t('Pending', 'Pendientes'), t('Applied', 'Solicitadas'), t('Category', 'Categoría')])}</div>`;
+  /** How many are beyond the edge of the screen, which shows 36 days. */
+  const further = (items) => ((n) => t(`${n} further on`, `${n} más adelante`))(items.filter((o) => isAhead(o) && nextDay(o) > 36).length);
   /** Only one Opportunity speaks: the selected one, or the one with the least time left. */
   const timelineView = (items = mine, selected) => {
     const first = [...items].filter(isAhead).sort(byTimeLeft)[0], o = selected ? byId(selected) : first;
-    const wide = timeline({ mode, lang, items, width: 1280, selected: o.id });
     const label = selected ? t('Selected', 'Seleccionada') : t('The least time left', 'La que menos tiempo tiene');
     const acts = `<div class="row fill">${main(t('Open website', 'Abrir web'), { glyph: 'open' })}${button(t('See details', 'Ver ficha'))}${selected ? only('discard', t('Let go', 'Soltar'), { variant: 'quiet' }) : ''}</div>`;
-    return inside('timeline', `<div class="stack wide">${k.slab(k.about(o, label, acts), 'edge stay')}<div class="row far">${filters}<span class="wide-only row">${k.tabs([t('Weeks', 'Semanas'), t('Months', 'Meses')])}${button(t('Back to today', 'Volver a hoy'))}</span></div>
-      <div class="wide-only bleed"><svg viewBox="0 0 ${wide.width} ${wide.height}">${wide.svg}</svg></div><div class="phone-only">${k.stem(items, o.id)}</div></div>`);
+    return inside('timeline', `<div class="stack wide"><section class="lead">${k.about(o, label, acts)}</section><div class="row far">${filters}<div class="row">${k.tabs([t('All', 'Todas'), t('Next 30', '30 próximas'), t('Next 8', '8 próximas')])}<span class="wide-only">${k.tabs([t('Weeks', 'Semanas'), t('Months', 'Meses')])}</span>${k.tabs([t('White', 'Blanco'), t('Black', 'Negro')], mode === 'day' ? 0 : 1)}</div></div>
+      <div class="wide-only bleed">${k.line(items, o.id)}<div class="row far" style="padding:0 32px">${button(t('Back to today', 'Volver a hoy'), { glyph: 'back' })}${button(further(items))}</div></div><div class="phone-only">${k.stem(items, o.id)}</div></div>`);
   };
 
   const steps = (selected) => `<div class="row" style="gap:4px">${only('previous', t('Previous', 'Anterior'))}${selected ? only('discard', t('Let go', 'Soltar')) : only('pause', t('Pause', 'Pausar'))}${only('next', t('Next', 'Siguiente'))}</div>`;
@@ -54,7 +55,7 @@ export function views(k) {
   const galaxyOptions = () => layer(galaxyView(), t('Galaxy options', 'Opciones de la galaxia'), k.galaxyOptions());
 
   const dates = (o) => {
-    const line = timeline({ mode, lang, items: [o], names: true, width: 760, last: Math.max(o.window?.[1] ?? 0, o.event?.[1] ?? 0) + 14 });
+    const line = timeline({ mode, lang, items: [o], width: 760, last: Math.max(o.window?.[1] ?? 0, o.event?.[1] ?? 0) + 14 });
     return `<svg viewBox="0 0 ${line.width} ${line.height}" width="100%">${line.svg}</svg>`;
   };
   const text = t('Two days to build a project with open data from the city. Teams of two to five people. Beginners are welcome.', 'Dos días para crear un proyecto con datos abiertos de la ciudad. Equipos de dos a cinco personas. No hace falta experiencia.');
@@ -104,8 +105,8 @@ export function views(k) {
     return outside(column(back('feed', 'Feed'), passed ? k.notice('date', t('This Post has passed. It is no longer in the Feed.', 'Esta publicación ya pasó. No está en el Feed.')) : '', `<div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:24px">${k.vote(17, false, passed ? 'disabled' : '')}<div class="stack tight"><h1 class="h1">${o[lang]}</h1><p class="m">marcosv · ${date(-2, lang, { weekday: false })}</p></div></div>`, passed ? '' : count(o, true), `<div>${when(o)}${shape(o, 320)}</div><p style="font-size:18px">${passed ? t('Help to welcome people and get the rooms ready.', 'Ayuda a recibir a la gente y a preparar las salas.') : t('Small team, first job welcome. You will work on the API and learn from two senior developers.', 'Equipo pequeño, vale como primer empleo. Trabajarás en la API y aprenderás de dos personas con experiencia.')}</p>${facts(o)}`, passed ? button(t('Report', 'Denunciar'), { glyph: 'report', variant: 'quiet' }) : actions(main(t('Add to my Timeline', 'Añadir a mi Timeline'), { glyph: 'add' }), button(t('Open website', 'Abrir web'), { glyph: 'open' }))));
   };
   const landing = () => {
-    const items = core.filter((o) => o.id !== 'conference'), o = byId('hackathon'), wide = timeline({ mode, lang, items, width: 1280, selected: o.id });
-    return outside(`<div class="stack wide"><div class="split" style="align-items:end"><h1 class="display" style="font-size:clamp(38px,6.2cqi,78px)">${t('What’s next, and how long you have.', 'Qué viene ahora y cuánto te queda.')}</h1><div class="stack"><p style="font-size:18px">${t('Scholarships, hackathons, jobs and courses on one line, in order of time. Never miss a closing date again.', 'Becas, hackathones, empleos y cursos en una sola línea, por orden de tiempo. Que no se te pase ningún plazo.')}</p>${actions(main(t('Create my Timeline', 'Crear mi Timeline')), button(t('See the Feed', 'Ver el Feed')))}</div></div>${k.slab(k.about(o, t('An example Timeline', 'Una Timeline de ejemplo')), 'edge')}<div class="wide-only bleed"><svg viewBox="0 0 ${wide.width} ${wide.height}">${wide.svg}</svg></div><div class="phone-only">${k.stem(items, o.id)}</div></div>`);
+    const items = core.filter((o) => o.id !== 'conference'), o = byId('hackathon');
+    return outside(`<div class="stack wide"><div class="split" style="align-items:end"><h1 class="display" style="font-size:clamp(38px,6.2cqi,78px)">${t('What’s next, and how long you have.', 'Qué viene ahora y cuánto te queda.')}</h1><div class="stack"><p style="font-size:18px">${t('Scholarships, hackathons, jobs and courses on one line, in order of time. Never miss a closing date again.', 'Becas, hackathones, empleos y cursos en una sola línea, por orden de tiempo. Que no se te pase ningún plazo.')}</p>${actions(main(t('Create my Timeline', 'Crear mi Timeline')), button(t('See the Feed', 'Ver el Feed')))}</div></div><section class="lead">${k.about(o, t('An example Timeline', 'Una Timeline de ejemplo'))}</section><div class="wide-only bleed">${k.line(items, o.id)}</div><div class="phone-only">${k.stem(items, o.id)}</div></div>`);
   };
   const plain = (...parts) => outside(`<div class="slim stack wide" style="padding-block:32px">${parts.join('')}</div>`, '');
   const you = `<strong>${t('you@example.com', 'tu@ejemplo.com')}</strong>`;
