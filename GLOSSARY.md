@@ -33,3 +33,11 @@ The centre of the **Galaxy**, which stands for now. It holds the **Opportunities
 **Feed**:
 The shared list where people publish **Opportunities** from their own **Timelines** for others to add to theirs.
 _Avoid_: Wall, board
+
+**Post**:
+A copy of an **Opportunity** that a person has published in the **Feed**. Adding it to a **Timeline** makes another copy, so later changes to one never reach the others.
+_Avoid_: Publication, share
+
+**Upvote**:
+A person's mark that a **Post** is worth seeing. The **Feed** can be ordered by age or by **Upvotes**.
+_Avoid_: Like, rating
