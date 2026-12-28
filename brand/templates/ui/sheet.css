@@ -1,0 +1,25 @@
+/* The page that shows the interface. Not part of the product. */
+.guide{padding:var(--space-8) clamp(16px,4vw,56px) var(--space-24);overflow-x:clip}
+.guide>*{max-width:1400px;margin-inline:auto}
+.guide>section{padding-top:var(--space-16)}
+.guide>section>.h2{padding-top:var(--space-4);border-top:3px solid var(--text)}
+.guide article{padding-top:var(--space-8);display:grid;gap:var(--space-4)}
+.intro{display:grid;gap:var(--space-4)}
+.intro nav{display:flex;flex-wrap:wrap;gap:0 var(--space-6)}
+.intro nav a{display:inline-flex;align-items:center;min-height:44px}
+.twin{display:grid;gap:var(--space-4);margin-top:var(--space-6)}
+.sheet{padding:var(--space-8);background:var(--bg);color:var(--text);border:1px solid var(--line);display:grid;gap:var(--space-8)}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:var(--space-4)}
+.cells.roomy{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.cells.big{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:var(--space-8) var(--space-6)}
+.cells.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,390px),1fr));gap:var(--space-8)}
+.cell{display:grid;align-content:start;justify-items:start;gap:var(--space-2);min-width:0}
+.cells.wide .cell{justify-items:stretch}
+.cells.wide .cell>.tabs,.cells.wide .cell>.toast,.cells.wide .cell>.tip{justify-self:start}
+.cap{font-size:13px;color:var(--muted)}
+.glyphs{display:flex;flex-wrap:wrap;gap:var(--space-6)}
+.glyphs .icon{width:32px;height:32px}
+.frames{display:grid;grid-template-columns:minmax(0,1280fr) minmax(0,390fr);gap:var(--space-6);align-items:start}
+.frame{border:1px solid var(--line)}
+@media(max-width:800px){.frames{grid-template-columns:minmax(0,1fr)}.frame[data-width="390"]{max-width:390px}.sheet{padding:var(--space-4)}}
+@media(max-width:480px){.sheet .tab{padding:0 9px;font-size:13px}}

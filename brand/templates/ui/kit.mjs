@@ -1,0 +1,97 @@
+// The elements of the interface. `kit` binds them to one surface and one language.
+import fs from 'node:fs';
+import path from 'node:path';
+import { blade, bladeStyle, eventSize } from '../lib/art.mjs';
+import { burst, check, f, hatch, star } from '../lib/shapes.mjs';
+import { BRAND } from '../lib/tokens.mjs';
+import { eventDates, exact, monthName, nextDay, sentence, situation, today } from '../lib/words.mjs';
+import { icon } from './icons.mjs';
+
+const colours = { bg: 'var(--bg)', text: 'var(--text)', muted: 'var(--muted)', line: 'var(--line)', urgent: 'var(--urgent)' };
+
+export function kit({ mode = 'day', lang = 'en' } = {}) {
+  const t = (en, es) => (lang === 'es' ? es : en);
+  const inverse = mode === 'day' ? 'night' : 'day';
+  const c = colours;
+
+  /** `variant`: main, quiet, or nothing for the outlined one. `state` forces a state in a sheet. */
+  const button = (label, { variant = '', state = '', glyph, only = false, attrs = '' } = {}) => {
+    const loading = state === 'loading';
+    return `<button type="button" class="btn ${variant} ${only ? 'only' : ''} ${state && `is-${state}`}" ${only ? `aria-label="${label}"` : ''} ${state === 'disabled' ? 'disabled' : ''} ${loading ? 'aria-busy="true"' : ''} ${attrs}>${loading ? icon('loading', 'spin') : glyph ? icon(glyph) : ''}${only ? '' : label}</button>`;
+  };
+  const main = (label, options) => button(label, { ...options, variant: 'main' });
+  const only = (glyph, label, options) => button(label, { ...options, glyph, only: true });
+  const vote = (n, on = false, state = '') =>
+    `<button type="button" class="btn vote ${on ? 'on' : ''} ${state && `is-${state}`}" aria-pressed="${on}" aria-label="${t('Upvote', 'Votar')}" ${state === 'disabled' ? 'disabled' : ''}>${icon('vote')}<span>${n}</span></button>`;
+
+  const field = (label, { value = '', hint = '', error = '', note = '', state = '', glyph, mono = false, long = false } = {}) => {
+    const attrs = `aria-label="${label}" placeholder="${hint}" ${state === 'disabled' ? 'disabled' : ''} ${error ? 'aria-invalid="true"' : ''}`;
+    return `<div class="field ${error ? 'is-error' : ''} ${state && `is-${state}`}"><span class="label">${label}</span><span class="box ${mono ? 'mono' : ''}">${glyph ? icon(glyph) : ''}${long ? `<textarea rows="3" ${attrs}>${value}</textarea>` : `<input value="${value}" ${attrs}>`}</span>${error ? problem(error) : note ? `<span class="m" style="font-size:14px">${note}</span>` : ''}</div>`;
+  };
+  const problem = (text) => `<p class="error" role="alert">${icon('alert')}<span>${text}</span></p>`;
+  const codes = (digits) => `<div class="codes">${Array.from({ length: 6 }, (_, i) => `<span class="${i === digits.length ? 'now' : ''}">${digits[i] ?? ''}</span>`).join('')}</div>`;
+
+  const chips = (labels, on = [0]) => labels.map((l, i) => `<button type="button" class="chip ${on.includes(i) ? 'on' : ''}" aria-pressed="${on.includes(i)}">${l}</button>`).join('');
+  const tabs = (labels, on = 0) => `<div class="tabs">${labels.map((l, i) => `<button type="button" class="tab ${i === on ? 'on' : ''}" aria-pressed="${i === on}">${l}</button>`).join('')}</div>`;
+  const toggle = (label, on) => `<button type="button" class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${label}"></button>`;
+  const tag = (label, solid) => `<span class="tag ${solid ? 'solid' : ''}"><span>${label}</span></span>`;
+  const state = (on) => tabs([t('Pending', 'Pendiente'), t('Applied', 'Solicitada'), t('Discarded', 'Descartada')], on);
+
+  let drawings = 0;
+  /** The drawing of an Opportunity on its own: the same blade or burst that it has in the Timeline. */
+  const shape = (o, width = 150) => {
+    const kind = situation(o), id = `hatch-ui-${mode}-${drawings++}`, y = 24;
+    let out = '', end = 0;
+    if (o.window && kind !== 'closed') {
+      const both = o.event && width >= 200, over = o.window[1] < 0;
+      const left = o.window[1] - (over ? o.window[0] : Math.max(o.window[0], 0));
+      end = 28 + Math.min(1, Math.log(1 + left) / Math.log(96)) * (width - (both ? 130 : 60));
+      const style = kind === 'discarded' || kind === 'passed' ? `fill="none" stroke="${c.muted}"` : bladeStyle(kind, { ...c, bg: 'none' }, id);
+      out += blade(2, end, y, style);
+      if (kind === 'applied') out += check(end + 14, y, c.text, 0.8);
+      if (kind === 'closing' && o.window[1] === 0) out += star(end + 26, y, 23, `fill="${c.urgent}"`, { waist: 0.12, minor: 0.42 });
+      if (both) out += `<path d="M${f(end + (kind === 'applied' ? 32 : 8))} ${y}H${width - 40}" stroke="${c.text}" stroke-width="1.5"/>` + burst(width - 24, y, 20, c.text);
+    } else if (o.event) {
+      const r = Math.min(eventSize(o), 23), colour = kind === 'closed' || kind === 'passed' ? c.muted : c.text;
+      if (o.event[1] > o.event[0]) out += `<path d="M26 ${y - 8}L80 ${y}L26 ${y + 8}Z" fill="${colour}"/>`;
+      out += burst(25, y, r, colour);
+    } else out += `<path d="M2 ${y}H${width - 40}" stroke="${c.muted}" stroke-width="1.5" stroke-dasharray="2 7"/>` + star(width - 24, y, 14, `fill="none" stroke="${c.muted}" stroke-width="1.5"`, { waist: 0.25 });
+    return `<svg width="${width}" height="48" viewBox="0 0 ${width} 48" aria-hidden="true"><defs>${hatch(id, c.text, 'none')}</defs>${out}</svg>`;
+  };
+
+  const urgent = (o) => situation(o) === 'closing';
+  const when = (o) => `<p class="mono ${urgent(o) ? 'u' : 'm'}">${sentence(o, lang)}${['vague', 'discarded'].includes(situation(o)) || (urgent(o) && o.window[1] === 0) || situation(o) === 'passed' ? '' : ` · ${exact(o, lang)}`}</p>`;
+
+  /** The number, always with its verb. */
+  const count = (o, xl) => {
+    const kind = situation(o), n = nextDay(o), one = n === 1;
+    const unit = t(one ? 'day' : 'days', one ? 'día' : 'días');
+    const word = n <= 1 ? t(n ? 'tomorrow' : 'today', n ? 'mañana' : 'hoy') : '';
+    const verb = { unopened: t('Opens', 'Abre'), closing: t('Closes', 'Cierra'), open: t('Closes', 'Cierra'), running: t('Ends', 'Termina') }[kind] ?? t('Starts', 'Empieza');
+    const parts = word ? [verb, word, n ? '' : '23:59'] : verb === 'Closes' ? ['', n, 'days left'] : verb === 'Cierra' ? ['Quedan', n, unit] : [`${verb} ${t('in', 'en')}`, n, unit];
+    return `<div class="count ${xl ? 'xl' : ''} ${word ? 'word' : ''} ${urgent(o) ? 'u' : ''}">${parts[0] ? `<span>${parts[0]}</span>` : ''}<b>${parts[1]}</b>${parts[2] ? `<span>${parts[2]}</span>` : ''}</div>`;
+  };
+  const place = (o) => `<span class="row m" style="gap:6px;font-size:14px">${icon(/line/.test(o.place.en) && !/ or /.test(o.place.en) ? 'online' : 'place')}${o.place[lang]}</span>`;
+
+  /** The Timeline on a phone: the line runs down the left edge and every branch leaves to the right. */
+  const stem = (items, gaps = true) => {
+    const rows = [], sorted = [...items].sort((a, b) => nextDay(a) - nextDay(b));
+    let group, last = 0;
+    for (const o of sorted) {
+      const n = nextDay(o), name = n === Infinity ? t('No exact date', 'Sin fecha exacta') : n <= 7 ? t('This week', 'Esta semana') : ((m) => m[0].toUpperCase() + m.slice(1))(monthName(n, lang));
+      if (gaps && n !== Infinity && n - last >= 21) rows.push(`<li class="head mono" style="font-family:var(--font-family-mono);font-weight:400">${t(`Nothing for ${Math.floor((n - last) / 7)} weeks`, `Nada durante ${Math.floor((n - last) / 7)} semanas`)}</li>`);
+      if (name !== group) rows.push(`<li class="head">${(group = name)}</li>`);
+      if (n !== Infinity) last = n;
+      const colour = urgent(o) ? c.urgent : situation(o) === 'closed' ? c.muted : c.text;
+      rows.push(`<li><svg class="twig" width="42" height="22" aria-hidden="true"><path d="M0 0L42 14L0 12Z" fill="${colour}"/></svg><div class="row far" style="flex-wrap:nowrap;align-items:flex-start"><div style="min-width:0"><h3 class="h3">${o[lang]}</h3>${when(o)}</div>${urgent(o) && o.window[1] > 0 ? `<b class="black u" style="font-size:44px;line-height:1">${o.window[1]}</b>` : ''}</div>${shape(o, 220)}</li>`);
+    }
+    return `<ul class="stem"><li style="padding:0 0 6px 34px"><svg style="position:absolute;left:-14px;top:-12px" width="50" height="50" aria-hidden="true">${star(25, 25, 24, `fill="${c.text}" stroke="${c.bg}" stroke-width="5" paint-order="stroke"`, { waist: 0.16, minor: 0.5 })}</svg>${tag(today[lang], true)}</li>${rows.join('')}</ul>`;
+  };
+
+  const logo = (height = 30) => fs.readFileSync(path.join(BRAND, `assets/lockup-${mode}.svg`), 'utf8').replace(/width="\d+" height="64"/, `height="${height}"`);
+  const slab = (html, cls = '') => `<section class="slab ${inverse} ${cls}">${html}</section>`;
+  const toast = (text, action) => `<div class="toast ${inverse}" role="status"><span>${text}</span>${action ? `<button type="button">${action}</button>` : ''}</div>`;
+  const notice = (glyph, text, action = '') => `<div class="notice">${icon(glyph)}<p>${text}</p>${action}</div>`;
+
+  return { mode, lang, t, inverse, c, f, icon, button, main, only, vote, field, problem, codes, chips, tabs, toggle, tag, state, shape, when, count, place, stem, logo, slab, toast, notice, eventDates: (e) => eventDates(e, lang), exact: (o, options) => exact(o, lang, options) };
+}
