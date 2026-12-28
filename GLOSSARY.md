@@ -1,0 +1,35 @@
+# Techie
+
+Techie keeps track of the things a person could apply to or attend, and shows how much time is left for each one.
+
+## Language
+
+**Opportunity**:
+Something a person may want to apply to or attend, such as a scholarship, a hackathon or a job offer. It has an **Application Window**, an **Event**, or both.
+_Avoid_: Entry, item, task
+
+**Application Window**:
+The period in which a person can apply to an **Opportunity**. It always has a closing date, and may have an opening date. In Spanish: "plazo".
+_Avoid_: Request, submission
+
+**Event**:
+The period in which the **Opportunity** itself takes place, from its start to its end.
+_Avoid_: Using "event" for the whole **Opportunity**
+
+**Timeline**:
+A person's own **Opportunities**, shown as a line with branches in order of time.
+_Avoid_: Calendar, list
+
+**Galaxy**:
+The same **Opportunities** as the **Timeline**, shown as **Stars** around the **Black Hole**.
+
+**Star**:
+One date of an **Opportunity** in the **Galaxy**. The closer it is to the **Black Hole**, the less time is left. A thread joins the **Stars** of one **Opportunity**.
+_Avoid_: Point, node
+
+**Black Hole**:
+The centre of the **Galaxy**, which stands for now. It holds the **Opportunities** that have passed.
+
+**Feed**:
+The shared list where people publish **Opportunities** from their own **Timelines** for others to add to theirs.
+_Avoid_: Wall, board
