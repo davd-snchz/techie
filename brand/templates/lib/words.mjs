@@ -35,67 +35,61 @@ const plural = (n, one, many) => (n === 1 ? one : many);
 export const days = (n, lang) => (lang === 'es' ? `${n} ${plural(n, 'día', 'días')}` : `${n} ${plural(n, 'day', 'days')}`);
 export const today = { en: 'TODAY', es: 'HOY' };
 
-/** What an Opportunity is doing right now. */
-export function situation({ window, event, status, vague }) {
-  if (vague) return 'vague';
+/** What an Opportunity is doing right now. The rules of when it has passed are in GLOSSARY.md. */
+export function situation({ window, event, status }) {
   if (status === 'discarded') return 'discarded';
-  const eventAhead = event && event[1] >= 0;
-  if (status === 'applied') return eventAhead || window[1] >= 0 ? 'applied' : 'passed';
-  if (window && window[1] >= 0) return window[0] > 0 ? 'unopened' : isUrgent(window[1]) ? 'closing' : 'open';
-  if (eventAhead) return event[0] <= 0 ? 'running' : window ? 'closed' : 'event';
-  return 'passed';
+  const last = event && (status === 'applied' || !window) ? event[1] : window[1];
+  if (last < 0) return 'passed';
+  if (status === 'applied') return event?.[0] <= 0 ? 'running' : 'applied';
+  if (!window) return event[0] <= 0 ? 'running' : 'event';
+  return window[0] > 0 ? 'unopened' : isUrgent(window[1]) ? 'closing' : 'open';
 }
+/** Whether it is drawn in the Timeline and the Galaxy. */
+export const isAhead = (o) => !['passed', 'discarded'].includes(situation(o));
 
+const near = { en: ['today', 'tomorrow'], es: ['hoy', 'mañana'] };
+const inDays = (n, lang) => near[lang][n] ?? (lang === 'es' ? `en ${n} días` : `in ${n} days`);
 const SAY = {
-  en: {
-    closes: (n) => ['Closes today, 23:59', 'Closes tomorrow'][n] ?? `${n} days left`,
-    opens: (n) => (n === 1 ? 'Opens tomorrow' : `Opens in ${n} days`),
-    starts: (n) => (n === 1 ? 'Starts tomorrow' : `Starts in ${n} days`),
-    ends: (n) => `Happening now, ends ${['today', 'tomorrow'][n] ?? `in ${n} days`}`,
-    applied: 'Applied', discarded: 'Discarded',
-    closed: (d) => `Closed on ${d}`, windowClosed: (d) => `Applications closed on ${d}`, ended: (d) => `Ended on ${d}`,
-  },
-  es: {
-    closes: (n) => ['Cierra hoy, 23:59', 'Cierra mañana'][n] ?? `Quedan ${n} días`,
-    opens: (n) => (n === 1 ? 'Abre mañana' : `Abre en ${n} días`),
-    starts: (n) => (n === 1 ? 'Empieza mañana' : `Empieza en ${n} días`),
-    ends: (n) => `En curso, termina ${['hoy', 'mañana'][n] ?? `en ${n} días`}`,
-    applied: 'Solicitada', discarded: 'Descartada',
-    closed: (d) => `Cerró el ${d}`, windowClosed: (d) => `El plazo cerró el ${d}`, ended: (d) => `Terminó el ${d}`,
-  },
+  en: { closes: (n) => ['Closes today, 23:59', 'Closes tomorrow'][n] ?? `${n} days left`, will: { open: 'Opens', close: 'Closes', start: 'Starts', end: 'ends' }, running: 'Under way', eventRunning: 'Event under way', applied: 'Applied', discarded: 'Discarded', closed: 'Closed on', ended: 'Ended on' },
+  es: { closes: (n) => ['Cierra hoy, 23:59', 'Cierra mañana'][n] ?? `Quedan ${n} días`, will: { open: 'Abre', close: 'Cierra', start: 'Empieza', end: 'termina' }, running: 'En curso', eventRunning: 'Evento en curso', applied: 'Solicitada', discarded: 'Descartada', closed: 'Cerró el', ended: 'Terminó el' },
 };
 
 /** The one line that says how long is left. A number never goes without its verb. */
 export function sentence(o, lang) {
-  const say = SAY[lang], short = (n) => date(n, lang, { weekday: false });
+  const say = SAY[lang], short = (n) => date(n, lang, { weekday: false }), will = (verb, n) => `${say.will[verb]} ${inDays(n, lang)}`;
   switch (situation(o)) {
-    case 'vague': return o.vague[lang];
     case 'discarded': return say.discarded;
-    case 'applied': return o.event ? `${say.applied}. ${say.starts(o.event[0])}` : say.applied;
-    case 'unopened': return say.opens(o.window[0]);
-    case 'closing': case 'open': return say.closes(o.window[1]);
-    case 'closed': return say.windowClosed(short(o.window[1]));
-    case 'running': return say.ends(o.event[1]);
-    case 'event': return say.starts(o.event[0]);
-    default: return o.event ? say.ended(short(o.event[1])) : say.closed(short(o.window[1]));
+    case 'applied': return `${say.applied}. ${o.event ? will('start', o.event[0]) : will('close', o.window[1])}`;
+    case 'unopened': return will('open', o.window[0]);
+    case 'closing': case 'open': return say.closes(o.window[1]) + (o.event?.[0] <= 0 ? `. ${say.eventRunning}` : '');
+    case 'running': return `${say.running}, ${will('end', o.event[1])}`;
+    case 'event': return will('start', o.event[0]);
+    default: return o.event && (!o.window || o.status === 'applied') ? `${say.ended} ${short(o.event[1])}` : `${say.closed} ${short(o.window[1])}`;
   }
 }
 
 /** The day that `sentence` counts to. */
 export function nextDay(o) {
   switch (situation(o)) {
-    case 'vague': return Infinity;
     case 'unopened': return o.window[0];
-    case 'closing': case 'open': case 'discarded': return o.window[1];
+    case 'closing': case 'open': case 'discarded': return (o.window ?? o.event)[1];
     case 'applied': return o.event ? o.event[0] : o.window[1];
     case 'running': return o.event[1];
-    case 'closed': case 'event': return o.event[0];
+    case 'event': return o.event[0];
     default: return (o.event ?? o.window)[1];
   }
 }
+/** From the least time left to the most. What is under way goes last: there is nothing left to be in time for. */
+export const byTimeLeft = (a, b) => (situation(a) === 'running') - (situation(b) === 'running') || nextDay(a) - nextDay(b);
 
 /** The exact date behind `sentence`. */
-export const exact = (o, lang, options) => (o.vague ? '' : date(nextDay(o), lang, options));
+export const exact = (o, lang, options) => date(nextDay(o), lang, options);
+
+/** The fixed list of Categories. */
+export const categories = {
+  scholarship: { en: 'Scholarship', es: 'Beca' }, internship: { en: 'Internship', es: 'Prácticas' }, job: { en: 'Job', es: 'Empleo' }, hackathon: { en: 'Hackathon', es: 'Hackathon' },
+  course: { en: 'Course', es: 'Curso' }, talk: { en: 'Conference or talk', es: 'Congreso o charla' }, meetup: { en: 'Meetup', es: 'Encuentro' }, other: { en: 'Other', es: 'Otro' },
+};
 
 export const eventDates = ([from, to], lang) =>
   from === to ? date(from, lang) : `${date(from, lang, { weekday: false })} ${lang === 'es' ? 'a' : 'to'} ${date(to, lang, { weekday: false })}`;
