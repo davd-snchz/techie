@@ -51,15 +51,7 @@ export function views(k) {
       <div class="phone-only" style="margin:-14px -8px 0;position:relative"><div style="position:absolute;right:8px;top:14px">${only('options', t('Galaxy options', 'Opciones de la galaxia'))}</div><svg width="374" height="380" viewBox="-187 -190 374 380">${phone.svg}</svg></div><div class="phone-only sheet-up">${say}</div>`);
   };
 
-  /** What the person can change in the Galaxy. The first time: night, all, two minutes, with lines and with preview. */
-  const galaxyOptions = () => {
-    const option = (label, control) => `<div class="field"><span class="label">${label}</span>${control}</div>`;
-    const turn = (label, on) => `<div class="row far" style="flex-wrap:nowrap"><span class="label">${label}</span>${k.toggle(label, on)}</div>`;
-    return layer(galaxyView(), t('Galaxy options', 'Opciones de la galaxia'), `${option(t('Colour', 'Color'), k.tabs([t('Black', 'Negro'), t('White', 'Blanco')]))}
-      ${option(t('Show', 'Mostrar'), k.tabs([t('All', 'Todas'), t('Next 30', '30 próximas'), t('Next 8', '8 próximas')]))}
-      ${option(t('Minutes per turn', 'Minutos por vuelta'), k.tabs(['2', '4', '10']))}
-      ${turn(t('Lines', 'Líneas'), true)}${turn(t('Change the preview every 5 seconds', 'Cambiar la vista previa cada 5 segundos'), true)}`);
-  };
+  const galaxyOptions = () => layer(galaxyView(), t('Galaxy options', 'Opciones de la galaxia'), k.galaxyOptions());
 
   const dates = (o) => {
     const line = timeline({ mode, lang, items: [o], names: true, width: 760, last: Math.max(o.window?.[1] ?? 0, o.event?.[1] ?? 0) + 14 });
