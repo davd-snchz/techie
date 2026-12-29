@@ -1,9 +1,12 @@
+import { eq } from 'drizzle-orm';
 import { expect, test } from 'vitest';
 import { techieWith } from '../../tests/operations/people';
 import type { Database } from '@/database/client';
+import { post } from '@/database/schema';
 import { readOpportunity, type OpportunityDraft } from '@/rules/opportunity';
-import { feedPage, openPost, postOf, postWithLink, publishable, publishNew, publishOpportunity, type FeedAsked, type Published } from './feed';
-import { createOpportunity, deleteOpportunity, insertOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
+import { addPost } from './add-post';
+import { feedPage, openPost, originalOf, postOf, postWithLink, publishable, publishNew, publishOpportunity, type FeedAsked, type Published } from './feed';
+import { createOpportunity, deleteOpportunity, insertOpportunity, openOpportunity, timelineOpportunities, updateOpportunity, type Opportunity } from './opportunities';
 import { deleteAccount } from './personal-data';
 import { changePublicName } from './settings';
 import type { Person } from './sign-in';
@@ -98,6 +101,37 @@ test('an Opportunity has one Post, also when it is published many times at once'
   expect(all.filter(({ is }) => is !== 'published')).toEqual(Array(7).fill({ is: 'already-published', id: postId }));
   expect(await postOf(database, ada, id)).toBe(postId);
   expect(await postOf(database, eve, id)).toBeNull();
+});
+
+test('a copy of a Post leads to the original instead of being published, until that one has passed or is deleted', async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const add = async (postId: string) => {
+    const added = await addPost(database, eve, postId, draft, now);
+    if (added.is !== 'added') throw new Error('It was not added');
+    return (await openOpportunity(database, eve, added.id))!;
+  };
+  const publish = ({ id }: Opportunity, at = now) => publishOpportunity(database, eve, id, draft, at, limits);
+
+  const postId = await posted(database, ada, closing('2027-03-10'));
+  const copy = await add(postId);
+  expect(await originalOf(database, eve, copy, now)).toBe(postId);
+  expect(await publish(copy)).toEqual({ is: 'copy-of', id: postId });
+  expect(await publishable(database, eve, now)).toMatchObject([{ id: copy.id, postId: null, originalId: postId }]);
+
+  const passed = later(24 * 5);
+  expect(await originalOf(database, eve, copy, passed)).toBeNull();
+  expect(await publishable(database, eve, passed)).toMatchObject([{ id: copy.id, postId: null, originalId: null }]);
+  const own = idOf(await publish(copy, passed));
+  // From then on it is as any other that has its own Post.
+  expect(await publish(copy, passed)).toEqual({ is: 'already-published', id: own });
+  expect(await publishable(database, eve, passed)).toMatchObject([{ id: copy.id, postId: own, originalId: null }]);
+
+  const another = await posted(database, ada);
+  const second = await add(another);
+  await database.delete(post).where(eq(post.id, another));
+  const alone = (await openOpportunity(database, eve, second.id))!;
+  expect(await originalOf(database, eve, alone, now)).toBeNull();
+  expect(await publish(alone)).toMatchObject({ is: 'published' });
 });
 
 test('a person publishes up to 10 Posts in 24 hours, also at once, and nobody else is affected', async () => {
