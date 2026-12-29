@@ -345,6 +345,9 @@ export const opportunity = pgTable(
      */
     addedByAiAt: moment('added_by_ai_at'),
     addedByAiName: text('added_by_ai_name'),
+    /** The same of the last time that a Connected AI changed it. What the person changes later does not take it away. */
+    editedByAiAt: moment('edited_by_ai_at'),
+    editedByAiName: text('edited_by_ai_name'),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
@@ -354,6 +357,7 @@ export const opportunity = pgTable(
     check('opportunity_window_closes', sql`${table.opensOn} is null or ${table.closesOn} is not null`),
     check('opportunity_event_starts', sql`${table.endsOn} is null or ${table.startsOn} is not null`),
     check('opportunity_added_by_ai', sql`${table.addedByAiName} is null or ${table.addedByAiAt} is not null`),
+    check('opportunity_edited_by_ai', sql`${table.editedByAiName} is null or ${table.editedByAiAt} is not null`),
     // A date has a time and its zone, or neither.
     check('opportunity_opens_time', sql`num_nonnulls(${table.opensTime}, ${table.opensTimeZone}) = 0 or num_nonnulls(${table.opensOn}, ${table.opensTime}, ${table.opensTimeZone}) = 3`),
     check('opportunity_closes_time', sql`num_nonnulls(${table.closesTime}, ${table.closesTimeZone}) = 0 or num_nonnulls(${table.closesOn}, ${table.closesTime}, ${table.closesTimeZone}) = 3`),

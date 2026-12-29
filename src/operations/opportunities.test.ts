@@ -57,6 +57,7 @@ test('a person creates an Opportunity, which starts as pending, and opens it', a
     event: { starts: { date: '2027-04-01', time: '09:00', timeZone: 'Asia/Tokyo' }, ends: null },
     ...facts,
     addedByAi: null,
+    editedByAi: null,
   });
 });
 

@@ -157,7 +157,7 @@ time: tell the person, and repeat with "allow_duplicate" or "allow_passed" only 
     },
     counted(async ({ written, misshapen }) => {
       const given = { changes: changesOf(written), ...judged(written, misshapen) };
-      const updated = await updateFromAi(database, person, written.id ?? '', given, now);
+      const updated = await updateFromAi(database, person, ai, written.id ?? '', given, now);
       if (updated.is === 'not-found') return failure(...misshapen, ...(alreadySaid(notFound, misshapen) ? [] : [notFound]));
       if (updated.is === 'refused') return refusal(misshapen, updated);
       return result({ ...changedResult(updated, seen), ...odd(updated.warnings) });

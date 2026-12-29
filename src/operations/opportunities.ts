@@ -23,8 +23,12 @@ export type Opportunity = OpportunityContent & {
   id: string;
   status: Status;
   /** Which Connected AI added it, by the name that it gives itself if it has one, and when. */
-  addedByAi: { name: string | null; at: Date } | null;
+  addedByAi: ByAi | null;
+  /** The same of the last time that one changed it, even if the person has changed it since. */
+  editedByAi: ByAi | null;
 };
+
+type ByAi = { name: string | null; at: Date };
 
 export type CreatedOpportunity = { is: 'created'; id: string } | { is: 'wrong'; problems: Problem[] };
 
@@ -46,7 +50,7 @@ export async function createOpportunity(
 export async function insertOpportunity(
   database: Pick<Database, 'insert'>,
   person: Person,
-  content: Omit<Opportunity, 'id'>,
+  content: Omit<Opportunity, 'id' | 'editedByAi'>,
   now: Date,
 ): Promise<Opportunity> {
   const id = randomUUID();
@@ -55,7 +59,7 @@ export async function insertOpportunity(
   await database
     .insert(opportunity)
     .values({ ...columns(content), ...origin, id, userId: person.id, status, createdAt: now, updatedAt: now });
-  return { ...content, id };
+  return { ...content, id, editedByAi: null };
 }
 
 /** What is changed, Status included. */
@@ -108,9 +112,11 @@ export async function readChange(transaction: Transaction, person: Person, id: s
 
 /** Saves what `readChange` has found right, in the same transaction. */
 export async function saveChange(transaction: Transaction, person: Person, after: Opportunity, now: Date): Promise<void> {
+  const { status, editedByAi } = after;
+  const origin = { editedByAiAt: editedByAi?.at ?? null, editedByAiName: editedByAi?.name ?? null };
   await transaction
     .update(opportunity)
-    .set({ ...columns(after), status: after.status, updatedAt: now })
+    .set({ ...columns(after), ...origin, status, updatedAt: now })
     .where(ownedBy(person, after.id));
 }
 
@@ -232,6 +238,7 @@ export function fromRow(row: typeof opportunity.$inferSelect): Opportunity {
     place,
     description,
     addedByAi: row.addedByAiAt && { name: row.addedByAiName, at: row.addedByAiAt },
+    editedByAi: row.editedByAiAt && { name: row.editedByAiName, at: row.editedByAiAt },
   };
 }
 

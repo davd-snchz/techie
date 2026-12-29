@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { Database } from '@/database/client';
 import type { Problem } from '@/rules/opportunity';
 import { warningsBrought, type Warning } from '@/rules/warnings';
@@ -26,6 +27,7 @@ export type UpdatedFromAi =
 export async function updateFromAi(
   database: Database,
   person: Person,
+  ai: { name: string | null },
   id: string,
   { changes, complete, allowed }: ChangedByAi,
   now: Date,
@@ -43,7 +45,10 @@ export async function updateFromAi(
     if (after.is === 'wrong') return { is: 'refused', problems: after.problems, doubts };
     if (!complete || doubts.length > 0) return { is: 'refused', problems: [], doubts };
 
-    await saveChange(transaction, person, after.opportunity, now);
-    return { is: 'updated', before, after: after.opportunity, warnings };
+    // What leaves everything as it was is not an edit.
+    if (isDeepStrictEqual(before, after.opportunity)) return { is: 'updated', before, after: before, warnings };
+    const edited = { ...after.opportunity, editedByAi: { name: ai.name, at: now } };
+    await saveChange(transaction, person, edited, now);
+    return { is: 'updated', before, after: edited, warnings };
   });
 }

@@ -607,13 +607,54 @@ describe('where an Opportunity came from', () => {
     expect(data!.opportunities).toContainEqual(expect.objectContaining({ id, addedByAiName: 'Claude', addedByAiAt: now }));
   });
 
+  test('says which AI last edited it and when, whatever the person does later by hand', async () => {
+    const auth = await start();
+    const { ai, visitor, person, has } = await someone(auth, 'Ada');
+    const other = await connect(visitor, new Ai(auth, {}));
+    const id = await has('By hand', closes('2027-03-20'));
+    const opened = () => openOpportunity(auth.database, person, id);
+    expect(await opened()).toMatchObject({ addedByAi: null, editedByAi: null });
+
+    // Neither what is refused nor what changes nothing is an edit.
+    await ai.use('update_opportunity', { id, link: 'example.org' });
+    await ai.use('update_opportunity', { id, title: 'By hand', status: 'pending' });
+    expect(await opened()).toMatchObject({ editedByAi: null });
+
+    await ai.use('update_opportunity', { id, status: 'applied' });
+    expect(await opened()).toMatchObject({ addedByAi: null, editedByAi: added });
+    vi.advanceTimersByTime(60_000);
+    const last = { name: 'An AI that signs up', at: new Date(now.getTime() + 60_000) };
+    await other.use('update_opportunity', { id, place: 'Toledo' });
+    expect(await opened()).toMatchObject({ editedByAi: last });
+
+    const later = new Date('2027-03-07T10:00:00Z');
+    await updateOpportunity(auth.database, person, id, { title: 'Another' }, later);
+    await disconnect(auth.database, person, other.program!.client_id);
+    await forgetUnusedConnections(auth.database, new Date('2027-06-01T00:00:00Z'));
+    expect(await opened()).toMatchObject({ title: 'Another', editedByAi: last });
+    const data = await personalData(auth, visitor.headers, later);
+    expect(data!.opportunities).toContainEqual(expect.objectContaining({ id, editedByAiName: last.name, editedByAiAt: last.at }));
+  });
+
+  test('keeps who added it when an AI edits it', async () => {
+    const auth = await start();
+    const { ai, person } = await someone(auth, 'Ada');
+    const { id } = (await ai.use('create_opportunity', grant)).answer;
+    expect(await openOpportunity(auth.database, person, id)).toMatchObject({ addedByAi: added, editedByAi: null });
+    vi.advanceTimersByTime(60_000);
+    await ai.use('update_opportunity', { id, place: 'Toledo' });
+    const edited = { name: 'Claude', at: new Date(now.getTime() + 60_000) };
+    expect(await openOpportunity(auth.database, person, id)).toMatchObject({ addedByAi: added, editedByAi: edited });
+  });
+
   test('is not copied when the person duplicates it', async () => {
     const auth = await start();
     const { ai, person } = await someone(auth, 'Ada');
-    const { id } = (await ai.use('create_opportunity', { ...grant, status: 'applied' })).answer;
+    const { id } = (await ai.use('create_opportunity', grant)).answer;
+    await ai.use('update_opportunity', { id, status: 'applied' });
     const copy = await duplicateOpportunity(auth.database, person, id, {}, now);
     if (copy.is !== 'created') throw new Error('It was not copied');
-    expect(await openOpportunity(auth.database, person, copy.id)).toMatchObject({ title: 'Grant', status: 'pending', addedByAi: null });
+    expect(await openOpportunity(auth.database, person, copy.id)).toMatchObject({ title: 'Grant', status: 'pending', addedByAi: null, editedByAi: null });
   });
 
   test('says that an AI with no name has added it', async () => {
