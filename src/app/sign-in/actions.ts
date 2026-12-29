@@ -4,9 +4,9 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
-import { appAuth, publicUrl } from '@/auth/app';
+import { appAuth } from '@/auth/app';
 import { now } from '@/clock';
-import { sendEmail } from '@/mail/app';
+import { NotSent, sendEmail } from '@/mail/app';
 import { codeChallenge } from '@/operations/code-challenge';
 import {
   askForCode,
@@ -16,6 +16,7 @@ import {
   type AccountProblems,
   type AskedForCode,
 } from '@/operations/sign-in';
+import { publicUrl } from '@/public-url';
 import { returnPath } from '@/rules/return-path';
 import { browserSecret, forget, keep, keepSession, read } from './cookies';
 import { linkPath, step } from './steps';
@@ -119,13 +120,11 @@ async function open({ cookies, known }: { cookies: string[]; known: string }, fo
   redirect(returnPath(form.get('next')));
 }
 
-class NotSent extends Error {}
-
 /** Written in the language of the page, which is the one the person is reading. */
 async function emailCode(to: string, { code, pass }: { code: string; pass: string }): Promise<void> {
   const t = await getTranslations('CodeEmail');
   const link = `${publicUrl()}${linkPath}?${new URLSearchParams({ pass })}`;
-  await leaves({ to, subject: t('subject', { code }), text: t('text', { code, link }) });
+  await sendEmail({ to, subject: t('subject', { code }), text: t('text', { code, link }) });
 }
 
 /** In Spanish, which is what David reads. */
@@ -133,18 +132,7 @@ async function emailDavid(percentage: number): Promise<void> {
   const t = await getTranslations({ locale: 'es', namespace: 'AlmostOutEmail' });
   const to = process.env.ALERT_EMAIL;
   if (!to) return console.warn(`${percentage}% of the emails of the day have been sent, and ALERT_EMAIL is not set`);
-  await leaves({ to, subject: t('subject', { percentage }), text: t('text', { percentage }) });
-}
-
-async function leaves(email: Parameters<typeof sendEmail>[0]): Promise<void> {
-  try {
-    await sendEmail(email);
-  } catch (error) {
-    // The whole error may carry the address, which never goes to the logs.
-    const { code: reason = 'unknown', responseCode = '' } = error as { code?: string; responseCode?: number };
-    console.error('An email could not be sent:', reason, responseCode);
-    throw new NotSent();
-  }
+  await sendEmail({ to, subject: t('subject', { percentage }), text: t('text', { percentage }) });
 }
 
 /** What fails here has already been written in the logs, and there is nobody waiting to be told. */
