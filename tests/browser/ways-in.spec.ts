@@ -71,6 +71,7 @@ test('a person changes their email, and every other device is signed out', async
   const told = await lastEmail(old, 5);
   expect(told.Subject).toBe('The email of your Techie account has changed');
   expect(told.Text).not.toContain(next);
+  expect(told.Text).toMatch(/Your Connected AIs stay connected.*\s+http:\/\/localhost:\d+\/settings\/connected-ais\s/);
   await phone.reload();
   await expect(phone).toHaveURL('/sign-in?next=%2Fsettings');
   await other.close();

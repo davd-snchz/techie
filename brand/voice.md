@@ -132,6 +132,17 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 
 - The name is what the AI says of itself, so the line begins with "It says". No logo is shown.
 
+In Settings, the list of Connected AIs ("IA conectadas"):
+
+| Moment | English | Spanish |
+|---|---|---|
+| About the names | Each AI chooses its own name, and another one can use the same. Look at where its access can be sent, and since when. If you do not recognise one, disconnect it. | Cada IA elige su nombre, y otra puede usar el mismo. Fíjate en adónde puede enviarse su acceso y desde cuándo. Si no reconoces alguna, desconéctala. |
+| Each one | Its access can be sent to **claude.ai**. | Su acceso puede enviarse a **claude.ai**. |
+| Button | Disconnect | Desconectar |
+| Afterwards | Claude is disconnected. It can no longer use your account. | Claude está desconectada. Ya no puede usar tu cuenta. |
+
+- The steps for each AI name its buttons as that AI writes them, in English in both languages.
+
 ## Formatting
 
 - Sentence case everywhere. The name is **Techie** in text; the wordmark is in capitals.
