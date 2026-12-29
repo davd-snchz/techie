@@ -126,6 +126,26 @@
     "inSettings": "In <settings>Settings</settings> you can change it, download it and delete your account. The download is a JSON file with all of it, except the keys that keep you signed in and your AIs connected.",
     "deleting": "Deleting your account is immediate and permanent. The backups still have it for about 4 weeks, until newer ones replace them."
   },
+  "Connect": {
+    "title": "Connect an AI to Techie",
+    "named": "It says it is <strong>{name}</strong>, and it wants to use the account of <strong>{publicName}</strong>, {email}.",
+    "unnamed": "It does not say its name, and it wants to use the account of <strong>{publicName}</strong>, {email}.",
+    "can": "It will be able to",
+    "canDo": "See, create and edit your Opportunities.",
+    "cannot": "It will not be able to",
+    "cannotDo": "Delete or publish them, see your email or change your account.",
+    "toSite": "The access is sent to <strong>{domain}</strong>.",
+    "onlySite": "Any AI can say any name. Connect only if you know that site and you have just come from it.",
+    "toProgram": "The access is sent to <strong>a program on this device</strong>, at {address}.",
+    "onlyProgram": "Techie cannot check which program it is. <strong>Connect only if you have just started it yourself.</strong>",
+    "lasts": "It stays connected until 90 days pass without using it.",
+    "connect": "Connect",
+    "cancel": "Cancel",
+    "over": "This request no longer works",
+    "overThen": "It was open for more than an hour, or its address is not complete. Go back to your AI and connect it again.",
+    "failed": "This AI cannot be connected",
+    "failedThen": "What it sent is not valid, so nothing has been connected. Go back to your AI and try again. If it happens again, the problem is in how that AI connects."
+  },
   "TimeZoneOffer": {
     "label": "Time zone",
     "other": "Your dates are on {account} time. This device is on {device} time.",
