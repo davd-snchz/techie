@@ -8,6 +8,7 @@ import { fullDay, monthInWords, weekdays } from '@/rules/day';
 import type { DateName, DateSeen } from '@/rules/next-date';
 import choiceStyles from '../../ui/choice.module.css';
 import { Icon } from '../../ui/icons';
+import unseen from '../../ui/unseen.module.css';
 import styles from './calendar.module.css';
 import { usePhone } from './use-phone';
 
@@ -138,7 +139,7 @@ function Month({ month, dates, today, picking, picked, reached, onKeyDown }: Mon
       return (
         <td key={day} className={look} aria-current={isToday}>
           {number}
-          {words.length > 0 && <span className={styles.heard}>{words.join(', ')}</span>}
+          {words.length > 0 && <span className={unseen.unseen}>{words.join(', ')}</span>}
         </td>
       );
     }
@@ -170,7 +171,7 @@ function Month({ month, dates, today, picking, picked, reached, onKeyDown }: Mon
             {weekdays(language).map(({ letter, name }) => (
               <th key={name} scope="col">
                 <span aria-hidden="true">{letter}</span>
-                <span className={styles.heard}>{name}</span>
+                <span className={unseen.unseen}>{name}</span>
               </th>
             ))}
           </tr>
