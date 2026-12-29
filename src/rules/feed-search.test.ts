@@ -45,6 +45,8 @@ describe('the words of a search', () => {
 
   test('one that begins another says nothing more, and there are eight at most', () => {
     expect(wordsIn('hack hackathon hack HACKATHON')).toEqual(['hackathon']);
+    // A letter alone is a whole word, as in the language R.
+    expect(wordsIn('r radio')).toEqual(['r', 'radio']);
     expect(wordsIn('q w e r t y u i o p')).toEqual(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i']);
   });
 });

@@ -35,8 +35,9 @@ export function addressOfFeed(search: FeedSearch): string {
   return asked.size > 0 ? `/feed?${asked}` : '/feed';
 }
 
-/** The words of a search. A Post has to have, for each of them, one that begins like it. */
+/** The words of a search. A Post has to have, for each of them, one that begins like it, or that letter alone. */
 export function wordsIn(text: string): string[] {
   const words = [...new Set(plain(text).split(/[^\p{L}\p{N}]+/u))].filter(Boolean);
-  return words.filter((word) => !words.some((other) => other !== word && other.startsWith(word))).slice(0, mostWords);
+  const saysMore = (word: string) => word.length === 1 || !words.some((other) => other !== word && other.startsWith(word));
+  return words.filter(saysMore).slice(0, mostWords);
 }
