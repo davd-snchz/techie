@@ -244,8 +244,10 @@
       "start-missing": "Falta el día en que empieza.",
       "ends-before-starting": "Termina antes de empezar. Revisa las dos fechas.",
       "not-a-link": "El enlace tiene que ser una dirección web completa, como https://ejemplo.com.",
+      "link-too-long": "El enlace puede tener hasta 2000 caracteres.",
       "not-a-category": "Elige una Categoría de la lista.",
       "not-a-mode": "Elige una modalidad de la lista.",
+      "place-too-long": "El lugar puede tener hasta 200 caracteres.",
       "description-too-long": "La descripción puede tener hasta 2000 caracteres."
     },
     "warnings": {

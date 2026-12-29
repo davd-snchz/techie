@@ -55,7 +55,7 @@ export async function updateOpportunity(
     // The Status alone judges nothing again: in another zone of the account, days without a time are other moments.
     const read =
       Object.keys(described).length > 0
-        ? readOpportunity({ ...before, ...described }, person.timeZone)
+        ? readOpportunity({ ...before, ...described }, person.timeZone, before)
         : { is: 'right' as const, opportunity: before };
     if (read.is === 'wrong') return read;
 

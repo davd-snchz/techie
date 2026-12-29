@@ -12,6 +12,7 @@ import {
   descriptionLength,
   modes,
   readOpportunity,
+  type Before,
   type OpportunityContent,
   type OpportunityDraft,
   type Problem,
@@ -30,7 +31,7 @@ import { dateNames, draftIn, fieldsIn, fieldsOf, unfinished } from './draft';
 import styles from './opportunity-form.module.css';
 import { useWarningWords } from './warning-words';
 
-type FieldName = Exclude<Problem['field'], 'dates' | DateName> | 'place';
+type FieldName = Exclude<Problem['field'], 'dates' | DateName>;
 type Answer = { written: FormData; problems: Problem[] } | { written: FormData; failed: true };
 
 /** Each date that is picked leads to the one that ends its part, if it is still empty. */
@@ -51,10 +52,11 @@ type Props = {
   /** What the person already has, if this is going to be one more, to say if it seems to be there. */
   others?: Comparable[];
   intro?: string;
-  button?: 'add' | 'save';
+  /** What its button does. What is only saved was already there. */
+  to?: 'add' | 'save';
 };
 
-export function OpportunityForm({ save, filledWith, status = 'pending', now, timeZone, timeZones, others, intro, button = 'add' }: Props) {
+export function OpportunityForm({ save, filledWith, status = 'pending', now, timeZone, timeZones, others, intro, to = 'add' }: Props) {
   const t = useTranslations('OpportunityForm');
   const names = useTranslations('Opportunity');
   const id = useId();
@@ -68,11 +70,12 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
   const [draft, setDraft] = useState<OpportunityDraft>(() => filledWith ?? draftIn(new FormData()));
   const [picking, setPicking] = useState<DateName>(filledWith && !filledWith.applicationWindow ? 'starts' : 'closes');
   const today = calendarDay(now, timeZone);
+  const problemsNow = (form: HTMLFormElement) => problemsIn(form, timeZone, to === 'save' ? filledWith : undefined);
   const datesMissing = problems.some(({ field }) => field === 'dates');
 
   function trySaving(event: React.SubmitEvent<HTMLFormElement>) {
     const form = event.currentTarget;
-    const [first, ...others] = problemsIn(form, timeZone);
+    const [first, ...others] = problemsNow(form);
     // Written before moving to the field, so that it is read together with it.
     flushSync(() => setFound(first ? [first, ...others] : []));
     if (!first) return;
@@ -84,7 +87,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
 
   function read(form: HTMLFormElement) {
     setDraft(draftIn(new FormData(form)));
-    if (found) setFound(problemsIn(form, timeZone));
+    if (found) setFound(problemsNow(form));
   }
 
   function pick(day: string | null) {
@@ -198,7 +201,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
           </Notice>
         ))}
         {answer && 'failed' in answer && problems.length === 0 && <Notice>{t('notSaved')}</Notice>}
-        <Button main>{t(button)}</Button>
+        <Button main>{t(to)}</Button>
       </div>
     </form>
   );
@@ -219,13 +222,13 @@ function savingWith(save: Props['save']) {
 /** The calendar of the form is the one of whoever announces the date: the day that is pressed is the one that is marked. */
 const asWritten = (date: DateSeen): DateSeen => ({ ...date, day: date.source?.date ?? date.day });
 
-function problemsIn(element: HTMLFormElement, timeZone: string): Problem[] {
+function problemsIn(element: HTMLFormElement, timeZone: string, before: Before | undefined): Problem[] {
   const form = new FormData(element);
   // A date with only its day and month, or a time without its minutes, reaches the form as if nothing had been written.
   for (const name of dateNames.flatMap((field) => [field, `${field}Time`])) {
     if (fieldOf(element, name)?.validity.badInput) form.set(name, unfinished);
   }
-  const read = readOpportunity(draftIn(form), timeZone);
+  const read = readOpportunity(draftIn(form), timeZone, before);
   // The server knows zones that an old browser does not, and has the last word.
   return read.is === 'wrong' ? read.problems.filter(({ code }) => code !== 'not-a-time-zone') : [];
 }

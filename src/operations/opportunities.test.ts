@@ -1,6 +1,8 @@
+import { eq } from 'drizzle-orm';
 import { expect, test } from 'vitest';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
 import type { Database } from '@/database/client';
+import { opportunity } from '@/database/schema';
 import { datesOf } from '@/rules/next-date';
 import type { OpportunityDraft } from '@/rules/opportunity';
 import { comparableOpportunities, createOpportunity, deleteOpportunity, discardedOpportunities, duplicateOpportunity, openOpportunity, updateOpportunity } from './opportunities';
@@ -111,6 +113,18 @@ test('a time is kept with its zone, and no date moves by changing the one of the
     ['starts', '2027-04-01', '03:00'],
     ['ends', '2027-04-03', '01:30'],
   ]);
+});
+
+test('one from before there was a maximum for the place and the link still opens and changes', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const id = await created(database, ada);
+  const long = { place: 'a'.repeat(300), link: 'https://example.com/'.padEnd(3000, 'a') };
+  await database.update(opportunity).set(long).where(eq(opportunity.id, id));
+
+  expect(await openOpportunity(database, ada, id)).toMatchObject(long);
+  expect(await updateOpportunity(database, ada, id, { ...long, title: 'Beca Boreal' }, later)).toMatchObject({ is: 'updated' });
+  expect(await openOpportunity(database, ada, id)).toMatchObject({ ...long, title: 'Beca Boreal' });
+  expect(await updateOpportunity(database, ada, id, { place: 'b'.repeat(300) }, later)).toMatchObject({ is: 'wrong' });
 });
 
 test('what is wrong is not saved, and every reason is given', async () => {

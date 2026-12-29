@@ -97,6 +97,23 @@ test('a description has up to 2,000 characters, as a person counts them', () => 
   expect(problems({ event, description: 'a'.repeat(2001) })).toEqual(['description: description-too-long']);
 });
 
+test('a place has up to 200 characters, and a link up to 2,000', () => {
+  const link = 'https://example.com/';
+  expect(problems({ event, place: '🚀'.repeat(200), link: link.padEnd(2000, 'a') })).toEqual([]);
+  expect(problems({ event, place: 'a'.repeat(201), link: link.padEnd(2001, 'a') })).toEqual(['link: link-too-long', 'place: place-too-long']);
+});
+
+test('what was already longer than that can stay as it was, but not become something else as long', () => {
+  const kept = { place: 'a'.repeat(300), link: 'https://example.com/'.padEnd(3000, 'a') };
+  const change = (facts: Partial<OpportunityDraft>) => {
+    const result = readOpportunity({ title: 'Hack the North', applicationWindow: null, event, ...facts }, madrid, kept);
+    return result.is === 'wrong' ? result.problems.map(({ code }) => code) : [];
+  };
+  expect(change(kept)).toEqual([]);
+  expect(change({ ...kept, place: 'Toledo' })).toEqual([]);
+  expect(change({ place: 'b'.repeat(300), link: `${kept.link}b` })).toEqual(['link-too-long', 'place-too-long']);
+});
+
 test('the Category and the mode come from their lists', () => {
   for (const category of ['scholarship', 'internship', 'job', 'hackathon', 'course', 'talk', 'meetup', 'other']) expect(problems({ event, category })).toEqual([]);
   for (const mode of ['in-person', 'online', 'both']) expect(problems({ event, mode })).toEqual([]);
