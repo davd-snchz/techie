@@ -50,5 +50,8 @@
   "CodeEmail": {
     "subject": "{code} is your Techie code",
     "text": "{code}\n\nType it in the browser where you asked for it. It works for 10 minutes, once.\n\nIf you did not ask for it, you can ignore this email.\n"
+  },
+  "Layer": {
+    "close": "Close"
   }
 }

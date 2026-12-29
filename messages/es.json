@@ -50,5 +50,8 @@
   "CodeEmail": {
     "subject": "{code} es tu código de Techie",
     "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, puedes ignorar este correo.\n"
+  },
+  "Layer": {
+    "close": "Cerrar"
   }
 }
