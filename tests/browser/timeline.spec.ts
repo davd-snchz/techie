@@ -9,7 +9,7 @@ test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 360,
 
 /** Adds an Opportunity from the bar and goes back to the Timeline. */
 async function add(page: Page, title: string, dates: Partial<Record<'Opens' | 'Closes' | 'Starts' | 'Ends', string>>, facts?: { closesAt: string; link: string; category: string; place: string }) {
-  await page.getByRole('link', { name: 'Add' }).last().click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Add' }).click();
   await page.getByLabel('Title').fill(title);
   for (const [field, day] of Object.entries(dates)) await page.getByLabel(field, { exact: true }).fill(day);
   if (facts) {
