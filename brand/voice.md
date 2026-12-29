@@ -58,6 +58,8 @@ is feminine in Spanish: "la Timeline".
 | Not open yet | Opens in 12 days | Abre en 12 días |
 | Event ahead | Starts in 24 days | Empieza en 24 días |
 | Event under way | Under way, ends tomorrow | En curso, termina mañana |
+| Closing date, before it opens | Closes in 20 days | Cierra en 20 días |
+| End of an Event that has not started | Ends in 18 days | Termina en 18 días |
 | Passed | Closed on 6 Mar | Cerró el 6 mar |
 
 - Count in days. Use hours only on the last day.
@@ -69,6 +71,10 @@ is feminine in Spanish: "la Timeline".
 | Moment | English | Spanish |
 |---|---|---|
 | Empty Timeline | Nothing here yet. Add the first thing you don't want to miss. | Aquí no hay nada todavía. Añade lo primero que no quieras perderte. |
+| Timeline where all has passed | Nothing ahead. What was here has passed. Add what comes next. | No hay nada por delante. Lo que había aquí ya pasó. Añade lo que venga ahora. |
+| Filter with nothing in it | Nothing pending ahead. Nothing applied to ahead. | No hay ninguna pendiente por delante. No hay ninguna solicitada por delante. |
+| Empty stretch | Nothing for 7 weeks | Nada en 7 semanas |
+| What goes after all the others, on a phone | No rush | Sin prisa |
 | Marked as applied, with an Event ahead | Applied. We'll keep the event in sight. | Solicitada. El evento sigue a la vista. |
 | Marked as applied, with no Event ahead | Applied. | Solicitada. |
 | Marked as discarded | Discarded. You can recover it from Settings. | Descartada. Puedes recuperarla desde Ajustes. |
