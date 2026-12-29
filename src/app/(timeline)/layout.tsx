@@ -47,7 +47,7 @@ function OwnTimeline({ person: { timeZone }, opportunities, now }: { person: Per
       <main className={styles.timeline}>
         <h1 className={unseen.unseen}>{t('timeline')}</h1>
         {limbs.length > 0 ? (
-          <Timeline limbs={limbs} today={calendarDay(now, timeZone)} todayInWords={today} />
+          <Timeline limbs={limbs} today={calendarDay(now, timeZone)} todayInWords={today} hasPassed={opportunities.length > limbs.length} />
         ) : (
           <EmptyTimeline today={today} hasPassed={opportunities.length > 0} />
         )}

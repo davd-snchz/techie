@@ -471,6 +471,10 @@
     "recover": "Recover",
     "recovered": "“{title}” is pending again."
   },
+  "Passed": {
+    "title": "What has passed",
+    "none": "Nothing has passed."
+  },
   "UnusedAccountEmail": {
     "subject": "Sign in before {day} to keep your Techie account",
     "text": "Sign in once and your account stays as it is:\n{link}\n\nIf nobody uses it before {day}, we will delete it with all that is in it. Nobody can bring it back after that.\n\nTechie does this with the accounts that nobody uses for 24 months, and yours has not been used since {lastUse}.\n\nIf you no longer want it, you do not need to do anything.\n"

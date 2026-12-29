@@ -471,6 +471,10 @@
     "recover": "Recuperar",
     "recovered": "«{title}» vuelve a estar pendiente."
   },
+  "Passed": {
+    "title": "Lo que ya pasó",
+    "none": "Todavía no ha pasado nada."
+  },
   "UnusedAccountEmail": {
     "subject": "Entra antes del {day} para conservar tu cuenta de Techie",
     "text": "Entra una vez y tu cuenta seguirá como está:\n{link}\n\nSi nadie la usa antes del {day}, la borraremos con todo lo que hay en ella. Después nadie podrá recuperarla.\n\nTechie lo hace con las cuentas que nadie usa durante 24 meses, y la tuya no se usa desde el {lastUse}.\n\nSi ya no la quieres, no tienes que hacer nada.\n"

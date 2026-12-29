@@ -14,6 +14,7 @@ import { Icon } from '../ui/icons';
 import { TimeLeft, TimeLeftInWords } from '../ui/time-left';
 import unseen from '../ui/unseen.module.css';
 import { BranchShape, star } from './branch-shape';
+import { PassedLink } from './passed/link';
 import styles from './timeline.module.css';
 
 /** What a branch says of its Opportunity. */
@@ -24,8 +25,16 @@ type Placed = Group<Shown>['branches'][number];
 const filters = ['all', 'pending', 'applied'] as const;
 type Filter = (typeof filters)[number];
 
+type TimelineProps = {
+  limbs: Limb<Shown>[];
+  today: string;
+  todayInWords: React.ReactNode;
+  /** Whether there is something in the list of what has passed. */
+  hasPassed: boolean;
+};
+
 /** The Timeline of a phone: a line that runs down the left edge, with a branch for each date still ahead. */
-export function Timeline({ limbs, today, todayInWords }: { limbs: Limb<Shown>[]; today: string; todayInWords: React.ReactNode }) {
+export function Timeline({ limbs, today, todayInWords, hasPassed }: TimelineProps) {
   const t = useTranslations('Timeline');
   const language = useLocale();
   const [filter, setFilter] = useState<Filter>('all');
@@ -50,12 +59,15 @@ export function Timeline({ limbs, today, todayInWords }: { limbs: Limb<Shown>[];
         action={(form) => setFilter(form.get('filter') as Filter)}
       />
       <div className={styles.line}>
-        <p className={styles.now}>
-          <svg viewBox="0 0 48 48" aria-hidden="true">
-            <path d={star(24, 22, { points: 4, waist: 0.16, minor: 0.5 })} />
-          </svg>
-          {todayInWords}
-        </p>
+        <div className={styles.top}>
+          <p className={styles.now}>
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path d={star(24, 22, { points: 4, waist: 0.16, minor: 0.5 })} />
+            </svg>
+            {todayInWords}
+          </p>
+          {hasPassed && <PassedLink />}
+        </div>
         {filter !== 'all' && all.length === 0 && <p className={styles.none}>{t(`none.${filter}`)}</p>}
         {groups.map(({ name, branches }) => (
           <section key={name ?? 'top'} className={styles.group}>

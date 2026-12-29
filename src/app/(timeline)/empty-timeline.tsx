@@ -4,6 +4,7 @@ import { ButtonLink } from '../ui/button-link';
 import { Icon } from '../ui/icons';
 import { star } from './branch-shape';
 import styles from './empty-timeline.module.css';
+import { PassedLink } from './passed/link';
 
 /** Only the line and now, because nothing is ahead. The way out to the Feed comes here when it exists. */
 export function EmptyTimeline({ today, hasPassed }: { today: React.ReactNode; hasPassed: boolean }) {
@@ -26,6 +27,7 @@ export function EmptyTimeline({ today, hasPassed }: { today: React.ReactNode; ha
       <ButtonLink quiet href={connectedAisPath}>
         {t('connectAi')}
       </ButtonLink>
+      {hasPassed && <PassedLink />}
     </div>
   );
 }
