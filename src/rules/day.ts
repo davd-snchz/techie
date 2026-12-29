@@ -62,3 +62,10 @@ function offset(moment: number, timeZone: string): number {
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00Z`) - Date.parse(`${from}T00:00Z`)) / aDay);
 }
+
+/** Whether it is a day that exists, as `2027-03-06`. A year such as 0027 is one that was not finished. */
+export function isCalendarDay(written: string): boolean {
+  if (!/^(19|2\d)\d\d-\d\d-\d\d$/.test(written)) return false;
+  const day = new Date(`${written}T00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(written);
+}
