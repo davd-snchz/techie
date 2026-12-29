@@ -38,9 +38,9 @@ test.describe('a new person who reads Spanish', () => {
     await page.getByRole('button', { name: 'Crear mi cuenta' }).click();
 
     await expect(page).toHaveURL('/settings?from=a-link');
-    await expect(page.getByText('Lucía R.')).toBeVisible();
+    await expect(publicName).toHaveValue('Lucía R.');
 
-    await test.step('and signs in from another browser, in English', async () => {
+    await test.step('and signs in from another browser, in English until Techie knows who it is', async () => {
       const other = await browser.newContext({ locale: 'en-GB' });
       const phone = await other.newPage();
       await phone.goto('/');
@@ -55,7 +55,7 @@ test.describe('a new person who reads Spanish', () => {
       expect(again.Subject).toBe(`${codeIn(again)} is your Techie code`);
       await phone.getByLabel('Code').fill(codeIn(again));
       await phone.getByRole('button', { name: 'Continue' }).click();
-      await phone.getByRole('link', { name: 'Settings' }).click();
+      await phone.getByRole('link', { name: 'Ajustes' }).click();
       await expect(phone.getByText('Lucía R.')).toBeVisible();
       await other.close();
     });
