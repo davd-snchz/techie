@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { calendarDay, dayInWords, momentAt, monthOver, shortDay } from './day';
+import { calendarDay, dayInWords, fullDay, momentAt, monthInWords, monthOver, shortDay, weekdays } from './day';
 
 test('the calendar day depends on the time zone of the person', () => {
   const now = new Date('2027-03-06T23:30:00Z');
@@ -13,6 +13,15 @@ test('a day is written as the voice asks, in each language', () => {
   expect(dayInWords('2027-03-06', 'es')).toBe('sáb 6 mar 2027');
   expect(shortDay('2027-03-06', 'en')).toBe('6 Mar');
   expect(shortDay('2027-03-06', 'es')).toBe('6 mar');
+});
+
+test('a calendar has its months, days and weekdays in words', () => {
+  expect(monthInWords('2027-03', 'en')).toBe('March 2027');
+  expect(monthInWords('2027-03', 'es')).toBe('marzo 2027');
+  expect(fullDay('2027-03-06', 'en')).toBe('Saturday 6 March 2027');
+  expect(fullDay('2027-03-06', 'es')).toBe('sábado 6 marzo 2027');
+  expect(weekdays('es').map(({ letter }) => letter).join('')).toBe('LMXJVSD');
+  expect(weekdays('en')[0]).toEqual({ letter: 'M', name: 'Monday' });
 });
 
 test.each([

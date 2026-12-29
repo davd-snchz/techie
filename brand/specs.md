@@ -211,7 +211,7 @@ writes a page with all of them, by day and at night, wide and on a phone.
 - **Navigation without an account**: only the mark, which leads to the landing, the Feed and "Sign in". On a phone they are at the top, with no bar at the bottom.
 - **Layers** (publish, add, report) sit in the centre, or rise from the bottom on a phone.
 - **A number never goes without its verb**: "Opens in 12 days", not "12 days".
-- "Continue with Google" must follow Google's own rules for its button. Check them when it is built.
+- "Continue with Google" follows [Google's own rules](https://developers.google.com/identity/branding-guidelines) and not the brand, checked in December 2026: its light theme, its logo, its font and its round corners, with the values in `google.button` of `tokens.json`. It is 44 px high, above the email.
 
 ### Drawings to update
 

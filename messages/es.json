@@ -42,6 +42,10 @@
   },
   "SignIn": {
     "title": "Entrar",
+    "google": "Continuar con Google",
+    "googleFailed": "No ha funcionado con Google. Prueba otra vez o usa un código.",
+    "googleNeedsCode": "Google no puede confirmar que este correo siga siendo tuyo. Solo esta primera vez, le enviamos un código.",
+    "or": "o",
     "email": "Correo",
     "example": "tu@ejemplo.com",
     "noPassword": "Te enviamos un código. Sin contraseña.",
@@ -50,8 +54,8 @@
     "too-many": "Se han pedido demasiados códigos. Abre en este navegador el enlace de cualquier correo con un código y pide otro, o prueba más tarde.",
     "not-sent": "No hemos podido enviar el código. Prueba otra vez en un momento.",
     "wait": "Has pedido un código hace menos de un minuto. Espera un poco para pedir otro.",
-    "few-left": "Hoy solo podemos enviar unos pocos códigos más. Si tienes cuenta, abre en este navegador el enlace de cualquier correo con un código y pide otro. Si es tu primera vez, continúa con Google o vuelve mañana.",
-    "none-left": "Hoy no podemos enviar más códigos. Continúa con Google o vuelve mañana."
+    "few-left": "Hoy solo podemos enviar unos pocos códigos más. Si tienes cuenta, abre en este navegador el enlace de cualquier correo con un código y pide otro. Si es tu primera vez, {google, select, true {continúa con Google o vuelve mañana} other {vuelve mañana}}.",
+    "none-left": "Hoy no podemos enviar más códigos. {google, select, true {Continúa con Google o vuelve mañana} other {Vuelve mañana}}."
   },
   "Code": {
     "title": "Escribe el código",
@@ -64,7 +68,7 @@
     "sentAgain": "Hemos enviado otro código. El anterior ya no vale.",
     "otherEmail": "Usar otro correo",
     "sentIfAccount": "Si <strong>{email}</strong> tiene cuenta, le hemos enviado un código. Vale durante 10 minutos, en este navegador.",
-    "newToday": "¿Es tu primera vez? Hoy no podemos enviarte un código. Continúa con Google o vuelve mañana.",
+    "newToday": "¿Es tu primera vez? Hoy no podemos enviarte un código. {google, select, true {Continúa con Google o vuelve mañana} other {Vuelve mañana}}.",
     "sentAgainIfAccount": "Si ese correo tiene cuenta, le hemos enviado otro código. El anterior ya no vale."
   },
   "NewAccount": {
@@ -133,6 +137,7 @@
     "controller": "{name} es responsable del tratamiento de tus datos en Techie. Para cualquier cosa sobre ellos, escribe a <email></email>.",
     "kept": "Qué guardamos",
     "account": "Tu correo, para enviarte códigos, y tu nombre público.",
+    "google": "Si entras con Google, el número que identifica tu cuenta de Google. No pedimos tu nombre ni tu foto. Google sabe que entras en Techie.",
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
     "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas.",
     "sessions": "Cada sesión que no has cerrado: cuándo empezó, cuándo la usaste por última vez, su navegador y su dirección IP.",
@@ -180,6 +185,25 @@
     },
     "closedOn": "Cerró el {day}",
     "endedOn": "Terminó el {day}",
+    "website": "Web",
+    "category": "Categoría",
+    "mode": "Modalidad",
+    "place": "Lugar",
+    "categories": {
+      "scholarship": "Beca",
+      "internship": "Prácticas",
+      "job": "Empleo",
+      "hackathon": "Hackathon",
+      "course": "Curso",
+      "talk": "Congreso o charla",
+      "meetup": "Encuentro",
+      "other": "Otro"
+    },
+    "modes": {
+      "in-person": "Presencial",
+      "online": "En línea",
+      "both": "Ambas"
+    },
     "discarded": "Descartada",
     "didYouApply": "¿La solicitaste?",
     "comesBack": "El plazo ya cerró, pero el evento aún no ha terminado.",
@@ -221,6 +245,14 @@
     "starts": "Empieza",
     "ends": "Termina",
     "oneDateIsEnough": "Basta con el día en que cierra o el día en que empieza.",
+    "moreDetails": "Más datos",
+    "link": "Enlace",
+    "category": "Categoría",
+    "mode": "Modalidad",
+    "place": "Lugar",
+    "description": "Descripción",
+    "notSet": "Sin indicar",
+    "upTo": "Hasta {characters, number} caracteres.",
     "add": "Añadir",
     "save": "Guardar",
     "notSaved": "No se ha guardado. Tu texto sigue aquí, prueba otra vez.",
@@ -232,7 +264,42 @@
       "closing-missing": "Falta el día en que cierra.",
       "closes-before-opening": "Cierra antes de abrir. Revisa las dos fechas.",
       "start-missing": "Falta el día en que empieza.",
-      "ends-before-starting": "Termina antes de empezar. Revisa las dos fechas."
+      "ends-before-starting": "Termina antes de empezar. Revisa las dos fechas.",
+      "not-a-link": "El enlace tiene que ser una dirección web completa, como https://ejemplo.com.",
+      "not-a-category": "Elige una Categoría de la lista.",
+      "not-a-mode": "Elige una modalidad de la lista.",
+      "description-too-long": "La descripción puede tener hasta 2000 caracteres."
+    }
+  },
+  "Calendar": {
+    "label": "Calendario",
+    "previous": "Mes anterior",
+    "next": "Mes siguiente",
+    "which": "La fecha que eliges",
+    "pick": {
+      "opens": "Elige el día en que abre",
+      "closes": "Elige el día en que cierra",
+      "starts": "Elige el día en que empieza el evento",
+      "ends": "Elige el día en que termina el evento"
+    },
+    "names": {
+      "opens": "Abre",
+      "closes": "Cierra",
+      "starts": "Empieza",
+      "ends": "Termina"
+    },
+    "key": {
+      "window": "Plazo",
+      "closes": "Cierra",
+      "event": "Evento"
+    },
+    "marks": {
+      "window": "dentro del plazo",
+      "opens": "apertura del plazo",
+      "closes": "cierre del plazo",
+      "event": "evento",
+      "starts": "primer día del evento",
+      "ends": "último día del evento"
     }
   },
   "Discarded": {

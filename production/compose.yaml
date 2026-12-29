@@ -25,6 +25,8 @@ services:
       AUTH_SECRET: ${AUTH_SECRET:?is missing in .env}
       SMTP_URL: ${SMTP_URL:?is missing in .env}
       MAIL_FROM: ${MAIL_FROM:?is missing in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       ALERT_EMAIL: ${ALERT_EMAIL:?is missing in .env}
       CONTROLLER_NAME: ${CONTROLLER_NAME:?is missing in .env}
       CONTACT_EMAIL: ${CONTACT_EMAIL:?is missing in .env}

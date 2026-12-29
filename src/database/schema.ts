@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { boolean, check, date, index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { dayOrNightChoices } from '../rules/day-or-night.ts';
 import { languages } from '../rules/language.ts';
-import { statuses } from '../rules/opportunity.ts';
+import { categories, modes, statuses } from '../rules/opportunity.ts';
 
 const moment = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -50,8 +50,8 @@ export const session = pgTable(
 );
 
 /**
- * What Better Auth calls an account: a service, such as Google, that a person also signs in with. Nothing
- * writes here yet, but Better Auth does not start without it.
+ * What Better Auth calls an account: a service that a person also signs in with. Today only Google, where
+ * `accountId` is its `sub`. The tokens stay empty, because Techie does not use them.
  */
 export const account = pgTable(
   'account',
@@ -123,6 +123,11 @@ export const opportunity = pgTable(
     // The Event.
     startsOn: date('starts_on'),
     endsOn: date('ends_on'),
+    link: text('link'),
+    category: text('category', { enum: categories }),
+    mode: text('mode', { enum: modes }),
+    place: text('place'),
+    description: text('description'),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },

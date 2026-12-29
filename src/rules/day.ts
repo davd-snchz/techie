@@ -1,5 +1,7 @@
 import type { Language } from './language';
 
+const aDay = 24 * 60 * 60 * 1000;
+
 /** The day a moment falls on in a time zone, as `2027-03-06`. */
 export function calendarDay(moment: Date, timeZone: string): string {
   const { year, month, day } = dateParts('en-US', moment, {
@@ -29,18 +31,43 @@ export function shortDay(calendarDay: string, language: Language): string {
   return `${day} ${month}`;
 }
 
-/** A month such as `2027-04` over what happens in it: `April`, or `April 2028` when it is not of the year of `today`. */
-export function monthOver(yearAndMonth: string, today: string, language: Language): string {
-  const { month, year } = dateParts(language, new Date(`${yearAndMonth}-01T00:00:00Z`), { timeZone: 'UTC', month: 'long', year: 'numeric' });
-  return year === today.slice(0, 4) ? month! : `${month} ${year}`;
+/** A calendar day to be heard, with nothing cut short: `Saturday 6 March 2027`, `sábado 6 marzo 2027`. */
+export function fullDay(calendarDay: string, language: Language): string {
+  const { weekday, day, month, year } = dateParts(language, new Date(`${calendarDay}T00:00:00Z`), {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  return `${weekday} ${day} ${month} ${year}`;
+}
+
+/** A month such as `2027-03`: `March 2027`, `marzo 2027`. */
+export function monthInWords(month: string, language: Language): string {
+  const words = dateParts(language, new Date(`${month}-01T00:00:00Z`), { timeZone: 'UTC', month: 'long', year: 'numeric' });
+  return `${words.month} ${words.year}`;
+}
+
+/** The days of the week, from Monday. */
+export function weekdays(language: Language): { letter: string; name: string }[] {
+  const aMonday = Date.parse('2024-01-01T00:00:00Z');
+  return Array.from({ length: 7 }, (_, after) => {
+    const inWords = (weekday: 'narrow' | 'long') => dateParts(language, new Date(aMonday + after * aDay), { timeZone: 'UTC', weekday }).weekday ?? '';
+    return { letter: inWords('narrow'), name: inWords('long') };
+  });
+}
+
+/** A month over what happens in it: `April`, or `April 2028` when it is not of the year of `today`. */
+export function monthOver(month: string, today: string, language: Language): string {
+  const words = monthInWords(month, language);
+  return month.slice(0, 4) === today.slice(0, 4) ? words.split(' ')[0]! : words;
 }
 
 function dateParts(language: string, moment: Date, options: Intl.DateTimeFormatOptions) {
   const parts = new Intl.DateTimeFormat(language, options).formatToParts(moment);
   return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
 }
-
-const aDay = 24 * 60 * 60 * 1000;
 
 /**
  * The moment a clock of a time zone says a time, on a day. When the clocks go back and it says it twice, the
