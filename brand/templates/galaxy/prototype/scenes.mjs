@@ -44,6 +44,7 @@ export const scenes = {
   ])],
   many: ['Muchas (57)', numbered('many', [...sample.opportunities.slice(0, 7), ...crowd(50)])],
   huge: ['Demasiadas (200)', numbered('huge', [...sample.opportunities, ...crowd(190)])],
+  over: ['Más de 200 (260)', numbered('over', [...sample.opportunities, ...crowd(250)])],
   few: ['Solo dos', make('few', [
     ['Beca de idiomas', 'scholarship', { w: [10, 41] }],
     ['Encuentro de Linux', 'meetup', { e: [23, 23] }, 'Córdoba'],
