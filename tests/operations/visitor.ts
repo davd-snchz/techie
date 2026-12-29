@@ -193,7 +193,7 @@ export class Visitor {
 
   /** Opens a page: the session is renewed and the browser keeps its cookie. */
   async visit() {
-    const cookies = await renewSession(this.auth, this.headers);
+    const cookies = await renewSession(this.auth, this.headers, new Date());
     this.keepCookies(cookies);
     return cookies;
   }

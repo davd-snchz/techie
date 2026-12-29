@@ -58,3 +58,18 @@ export function sendAlert({ database }: Auth, alert: Alert | null, mail: AlertMa
     }
   });
 }
+
+/**
+ * Counts one email to warn of an unused account, if there is room for it. A warning can wait and a code cannot, so
+ * there are only a few each day, and none when it would be the one that starts to limit the codes.
+ */
+export async function takeWarningEmail(database: Database, codes: Auth['codes'], now: Date): Promise<boolean> {
+  return database.transaction(async (transaction) => {
+    await oneEmailAtATime(transaction);
+    const percentage = (((await emailsSent(transaction, now)) + 1) * 100) / codes.emailsPerDay;
+    if (percentage >= Math.min(codes.onlyAccountsAt, codes.almostOutAt)) return false;
+    if ((await transaction.$count(sentEmail, eq(sentEmail.kind, 'unused-account'))) >= codes.warningsPerDay) return false;
+    await transaction.insert(sentEmail).values({ kind: 'unused-account', sentAt: now });
+    return true;
+  });
+}

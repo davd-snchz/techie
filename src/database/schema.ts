@@ -23,6 +23,12 @@ export const user = pgTable(
     dayOrNight: text('day_or_night', { enum: dayOrNightChoices }).notNull().default('by-view'),
     /** The zones of a device that the person did not want instead of `timeZone`. */
     declinedTimeZones: text('declined_time_zones').array().notNull().default([]),
+    /** The last time that the person used Techie, give or take an hour: see `noteUse`. */
+    lastUsedAt: moment('last_used_at').notNull().defaultNow(),
+    /** When the email left that says the account is going to be deleted, if nobody has used it since. */
+    warnedAt: moment('warned_at'),
+    /** The day of `runningDays` when it left. */
+    warnedOnDay: integer('warned_on_day'),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
@@ -157,8 +163,22 @@ export const sentEmail = pgTable(
   'sent_email',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-    kind: text('kind', { enum: ['code', 'almost-out', 'email-changed'] }).notNull(),
+    kind: text('kind', { enum: ['code', 'almost-out', 'email-changed', 'unused-account'] }).notNull(),
     sentAt: moment('sent_at').notNull(),
   },
   (table) => [index('sent_email_sent_at').on(table.sentAt)],
+);
+
+/**
+ * How many days Techie has been running, in a single row. A date can be wrong, because the clock of the computer
+ * jumps or because it was off meanwhile. This number only goes up after a day of work: see `startDay`.
+ */
+export const runningDays = pgTable(
+  'running_days',
+  {
+    id: integer('id').primaryKey().default(1),
+    days: integer('days').notNull(),
+    countedAt: moment('counted_at').notNull(),
+  },
+  (table) => [check('running_days_one_row', sql`${table.id} = 1`)],
 );

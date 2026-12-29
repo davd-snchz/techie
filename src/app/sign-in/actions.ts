@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { appAuth } from '@/auth/app';
 import { now } from '@/clock';
+import { NotSent } from '@/mail/app';
 import { codeChallenge } from '@/operations/code-challenge';
 import { startGoogle } from '@/operations/google-trip';
 import {
@@ -17,7 +18,7 @@ import {
 } from '@/operations/sign-in';
 import { returnPath } from '@/rules/return-path';
 import { browserSecret, forget, keep, keepSession, read } from './cookies';
-import { afterAnswering, almostOut, emailCode, NotSent } from './emails';
+import { afterAnswering, almostOut, emailCode } from './emails';
 import { step } from './steps';
 
 /** Leads to Google, which sends the person back to `/api/auth/callback/google`. */

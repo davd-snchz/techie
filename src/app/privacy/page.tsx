@@ -50,6 +50,7 @@ function Privacy({ name, email, google }: { name: string; email: string; google:
         <h2>{t('leaving')}</h2>
         <p>{t.rich('inSettings', { settings: (words) => <Link href="/settings">{words}</Link> })}</p>
         <p>{t('deleting')}</p>
+        <p>{t('unused')}</p>
       </section>
     </Shell>
   );

@@ -14,8 +14,8 @@ const minute = 60_000;
 beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now }));
 afterEach(() => void vi.useRealTimers());
 
-/** The tables that say nothing of anyone: they hold hashes that only Techie can make again, for a day at most. */
-const aboutNobody = ['verification', 'codeRequest', 'sentEmail'];
+/** The tables that say nothing of anyone. What some hold are hashes that only Techie can make again, for a day at most. */
+const aboutNobody = ['verification', 'codeRequest', 'sentEmail', 'runningDays'];
 
 /**
  * An account with something in every table that holds data of people. Whoever adds a table adds a row here:

@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { appAuth } from '@/auth/app';
 import { now } from '@/clock';
+import { NotSent } from '@/mail/app';
 import { askForNewEmail, changeEmail } from '@/operations/change-email';
 import { signOutDevice, signOutOthers } from '@/operations/devices';
 import { startGoogle, type Errand } from '@/operations/google-trip';
@@ -12,7 +13,7 @@ import { askToProve, enterProof, purposes, type Purpose } from '@/operations/pro
 import { personOrSignIn } from '../../person';
 import type { CodeAnswer, SendProblem } from '../../sign-in/actions';
 import { browserSecret, forget, keep, keepSession, read } from '../../sign-in/cookies';
-import { afterAnswering, almostOut, emailChanged, emailCode, NotSent } from '../../sign-in/emails';
+import { afterAnswering, almostOut, emailChanged, emailCode } from '../../sign-in/emails';
 import { step } from '../../sign-in/steps';
 import { newEmailPath, pathOf } from './paths';
 

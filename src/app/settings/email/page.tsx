@@ -11,7 +11,7 @@ export default async function ChangeEmailPage({ searchParams }: PageProps<'/sett
   const { email } = await personOrSignIn();
   const { proof, google, email: chosen } = await searchParams;
   return (
-    <Shell slim foot={false}>
+    <Shell at="settings" slim foot={false}>
       {(await provedHere('change-email')) ? (
         <NewEmail current={email} taken={chosen === 'taken'} />
       ) : (

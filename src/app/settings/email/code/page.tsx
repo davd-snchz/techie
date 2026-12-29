@@ -9,7 +9,7 @@ export default async function ProveToChangeEmailPage() {
   const { email } = await personOrSignIn();
   if (await provedHere('change-email')) redirect(pathOf['change-email']);
   return (
-    <Shell slim foot={false}>
+    <Shell at="settings" slim foot={false}>
       <ProveCode purpose="change-email" email={email} />
     </Shell>
   );

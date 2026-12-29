@@ -12,6 +12,8 @@ export type CodeSettings = {
   onlyAccountsAt: number;
   /** With this one, only for those who prove that the address is theirs, and David is told. */
   almostOutAt: number;
+  /** How many emails of a day can warn of accounts that nobody uses, so that the others are left for codes. */
+  warningsPerDay: number;
   /** How long a browser works to be sent a code: it looks for a number up to this one, about 1 ms for each. */
   work: number;
 };
@@ -24,6 +26,7 @@ export const codeSettings: CodeSettings = {
   emailsPerDay: 100,
   onlyAccountsAt: 60,
   almostOutAt: 80,
+  warningsPerDay: 10,
   work: 500,
 };
 
@@ -35,6 +38,7 @@ const names: Record<keyof CodeSettings, string> = {
   emailsPerDay: 'EMAILS_PER_DAY',
   onlyAccountsAt: 'ONLY_ACCOUNTS_AT_PERCENT',
   almostOutAt: 'ALMOST_OUT_AT_PERCENT',
+  warningsPerDay: 'WARNINGS_PER_DAY',
   work: 'CODE_WORK',
 };
 

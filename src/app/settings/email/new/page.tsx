@@ -11,7 +11,7 @@ export default async function NewEmailCodePage() {
   const email = await read('newEmail');
   if (!email || !(await provedHere('change-email'))) redirect(pathOf['change-email']);
   return (
-    <Shell slim foot={false}>
+    <Shell at="settings" slim foot={false}>
       <NewEmailCode email={email} />
     </Shell>
   );

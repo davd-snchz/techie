@@ -9,7 +9,7 @@ export default async function ProveToLinkGooglePage() {
   const { email } = await personOrSignIn();
   if (await provedHere('link-google')) redirect(pathOf['link-google']);
   return (
-    <Shell slim foot={false}>
+    <Shell at="settings" slim foot={false}>
       <ProveCode purpose="link-google" email={email} />
     </Shell>
   );

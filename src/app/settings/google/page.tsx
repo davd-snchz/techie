@@ -14,7 +14,7 @@ export default async function LinkGooglePage({ searchParams }: PageProps<'/setti
   if (!appAuth().offersGoogle) redirect('/settings');
   const { proof, google } = await searchParams;
   return (
-    <Shell slim foot={false}>
+    <Shell at="settings" slim foot={false}>
       {(await provedHere('link-google')) ? (
         <ChooseGoogle problem={google} />
       ) : (
