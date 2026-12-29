@@ -1,8 +1,9 @@
 import { isAPIError } from 'better-auth/api';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Auth } from '@/auth/auth';
-import { account, oauthAccessToken, oauthConsent, oauthRefreshToken, opportunity, session, user } from '@/database/schema';
+import { account, oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken, opportunity, session, user } from '@/database/schema';
+import { nameOfAi } from '@/rules/access-target';
 import { deleteAccounts } from './delete-accounts';
 import { personAsking, signOut } from './sign-in';
 
@@ -27,7 +28,7 @@ const everything = {
 } satisfies Record<string, Kept>;
 
 /** All that Techie keeps of whoever is asking, for them to take away. Only their secrets are left out. */
-export async function personalData(auth: Auth, headers: Headers, now: Date) {
+export async function personalData(auth: Auth, headers: Headers, now: Date): Promise<Record<string, unknown> | null> {
   const person = await personAsking(auth, headers);
   if (!person) return null;
 
@@ -35,12 +36,19 @@ export async function personalData(auth: Auth, headers: Headers, now: Date) {
   return auth.database.transaction(
     async (transaction) => {
       const [own] = await transaction.select().from(user).where(eq(user.id, person.id));
-      const data: Record<string, unknown> = { downloadedAt: now, account: own };
+      const data: Record<string, Record<string, unknown>[]> = {};
       for (const [name, { table, person: column, secrets = [] }] of Object.entries<Kept>(everything)) {
         const rows = await transaction.select().from(table).where(eq(column, person.id));
         data[name] = rows.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => !secrets.includes(key))));
       }
-      return data;
+      // Its row only has the letters that Techie knows it by.
+      const programs = await transaction
+        .select({ clientId: oauthClient.clientId, name: oauthClient.name })
+        .from(oauthClient)
+        .innerJoin(oauthConsent, and(eq(oauthConsent.clientId, oauthClient.clientId), eq(oauthConsent.userId, person.id)));
+      const names = new Map<unknown, string | null>(programs.map(({ clientId, name }) => [clientId, nameOfAi(name)]));
+      const connectedAis = data.connectedAis!.map((row) => ({ name: names.get(row.clientId), ...row }));
+      return { downloadedAt: now, account: own, ...data, connectedAis };
     },
     { isolationLevel: 'repeatable read', accessMode: 'read only' },
   );

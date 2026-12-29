@@ -44,7 +44,7 @@ async function everythingOf(auth: Auth, name: string): Promise<Visitor> {
     createdAt: now,
     updatedAt: now,
   });
-  const program = { clientId: 'https://claude.example/client.json', redirectUris: [], createdAt: now, updatedAt: now };
+  const program = { clientId: 'random-letters', name: 'Claude', redirectUris: [], createdAt: now, updatedAt: now };
   await auth.database.insert(schema.oauthClient).values({ id: 'claude', ...program }).onConflictDoNothing();
   const access = { clientId: program.clientId, userId: person.id, scopes: ['opportunities'], createdAt: now };
   await auth.database.insert(schema.oauthConsent).values({ id: `connection-of-${name}`, ...access, updatedAt: now, lastUsedAt: now });
@@ -116,8 +116,8 @@ test('the download has every column of every row of the person, except their sec
       const isEves = onlyEve[table]!.some((hers) => hers.id === row.id);
       const shown = Object.entries(row).filter(([column]) => !secrets[table]?.includes(column));
       const expected = JSON.parse(JSON.stringify(Object.fromEntries(shown)));
-      if (isEves) expect(downloaded).not.toContainEqual(expected);
-      else expect(downloaded, `a row of "${table}" is not in the download as it is`).toContainEqual(expected);
+      if (isEves) expect(downloaded).not.toContainEqual(expect.objectContaining(expected));
+      else expect(downloaded, `a row of "${table}" is not in the download as it is`).toContainEqual(expect.objectContaining(expected));
 
       for (const secret of secrets[table] ?? []) expect(text).not.toContain(row[secret]);
     }
@@ -133,6 +133,7 @@ test('the download says when it was made, and has a name for each thing', async 
     account: { email: 'ada@example.com', publicName: 'Ada', language: 'en', timeZone: 'Europe/Madrid' },
     waysToSignIn: [{ providerId: 'google', accountId: 'sub-of-Ada' }],
     sessions: [{ ipAddress: '198.51.100.1' }],
+    connectedAis: [{ clientId: 'random-letters', name: 'Claude', lastUsedAt: now }],
     opportunities: [{ title: 'Something of Ada', status: 'pending', closesOn: '2027-03-20' }],
   });
 });
