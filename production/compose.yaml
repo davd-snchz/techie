@@ -41,6 +41,8 @@ services:
       ONLY_ACCOUNTS_AT_PERCENT: &only-accounts-at ${ONLY_ACCOUNTS_AT_PERCENT:-}
       ALMOST_OUT_AT_PERCENT: &almost-out-at ${ALMOST_OUT_AT_PERCENT:-}
       CODE_WORK: ${CODE_WORK:-}
+      # The limit of the Feed, the same way.
+      POSTS_PER_DAY: ${POSTS_PER_DAY:-}
     # Only this computer reaches it here. Visitors come in through whatever stands in front, such as `tunnel`.
     ports:
       - 127.0.0.1:${APP_PORT:-3220}:3000
