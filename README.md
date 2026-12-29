@@ -80,6 +80,8 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **Who speaks first**, and the order of the rest, comes from `inOrder()`, in `src/rules/who-speaks-first.ts`. The Timeline and the Galaxy share it.
 - **What has passed** is one list, `WhatHasPassed`, in `src/app/(timeline)/passed/`. A view opens it from a page of its own that gives its address as `under`, and `PassedLink` is the quiet link of the Timeline. What is in it, and in which order, comes from `whatPassed()`, in `src/rules/passed.ts`.
 - **The Timeline of a phone** takes its branches from `branchesOf()` and its groups from `inGroups()`, in `src/rules/branches.ts`. The server works out the dates; the browser only filters and groups them.
+- **The Timeline of a wide screen** takes its measures from `rulerOf()` and its spikes from `plant()`, in `src/rules/spikes.ts`, and how they bend from `src/rules/bend.ts`. `use-bend.ts` draws the bend without React and runs only while something moves.
+- **What a browser remembers** of a view is a cookie, as in `src/app/(timeline)/use-timeline-options.ts`, so that the server already sends what was chosen and nothing jumps. The scale is not remembered.
 - **How long is left**, in words and with its verb, is `TimeLeftInWords`, in `src/app/ui/time-left.tsx`. `TimeLeft` is the very large count.
 - **The navigation** is in `src/app/navigation.tsx`, and a page has it when it gives `at` to its `Shell`. A view is added there when it exists.
 - **After a change** to the Opportunities, its action calls `revalidatePath('/', 'layout')`. Without it, the Timeline under the layer stays as it was.
