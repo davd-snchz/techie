@@ -93,7 +93,7 @@ export const verification = pgTable(
   (table) => [index('verification_identifier').on(table.identifier)],
 );
 
-/** Each code sent in the last day, to limit them. `askedBy` is hashed: it says who shares a limit. */
+/** Each code asked for in the last day, once for each limit it counts in. `askedBy` is hashed: it says who shares it. */
 export const codeRequest = pgTable(
   'code_request',
   {
@@ -137,4 +137,15 @@ export const opportunity = pgTable(
     check('opportunity_window_closes', sql`${table.opensOn} is null or ${table.closesOn} is not null`),
     check('opportunity_event_starts', sql`${table.endsOn} is null or ${table.startsOn} is not null`),
   ],
+);
+
+/** Each email sent in the last day, whatever it says, because the server only accepts so many. It never says to whom. */
+export const sentEmail = pgTable(
+  'sent_email',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    kind: text('kind', { enum: ['code', 'almost-out'] }).notNull(),
+    sentAt: moment('sent_at').notNull(),
+  },
+  (table) => [index('sent_email_sent_at').on(table.sentAt)],
 );

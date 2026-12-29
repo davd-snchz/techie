@@ -14,6 +14,7 @@ type Props = { link?: 'signIn' | 'settings'; slim?: boolean; foot?: boolean; chi
 /** What surrounds a page. `link` is the way at the top right, if any. */
 export async function Shell({ link, slim = false, foot = true, children }: Props) {
   const t = await getTranslations('Header');
+  const privacy = await getTranslations('Privacy');
   const surface = surfaceOf((await currentPerson())?.dayOrNight ?? 'by-view', 'day');
 
   return (
@@ -32,6 +33,9 @@ export async function Shell({ link, slim = false, foot = true, children }: Props
       {foot && (
         <footer className={styles.footer} data-surface={surface === 'day' ? 'night' : 'day'}>
           <LanguageSwitch />
+          <Link className={styles.link} href="/privacy">
+            {privacy('title')}
+          </Link>
         </footer>
       )}
     </div>

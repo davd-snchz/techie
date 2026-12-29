@@ -12,8 +12,12 @@ const lasts = {
   browser: year,
   /** The proof that it has signed in before. */
   known: year,
+  /** What the link of an email left here, to ask for codes whatever others do. */
+  pass: year,
   /** Where its last code was sent. */
   email: 30 * minute,
+  /** That it was asked for when only those with an account got one. */
+  onlyAccounts: 30 * minute,
   /** The proved email of an account that does not exist yet. */
   held: 30 * minute,
 };
@@ -29,6 +33,11 @@ export async function keep(kept: Kept, value: string): Promise<void> {
 
 export async function forget(kept: Kept): Promise<void> {
   (await cookies()).set(name(kept), '', { ...options(), maxAge: 0 });
+}
+
+/** Leaves the browser as if it had never signed in. */
+export async function forgetAll(): Promise<void> {
+  for (const kept of Object.keys(lasts) as Kept[]) await forget(kept);
 }
 
 /** The secret of this browser. It is made the first time it asks for a code. */
