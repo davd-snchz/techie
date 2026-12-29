@@ -1,4 +1,4 @@
-import { is } from 'drizzle-orm';
+import { eq, is, sql } from 'drizzle-orm';
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Auth } from '@/auth/auth';
@@ -197,6 +197,19 @@ test('nobody deletes an account without a session, nor another one than they wer
   expect(await rowsOfPeople(auth)).toMatchObject({ user: both.user, opportunity: both.opportunity });
 });
 
+test('a session that is being closed from another device does not delete the account', async () => {
+  const { auth, ada, adaId, both } = await eveAndAda();
+  let deleting: ReturnType<typeof deleteAccount> | undefined;
+  await auth.database.transaction(async (closing) => {
+    await closing.select().from(schema.user).where(eq(schema.user.id, adaId)).for('update');
+    deleting = deleteAccount(auth, ada.headers, adaId);
+    await waitingForLock(auth);
+    await closing.delete(schema.session).where(eq(schema.session.userId, adaId));
+  });
+  expect(await deleting).toEqual({ is: 'signed-out' });
+  expect(await rowsOfPeople(auth)).toMatchObject({ user: both.user, opportunity: both.opportunity });
+});
+
 test('Better Auth has no door of its own to delete an account', async () => {
   const { auth, ada, both } = await eveAndAda();
   const ask = new Request('https://techie.example/api/auth/delete-user', {
@@ -208,3 +221,10 @@ test('Better Auth has no door of its own to delete an account', async () => {
   expect((await auth.better.handler(ask)).status).toBe(404);
   expect(await rowsOfPeople(auth)).toEqual(both);
 });
+
+/** Until someone waits for what another has not finished. */
+const waitingForLock = (auth: Auth) =>
+  vi.waitFor(async () => {
+    const { rows } = await auth.database.execute(sql`select from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`);
+    expect(rows).toHaveLength(1);
+  });

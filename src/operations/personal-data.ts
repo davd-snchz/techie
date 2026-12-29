@@ -5,6 +5,7 @@ import type { Auth } from '@/auth/auth';
 import { account, oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken, opportunity, session, user } from '@/database/schema';
 import { nameOfAi } from '@/rules/access-target';
 import { deleteAccounts } from './delete-accounts';
+import { onOwnAccount } from './own-account';
 import { personAsking, signOut } from './sign-in';
 
 /** Where to find what is of a person, and which columns would let someone else in as them. */
@@ -84,6 +85,7 @@ export async function deleteAccount(auth: Auth, headers: Headers, confirmed: str
   if (person.id !== confirmed) return { is: 'another-account' };
   if (!(await signedInRecently(auth, headers))) return { is: 'not-recent' };
 
-  await deleteAccounts(auth.database, eq(user.id, person.id));
+  const deleted = await onOwnAccount(auth, headers, (transaction, owner) => deleteAccounts(transaction, eq(user.id, owner.id)));
+  if (deleted === null) return { is: 'signed-out' };
   return { is: 'deleted', cookies: await signOut(auth, headers) };
 }
