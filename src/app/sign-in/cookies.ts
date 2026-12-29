@@ -22,6 +22,8 @@ const lasts = {
   held: 30 * minute,
   /** The Google account that a code has to prove, because Google does not vouch for its email. */
   google: 30 * minute,
+  /** Where they were going when they left for Google, whose answer says it for only 10 minutes. */
+  next: 30 * minute,
   /** That the person has proved who they are, to change how they get in. */
   proof: 30 * minute,
   /** The address that they want instead of theirs, where the last code to change it was sent. */

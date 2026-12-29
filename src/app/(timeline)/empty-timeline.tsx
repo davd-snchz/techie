@@ -3,6 +3,7 @@ import { ButtonLink } from '../ui/button-link';
 import { Icon } from '../ui/icons';
 import { star } from './branch-shape';
 import styles from './empty-timeline.module.css';
+import { PassedLink } from './passed/link';
 
 /** Only the line and now, because nothing is ahead. The ways out to the Feed and to an AI come here when they exist. */
 export function EmptyTimeline({ today, hasPassed }: { today: React.ReactNode; hasPassed: boolean }) {
@@ -22,6 +23,7 @@ export function EmptyTimeline({ today, hasPassed }: { today: React.ReactNode; ha
         <Icon name="add" />
         {t('add')}
       </ButtonLink>
+      {hasPassed && <PassedLink />}
     </div>
   );
 }

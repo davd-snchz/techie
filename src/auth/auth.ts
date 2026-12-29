@@ -62,7 +62,7 @@ export function createAuth({ database, secret, publicUrl, codes, google, ais, re
       validateUserInfo: refuseAccountsNotFinished,
     },
     // Renewed at most once an hour, so that not every visit writes to the database.
-    // `freshAge` is how recent a sign-in must be to delete the account.
+    // `freshAge` is how recent a sign-in must be to delete the account or connect an AI.
     session: { expiresIn: 30 * day, updateAge: hour, freshAge: 10 * minute },
     // Signing in is a use of the account, whatever the way in.
     databaseHooks: { session: { create: { after: ({ userId, createdAt }) => noteUse(database, userId, createdAt) } } },

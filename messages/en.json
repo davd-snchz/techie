@@ -209,6 +209,8 @@
     "toProgram": "The access is sent to <strong>a program on this device</strong>, at {address}.",
     "onlyProgram": "Techie cannot check which program it is. <strong>Connect only if you have just started it yourself.</strong>",
     "lasts": "It stays connected until 90 days pass without using it.",
+    "again": "To connect it, you need to have signed in within the last 10 minutes, so that nobody can do it from a session you left open. Sign in again and you will come back here.",
+    "signIn": "Sign in again",
     "connect": "Connect",
     "cancel": "Cancel",
     "over": "This request no longer works",
@@ -414,6 +416,10 @@
     "none": "Nothing is discarded.",
     "recover": "Recover",
     "recovered": "“{title}” is pending again."
+  },
+  "Passed": {
+    "title": "What has passed",
+    "none": "Nothing has passed."
   },
   "UnusedAccountEmail": {
     "subject": "Sign in before {day} to keep your Techie account",

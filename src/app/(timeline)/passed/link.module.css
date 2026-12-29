@@ -1,0 +1,12 @@
+.link {
+  display: inline-grid;
+  align-content: center;
+  min-height: 44px;
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+  text-underline-offset: 4px;
+}
+
+.link:hover {
+  color: var(--role-text);
+}
