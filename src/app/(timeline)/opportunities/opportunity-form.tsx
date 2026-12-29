@@ -55,6 +55,13 @@ export function OpportunityForm() {
     >
       <Field {...field('title')} autoComplete="off" autoFocus />
       <div className={styles.dates} role="group" aria-describedby={datesMissing ? `${id}-dates` : `${id}-enough`}>
+        {datesMissing ? (
+          <Notice id={`${id}-dates`}>{t('problems.dates-missing')}</Notice>
+        ) : (
+          <p id={`${id}-enough`} className={styles.note}>
+            {t('oneDateIsEnough')}
+          </p>
+        )}
         <fieldset>
           <legend>{t('applicationWindow')}</legend>
           {date('opens')}
@@ -65,13 +72,6 @@ export function OpportunityForm() {
           {date('starts')}
           {date('ends')}
         </fieldset>
-        {datesMissing ? (
-          <Notice id={`${id}-dates`}>{t('problems.dates-missing')}</Notice>
-        ) : (
-          <p id={`${id}-enough`} className={styles.note}>
-            {t('oneDateIsEnough')}
-          </p>
-        )}
       </div>
       <div className={styles.end}>
         {problems.map(({ field, code }) => (
