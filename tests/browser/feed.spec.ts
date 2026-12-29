@@ -289,7 +289,7 @@ test('the Feed gives twenty at a time, is as long as it was on coming back, and 
 
 test('anyone finds Posts by words, Category and mode, and the address says what they looked for', async ({ page, browser }) => {
   await page.goto('/feed/publish/new');
-  await signUp(page, 'hedy@example.com', 'Hedy');
+  await signUp(page, 'henrietta@example.com', 'Henrietta');
   const publishForm = page.getByRole('dialog', { name: 'Publish in the Feed' });
   await expect(publishForm).toBeVisible();
   for (const [title, category, mode, place] of [
