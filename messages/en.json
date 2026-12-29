@@ -317,7 +317,7 @@
     "ends": "Ends",
     "left": {
       "opens": "{days, plural, =0 {Opens <word>today</word>} =1 {Opens <word>tomorrow</word>} other {Opens in <number>#</number> days}}",
-      "closes": "{days, plural, =0 {Closes <word>today</word> {time}} =1 {Closes <word>tomorrow</word>} other {<number>#</number> days left}}",
+      "closes": "{days, plural, =0 {Closes <word>today,</word> {time}} =1 {Closes <word>tomorrow</word>} other {<number>#</number> days left}}",
       "starts": "{days, plural, =0 {Starts <word>today</word>} =1 {Starts <word>tomorrow</word>} other {Starts in <number>#</number> days}}",
       "ends": "{days, plural, =0 {Under way, ends <word>today</word>} =1 {Under way, ends <word>tomorrow</word>} other {Under way, ends in <number>#</number> days}}"
     },
