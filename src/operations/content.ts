@@ -4,7 +4,7 @@ import type { ExactDate, OpportunityContent } from '@/rules/opportunity';
 
 type Columns = Omit<
   typeof opportunity.$inferSelect,
-  'id' | 'userId' | 'status' | 'addedByAiAt' | 'addedByAiName' | 'createdAt' | 'updatedAt'
+  'id' | 'userId' | 'status' | 'addedByAiAt' | 'addedByAiName' | 'editedByAiAt' | 'editedByAiName' | 'createdAt' | 'updatedAt'
 >;
 
 /** What describes an Opportunity or a Post, in the columns that both tables have. */
