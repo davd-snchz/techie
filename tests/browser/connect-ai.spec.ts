@@ -6,6 +6,8 @@ import { signUp } from './account';
 import { pretendGoogle } from './google-page';
 import { visitorAt } from './known-proxy';
 
+test.use(visitorAt('198.51.100.47'));
+
 /** A program on this device that wants to connect, as Claude Code does: it signs up and waits at a port. */
 async function program(request: APIRequestContext, name: string) {
   const received: URL[] = [];
@@ -49,7 +51,7 @@ async function program(request: APIRequestContext, name: string) {
 const address = (name: string) => `${name}-${randomBytes(4).toString('hex')}@example.com`;
 const connect = (page: Page) => page.getByRole('button', { name: 'Connect' });
 
-test('a person without a session connects a program of their device, and it reads their Opportunities', async ({ page, request, baseURL }) => {
+test('a person without a session connects a program of their device, and it adds an Opportunity', async ({ page, request, baseURL }) => {
   const ai = await program(request, 'Claude Code');
   const email = address('connects');
   await page.goto(ai.address);
@@ -73,7 +75,16 @@ test('a person without a session connects a program of their device, and it read
   await client.connect(new StreamableHTTPClientTransport(new URL('/mcp', baseURL), { requestInit: { headers: { authorization: `Bearer ${access.access_token}` } } }));
   const found = await client.callTool({ name: 'find_opportunities', arguments: {} });
   expect(JSON.parse((found.content as { text: string }[])[0]!.text)).toMatchObject({ today: '2027-03-06', total: 0 });
+  const written = { title: 'Beca Aurora', application_window: { closes: { date: '2027-03-20' } } };
+  const added = await client.callTool({ name: 'create_opportunity', arguments: written });
   await client.close();
+
+  // The address that the AI gives to the person.
+  await page.goto((JSON.parse((added.content as { text: string }[])[0]!.text) as { url: string }).url);
+  const details = page.getByRole('dialog', { name: 'Details' });
+  await expect(details.getByRole('heading', { name: 'Beca Aurora' })).toBeVisible();
+  await expect(details.getByRole('definition').filter({ hasText: 'Claude Code' })).toHaveText('Claude Code, Sat 6 Mar 2027');
+  await expect(details.getByText('Added by')).toBeVisible();
   ai.stop();
 });
 
@@ -119,6 +130,69 @@ test('a person says no, and the program is told', async ({ page, request }) => {
   await expect(page.getByText('You can go back to your AI.')).toBeVisible();
   expect(ai.received.map(({ searchParams }) => searchParams.get('error'))).toEqual(['access_denied']);
   ai.stop();
+});
+
+test('from an empty Timeline, a person learns how to connect an AI, sees it and cuts it at once', async ({ page, request, context, baseURL }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const copied = () => page.evaluate(() => navigator.clipboard.readText());
+  await page.goto('/sign-in');
+  await signUp(page, address('learns'), 'Learns to connect');
+  await page.getByRole('link', { name: 'Connect your AI' }).click();
+  await expect(page).toHaveURL('/settings/connected-ais');
+  await expect(page.getByText('No AI is connected.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Copy the address' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Copied.' })).toBeVisible();
+  expect(await copied()).toBe(`${baseURL}/mcp`);
+  for (const [name, says] of [
+    ['Claude', 'Add custom connector'],
+    ['Claude Code', 'Authenticate'],
+    ['ChatGPT', 'Add custom MCP server'],
+    ['Another AI', 'remote MCP server'],
+  ] as const) {
+    await page.locator('summary').filter({ hasText: new RegExp(`^${name}$`) }).click();
+    await expect(page.getByText(says)).toBeVisible();
+    if (name !== 'Claude Code') continue;
+    await page.getByRole('button', { name: 'Copy the command' }).click();
+    await expect.poll(copied).toBe(`claude mcp add --transport http --scope user techie ${baseURL}/mcp`);
+  }
+
+  // Two that say the same name.
+  const [mine, other] = [await program(request, 'Claude Code'), await program(request, 'Claude Code')];
+  const given: { access_token: string }[] = [];
+  for (const ai of [mine, other]) {
+    await page.goto(ai.address);
+    await connect(page).click();
+    await expect(page.getByText('You can go back to your AI.')).toBeVisible();
+    given.push(await ai.access());
+    ai.stop();
+  }
+  const opens = async ({ access_token }: { access_token: string }) => {
+    const headers = { authorization: `Bearer ${access_token}`, accept: 'application/json, text/event-stream' };
+    return (await request.post('/mcp', { headers, data: { jsonrpc: '2.0', id: 1, method: 'tools/list' } })).status();
+  };
+  for (const one of given) expect(await opens(one)).toBe(200);
+
+  await page.goto('/settings');
+  await expect(page.getByText('2 AIs are connected.')).toBeVisible();
+  await page.getByRole('link', { name: 'See your AIs' }).click();
+  const list = page.getByRole('list', { name: 'Connected AIs' }).getByRole('listitem');
+  await expect(list).toHaveCount(2);
+  await expect(list.first()).toContainText('Its access can be sent to a program on one of your devices.');
+  // Better Auth writes this one, with the clock of the computer.
+  await expect(list.first()).toContainText(/Connected on \w{3} \d+ \w{3} \d{4} at \d\d:\d\d\./);
+  await expect(list.first()).toContainText('Last used on Sat 6 Mar 2027 at 21:00');
+
+  await page.getByRole('button', { name: 'Disconnect Claude Code' }).first().click();
+  await expect(page.getByRole('status').filter({ hasText: 'Claude Code is disconnected.' })).toBeVisible();
+  await expect(list).toHaveCount(1);
+  expect((await Promise.all(given.map(opens))).sort()).toEqual([200, 401]);
+});
+
+test('whoever is not signed in comes to the list after signing in', async ({ page }) => {
+  await page.goto('/settings/connected-ais');
+  await signUp(page, address('comes'), 'Comes to the list');
+  await expect(page).toHaveURL('/settings/connected-ais');
 });
 
 test('no other site can show the question inside a page of its own', async ({ request }) => {

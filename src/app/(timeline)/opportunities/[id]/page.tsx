@@ -27,7 +27,7 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
 function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now: Date; timeZone: string }) {
   const t = useTranslations('Opportunity');
   const language = useLocale();
-  const { link, category, mode, place, description } = opportunity;
+  const { link, category, mode, place, description, addedByAi } = opportunity;
   const dates = datesOf(opportunity, now, timeZone);
 
   const foot = (
@@ -74,7 +74,7 @@ function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now
               </div>
             ))}
           </dl>
-          {(link || category || mode || place) && (
+          {(link || category || mode || place || addedByAi) && (
             <dl className={styles.list}>
               {link && (
                 <Fact name={t('website')}>
@@ -92,6 +92,14 @@ function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now
               )}
               {mode && <Fact name={t('mode')}>{t(`modes.${mode}`)}</Fact>}
               {place && <Fact name={t('place')}>{place}</Fact>}
+              {addedByAi && (
+                <Fact name={t('addedBy')}>
+                  {t(addedByAi.name ? 'ai' : 'unnamedAi', {
+                    name: addedByAi.name ?? '',
+                    day: dayInWords(calendarDay(addedByAi.at, timeZone), language),
+                  })}
+                </Fact>
+              )}
             </dl>
           )}
           {description && <p className={styles.description}>{description}</p>}

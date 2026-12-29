@@ -339,6 +339,12 @@ export const opportunity = pgTable(
     mode: text('mode', { enum: modes }),
     place: text('place'),
     description: text('description'),
+    /**
+     * When a Connected AI added it, or nothing if the person did, and what that AI said it was called, if it did.
+     * It is a copy: the connection and the program can go away, and this stays.
+     */
+    addedByAiAt: moment('added_by_ai_at'),
+    addedByAiName: text('added_by_ai_name'),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
@@ -347,6 +353,7 @@ export const opportunity = pgTable(
     check('opportunity_has_a_part', sql`${table.closesOn} is not null or ${table.startsOn} is not null`),
     check('opportunity_window_closes', sql`${table.opensOn} is null or ${table.closesOn} is not null`),
     check('opportunity_event_starts', sql`${table.endsOn} is null or ${table.startsOn} is not null`),
+    check('opportunity_added_by_ai', sql`${table.addedByAiName} is null or ${table.addedByAiAt} is not null`),
     // A date has a time and its zone, or neither.
     check('opportunity_opens_time', sql`num_nonnulls(${table.opensTime}, ${table.opensTimeZone}) = 0 or num_nonnulls(${table.opensOn}, ${table.opensTime}, ${table.opensTimeZone}) = 3`),
     check('opportunity_closes_time', sql`num_nonnulls(${table.closesTime}, ${table.closesTimeZone}) = 0 or num_nonnulls(${table.closesOn}, ${table.closesTime}, ${table.closesTimeZone}) = 3`),

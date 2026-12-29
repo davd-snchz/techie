@@ -7,7 +7,12 @@ import { readOpportunity, type ExactDate, type OpportunityContent, type Opportun
 import type { Comparable } from '@/rules/possible-duplicate';
 import type { Person } from './sign-in';
 
-export type Opportunity = OpportunityContent & { id: string; status: Status };
+export type Opportunity = OpportunityContent & {
+  id: string;
+  status: Status;
+  /** Which Connected AI added it, by the name that it gives itself if it has one, and when. */
+  addedByAi: { name: string | null; at: Date } | null;
+};
 
 export type CreatedOpportunity = { is: 'created'; id: string } | { is: 'wrong'; problems: Problem[] };
 
@@ -21,10 +26,24 @@ export async function createOpportunity(
   const read = readOpportunity(draft, person.timeZone);
   if (read.is === 'wrong') return read;
 
-  const id = randomUUID();
-  const kept = { ...columns(read.opportunity), id, userId: person.id, status: 'pending', createdAt: now, updatedAt: now } as const;
-  await database.insert(opportunity).values(kept);
+  const { id } = await insertOpportunity(database, person, { ...read.opportunity, status: 'pending', addedByAi: null }, now);
   return { is: 'created', id };
+}
+
+/** Saves what has already been read, for the operations that create. */
+export async function insertOpportunity(
+  database: Pick<Database, 'insert'>,
+  person: Person,
+  content: Omit<Opportunity, 'id'>,
+  now: Date,
+): Promise<Opportunity> {
+  const id = randomUUID();
+  const { status, addedByAi } = content;
+  const origin = { addedByAiAt: addedByAi?.at, addedByAiName: addedByAi?.name };
+  await database
+    .insert(opportunity)
+    .values({ ...columns(content), ...origin, id, userId: person.id, status, createdAt: now, updatedAt: now });
+  return { ...content, id };
 }
 
 /** What is changed, Status included. What is left out stays as it was, and `null` takes a part away. */
@@ -124,7 +143,7 @@ export async function discardedOpportunities(database: Database, person: Person)
  * Timeline. The latest goes first. `except` is the original of a duplicate, which is no surprise.
  */
 export async function comparableOpportunities(
-  database: Database,
+  database: Pick<Database, 'select'>,
   person: Person,
   { except }: { except?: string } = {},
 ): Promise<Comparable[]> {
@@ -190,6 +209,7 @@ export function fromRow(row: typeof opportunity.$inferSelect): Opportunity {
     mode,
     place,
     description,
+    addedByAi: row.addedByAiAt && { name: row.addedByAiName, at: row.addedByAiAt },
   };
 }
 

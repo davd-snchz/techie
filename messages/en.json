@@ -43,7 +43,8 @@
     "today": "Today",
     "spikes": "Opportunities",
     "further": "{howMany} further on",
-    "backToToday": "Back to today"
+    "backToToday": "Back to today",
+    "connectAi": "Connect your AI"
   },
   "SignIn": {
     "title": "Sign in",
@@ -125,6 +126,9 @@
     },
     "opportunities": "Your Opportunities",
     "discarded": "Discarded",
+    "connectedAis": "Connected AIs",
+    "aisConnected": "{count, plural, =0 {No AI is connected.} one {One AI is connected.} other {# AIs are connected.}}",
+    "aisLink": "{count, plural, =0 {Connect your AI} other {See your AIs}}",
     "devices": "Devices",
     "device": "{known, select, both {{browser} on {system}} browser {{browser}} system {{system}} other {Unknown device}}",
     "thisDevice": "This device",
@@ -183,7 +187,7 @@
     "account": "Your email, to send you codes, to tell you if it changes and to write before deleting an account that nobody uses. Your Public Name, and when you last used Techie.",
     "google": "If you sign in with Google, the number that identifies your Google account. We do not ask for your name or photo. Google knows that you sign in to Techie.",
     "settings": "What you choose in Settings: language, day or night, and time zones.",
-    "opportunities": "Your Opportunities, with all you write in them.",
+    "opportunities": "Your Opportunities, with all that you or your AI write in them. If an AI adds one, also its name and when, even after you disconnect it.",
     "sessions": "Each session you have not closed: when it began, when you last used it, its browser and its IP address.",
     "connectedAis": "Each AI you connect: its name, when you connected it and when it last used Techie. For an hour, the IP address from which a program asks to be connected, to limit how many do.",
     "codes": "For about a day, each code you ask for, with your email and IP address. They are scrambled so that nobody can read them, and only serve to check the code and limit how many are sent.",
@@ -222,6 +226,61 @@
     "failed": "This AI cannot be connected",
     "failedThen": "What it sent is not valid, so nothing has been connected. Go back to your AI and try again. If it happens again, the problem is in how that AI connects."
   },
+  "ConnectedAis": {
+    "title": "Connected AIs",
+    "none": "No AI is connected.",
+    "what": "They can see, create and edit your Opportunities. They cannot delete or publish them.",
+    "sameName": "Each AI chooses its own name, and another one can use the same. Look at where its access can be sent, and since when. If you do not recognise one, disconnect it.",
+    "unnamed": "An AI without a name",
+    "goesTo": "Its access can be sent to <places></places>.",
+    "program": "a program on one of your devices",
+    "describedAt": "It describes itself at <strong>{domain}</strong>.",
+    "connected": "Connected on {day} at {time}.",
+    "lastUsed": "Last used on {day} at {time}.",
+    "disconnect": "Disconnect",
+    "disconnectThis": "Disconnect {name}",
+    "disconnected": "{name} is disconnected. It can no longer use your account.",
+    "connect": "Connect your AI",
+    "how": "Send your AI a screenshot or a link, and it adds the Opportunity to your Timeline. Give it this address:",
+    "address": "Address of Techie",
+    "copy": "Copy",
+    "copyAddress": "Copy the address",
+    "copyCommand": "Copy the command",
+    "copied": "Copied.",
+    "notCopied": "It could not be copied. Select it and copy it by hand.",
+    "choose": "Choose yours to see the steps.",
+    "lasts": "A connection ends when 90 days pass without using it. Signing out of your devices does not end it.",
+    "accept": "Techie opens in your browser. Sign in if it asks you to, check the request and press “Connect”.",
+    "claude": {
+      "name": "Claude",
+      "open": "Open <link>your connectors in Claude</link>.",
+      "add": "Press “+ Add”, and then “Add custom connector”.",
+      "paste": "Paste the address and press “Continue”. Leave the rest as it is, with “OAuth”, and press “Add”.",
+      "start": "If Techie does not open, press “Connect” next to its name.",
+      "note": "It is one connection for the web, the computer and the phone. The free plan allows one custom connector. In a Team or Enterprise plan, an owner has to add it first."
+    },
+    "claudeCode": {
+      "name": "Claude Code",
+      "run": "Run this in a terminal:",
+      "start": "Open Claude Code, type <code>/mcp</code>, choose <code>techie</code> and press “Authenticate”.",
+      "note": "If you have already connected Claude, and Claude Code uses that same account, you do not need to do this."
+    },
+    "chatgpt": {
+      "name": "ChatGPT",
+      "open": "In a browser, open <link>the plugins of ChatGPT</link>.",
+      "add": "Press the plus button, and then “Add custom MCP server”.",
+      "paste": "Name it Techie, paste the address in “Server URL” and choose “OAuth”.",
+      "create": "Read the warning, press “I understand and want to continue”, and then “Create as a plugin”.",
+      "start": "Install the plugin. To use it, type @ in a new chat and choose Techie.",
+      "note": "It only works in ChatGPT on the web, not in its phone app. In a company account, an administrator may have to add it. Techie is made with Claude in mind, so something may not work with ChatGPT."
+    },
+    "other": {
+      "name": "Another AI",
+      "open": "Look in its settings for where to add a remote MCP server. It may call it a connector, a plugin or an integration.",
+      "paste": "Paste the address. If it asks for the type, it is “HTTP”, and the sign-in is “OAuth”. Techie gives no keys.",
+      "note": "If it only accepts servers that run on your computer, or only keys, it cannot be connected."
+    }
+  },
   "TimeZoneOffer": {
     "label": "Time zone",
     "other": "Your dates are on {account} time. This device is on {device} time.",
@@ -249,7 +308,7 @@
   },
   "EmailChangedEmail": {
     "subject": "The email of your Techie account has changed",
-    "text": "{publicName}, this address no longer opens your Techie account. Your other devices have been signed out.\n\nIf it was you, there is nothing left to do.\n\nIf it was not you, {google, select, true {sign in with Google, change the email again and sign out the devices that you do not recognise:\n{settings}} other {someone else can probably read the emails of this address, so change its password. We cannot recover the account by hand.}}\n"
+    "text": "{publicName}, this address no longer opens your Techie account. Your other devices have been signed out.\n\nYour Connected AIs stay connected. Here you can see them and disconnect any:\n{ais}\n\nIf it was you, there is nothing left to do.\n\nIf it was not you, {google, select, true {sign in with Google, change the email again and sign out the devices and disconnect the AIs that you do not recognise:\n{settings}} other {someone else can probably read the emails of this address, so change its password. We cannot recover the account by hand.}}\n"
   },
   "Layer": {
     "close": "Close"
@@ -279,6 +338,9 @@
     "category": "Category",
     "mode": "Mode",
     "place": "Place",
+    "addedBy": "Added by",
+    "ai": "{name}, {day}",
+    "unnamedAi": "An AI with no name, {day}",
     "categories": {
       "scholarship": "Scholarship",
       "internship": "Internship",

@@ -1,11 +1,15 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod';
 import type { Auth } from '@/auth/auth';
+import type { Connection } from '@/operations/connections';
+import { createFromAi } from '@/operations/create-from-ai';
 import { findOpportunities } from '@/operations/find-opportunities';
 import { openOpportunity } from '@/operations/opportunities';
-import type { Person } from '@/operations/sign-in';
 import { isCalendarDay } from '@/rules/day';
 import { categories, statuses } from '@/rules/opportunity';
+import { draftOf, writtenOpportunity } from './opportunity-fields';
+import { alreadySaid, tooManyCreated, toolProblem, toolWarning } from './opportunity-problems';
+import { readable } from './reading';
 import { failure, foundResult, opportunityResult, result } from './results';
 
 /** What an AI reads about Techie before any tool. */
@@ -20,9 +24,9 @@ When you talk about an Opportunity, give its "url", which opens it in Techie.`;
 const day = z.string().refine(isCalendarDay, 'It must be a day that exists, such as 2027-03-15');
 
 /** Who is asking and when. */
-export type Asking = { auth: Auth; person: Person; now: Date };
+export type Asking = Connection & { auth: Auth; now: Date };
 
-export function addTools(server: McpServer, { auth, person, now }: Asking): void {
+export function addTools(server: McpServer, { auth, person, ai, now }: Asking): void {
   const { database, publicUrl } = auth;
   const seen = { person, now, publicUrl };
 
@@ -73,6 +77,43 @@ the person's.`,
       const found = await openOpportunity(database, person, id);
       if (found) return result(opportunityResult(found, seen));
       return failure({ code: 'not_found', field: 'id', what_to_do: 'Use find_opportunities to get the id of one that exists.' });
+    }),
+  );
+
+  server.registerTool(
+    'create_opportunity',
+    {
+      title: 'Create an Opportunity',
+      description: `Adds one Opportunity to the person's Timeline: a title, and an application window, an event or both. \
+Call it once for each. A new round of applications is another Opportunity; the stages of an event go in its description.
+
+Dates must be the ones of the source:
+- If the day or the month is missing, ask the person. Never guess it.
+- If the year is missing, take the next time that date comes round, and say so.
+- If a weekday does not match its date, ask the person.
+- Never make up a time: if the source gives none, leave "time" out.
+- With a time, use the source's time zone if it is clear. If not, leave "time_zone" out to use the person's. Say which one you used.
+
+Keep the title as in the source. Write the description in the person's language. Leave "status" out unless the person \
+asks for one.
+
+If the answer has "errors", nothing was saved. A possible duplicate or a date that has passed is refused the first time: \
+tell the person, and repeat with "allow_duplicate" or "allow_passed" only if they want it.`,
+      inputSchema: readable(writtenOpportunity),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    counted(async ({ written, misshapen }) => {
+      const allowed = { duplicate: written.allow_duplicate === true, passed: written.allow_passed === true };
+      const given = { draft: draftOf(written), complete: misshapen.length === 0, allowed };
+      const perDay = auth.aiCreationsPerDay;
+      const created = await createFromAi(database, person, { ai, perDay }, given, now);
+      if (created.is === 'too-many') return failure(tooManyCreated(perDay, created.from, now));
+      if (created.is === 'refused') {
+        const wrong = created.problems.map(toolProblem).filter((problem) => !alreadySaid(problem, misshapen));
+        return failure(...misshapen, ...wrong, ...created.doubts.map((doubt) => toolWarning(doubt, publicUrl)));
+      }
+      const warnings = created.warnings.filter(({ code }) => code !== 'date-passed').map((warning) => toolWarning(warning, publicUrl));
+      return result({ ...opportunityResult(created.opportunity, seen), ...(warnings.length > 0 && { warnings }) });
     }),
   );
 }

@@ -1,6 +1,8 @@
 import { useTranslations } from 'next-intl';
 import { headers } from 'next/headers';
 import { appAuth } from '@/auth/app';
+import { now } from '@/clock';
+import { connectedAis } from '@/operations/connected-ais';
 import { devices, type SignedInDevice } from '@/operations/devices';
 import { opensWithGoogle } from '@/operations/google-trip';
 import type { Person } from '@/operations/sign-in';
@@ -12,6 +14,7 @@ import { TimeZoneOptions } from '../time-zone-options';
 import { Choice } from '../ui/choice';
 import { ButtonLink } from '../ui/button-link';
 import { chooseDayOrNight } from './actions';
+import { connectedAisPath } from './connected-ais/path';
 import { Devices } from './devices';
 import { NameForm } from './name-form';
 import styles from './page.module.css';
@@ -22,19 +25,24 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
   const person = await personOrSignIn();
   const asked = await headers();
   const google = !appAuth().offersGoogle ? 'other' : (await opensWithGoogle(appAuth(), asked)) ? 'linked' : 'possible';
-  return <Settings person={person} google={google} devices={(await devices(appAuth(), asked)) ?? []} done={(await searchParams).done} />;
+  const ais = (await connectedAis(appAuth().database, person, now())).length;
+  return (
+    <Settings person={person} google={google} ais={ais} devices={(await devices(appAuth(), asked)) ?? []} done={(await searchParams).done} />
+  );
 }
 
 type Props = {
   person: Person;
   /** Whether Google opens the account, or could. It is `other` where Techie does not offer it. */
   google: 'linked' | 'possible' | 'other';
+  /** How many are connected. */
+  ais: number;
   devices: SignedInDevice[];
   /** What has just been changed in another page. */
   done: unknown;
 };
 
-function Settings({ person, google, devices, done }: Props) {
+function Settings({ person, google, ais, devices, done }: Props) {
   const t = useTranslations('Settings');
   return (
     // Without the foot, which would offer the language a second time.
@@ -85,6 +93,13 @@ function Settings({ person, google, devices, done }: Props) {
         <h2>{t('opportunities')}</h2>
         <div>
           <ButtonLink href="/settings/discarded">{t('discarded')}</ButtonLink>
+        </div>
+      </section>
+      <section className={styles.setting}>
+        <h2>{t('connectedAis')}</h2>
+        <p className={styles.note}>{t('aisConnected', { count: ais })}</p>
+        <div>
+          <ButtonLink href={connectedAisPath}>{t('aisLink', { count: ais })}</ButtonLink>
         </div>
       </section>
       <Devices devices={devices} timeZone={person.timeZone} />

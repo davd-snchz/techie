@@ -123,8 +123,21 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 | A program on the device | Techie cannot check which program it is. Connect only if you have just started it yourself. | Techie no puede comprobar qué programa es. Conéctalo solo si acabas de abrirlo tú. |
 | Signed in too long ago | To connect it, you need to have signed in within the last 10 minutes, so that nobody can do it from a session you left open. Sign in again and you will come back here. | Para conectarla tienes que haber entrado en los últimos 10 minutos, para que nadie pueda hacerlo desde una sesión que te hayas dejado abierta. Vuelve a entrar y seguirás desde aquí. |
 | Buttons | Connect, Sign in again, Cancel | Conectar, Volver a entrar, Cancelar |
+| In the details of an Opportunity that it added | Added by: Claude, Sat 6 Mar 2027 | La añadió: Claude, sáb 6 mar 2027 |
+| The same, if it gives no name | Added by: An AI with no name, Sat 6 Mar 2027 | La añadió: Una IA sin nombre, sáb 6 mar 2027 |
 
 - The name is what the AI says of itself, so the line begins with "It says". No logo is shown.
+
+In Settings, the list of Connected AIs ("IA conectadas"):
+
+| Moment | English | Spanish |
+|---|---|---|
+| About the names | Each AI chooses its own name, and another one can use the same. Look at where its access can be sent, and since when. If you do not recognise one, disconnect it. | Cada IA elige su nombre, y otra puede usar el mismo. Fíjate en adónde puede enviarse su acceso y desde cuándo. Si no reconoces alguna, desconéctala. |
+| Each one | Its access can be sent to **claude.ai**. | Su acceso puede enviarse a **claude.ai**. |
+| Button | Disconnect | Desconectar |
+| Afterwards | Claude is disconnected. It can no longer use your account. | Claude está desconectada. Ya no puede usar tu cuenta. |
+
+- The steps for each AI name its buttons as that AI writes them, in English in both languages.
 
 ## Formatting
 
