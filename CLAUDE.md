@@ -23,6 +23,11 @@ Techie shows what a person has to do next, and how much time is left to do it.
 - The Timeline and the Feed are day by default; the Galaxy is night by default.
 - `brand/assets/` is generated: run `npm run marks` in `brand/templates/`, do not edit the files by hand.
 
+## App
+
+- How to start it, the checks and where each thing goes: `README.md`. Run `npm run check` before handing work over.
+- Next.js brings its own docs for the installed version, in `node_modules/next/dist/docs/`.
+
 ## Domain
 
 - Use the terms in `GLOSSARY.md`.
