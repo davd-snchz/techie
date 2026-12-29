@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { expect, test } from 'vitest';
+import { techieWith } from '../../tests/operations/people';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
 import type { Database } from '@/database/client';
 import { opportunity } from '@/database/schema';
@@ -23,18 +24,6 @@ const draft = {
   event: { starts: { date: '2027-04-01', time: '09:00', timeZone: 'Asia/Tokyo' }, ends: null },
   ...facts,
 };
-
-/** Techie with an account for each name. */
-async function techieWith<const Names extends string[]>(...names: Names) {
-  const auth = await createTestAuth();
-  const people: Person[] = [];
-  for (const name of names) {
-    const visitor = new Visitor(auth);
-    await visitor.signIn(`${name}@example.com`, name);
-    people.push((await visitor.person())!);
-  }
-  return { database: auth.database, people: people as { [Index in keyof Names]: Person } };
-}
 
 /** The id of a new Opportunity, which has to be right. */
 async function created(database: Database, person: Person, given: OpportunityDraft = draft) {
