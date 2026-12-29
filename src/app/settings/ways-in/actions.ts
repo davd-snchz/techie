@@ -1,5 +1,6 @@
 'use server';
 
+import { setTimeout } from 'node:timers/promises';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -92,7 +93,7 @@ export async function tryNewEmail(_: CodeAnswer | null, form: FormData): Promise
     code: String(form.get('code')),
     browser: await browserSecret(),
   };
-  const sending = { emailChanged, almostOut, afterAnswering };
+  const sending = { emailChanged, almostOut, afterAnswering, wait: (milliseconds: number) => setTimeout(milliseconds) };
   const result = await changeEmail(appAuth(), { ...given, headers: await headers(), now: now() }, sending);
   switch (result.is) {
     case 'wrong':
