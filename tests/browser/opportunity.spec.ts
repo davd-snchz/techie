@@ -88,7 +88,7 @@ test.describe('a person who reads English', () => {
   });
   test('adds a time in another zone, and sees when it is for them', async ({ page }) => {
     await page.goto('/opportunities/new');
-    await signUp(page, 'mary@example.com', 'Mary');
+    await signUp(page, 'annie@example.com', 'Annie');
 
     const layer = page.getByRole('dialog', { name: 'Add an Opportunity' });
     const closing = layer.getByRole('group', { name: 'Closes: time' });
@@ -134,6 +134,17 @@ test.describe('a person who reads English', () => {
     const details = page.getByRole('dialog', { name: 'Details' });
     await expect(details.getByText('Closes tomorrow')).toBeVisible();
     await expect(details.getByRole('definition')).toHaveText(['Sun 7 Mar 2027, 12:59 6 Mar, 23:59 anywhere on Earth']);
+
+    await test.step('editing it keeps the time and its zone', async () => {
+      await details.getByRole('link', { name: 'Edit' }).click();
+      const form = page.getByRole('dialog', { name: 'Edit' });
+      await expect(form.getByLabel('Time', { exact: true })).toHaveValue('23:59');
+      await expect(form.getByLabel('Time zone')).toHaveValue('Etc/GMT+12');
+      await form.getByLabel('Title').fill('Aurora grant');
+      await form.getByRole('button', { name: 'Save' }).click();
+      await expect(details.getByRole('heading', { name: 'Aurora grant' })).toBeVisible();
+      await expect(details.getByRole('definition')).toHaveText(['Sun 7 Mar 2027, 12:59 6 Mar, 23:59 anywhere on Earth']);
+    });
 
     await test.step('and in another zone it is another hour of the same moment', async () => {
       const address = page.url();
