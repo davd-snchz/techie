@@ -120,7 +120,8 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 | What it cannot do | Delete or publish them, see your email or change your account. | Borrarlas ni publicarlas, ver tu correo ni cambiar tu cuenta. |
 | Where the access goes | The access is sent to **claude.ai**. | El acceso se envía a **claude.ai**. |
 | A program on the device | Techie cannot check which program it is. Connect only if you have just started it yourself. | Techie no puede comprobar qué programa es. Conéctalo solo si acabas de abrirlo tú. |
-| Buttons | Connect, Cancel | Conectar, Cancelar |
+| Signed in too long ago | To connect it, you need to have signed in within the last 10 minutes, so that nobody can do it from a session you left open. Sign in again and you will come back here. | Para conectarla tienes que haber entrado en los últimos 10 minutos, para que nadie pueda hacerlo desde una sesión que te hayas dejado abierta. Vuelve a entrar y seguirás desde aquí. |
+| Buttons | Connect, Sign in again, Cancel | Conectar, Volver a entrar, Cancelar |
 
 - The name is what the AI says of itself, so the line begins with "It says". No logo is shown.
 

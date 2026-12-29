@@ -147,6 +147,41 @@ describe('the question', () => {
     expect(await answerConnection(auth, given)).toEqual({ is: 'not-asked' });
   });
 
+  test('is only accepted within 10 minutes of signing in, and using Techie is not signing in', async () => {
+    const auth = await start();
+    const visitor = await ada(auth);
+    const confirmed = (await visitor.person())!.id;
+    const accept = (page: URL) =>
+      answerConnection(auth, { query: page.searchParams, accept: true, confirmed, headers: visitor.headers, now: clock() });
+
+    vi.advanceTimersByTime(9 * minute);
+    const early = await question(visitor, await new Ai(auth).asks());
+    expect(early.asked).toMatchObject({ is: 'asked', recent: true });
+    vi.advanceTimersByTime(2 * minute);
+    await visitor.visit();
+    // The page was drawn in time, but the answer comes late.
+    expect(await accept(early.page)).toEqual({ is: 'not-recent' });
+    const { asked } = await question(visitor, await new Ai(auth).asks());
+    expect(asked).toMatchObject({ is: 'asked', recent: false, person: { publicName: 'Ada' } });
+    expect(await auth.database.$count(oauthConsent)).toBe(0);
+
+    if (asked.is !== 'asked') throw new Error(asked.is);
+    await visitor.signOut();
+    await visitor.signIn('ada@example.com');
+    const again = await question(visitor, new URL(asked.next, techie));
+    expect(again.asked).toMatchObject({ is: 'asked', recent: true, name: 'Claude' });
+    expect(await accept(again.page)).toMatchObject({ is: 'answered' });
+  });
+
+  test('can be refused however long ago they signed in', async () => {
+    const auth = await start();
+    const visitor = await ada(auth);
+    vi.advanceTimersByTime(11 * minute);
+    const back = await answers(visitor, await follow(visitor, await new Ai(auth).asks()), false);
+    expect(back.searchParams.get('error')).toBe('access_denied');
+    expect(await auth.database.$count(oauthConsent)).toBe(0);
+  });
+
   test('with a no, tells the AI and connects nothing', async () => {
     const auth = await start();
     const visitor = await ada(auth);

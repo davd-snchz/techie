@@ -6,7 +6,7 @@ import { askedConnection, type AskedConnection } from '@/operations/connections'
 import { Shell } from '../shell';
 import { step } from '../sign-in/steps';
 import { Button } from '../ui/button';
-import { answer } from './actions';
+import { answer, signInAgain } from './actions';
 import { NotAsked } from './not-asked';
 import styles from './page.module.css';
 import { queryOf } from './query';
@@ -29,7 +29,7 @@ export default async function ConnectPage({ searchParams }: Props) {
 
 type Asked = Extract<AskedConnection, { is: 'asked' }> & { query: string };
 
-function Question({ person: { id, publicName, email }, name, sentTo, query }: Asked) {
+function Question({ person: { id, publicName, email }, name, sentTo, recent, query }: Asked) {
   const t = useTranslations('Connect');
   const strong = (words: React.ReactNode) => <strong>{words}</strong>;
   return (
@@ -58,12 +58,19 @@ function Question({ person: { id, publicName, email }, name, sentTo, query }: As
         )}
       </div>
       <p className={styles.note}>{t('lasts')}</p>
+      {!recent && <p>{t('again')}</p>}
       <form action={answer} className={styles.ways}>
         <input type="hidden" name="account" value={id} />
         <input type="hidden" name="query" value={query} />
-        <Button main name="answer" value="connect">
-          {t('connect')}
-        </Button>
+        {recent ? (
+          <Button main name="answer" value="connect">
+            {t('connect')}
+          </Button>
+        ) : (
+          <Button main formAction={signInAgain}>
+            {t('signIn')}
+          </Button>
+        )}
         <Button name="answer" value="cancel">
           {t('cancel')}
         </Button>

@@ -209,6 +209,8 @@
     "toProgram": "El acceso se envía a <strong>un programa de este dispositivo</strong>, en {address}.",
     "onlyProgram": "Techie no puede comprobar qué programa es. <strong>Conéctalo solo si acabas de abrirlo tú.</strong>",
     "lasts": "Seguirá conectada hasta que pasen 90 días sin usarla.",
+    "again": "Para conectarla tienes que haber entrado en los últimos 10 minutos, para que nadie pueda hacerlo desde una sesión que te hayas dejado abierta. Vuelve a entrar y seguirás desde aquí.",
+    "signIn": "Volver a entrar",
     "connect": "Conectar",
     "cancel": "Cancelar",
     "over": "Esta petición ya no sirve",
