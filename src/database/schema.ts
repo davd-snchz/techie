@@ -369,14 +369,28 @@ export const opportunity = pgTable(
     /** The same of the last time that a Connected AI changed it. What the person changes later does not take it away. */
     editedByAiAt: moment('edited_by_ai_at'),
     editedByAiName: text('edited_by_ai_name'),
+    /**
+     * When the person copied it from the Feed, if they did, and its Post, while there is one. Nothing here says
+     * whose Post it was, so nothing is left of its author when it goes away.
+     */
+    addedFromFeedAt: moment('added_from_feed_at'),
+    postId: text('post_id').references((): AnyPgColumn => post.id, { onDelete: 'set null' }),
+    /**
+     * Whether any of its words came from the Feed, which an AI is told. Nothing takes it away: neither changing
+     * them, because nobody knows what is left of them, nor duplicating it.
+     */
+    textFromFeed: boolean('text_from_feed').notNull().default(false),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
   (table) => [
     index('opportunity_user_id').on(table.userId),
+    // One copy of each Post for each person.
+    uniqueIndex('opportunity_post_unique').on(table.postId, table.userId),
     ...contentChecks('opportunity', table),
     check('opportunity_added_by_ai', sql`${table.addedByAiName} is null or ${table.addedByAiAt} is not null`),
     check('opportunity_edited_by_ai', sql`${table.editedByAiName} is null or ${table.editedByAiAt} is not null`),
+    check('opportunity_from_feed', sql`(${table.postId} is null or ${table.addedFromFeedAt} is not null) and (${table.addedFromFeedAt} is null or ${table.textFromFeed})`),
   ],
 );
 

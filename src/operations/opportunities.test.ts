@@ -49,6 +49,8 @@ test('a person creates an Opportunity, which starts as pending, and opens it', a
     ...facts,
     addedByAi: null,
     editedByAi: null,
+    fromFeed: null,
+    textFromFeed: false,
   });
 });
 
