@@ -12,6 +12,7 @@
   font-size: var(--font-size-body);
   font-stretch: calc(var(--font-stretch-bold) * 1%);
   font-weight: var(--font-weight-bold);
+  text-decoration: none;
 }
 
 /* The slanted ends: the bottom edge is shifted left by the cut. */

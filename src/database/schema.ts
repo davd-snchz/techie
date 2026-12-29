@@ -1,7 +1,9 @@
 // The tables of Techie. After a change here, `npm run db:generate` writes the migration to review.
 import { sql } from 'drizzle-orm';
-import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, check, date, index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { dayOrNightChoices } from '../rules/day-or-night.ts';
 import { languages } from '../rules/language.ts';
+import { statuses } from '../rules/opportunity.ts';
 
 const moment = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -18,6 +20,9 @@ export const user = pgTable(
     image: text('image'),
     language: text('language', { enum: languages }).notNull(),
     timeZone: text('time_zone').notNull(),
+    dayOrNight: text('day_or_night', { enum: dayOrNightChoices }).notNull().default('by-view'),
+    /** The zones of a device that the person did not want instead of `timeZone`. */
+    declinedTimeZones: text('declined_time_zones').array().notNull().default([]),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
@@ -97,4 +102,34 @@ export const codeRequest = pgTable(
     askedAt: moment('asked_at').notNull(),
   },
   (table) => [index('code_request_asked_by').on(table.askedBy, table.askedAt), index('code_request_asked_at').on(table.askedAt)],
+);
+
+/**
+ * Something a person may want to apply to or attend. Its Next Date, and whether it is Urgent or has Passed,
+ * are worked out each time and never kept here.
+ */
+export const opportunity = pgTable(
+  'opportunity',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    status: text('status', { enum: statuses }).notNull(),
+    // The Application Window.
+    opensOn: date('opens_on'),
+    closesOn: date('closes_on'),
+    // The Event.
+    startsOn: date('starts_on'),
+    endsOn: date('ends_on'),
+    createdAt: moment('created_at').notNull(),
+    updatedAt: moment('updated_at').notNull(),
+  },
+  (table) => [
+    index('opportunity_user_id').on(table.userId),
+    check('opportunity_has_a_part', sql`${table.closesOn} is not null or ${table.startsOn} is not null`),
+    check('opportunity_window_closes', sql`${table.opensOn} is null or ${table.closesOn} is not null`),
+    check('opportunity_event_starts', sql`${table.endsOn} is null or ${table.startsOn} is not null`),
+  ],
 );

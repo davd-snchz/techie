@@ -1,7 +1,8 @@
 {
   "FirstPage": {
     "purpose": "Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio.",
-    "today": "Hoy, {day}"
+    "today": "Hoy, {day}",
+    "add": "Añadir"
   },
   "LanguageSwitch": {
     "label": "Idioma"
@@ -49,10 +50,84 @@
     "title": "Ajustes",
     "publicName": "Nombre público",
     "email": "Correo",
+    "saveName": "Guardar nombre",
+    "saved": "Guardado.",
+    "recovery": "Nadie puede recuperar una cuenta a mano. Si pierdes este correo, pierdes la cuenta: vincula una segunda forma de entrar.",
+    "language": "Idioma",
+    "dayOrNight": "Día o noche",
+    "by-view": "Según la vista",
+    "day": "Día",
+    "night": "Noche",
+    "byViewMeans": "Según la vista: cada una decide si es de día o de noche.",
+    "timeZone": "Zona horaria",
+    "timeZoneMeans": "Tus fechas se calculan en esta zona, en todos tus dispositivos.",
+    "saveTimeZone": "Guardar zona horaria",
+    "regions": {
+      "Africa": "África",
+      "America": "América",
+      "Antarctica": "Antártida",
+      "Arctic": "Ártico",
+      "Asia": "Asia",
+      "Atlantic": "Atlántico",
+      "Australia": "Australia",
+      "Europe": "Europa",
+      "Indian": "Océano Índico",
+      "Pacific": "Pacífico",
+      "other": "Otras"
+    },
     "signOut": "Cerrar sesión"
+  },
+  "TimeZoneOffer": {
+    "label": "Zona horaria",
+    "other": "Tus fechas van con la hora de {account}. Este dispositivo, con la de {device}.",
+    "use": "Usar la hora de {device}",
+    "keep": "Seguir con la de {account}"
   },
   "CodeEmail": {
     "subject": "{code} es tu código de Techie",
     "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, puedes ignorar este correo.\n"
+  },
+  "Layer": {
+    "close": "Cerrar"
+  },
+  "Opportunity": {
+    "details": "Detalles",
+    "notFound": "Esta Oportunidad no existe.",
+    "opens": "Abre",
+    "closes": "Cierra",
+    "starts": "Empieza",
+    "ends": "Termina",
+    "left": {
+      "opens": "{days, plural, =0 {Abre <word>hoy</word>} =1 {Abre <word>mañana</word>} other {Abre en <number>#</number> días}}",
+      "closes": "{days, plural, =0 {Cierra <word>hoy</word> 23:59} =1 {Cierra <word>mañana</word>} other {Quedan <number>#</number> días}}",
+      "starts": "{days, plural, =0 {Empieza <word>hoy</word>} =1 {Empieza <word>mañana</word>} other {Empieza en <number>#</number> días}}",
+      "ends": "{days, plural, =0 {En curso, termina <word>hoy</word>} =1 {En curso, termina <word>mañana</word>} other {En curso, termina en <number>#</number> días}}"
+    },
+    "closedOn": "Cerró el {day}",
+    "endedOn": "Terminó el {day}"
+  },
+  "OpportunityForm": {
+    "new": "Añadir una Oportunidad",
+    "title": "Título",
+    "applicationWindow": "Plazo, cuándo se puede solicitar",
+    "event": "Evento, cuándo se celebra",
+    "dates": "Fechas",
+    "opens": "Abre",
+    "closes": "Cierra",
+    "starts": "Empieza",
+    "ends": "Termina",
+    "oneDateIsEnough": "Basta con el día en que cierra o el día en que empieza.",
+    "add": "Añadir",
+    "notSaved": "No se ha guardado. Tu texto sigue aquí, prueba otra vez.",
+    "problems": {
+      "title-missing": "Ponle un título.",
+      "title-too-long": "El título puede tener hasta 120 caracteres.",
+      "dates-missing": "Falta una fecha: añade cuándo cierra el plazo, cuándo empieza el evento o las dos.",
+      "not-a-date": "Esta fecha está incompleta o no existe.",
+      "closing-missing": "Falta el día en que cierra.",
+      "closes-before-opening": "Cierra antes de abrir. Revisa las dos fechas.",
+      "start-missing": "Falta el día en que empieza.",
+      "ends-before-starting": "Termina antes de empezar. Revisa las dos fechas."
+    }
   }
 }

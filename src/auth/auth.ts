@@ -38,10 +38,13 @@ export function createAuth({ database, secret, publicUrl, google }: AuthSettings
     database: drizzleAdapter(database, { provider: 'pg', schema, transaction: true }),
     user: {
       fields: { name: 'publicName' },
-      // Every account has both. Better Auth must not ask for them, because `createAccount` gives them.
+      // Every account has them. Better Auth must not ask for them: `createAccount` gives the first two, and the
+      // database the others.
       additionalFields: {
         language: { type: 'string', required: false, input: false },
         timeZone: { type: 'string', required: false, input: false },
+        dayOrNight: { type: 'string', required: false, input: false },
+        declinedTimeZones: { type: 'string[]', required: false, input: false },
       },
       validateUserInfo: refuseAccountsNotFinished,
     },

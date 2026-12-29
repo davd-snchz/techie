@@ -15,6 +15,20 @@
       "when": 1798552282451,
       "tag": "0001_accounts-and-sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798552968442,
+      "tag": "0002_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798553347426,
+      "tag": "0003_opportunities",
+      "breakpoints": true
     }
   ]
 }

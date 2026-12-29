@@ -1,0 +1,39 @@
+.details {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.title {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-heading);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-display);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.dates {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.dates > div {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  align-items: baseline;
+}
+
+.dates dt {
+  font-weight: var(--font-weight-medium);
+}
+
+.dates dd {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-body-s);
+}
+
+.dates .urgent {
+  color: var(--role-urgent);
+}
