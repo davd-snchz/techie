@@ -2,9 +2,10 @@ import { expect, test } from '@playwright/test';
 import type { GoogleAccount } from '../google';
 import { signUp } from './account';
 import { pretendGoogle } from './google-page';
+import { visitorAt } from './known-proxy';
 import { codeIn, lastEmail } from './mail';
 
-test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid' });
+test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', ...visitorAt('198.51.100.31') });
 
 const lovelace: GoogleAccount = {
   sub: '200000000000000000001',
