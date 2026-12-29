@@ -14,7 +14,7 @@ export default async function FirstPage() {
       <main className={styles.main}>
         <h1 className={styles.purpose}>{t('purpose')}</h1>
         <p className={styles.today}>
-          <Today now={now().toISOString()} />
+          <Today now={now().toISOString()} accountTimeZone={person?.timeZone} />
         </p>
       </main>
     </Shell>
