@@ -55,7 +55,6 @@ describe('what Techie publishes', () => {
       client_id_metadata_document_supported: true,
       registration_endpoint: `${techie}/api/auth/oauth2/register`,
     });
-    console.log(server);
     // Nothing about addresses that are closed.
     const addresses = Object.entries(server).filter(([name]) => /_(endpoint|uri)$/.test(name));
     expect(addresses.map(([name]) => name).sort()).toEqual([
