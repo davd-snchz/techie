@@ -51,6 +51,15 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
     await expect(summer).toHaveAttribute('aria-expanded', 'false');
     await summer.tap();
     await expect(summer).toHaveAttribute('aria-expanded', 'true');
+
+    // The other dates of the one that is touched are underlined, wherever they are.
+    const hack = branch('Hack the North').first().getByText('Hack the North');
+    await expect(hack).not.toHaveCSS('text-decoration-line', 'underline');
+    await main.getByText('4 days left').tap();
+    await expect(hack).toHaveCSS('text-decoration-line', 'underline');
+    await expect(summer).toHaveAttribute('aria-expanded', 'false');
+    await summer.tap();
+
     const at = await page.evaluate(() => window.scrollY);
     await main.getByRole('listitem').filter({ hasText: 'Summer school' }).getByRole('link', { name: 'See details' }).tap();
     const details = page.getByRole('dialog', { name: 'Details' });

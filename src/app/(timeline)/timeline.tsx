@@ -27,12 +27,14 @@ export function Timeline({ limbs, today, todayInWords }: { limbs: Limb<Shown>[];
   const t = useTranslations('Timeline');
   const language = useLocale();
   const [filter, setFilter] = useState<Filter>('all');
-  /** The branch that the person has opened. The first one always is. */
-  const [open, setOpen] = useState<string | null>(null);
+  /** The branch that the person has touched, which is open. The first one always is. */
+  const [touched, setTouched] = useState<string | null>(null);
 
   const groups = inGroups(limbs.filter(({ opportunity }) => filter === 'all' || opportunity.status === filter));
   const all = groups.flatMap(({ branches }) => branches);
-  const spoken = all.find((branch) => keyOf(branch) === open) ?? all[0];
+  const open = all.find((branch) => keyOf(branch) === touched);
+  /** Of the same Opportunity as the one that is open. */
+  const isAnotherDate = (branch: Placed) => branch !== open && branch.opportunity.id === open?.opportunity.id;
 
   const heading = (name: string) => (name === 'week' || name === 'last' ? t(name) : monthOver(name, today, language));
 
@@ -62,13 +64,13 @@ export function Timeline({ limbs, today, todayInWords }: { limbs: Limb<Shown>[];
                 <li key={keyOf(branch)}>
                   {index > 0 && branch.emptyWeeks > 0 && <p className={styles.empty}>{t('empty', { weeks: branch.emptyWeeks })}</p>}
                   {branch === all[0] ? (
-                    <First branch={branch} />
+                    <First branch={branch} isAnotherDate={isAnotherDate(branch)} touch={() => setTouched(keyOf(branch))} />
                   ) : (
                     <OneBranch
                       branch={branch}
-                      isOpen={branch === spoken}
-                      isAnotherDate={branch !== spoken && branch.opportunity.id === spoken?.opportunity.id}
-                      toggle={() => setOpen(keyOf(branch) === open ? null : keyOf(branch))}
+                      isOpen={branch === open}
+                      isAnotherDate={isAnotherDate(branch)}
+                      toggle={() => setTouched(branch === open ? null : keyOf(branch))}
                     />
                   )}
                 </li>
@@ -83,12 +85,14 @@ export function Timeline({ limbs, today, todayInWords }: { limbs: Limb<Shown>[];
 
 const keyOf = ({ opportunity, date }: Placed) => `${opportunity.id} ${date.name}`;
 
+type FirstProps = { branch: Placed; isAnotherDate: boolean; touch: () => void };
+
 /** The one that speaks first: the only one with the very large count, and always open. */
-function First({ branch }: { branch: Placed }) {
+function First({ branch, isAnotherDate, touch }: FirstProps) {
   const { opportunity, date } = branch;
   const language = useLocale();
   return (
-    <div className={styles.first}>
+    <div className={`${styles.first} ${isAnotherDate ? styles.same : ''}`} onClick={touch} onFocus={touch}>
       <BranchShape branch={branch} applied={opportunity.status === 'applied'} first />
       <TimeLeft standing={{ is: 'ahead', next: date }} />
       <p className={styles.title}>
