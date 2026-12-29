@@ -1,0 +1,70 @@
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { emailOTP } from 'better-auth/plugins';
+import type { Database } from '@/database/client';
+import * as schema from '@/database/schema';
+import { codeKey } from './code-key';
+import { heldAccounts, refuseAccountsNotFinished } from './held-account';
+import { keyedHash } from './keyed-hash';
+
+const minute = 60;
+const hour = 60 * minute;
+const day = 24 * hour;
+
+/** How many times a code can be tried. */
+export const codeTries = 3;
+
+export type AuthSettings = {
+  database: Database;
+  /** Signs the cookies and is part of every hash. Whoever has it can sign in as anyone. */
+  secret: string;
+  /** The address people open, such as `https://techie.example`. With `https`, cookies never travel without it. */
+  publicUrl: string;
+};
+
+/** Better Auth as Techie uses it, with what the operations of signing in need beside it. */
+export function createAuth({ database, secret, publicUrl }: AuthSettings) {
+  const hash = keyedHash(secret);
+
+  const better = betterAuth({
+    appName: 'Techie',
+    baseURL: publicUrl,
+    secret,
+    telemetry: { enabled: false },
+    database: drizzleAdapter(database, { provider: 'pg', schema, transaction: true }),
+    user: {
+      fields: { name: 'publicName' },
+      // Every account has both. Better Auth must not ask for them, because `createAccount` gives them.
+      additionalFields: {
+        language: { type: 'string', required: false, input: false },
+        timeZone: { type: 'string', required: false, input: false },
+      },
+      validateUserInfo: refuseAccountsNotFinished,
+    },
+    // Renewed at most once an hour, so that not every visit writes to the database.
+    session: { expiresIn: 30 * day, updateAge: hour, freshAge: 10 * minute },
+    verification: {
+      storeIdentifier: {
+        default: 'hashed',
+        overrides: { 'sign-in-otp-': { hash: async (identifier) => hash('code for', codeKey(), identifier) } },
+      },
+    },
+    // Until issue #28 says which header can be trusted.
+    advanced: { ipAddress: { disableIpTracking: true } },
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        expiresIn: 10 * minute,
+        allowedAttempts: codeTries,
+        // A plain hash of six digits is undone by trying the million of them.
+        storeOTP: { hash: async (code) => hash('code', code) },
+        sendVerificationOTP: () => Promise.reject(new Error('Codes are asked for with `askForCode`')),
+      }),
+      heldAccounts(),
+    ],
+  });
+
+  return { database, hash, better };
+}
+
+export type Auth = ReturnType<typeof createAuth>;
