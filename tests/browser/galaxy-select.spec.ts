@@ -245,6 +245,17 @@ test('the details open over the Galaxy, and what is done there stays over it', a
     await expect(page).toHaveURL(/\/galaxy\/opportunities\//);
   });
 
+  await test.step('the preview to publish it opens over the Galaxy too', async () => {
+    const copy = new URL(page.url()).pathname;
+    await details.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('link', { name: 'Publish' }).click();
+    await expect(page).toHaveURL(`${copy}/publish`);
+    await expect(galaxy).toBeAttached();
+    await page.getByRole('dialog').getByRole('link', { name: 'Close' }).click();
+    await expect(page).toHaveURL(copy);
+    await expect(details).toBeVisible();
+  });
+
   await test.step('deleting it leads to the Galaxy, and then its address says that it does not exist', async () => {
     const copy = page.url();
     await details.getByRole('button', { name: 'More' }).click();

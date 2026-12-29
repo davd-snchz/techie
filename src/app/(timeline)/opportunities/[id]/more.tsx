@@ -46,7 +46,7 @@ export function More({ opportunity: { id, title }, postId, canBePublished }: Pro
           </Link>
         ) : (
           canBePublished && (
-            <Link href={`/opportunities/${id}/publish`} scroll={false}>
+            <Link href={over(`/opportunities/${id}/publish`)} scroll={false}>
               <Icon name="feed" />
               {t('publish')}
             </Link>
