@@ -173,6 +173,23 @@ describe('the question', () => {
     expect(await accept(again.page)).toMatchObject({ is: 'answered' });
   });
 
+  test('connects once, however many times the button is pressed at once', async () => {
+    const auth = await start();
+    const visitor = await ada(auth);
+    const confirmed = (await visitor.person())!.id;
+    const ai = new Ai(auth);
+    const page = await follow(visitor, await ai.asks());
+    const press = () => answerConnection(auth, { query: page.searchParams, accept: true, confirmed, headers: visitor.headers, now: clock() });
+
+    const pressed = await Promise.all([press(), press(), press(), press()]);
+    const answered = pressed.flatMap((one) => (one.is === 'answered' ? [one.address] : []));
+    expect(answered.length).toBeGreaterThan(0);
+    expect(pressed.filter(({ is }) => is !== 'answered')).toEqual(Array(pressed.length - answered.length).fill({ is: 'not-asked' }));
+    expect(await auth.database.$count(oauthConsent)).toBe(1);
+    await ai.receives(new URL(answered.at(-1)!));
+    expect(await enters(ai)).toBe(true);
+  });
+
   test('is about whoever signs in, also if it is another account than before', async () => {
     const auth = await start();
     const visitor = await ada(auth);

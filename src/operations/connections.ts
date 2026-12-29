@@ -1,6 +1,6 @@
 import { verifyOAuthQueryParams } from '@better-auth/oauth-provider';
 import { getIP, isAPIError } from 'better-auth/api';
-import { and, eq, getTableColumns } from 'drizzle-orm';
+import { and, eq, getTableColumns, sql } from 'drizzle-orm';
 import type { Auth } from '@/auth/auth';
 import { failedPath, mcpAddress, renewScope } from '@/auth/connected-ais';
 import { oauthClient, oauthConsent, user } from '@/database/schema';
@@ -139,20 +139,31 @@ export async function answerConnection(
   const person = await personAsking(auth, headers);
   if (!asked || person?.id !== given.confirmed) return { is: 'not-asked' };
   if (accept && !(await signedInRecently(auth, headers))) return { is: 'not-recent' };
-  const mine = connection(person.id, asked.clientId);
+  if (!accept) return tellBetter(auth, asked.signed, given);
 
-  if (accept) {
+  const mine = connection(person.id, asked.clientId);
+  return auth.database.transaction(async (lock) => {
+    // Pressed twice at once, one connects and the other asks again. It does not wait, or many would use up the database.
+    const name = `connecting ${asked.clientId} to ${person.id}`;
+    const { rows } = await lock.execute(sql`select pg_try_advisory_xact_lock(hashtextextended(${name}, 0)) as mine`);
+    if (!rows[0]?.mine) return { is: 'not-asked' };
+
     // Whatever is left of one that is over must not come back with the new one.
     const [before] = await auth.database.select().from(oauthConsent).where(mine);
     if (!before || isOver(before, now)) await disconnect(auth.database, person, asked.clientId);
-  }
+    const answered = await tellBetter(auth, asked.signed, given);
+    if (answered.is === 'answered') await auth.database.update(oauthConsent).set({ lastUsedAt: now }).where(mine);
+    return answered;
+  });
+}
+
+async function tellBetter(
+  { better }: Auth,
+  query: string,
+  { accept, headers }: { accept: boolean; headers: Headers },
+): Promise<AnsweredConnection> {
   try {
-    const { response, headers: answered } = await auth.better.api.oauth2Consent({
-      body: { accept, oauth_query: asked.signed },
-      headers,
-      returnHeaders: true,
-    });
-    if (accept) await auth.database.update(oauthConsent).set({ lastUsedAt: now }).where(mine);
+    const { response, headers: answered } = await better.api.oauth2Consent({ body: { accept, oauth_query: query }, headers, returnHeaders: true });
     return { is: 'answered', address: response.url, cookies: answered.getSetCookie() };
   } catch (error) {
     if (isAPIError(error)) return { is: 'not-asked' };
