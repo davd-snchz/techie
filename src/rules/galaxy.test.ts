@@ -88,6 +88,15 @@ test('two hundred spread over a year do not touch, in any period, and in a week 
   expect(Math.max(...movedApart(many, month))).toBeLessThan(50);
 });
 
+test('the other dates of one that is selected give way to the Stars that are already there', () => {
+  // It has been moved to where a date of 5 days would be.
+  const there = { ...star('study', 4), push: radiusOf(5, week) - radiusOf(4, week) };
+  const [push] = movedApart([star('study', 5)], week, [there]);
+  const [one, other] = [spotOn('study', radiusOf(5, week) + push!), spotOn('study', radiusOf(5, week))];
+  expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThanOrEqual(0.8 * 20);
+  expect(movedApart([star('study', 5)], week, [{ ...there, arm: 'meet' }])).toEqual([0]);
+});
+
 test('with no room for all of them, each one is still not far from its place', () => {
   const pushes = movedApart(Array.from({ length: 200 }, () => star('work', 3)), week);
   expect(Math.max(...pushes)).toBeLessThanOrEqual(160);
@@ -96,6 +105,11 @@ test('with no room for all of them, each one is still not far from its place', (
 test('coming twice as close puts everything twice as far from the Black Hole', () => {
   expect(distance(5, closer(100, 2))).toBeCloseTo(2 * distance(5, 100));
   expect(closer(closer(100, 1.5), 1 / 1.5)).toBeCloseTo(100);
+});
+
+test('from further away than a year, where a selected Star may take it, it comes closer little by little', () => {
+  expect(closer(3 * year, 1 / 2)).toBe(3 * year);
+  expect(distance(5, closer(3 * year, 1.5))).toBeCloseTo(1.5 * distance(5, 3 * year));
 });
 
 test('the zoom goes from a week to a year', () => {
