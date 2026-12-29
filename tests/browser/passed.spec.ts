@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signUp } from './account';
+import { visitorAt } from './known-proxy';
 
-test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, ...visitorAt('198.51.100.40') });
 
 /** Adds an Opportunity, and leaves its details open. */
 async function add(page: Page, title: string, dates: Partial<Record<'Closes' | 'Starts', string>>) {
@@ -14,7 +15,7 @@ async function add(page: Page, title: string, dates: Partial<Record<'Closes' | '
 
 test('a person opens what has passed from the Timeline and brings some of it back', async ({ page }) => {
   await page.goto('/passed');
-  await signUp(page, 'katherine@example.com', 'Katherine');
+  await signUp(page, 'radia@example.com', 'Radia');
 
   const list = page.getByRole('dialog', { name: 'What has passed' });
   const details = page.getByRole('dialog', { name: 'Details' });
