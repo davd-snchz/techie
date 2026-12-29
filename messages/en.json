@@ -89,7 +89,7 @@
     "email": "Email",
     "saveName": "Save name",
     "saved": "Saved.",
-    "recovery": "Nobody can recover an account by hand. {second, select, linked {If you lose this email, you can still sign in with Google and change it.} possible {If you lose this email, you lose the account, so link a second way in.} other {If you lose this email, you lose the account. If you are going to stop using it, change it first.}}",
+    "recovery": "Nobody can recover an account by hand. {second, select, linked {If you lose this email, you can still get in with Google, but only with an account that is not this same one. If yours is, link another as a second way in.} possible {If you lose this email, you lose the account, so link a second way in.} other {If you lose this email, you lose the account. If you are going to stop using it, change it first.}}",
     "changeEmail": "Change email",
     "emailChanged": "Changed. We have told your previous address and signed out your other devices.",
     "google": "Google",

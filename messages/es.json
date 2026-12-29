@@ -89,7 +89,7 @@
     "email": "Correo",
     "saveName": "Guardar nombre",
     "saved": "Guardado.",
-    "recovery": "Nadie puede recuperar una cuenta a mano. {second, select, linked {Si pierdes este correo, aún puedes entrar con Google y cambiarlo.} possible {Si pierdes este correo, pierdes la cuenta: vincula una segunda forma de entrar.} other {Si pierdes este correo, pierdes la cuenta. Si vas a dejar de usarlo, cámbialo antes.}}",
+    "recovery": "Nadie puede recuperar una cuenta a mano. {second, select, linked {Si pierdes este correo, aún puedes entrar con Google, pero solo con una cuenta que no sea esta misma. Si la tuya lo es, vincula otra como segunda forma de entrar.} possible {Si pierdes este correo, pierdes la cuenta: vincula una segunda forma de entrar.} other {Si pierdes este correo, pierdes la cuenta. Si vas a dejar de usarlo, cámbialo antes.}}",
     "changeEmail": "Cambiar el correo",
     "emailChanged": "Cambiado. Hemos avisado a tu dirección anterior y cerrado la sesión en tus otros dispositivos.",
     "google": "Google",
