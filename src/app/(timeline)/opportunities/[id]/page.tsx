@@ -13,6 +13,8 @@ import { Dates, Fact, Facts } from '../../../ui/facts';
 import { Icon } from '../../../ui/icons';
 import { Layer } from '../../../ui/layer';
 import { TimeLeft } from '../../../ui/time-left';
+import { over, type View } from '../../../view';
+import { viewAsked } from '../../../view-asked';
 import beside from '../beside-calendar.module.css';
 import { Calendar } from '../calendar';
 import { More } from './more';
@@ -25,12 +27,12 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
   const { person, opportunity } = await opportunityAt(params);
   const postId = await postOf(appDatabase(), person, opportunity.id);
   const post = postId ? await openPost(appDatabase(), person, postId) : null;
-  return <Details opportunity={opportunity} post={post} now={now()} timeZone={person.timeZone} />;
+  return <Details under={await viewAsked()} opportunity={opportunity} post={post} now={now()} timeZone={person.timeZone} />;
 }
 
-type Props = { opportunity: Opportunity; post: Post | null; now: Date; timeZone: string };
+type Props = { under: View; opportunity: Opportunity; post: Post | null; now: Date; timeZone: string };
 
-function Details({ opportunity, post, now, timeZone }: Props) {
+function Details({ under, opportunity, post, now, timeZone }: Props) {
   const t = useTranslations('Opportunity');
   const { link, category, mode, place, description, addedByAi, editedByAi } = opportunity;
   const dates = datesOf(opportunity, now, timeZone);
@@ -39,7 +41,7 @@ function Details({ opportunity, post, now, timeZone }: Props) {
     <div className={styles.foot}>
       <StatusTabs opportunity={opportunity} eventAhead={eventAhead(opportunity, now, timeZone)} />
       <div className={styles.actions}>
-        <ButtonLink main href={`/opportunities/${opportunity.id}/edit`}>
+        <ButtonLink main href={over(under, `/opportunities/${opportunity.id}/edit`)}>
           <Icon name="edit" />
           {t('edit')}
         </ButtonLink>
@@ -53,7 +55,7 @@ function Details({ opportunity, post, now, timeZone }: Props) {
   );
 
   return (
-    <Layer title={t('details')} under="/" wide foot={foot}>
+    <Layer title={t('details')} under={under} wide foot={foot}>
       <div className={beside.both}>
         <article className={styles.details}>
           <h3 className={styles.title}>{opportunity.title}</h3>
