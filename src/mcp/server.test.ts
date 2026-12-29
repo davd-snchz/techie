@@ -401,13 +401,13 @@ describe('where an Opportunity came from', () => {
     expect(await openOpportunity(auth.database, person, id)).toMatchObject({ addedByAi: added });
     expect(await openOpportunity(auth.database, person, await has('By hand', closes('2027-03-20')))).toMatchObject({ addedByAi: null });
 
-    vi.advanceTimersByTime(60_000);
-    await updateOpportunity(auth.database, person, id, { title: 'Another', status: 'applied' }, new Date());
+    const later = new Date('2027-03-07T10:00:00Z');
+    await updateOpportunity(auth.database, person, id, { title: 'Another', status: 'applied' }, later);
     await disconnect(auth.database, person, ai.program!.client_id);
     // Nobody has it connected any more, so nothing is left of the program.
     await forgetUnusedConnections(auth.database, new Date('2027-06-01T00:00:00Z'));
     expect(await openOpportunity(auth.database, person, id)).toMatchObject({ title: 'Another', addedByAi: added });
-    const data = await personalData(auth, visitor.headers, new Date());
+    const data = await personalData(auth, visitor.headers, later);
     expect(data!.opportunities).toContainEqual(expect.objectContaining({ id, addedByAiName: 'Claude', addedByAiAt: now }));
   });
 
@@ -452,7 +452,7 @@ describe('the limit of creations of an account', () => {
     for (let count = 1; count <= 200; count++) {
       const written = { draft: { title: `Grant ${count}`, applicationWindow: null, ...starts('2027-05-01') }, complete: true, allowed: { duplicate: false, passed: false } };
       const ofAda = { ai: { name: 'Claude' }, perDay: 200 };
-      expect((await createFromAi(ai.auth.database, person, ofAda, written, new Date())).is).toBe('created');
+      expect((await createFromAi(ai.auth.database, person, ofAda, written, now)).is).toBe('created');
     }
     const refused = await ai.use('create_opportunity', grant(201));
     expect(refused.failed).toBe(true);
