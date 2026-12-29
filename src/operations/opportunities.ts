@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { and, desc, eq, ne } from 'drizzle-orm';
 import type { Database } from '@/database/client';
 import { opportunity } from '@/database/schema';
-import { hasTime } from '@/rules/exact-date';
-import { readOpportunity, type ExactDate, type OpportunityContent, type OpportunityDraft, type Problem, type Status } from '@/rules/opportunity';
+import { readOpportunity, type OpportunityContent, type OpportunityDraft, type Problem, type Status } from '@/rules/opportunity';
 import type { Comparable } from '@/rules/possible-duplicate';
+import { contentColumns, contentOf } from './content';
 import type { Person } from './sign-in';
 
 export type Opportunity = OpportunityContent & { id: string; status: Status };
@@ -22,7 +22,7 @@ export async function createOpportunity(
   if (read.is === 'wrong') return read;
 
   const id = randomUUID();
-  const kept = { ...columns(read.opportunity), id, userId: person.id, status: 'pending', createdAt: now, updatedAt: now } as const;
+  const kept = { ...contentColumns(read.opportunity), id, userId: person.id, status: 'pending', createdAt: now, updatedAt: now } as const;
   await database.insert(opportunity).values(kept);
   return { is: 'created', id };
 }
@@ -62,7 +62,7 @@ export async function updateOpportunity(
     const after = { ...before, ...read.opportunity, status };
     await transaction
       .update(opportunity)
-      .set({ ...columns(after), status: after.status, updatedAt: now })
+      .set({ ...contentColumns(after), status: after.status, updatedAt: now })
       .where(ownedBy(person, id));
     return { is: 'updated', before, after };
   });
@@ -133,58 +133,4 @@ function given<Changes extends object>(changes: Changes): { [Key in keyof Change
   return Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined)) as ReturnType<typeof given<Changes>>;
 }
 
-function columns({ title, applicationWindow, event, link, category, mode, place, description }: OpportunityContent) {
-  const opens = dateColumns(applicationWindow?.opens);
-  const closes = dateColumns(applicationWindow?.closes);
-  const starts = dateColumns(event?.starts);
-  const ends = dateColumns(event?.ends);
-  return {
-    title,
-    opensOn: opens.on,
-    opensTime: opens.time,
-    opensTimeZone: opens.timeZone,
-    closesOn: closes.on,
-    closesTime: closes.time,
-    closesTimeZone: closes.timeZone,
-    startsOn: starts.on,
-    startsTime: starts.time,
-    startsTimeZone: starts.timeZone,
-    endsOn: ends.on,
-    endsTime: ends.time,
-    endsTimeZone: ends.timeZone,
-    link,
-    category,
-    mode,
-    place,
-    description,
-  };
-}
-
-function dateColumns(date: ExactDate | null | undefined) {
-  if (!date) return { on: null, time: null, timeZone: null };
-  return hasTime(date) ? { on: date.date, time: date.time, timeZone: date.timeZone } : { on: date.date, time: null, timeZone: null };
-}
-
-function fromRow(row: typeof opportunity.$inferSelect): Opportunity {
-  const { id, title, status, link, category, mode, place, description } = row;
-  const closes = fromColumns(row.closesOn, row.closesTime, row.closesTimeZone);
-  const starts = fromColumns(row.startsOn, row.startsTime, row.startsTimeZone);
-  return {
-    id,
-    title,
-    status,
-    applicationWindow: closes && { opens: fromColumns(row.opensOn, row.opensTime, row.opensTimeZone), closes },
-    event: starts && { starts, ends: fromColumns(row.endsOn, row.endsTime, row.endsTimeZone) },
-    link,
-    category,
-    mode,
-    place,
-    description,
-  };
-}
-
-function fromColumns(date: string | null, time: string | null, timeZone: string | null): ExactDate | null {
-  if (!date) return null;
-  // Postgres also gives the seconds, which nobody has written.
-  return time && timeZone ? { date, time: time.slice(0, 5), timeZone } : { date };
-}
+const fromRow = (row: typeof opportunity.$inferSelect): Opportunity => ({ id: row.id, status: row.status, ...contentOf(row) });
