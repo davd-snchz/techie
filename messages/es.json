@@ -13,7 +13,8 @@
     "label": "Principal",
     "timeline": "Timeline",
     "add": "Añadir",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "feed": "Feed"
   },
   "Timeline": {
     "show": "Mostrar",
@@ -124,7 +125,7 @@
   "DeleteAccount": {
     "title": "¿Borrar tu cuenta?",
     "whose": "Es la cuenta de <strong>{publicName}</strong>, {email}.",
-    "what": "Borramos tu correo, tu nombre público, tus ajustes, todas tus Oportunidades y tus sesiones en todos los dispositivos. Es inmediato y para siempre: nadie puede recuperarla.",
+    "what": "Borramos tu correo, tu nombre público, tus ajustes, todas tus Oportunidades, todas tus publicaciones del Feed y tus sesiones en todos los dispositivos. Es inmediato y para siempre: nadie puede recuperarla.",
     "delete": "Borrar para siempre",
     "keep": "Conservar mi cuenta",
     "again": "Para borrarla tienes que haber entrado en los últimos 10 minutos. Vuelve a entrar y seguirás desde aquí.",
@@ -141,10 +142,11 @@
     "google": "Si entras con Google, el número que identifica tu cuenta de Google. No pedimos tu nombre ni tu foto. Google sabe que entras en Techie.",
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
     "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas.",
+    "posts": "Lo que publicas en el Feed: una copia de la Oportunidad, tal como la publicaste, y cuándo.",
     "sessions": "Cada sesión que no has cerrado: cuándo empezó, cuándo la usaste por última vez, su navegador y su dirección IP.",
     "codes": "Durante un día más o menos, cada código que pides, con tu correo y tu dirección IP. Van cifrados de forma que nadie puede leerlos, y solo sirven para comprobar el código y limitar cuántos se envían.",
     "seen": "Quién puede verlo",
-    "onlyYou": "Nadie más que use Techie puede ver nada de esto. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas tres hacen que Techie funcione:",
+    "whoSees": "Tus publicaciones puede verlas cualquiera, con cuenta o sin ella: lo que dicen, tu nombre público y el día en que las publicaste. Nunca tu correo, ni qué más hay en tu Timeline o qué hiciste con ello. Nadie más que use Techie puede ver el resto. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas tres hacen que Techie funcione:",
     "cloudflare": "Lleva lo que viaja entre tu navegador y Techie.",
     "resend": "Envía nuestros correos, así que ve tu dirección y lo que dicen.",
     "backblaze": "Guarda nuestras copias de seguridad, cifradas.",
@@ -219,7 +221,9 @@
     "deleteThis": "¿Eliminar «{title}»?",
     "permanent": "Es definitivo y no se puede deshacer.",
     "cancel": "Cancelar",
-    "notDeleted": "No se ha eliminado. Prueba otra vez."
+    "notDeleted": "No se ha eliminado. Prueba otra vez.",
+    "publish": "Publicar en el Feed",
+    "seeYourPost": "Ver tu publicación"
   },
   "Status": {
     "label": "Estado",
@@ -295,8 +299,13 @@
       "moveIt": "Pasarla a {year}",
       "moveBoth": "{years, plural, =1 {Pasar las dos fechas al año siguiente} other {Pasar las dos fechas # años más tarde}}",
       "see": "Verla",
-      "seeApart": "Verla, en otra pestaña"
-    }
+      "seeApart": "Verla, en otra pestaña",
+      "same-post": "Ya hay una publicación con este enlace.",
+      "seeLink": "Ir al enlace",
+      "seePostApart": "Ver «{title}», en otra pestaña"
+    },
+    "publish": "Publicar",
+    "tooManyPosts": "Ya has publicado {atMost, plural, one {# vez} other {# veces}} en las últimas 24 horas, y es el máximo. Tu texto sigue aquí, prueba más tarde."
   },
   "Calendar": {
     "label": "Calendario",
@@ -343,5 +352,38 @@
   "AlmostOutEmail": {
     "subject": "Techie ha enviado el {percentage} % de los correos del día",
     "text": "En las últimas 24 horas Techie ha enviado el {percentage} % de los correos que acepta su servidor.\n\nLos que quedan son para quien ya ha entrado antes desde ese navegador, o abre el enlace de un correo con un código. Quien no tenga cuenta podrá crearla mañana.\n\nSi esto no es normal, puede que un bot esté pidiendo códigos.\n"
+  },
+  "Feed": {
+    "title": "Feed",
+    "publish": "Publicar",
+    "published": "Publicado en el Feed.",
+    "nothing": "Todavía no hay nada publicado",
+    "foundSomething": "¿Has encontrado algo bueno? Publícalo y otros se enterarán a tiempo.",
+    "more": "Ver más",
+    "notLoaded": "No se ha cargado. Prueba otra vez.",
+    "noLink": "Sin enlace",
+    "yours": "Tu publicación",
+    "website": "Abrir web",
+    "readAll": "Leer entera"
+  },
+  "Post": {
+    "back": "Feed",
+    "passed": "Esta publicación ya pasó. Ya no está en el Feed.",
+    "outside": "Se abre fuera de Techie.",
+    "noLink": "Esta publicación no tiene enlace.",
+    "gone": "Esta publicación no existe",
+    "whyGone": "Se eliminó, o el enlace no está completo.",
+    "seeFeed": "Ver el Feed"
+  },
+  "Publish": {
+    "choose": "¿Qué quieres publicar?",
+    "chooseThis": "Elegir",
+    "seeYourPost": "Ver tu publicación",
+    "writeOne": "Crear una nueva",
+    "savedToo": "Si creas una nueva, también se guarda en tu Timeline.",
+    "title": "Publicar en el Feed",
+    "public": "Podrá verla cualquiera, con tu nombre público, {name}. Lo que cambies aquí solo cambia la publicación.",
+    "publicAndSaved": "Podrá verla cualquiera, con tu nombre público, {name}. También se guarda en tu Timeline.",
+    "passed": "Esta Oportunidad ya pasó y no se puede publicar."
   }
 }

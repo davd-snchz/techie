@@ -11,6 +11,12 @@
   margin-left: auto;
 }
 
+.visitor {
+  flex: 1;
+  display: flex;
+  margin-left: var(--space-8);
+}
+
 .link {
   position: relative;
   display: grid;

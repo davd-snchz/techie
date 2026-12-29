@@ -1,9 +1,12 @@
 import { useTranslations } from 'next-intl';
 import { now } from '@/clock';
+import { appDatabase } from '@/database/app';
+import { postOf } from '@/operations/feed';
 import type { Opportunity } from '@/operations/opportunities';
 import { monthToOpen } from '@/rules/calendar';
 import { calendarDay } from '@/rules/day';
 import { asksIfApplied, datesOf, eventAhead, standing } from '@/rules/next-date';
+import { isAhead } from '@/rules/post';
 import { Button } from '../../../ui/button';
 import { ButtonLink } from '../../../ui/button-link';
 import { Dates, Fact, Facts } from '../../../ui/facts';
@@ -20,10 +23,13 @@ import { StatusTabs } from './status-tabs';
 
 export default async function OpportunityPage({ params }: PageProps<'/opportunities/[id]'>) {
   const { person, opportunity } = await opportunityAt(params);
-  return <Details opportunity={opportunity} now={now()} timeZone={person.timeZone} />;
+  const postId = await postOf(appDatabase(), person, opportunity.id);
+  return <Details opportunity={opportunity} postId={postId} now={now()} timeZone={person.timeZone} />;
 }
 
-function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now: Date; timeZone: string }) {
+type Props = { opportunity: Opportunity; postId: string | null; now: Date; timeZone: string };
+
+function Details({ opportunity, postId, now, timeZone }: Props) {
   const t = useTranslations('Opportunity');
   const { link, category, mode, place, description } = opportunity;
   const dates = datesOf(opportunity, now, timeZone);
@@ -36,7 +42,7 @@ function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now
           <Icon name="edit" />
           {t('edit')}
         </ButtonLink>
-        <More opportunity={opportunity} />
+        <More opportunity={opportunity} postId={postId} canBePublished={isAhead(opportunity, now, timeZone)} />
       </div>
     </div>
   );
