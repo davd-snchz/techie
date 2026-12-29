@@ -6,11 +6,14 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef } from 'react';
 import styles from './layer.module.css';
 
+type Props = { title: string; under: string; wide?: boolean; children: React.ReactNode };
+
 /**
  * What is read or written over a view, without leaving it. On a phone it fills the screen. Its page has an
- * address of its own, and closing it leads to `under`, the address of the view.
+ * address of its own, and closing it leads to `under`, the address of the view. `wide` leaves room for
+ * a calendar beside the words.
  */
-export function Layer({ title, under, children }: { title: string; under: string; children: React.ReactNode }) {
+export function Layer({ title, under, wide = false, children }: Props) {
   const t = useTranslations('Layer');
   const router = useRouter();
   const id = useId();
@@ -31,7 +34,7 @@ export function Layer({ title, under, children }: { title: string; under: string
     <dialog
       ref={layer}
       open
-      className={styles.layer}
+      className={`${styles.layer} ${wide ? styles.wide : ''}`}
       aria-labelledby={id}
       onCancel={(event) => {
         event.preventDefault();
