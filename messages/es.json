@@ -108,6 +108,7 @@
     "controller": "{name} es responsable del tratamiento de tus datos en Techie. Para cualquier cosa sobre ellos, escribe a <email></email>.",
     "kept": "Qué guardamos",
     "account": "Tu correo, para enviarte códigos, y tu nombre público.",
+    "google": "Si entras con Google, el número que identifica tu cuenta de Google. No pedimos tu nombre ni tu foto. Google sabe que entras en Techie.",
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
     "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas.",
     "sessions": "Cada sesión que no has cerrado: cuándo empezó, cuándo la usaste por última vez, su navegador y su dirección IP.",

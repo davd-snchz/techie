@@ -17,6 +17,7 @@ for (const { locale, title, controller, settings } of [
 
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
       await expect(page.getByText(controller)).toBeVisible();
+      await expect(page.getByText(/el número que identifica tu cuenta de Google|the number that identifies your Google account/)).toBeVisible();
       await expect(page.getByRole('link', { name: 'privacy@example.com' })).toHaveAttribute('href', 'mailto:privacy@example.com');
       for (const provider of ['Cloudflare', 'Resend', 'Backblaze']) await expect(page.getByText(provider, { exact: true })).toBeVisible();
       await expect(page.getByRole('main').getByRole('link', { name: settings })).toHaveAttribute('href', '/settings');
