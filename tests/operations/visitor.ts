@@ -29,6 +29,7 @@ export class Visitor {
   /** How full the day was, each time that David was told. */
   readonly alerts: number[] = [];
   mailIsDown = false;
+  userAgent = '';
   /** To see that the answer does not take longer when an email leaves. */
   receivedBeforeTheAnswer = 0;
   /** What opening the link of an email leaves in the browser. */
@@ -156,7 +157,11 @@ export class Visitor {
 
   /** The headers that this browser sends, with the cookies that have not expired. */
   get headers(): Headers {
-    return new Headers({ [visitorIpHeader]: this.ip, cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; ') });
+    return new Headers({
+      [visitorIpHeader]: this.ip,
+      'user-agent': this.userAgent,
+      cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
+    });
   }
 
   /** The browser of a thief who has a copy of the cookies. */

@@ -196,11 +196,17 @@ export async function createAccount(auth: Auth, given: NewAccount): Promise<Crea
 }
 
 /** Who is asking, by the cookies of their browser. */
-export async function personAsking({ better }: Auth, headers: Headers): Promise<Person | null> {
+export async function personAsking(auth: Auth, headers: Headers): Promise<Person | null> {
+  return (await sessionAsking(auth, headers))?.person ?? null;
+}
+
+/** Who is asking, and with which of their sessions. */
+export async function sessionAsking({ better }: Auth, headers: Headers): Promise<{ person: Person; sessionId: string } | null> {
   const signedIn = await better.api.getSession({ headers, query: { disableRefresh: true } });
   if (!signedIn) return null;
   const { id, name, email, language, timeZone, dayOrNight, declinedTimeZones } = signedIn.user as typeof signedIn.user & Person;
-  return { id, publicName: name, email, language, timeZone, dayOrNight, declinedTimeZones };
+  const person = { id, publicName: name, email, language, timeZone, dayOrNight, declinedTimeZones };
+  return { person, sessionId: signedIn.session.id };
 }
 
 /** Counts a visit as a use of the session. Gives the cookies that the browser must keep, or forget. */
