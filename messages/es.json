@@ -149,6 +149,10 @@
       "starts": "{days, plural, =0 {Empieza <word>hoy</word>} =1 {Empieza <word>mañana</word>} other {Empieza en <number>#</number> días}}",
       "ends": "{days, plural, =0 {En curso, termina <word>hoy</word>} =1 {En curso, termina <word>mañana</word>} other {En curso, termina en <number>#</number> días}}"
     },
+    "notBegun": {
+      "closes": "{days, plural, =0 {Cierra <word>hoy</word>} =1 {Cierra <word>mañana</word>} other {Cierra en <number>#</number> días}}",
+      "ends": "{days, plural, =0 {Termina <word>hoy</word>} =1 {Termina <word>mañana</word>} other {Termina en <number>#</number> días}}"
+    },
     "closedOn": "Cerró el {day}",
     "endedOn": "Terminó el {day}",
     "discarded": "Descartada",

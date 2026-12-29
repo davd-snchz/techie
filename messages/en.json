@@ -149,6 +149,10 @@
       "starts": "{days, plural, =0 {Starts <word>today</word>} =1 {Starts <word>tomorrow</word>} other {Starts in <number>#</number> days}}",
       "ends": "{days, plural, =0 {Under way, ends <word>today</word>} =1 {Under way, ends <word>tomorrow</word>} other {Under way, ends in <number>#</number> days}}"
     },
+    "notBegun": {
+      "closes": "{days, plural, =0 {Closes <word>today</word>} =1 {Closes <word>tomorrow</word>} other {Closes in <number>#</number> days}}",
+      "ends": "{days, plural, =0 {Ends <word>today</word>} =1 {Ends <word>tomorrow</word>} other {Ends in <number>#</number> days}}"
+    },
     "closedOn": "Closed on {day}",
     "endedOn": "Ended on {day}",
     "discarded": "Discarded",

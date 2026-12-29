@@ -1,6 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { shortDay } from '@/rules/day';
-import type { Standing } from '@/rules/next-date';
+import type { DateSeen, Standing } from '@/rules/next-date';
 import styles from './time-left.module.css';
 
 /** The very large count, always with its verb. There is only one in each view. */
@@ -16,16 +16,32 @@ export function TimeLeft({ standing }: { standing: Standing }) {
       return <p className={styles.passed}>{t(name === 'closes' ? 'closedOn' : 'endedOn', { day: shortDay(day, language) })}</p>;
     }
     case 'ahead': {
-      const { name, daysLeft, urgent } = standing.next;
+      const { urgent } = standing.next;
       return (
         <p className={`${styles.count} ${urgent ? styles.urgent : ''}`}>
-          {t.rich(`left.${name}`, {
-            days: daysLeft,
-            number: (text) => <b>{text}</b>,
-            word: (text) => <b className={styles.word}>{text}</b>,
-          })}
+          <TimeLeftInWords date={standing.next} number={(text) => <b>{text}</b>} word={(text) => <b className={styles.word}>{text}</b>} />
         </p>
       );
     }
   }
 }
+
+type Look = (text: React.ReactNode) => React.ReactNode;
+
+type WordsProps = {
+  date: DateSeen;
+  /** When it closes or ends something that has not begun, where "6 days left" or "Under way" would not be true. */
+  notBegun?: boolean;
+  /** How the number of days looks, and the word that replaces it when there are none, such as "today". */
+  number?: Look;
+  word?: Look;
+};
+
+/** How long is left until a date, always with its verb: `6 days left`, `Starts tomorrow`. */
+export function TimeLeftInWords({ date: { name, daysLeft }, notBegun = false, number = plain, word = plain }: WordsProps) {
+  const t = useTranslations('Opportunity');
+  const key = notBegun && (name === 'closes' || name === 'ends') ? (`notBegun.${name}` as const) : (`left.${name}` as const);
+  return t.rich(key, { days: daysLeft, number, word });
+}
+
+const plain: Look = (text) => text;
