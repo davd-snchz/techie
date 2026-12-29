@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
 import { techieWith } from '../../tests/operations/people';
 import type { Database } from '@/database/client';
+import { post } from '@/database/schema';
+import { wholeFeed, type FeedSearch } from '@/rules/feed-search';
 import { readOpportunity, type OpportunityDraft } from '@/rules/opportunity';
 import { feedPage, openPost, postOf, postWithLink, publishable, publishNew, publishOpportunity, type FeedAsked, type Published } from './feed';
 import { createOpportunity, deleteOpportunity, insertOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
@@ -268,4 +270,61 @@ test('deleting the account removes its Posts from the Feed and from their addres
   expect(await deleteAccount(auth, adaVisits.headers, ada.id)).toMatchObject({ is: 'deleted' });
   expect(await openPost(database, null, id)).toBeNull();
   expect(await pagesOf(database)).toEqual([['Of Eve']]);
+});
+
+/** The titles that a search of the Feed finds, in the order of their names. */
+const found = async (database: Database, search: Partial<FeedSearch>) =>
+  (await pagesOf(database, { search: { ...wholeFeed, ...search } })).flat().toSorted();
+
+test('a search finds each word in the title, the description or the place, without accents or capitals', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const plain = { place: null, description: null };
+  await posted(database, ada, { ...plain, title: 'Beca de Investigación' });
+  await posted(database, ada, { ...plain, title: 'Summer school', place: 'MÁLAGA' });
+  await posted(database, ada, { ...plain, title: 'Hackathon', description: 'En Malaga.\nTraed (node.js) y C++; más en https://example.com/bases' });
+  await posted(database, ada, { ...plain, title: 'Of the link', link: 'https://nowhere.example' });
+
+  expect(await found(database, { text: 'investigacion' })).toEqual(['Beca de Investigación']);
+  expect(await found(database, { text: 'málaga' })).toEqual(['Hackathon', 'Summer school']);
+  expect(await found(database, { text: 'MALAGA hack' })).toEqual(['Hackathon']);
+  for (const text of ['js', 'Node.JS', 'c++', 'bases', 'example.com/ba', 'traed']) expect(await found(database, { text }), text).toEqual(['Hackathon']);
+  // A letter alone is a whole word, or almost everything would have it.
+  expect(await found(database, { text: 'c' })).toEqual(['Hackathon']);
+  expect(await found(database, { text: 'i' })).toEqual([]);
+  // Neither the link nor the author, and all the words have to be there.
+  for (const text of ['nowhere', 'ada', 'beca malaga', 'scholarship', '#scholarship']) expect(await found(database, { text }), text).toEqual([]);
+  // What would mean something else to the database is only words.
+  for (const text of ["' | beca", "hack' & !x", 'beca:*A', '\\', '%', '\0']) await expect(found(database, { text }), text).resolves.toBeDefined();
+});
+
+test('the Category and the mode combine with the words, and what is both in person and online is in each mode', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  await posted(database, ada, { title: 'Job here', category: 'job', mode: 'in-person' });
+  await posted(database, ada, { title: 'Job online', category: 'job', mode: 'online' });
+  await posted(database, ada, { title: 'Job of both', category: 'job', mode: 'both' });
+  await posted(database, ada, { title: 'Talk online', category: 'talk', mode: 'online' });
+  await posted(database, ada, { title: 'Nothing else', category: null, mode: null });
+
+  expect(await found(database, { category: 'job' })).toEqual(['Job here', 'Job of both', 'Job online']);
+  expect(await found(database, { mode: 'online' })).toEqual(['Job of both', 'Job online', 'Talk online']);
+  expect(await found(database, { mode: 'in-person' })).toEqual(['Job here', 'Job of both']);
+  expect(await found(database, { category: 'job', mode: 'online', text: 'online' })).toEqual(['Job online']);
+  expect(await found(database, { category: 'talk', mode: 'in-person' })).toEqual([]);
+  expect(await found(database, {})).toHaveLength(5);
+});
+
+test('a search goes on twenty at a time with the newest first, without what has passed, however far apart they are', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const talk = { category: 'talk', description: 'Something rare' } as const;
+  const titles = Array.from({ length: 25 }, (_, index) => `Talk ${index}`);
+  for (const [index, title] of titles.entries()) await posted(database, ada, { ...talk, title }, later(index - 100));
+  await posted(database, ada, { ...talk, title: 'Closed', ...closing('2027-03-05') }, later(-50));
+  // More of the others than what is looked at one by one.
+  const many = Array.from({ length: 1200 }, (_, index) => ({ id: `other-${index}`, userId: ada.id, title: 'Job', category: 'job' as const, closesOn: '2027-05-01', publishedAt: now }));
+  await database.insert(post).values(many);
+
+  const search = { text: 'rare', category: 'talk', mode: null } as const;
+  const pages = await pagesOf(database, { search });
+  expect(pages.map((page) => page.length)).toEqual([20, 5]);
+  expect(pages.flat()).toEqual(titles.toReversed());
 });
