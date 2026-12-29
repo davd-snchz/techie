@@ -93,7 +93,7 @@ This is the rule of the Timeline on a wide screen. On a phone, every branch of t
 The one whose Next Date has the least time left. Two kinds go after all the others, and only speak first when nothing else is left:
 
 - What is applied to and has only an Application Window. It stays in sight, hollow and with its check, until it closes.
-- An Event under way, from the day after it starts. It says "Under way, ends in 3 days".
+- An Event under way, from the day after it starts, when the Next Date is its end. It says "Under way, ends in 3 days". Something pending that can still be applied to counts by its Application Window, so it keeps its place.
 
 The Timeline and the names of the Galaxy use this same order.
 
@@ -101,7 +101,7 @@ The Timeline and the names of the Galaxy use this same order.
 
 - The Timeline is a blade that runs down the left edge, evenly spaced, with a branch to the right for each date still ahead, in order of time. The closer the date, the longer the branch.
 - Every branch has its words: the time left with its verb, the name and the exact date. There is no panel. The first branch is the one that speaks first, and the only one with the very large count and its buttons in sight.
-- An Opportunity has one branch for each of its dates, so it can appear twice: "6 days left" and, further down, "Starts in 19 days". The Next Date is in ink, or red if it is urgent; the later ones are thinner, in grey, and say whose they are. Once applied, a date of its Application Window has no branch if there is an Event.
+- An Opportunity has one branch for each of its dates, so it can appear twice: "6 days left" and, further down, "Starts in 19 days". The Next Date is in ink, or red if it is urgent; the others are thinner, in grey, and say whose they are. The branch that speaks first stays at the top, even if a grey one comes sooner. Once applied, a date of its Application Window has no branch if there is an Event.
 - At the tip, an Event has its burst and an opening has a hollow star over a hatched branch. A closing date is only the point.
 - Touching a branch opens it in place, with the Category, the place and the buttons, and underlines the other branch of the same Opportunity. "See details" opens the full details.
 - The branches are grouped under "This week" and then by month. An empty stretch of three weeks or more is written down.

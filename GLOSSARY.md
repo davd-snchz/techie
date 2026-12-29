@@ -25,7 +25,7 @@ Where a person stands with an **Opportunity**: pending, applied or discarded. A 
 _Avoid_: State, stage
 
 **Next Date**:
-The date an **Opportunity** is placed and counted by: the closest one still ahead of the person, given its **Status**. Once applied, it is a date of the **Event** if there is one, even while the **Application Window** is still open.
+The date an **Opportunity** is placed and counted by. While pending, it is the closest one still ahead in its **Application Window**, if it has one, even if its **Event** comes sooner. Once applied, it is the closest one still ahead in its **Event**, if it has one, even while the **Application Window** is still open. With only one of the two, it is always a date of that one.
 _Avoid_: Deadline
 
 **Urgent**:
