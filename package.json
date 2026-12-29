@@ -21,9 +21,13 @@
     "check": "concurrently --group --timings \"npm:lint\" \"npm:test:rules\" \"npm:test:operations\" \"npm run types && npm run test:browser\""
   },
   "dependencies": {
+    "@better-auth/cimd": "1.7.32",
+    "@better-auth/mcp": "1.7.32",
+    "@better-auth/oauth-provider": "1.7.32",
     "@fontsource-variable/archivo": "6.0.1",
     "@fontsource-variable/geist": "6.0.1",
     "@fontsource-variable/geist-mono": "6.0.1",
+    "@modelcontextprotocol/server": "2.6.0",
     "altcha-lib": "2.10.0",
     "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
@@ -32,9 +36,12 @@
     "nodemailer": "11.4.1",
     "pg": "8.23.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@playwright/test": "1.66.1",
     "@testcontainers/postgresql": "12.2.4",
     "@types/node": "26.6.12",
