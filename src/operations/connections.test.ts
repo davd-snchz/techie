@@ -190,6 +190,21 @@ describe('the question', () => {
     expect(await enters(ai)).toBe(true);
   });
 
+  test('connects many programs at once, more than the connections to the database', async () => {
+    const auth = await start();
+    const visitor = await ada(auth);
+    const ais = Array.from({ length: 14 }, (_, i) => new Ai(auth, { ip: `203.0.113.${i + 1}` }));
+    const pages: URL[] = [];
+    for (const ai of ais) pages.push(await follow(visitor, await ai.asks()));
+
+    const back = await Promise.all(pages.map((page) => answers(visitor, page)));
+    expect(await auth.database.$count(oauthConsent)).toBe(ais.length);
+    for (const [i, ai] of ais.entries()) {
+      await ai.receives(back[i]!);
+      expect(await enters(ai)).toBe(true);
+    }
+  });
+
   test('is about whoever signs in, also if it is another account than before', async () => {
     const auth = await start();
     const visitor = await ada(auth);
