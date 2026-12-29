@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
-import { createOpportunity, duplicateOpportunity, openOpportunity, updateOpportunity } from './opportunities';
+import { createOpportunity, deleteOpportunity, duplicateOpportunity, openOpportunity, updateOpportunity } from './opportunities';
 import type { Database } from '@/database/client';
 import type { OpportunityDraft } from '@/rules/opportunity';
 import type { Person } from './sign-in';
@@ -181,4 +181,23 @@ test("nobody duplicates someone else's Opportunity, which is said not to exist",
   expect(await duplicateOpportunity(database, eve, id, {}, later)).toEqual({ is: 'not-found' });
   expect(await duplicateOpportunity(database, eve, id, draft, later)).toEqual({ is: 'not-found' });
   expect(await duplicateOpportunity(database, eve, 'never-existed', draft, later)).toEqual({ is: 'not-found' });
+});
+
+test('what is deleted is gone, and only that', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const [id, other] = [await created(database, ada), await created(database, ada)];
+
+  expect(await deleteOpportunity(database, ada, id)).toBe('deleted');
+  expect(await openOpportunity(database, ada, id)).toBeNull();
+  expect(await deleteOpportunity(database, ada, id)).toBe('not-found');
+  expect(await openOpportunity(database, ada, other)).not.toBeNull();
+});
+
+test("nobody deletes someone else's Opportunity, which is said not to exist", async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const id = await created(database, ada);
+
+  expect(await deleteOpportunity(database, eve, id)).toBe('not-found');
+  expect(await deleteOpportunity(database, eve, 'never-existed')).toBe('not-found');
+  expect(await openOpportunity(database, ada, id)).not.toBeNull();
 });

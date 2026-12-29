@@ -78,6 +78,12 @@ export async function duplicateOpportunity(
   return createOpportunity(database, person, { ...original, ...given(changes) }, now);
 }
 
+/** Deletes an Opportunity of the person for good. Asking first is for whoever calls it. */
+export async function deleteOpportunity(database: Database, person: Person, id: string): Promise<'deleted' | 'not-found'> {
+  const deleted = await database.delete(opportunity).where(ownedBy(person, id)).returning({ id: opportunity.id });
+  return deleted.length > 0 ? 'deleted' : 'not-found';
+}
+
 /** An Opportunity of the person. The answer is the same for someone else's as for one that does not exist. */
 export async function openOpportunity(database: Database, person: Person, id: string): Promise<Opportunity | null> {
   const [row] = await database
