@@ -236,6 +236,17 @@
       "not-a-category": "Elige una Categoría de la lista.",
       "not-a-mode": "Elige una modalidad de la lista.",
       "description-too-long": "La descripción puede tener hasta 2000 caracteres."
+    },
+    "warnings": {
+      "date-passed": "Esta fecha ya pasó.",
+      "closes-after-start": "Cierra después de que empiece el evento. Puede ser correcto, pero revisa las dos fechas.",
+      "far-away": "Falta más de año y medio. ¿Es {year} el año correcto?",
+      "same-link": "{status, select, discarded {Ya tienes una con este enlace, descartada: «{title}».} other {Ya tienes una con este enlace: «{title}».}}",
+      "same-title": "{status, select, discarded {Ya tienes una con este título y alguna de estas fechas, descartada.} other {Ya tienes una con este título y alguna de estas fechas.}}",
+      "moveIt": "Pasarla a {year}",
+      "moveBoth": "{years, plural, =1 {Pasar las dos fechas al año siguiente} other {Pasar las dos fechas # años más tarde}}",
+      "see": "Verla",
+      "seeApart": "Verla, en otra pestaña"
     }
   },
   "Calendar": {

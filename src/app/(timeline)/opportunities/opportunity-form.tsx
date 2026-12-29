@@ -17,8 +17,10 @@ import {
   type Problem,
   type Status,
 } from '@/rules/opportunity';
+import type { Comparable } from '@/rules/possible-duplicate';
+import { warningsAbout, type Warning } from '@/rules/warnings';
 import { Button } from '../../ui/button';
-import { Field, LongField, Problem as Notice } from '../../ui/field';
+import { Field, LongField, Problem as Notice, type FieldWarning } from '../../ui/field';
 import { Icon, type IconName } from '../../ui/icons';
 import { Options } from '../../ui/options';
 import beside from './beside-calendar.module.css';
@@ -42,11 +44,13 @@ type Props = {
   /** The moment and the time zone of the person, for the calendar. */
   now: Date;
   timeZone: string;
+  /** What the person already has, if this is going to be one more, to say if it seems to be there. */
+  others?: Comparable[];
   intro?: string;
   button?: 'add' | 'save';
 };
 
-export function OpportunityForm({ save, filledWith, status = 'pending', now, timeZone, intro, button = 'add' }: Props) {
+export function OpportunityForm({ save, filledWith, status = 'pending', now, timeZone, others, intro, button = 'add' }: Props) {
   const t = useTranslations('OpportunityForm');
   const names = useTranslations('Opportunity');
   const id = useId();
@@ -89,6 +93,57 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
     if (wasEmpty && next && !fieldOf(form.current, next)?.value) setPicking(next);
   }
 
+  /** Moves some dates to other days, and goes to the one that the warning was about. */
+  function move(days: Partial<Record<DateName, string>>, about: DateName) {
+    if (!form.current) return;
+    for (const [name, day] of Object.entries(days)) {
+      const field = fieldOf(form.current, name as DateName);
+      if (field) field.value = day;
+    }
+    read(form.current);
+    fieldOf(form.current, about)?.focus();
+  }
+
+  const warnings = warningsAbout({ ...draft, status }, { others, now, timeZone });
+  const warningsOf = (name: Warning['field']) =>
+    warnings.filter((warning) => warning.field === name).map((warning) => inWords(warning));
+
+  function inWords(warning: Warning): FieldWarning {
+    switch (warning.code) {
+      case 'date-passed': {
+        const { field, moved } = warning;
+        const [from, to] = [yearOf(written(field)), yearOf(moved[field])];
+        return {
+          words: t('warnings.date-passed'),
+          help: (
+            <button type="button" onClick={() => move(moved, field)}>
+              {Object.keys(moved).length > 1 ? t('warnings.moveBoth', { years: to - from }) : t('warnings.moveIt', { year: String(to) })}
+            </button>
+          ),
+        };
+      }
+      case 'closes-after-start':
+        return { words: t('warnings.closes-after-start') };
+      case 'far-away':
+        return { words: t('warnings.far-away', { year: String(yearOf(written(warning.field))) }) };
+      case 'possible-duplicate': {
+        const { id, title, status } = warning.other;
+        return {
+          words: t(`warnings.same-${warning.field}`, { title, status }),
+          // Apart, because leaving the form would lose what is written in it.
+          help: (
+            <a href={`/opportunities/${id}`} target="_blank" aria-label={t('warnings.seeApart')}>
+              {t('warnings.see')}
+              <Icon name="open" />
+            </a>
+          ),
+        };
+      }
+    }
+  }
+
+  const written = (name: DateName) => (name === 'opens' || name === 'closes' ? draft.applicationWindow?.[name] : draft.event?.[name])?.date;
+
   const field = (name: FieldName) => {
     const problem = problems.find((one) => one.field === name);
     const written = answer?.written.get(name);
@@ -99,7 +154,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
       problem: problem && t(`problems.${problem.code}`),
     };
   };
-  const date = (name: DateName) => <Field {...field(name)} type="date" className={styles.date} onFocus={() => setPicking(name)} />;
+  const date = (name: DateName) => <Field {...field(name)} warnings={warningsOf(name)} type="date" className={styles.date} onFocus={() => setPicking(name)} />;
   const options = (name: 'category' | 'mode', given: { value: string; words: string; icon?: IconName }[]) => {
     const { label, defaultValue = '' } = field(name);
     return <Options label={label} name={name} options={[{ value: '', words: t('notSet') }, ...given]} chosen={defaultValue} />;
@@ -115,7 +170,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
       onChange={(event) => read(event.currentTarget)}
     >
       {intro && <p>{intro}</p>}
-      <Field {...field('title')} autoComplete="off" autoFocus />
+      <Field {...field('title')} warnings={warningsOf('title')} autoComplete="off" autoFocus />
       <div className={styles.dates} role="group" aria-describedby={datesMissing ? `${id}-dates` : `${id}-enough`}>
         {datesMissing ? (
           <Notice id={`${id}-dates`}>{t('problems.dates-missing')}</Notice>
@@ -149,7 +204,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
           {t('moreDetails')}
         </summary>
         <div className={styles.facts}>
-          <Field {...field('link')} type="url" autoComplete="off" placeholder="https://" />
+          <Field {...field('link')} warnings={warningsOf('link')} type="url" autoComplete="off" placeholder="https://" />
           {options('category', categories.map((value) => ({ value, words: names(`categories.${value}`), icon: value })))}
           {options('mode', modes.map((value) => ({ value, words: names(`modes.${value}`) })))}
           <Field {...field('place')} autoComplete="off" />
@@ -181,6 +236,8 @@ function savingWith(save: Props['save']) {
     }
   };
 }
+
+const yearOf = (day: string | undefined) => Number(day?.slice(0, 4));
 
 function problemsIn(element: HTMLFormElement): Problem[] {
   const form = new FormData(element);
