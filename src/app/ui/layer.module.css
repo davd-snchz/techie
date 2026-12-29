@@ -20,6 +20,11 @@
   opacity: 0.62;
 }
 
+/* The shade is dark at night too, when the text is light. */
+:global([data-surface='night']) .layer::backdrop {
+  background: var(--role-bg);
+}
+
 /* The view under it does not move while the layer is read. */
 :global(html):has(.layer:modal) {
   overflow: hidden;
