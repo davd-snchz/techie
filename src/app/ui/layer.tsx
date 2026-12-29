@@ -45,12 +45,12 @@ export function Layer({ title, under, foot, children }: Props) {
         // React also tells it about a question asked over the layer, which closes alone.
         if (event.target !== event.currentTarget) return;
         event.preventDefault();
-        router.push(under);
+        router.push(under, { scroll: false });
       }}
     >
       <header className={styles.header}>
         <h2 id={id}>{title}</h2>
-        <Link href={under} className={styles.close} aria-label={t('close')}>
+        <Link href={under} scroll={false} className={styles.close} aria-label={t('close')}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 2L12 9.8L20 2L22 4L14.2 12L22 20L20 22L12 14.2L4 22L2 20L9.8 12L2 4Z" />
           </svg>
