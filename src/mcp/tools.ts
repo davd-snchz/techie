@@ -1,10 +1,10 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod';
 import type { Auth } from '@/auth/auth';
+import type { Connection } from '@/operations/connections';
 import { createFromAi } from '@/operations/create-from-ai';
 import { findOpportunities } from '@/operations/find-opportunities';
 import { openOpportunity } from '@/operations/opportunities';
-import type { Person } from '@/operations/sign-in';
 import { isCalendarDay } from '@/rules/day';
 import { categories, statuses } from '@/rules/opportunity';
 import { draftOf, writtenOpportunity } from './opportunity-fields';
@@ -24,9 +24,9 @@ When you talk about an Opportunity, give its "url", which opens it in Techie.`;
 const day = z.string().refine(isCalendarDay, 'It must be a day that exists, such as 2027-03-15');
 
 /** Who is asking and when. */
-export type Asking = { auth: Auth; person: Person; now: Date };
+export type Asking = Connection & { auth: Auth; now: Date };
 
-export function addTools(server: McpServer, { auth, person, now }: Asking): void {
+export function addTools(server: McpServer, { auth, person, ai, now }: Asking): void {
   const { database, publicUrl } = auth;
   const seen = { person, now, publicUrl };
 
@@ -104,7 +104,8 @@ tell the person, and repeat with "allow_duplicate" or "allow_passed" only if the
     },
     counted(async ({ written, misshapen }) => {
       const allowed = { duplicate: written.allow_duplicate === true, passed: written.allow_passed === true };
-      const created = await createFromAi(database, person, { draft: draftOf(written), complete: misshapen.length === 0, allowed }, now);
+      const given = { draft: draftOf(written), complete: misshapen.length === 0, allowed };
+      const created = await createFromAi(database, person, ai, given, now);
       if (created.is === 'refused') {
         const wrong = created.problems.map(toolProblem).filter((problem) => !alreadySaid(problem, misshapen));
         return failure(...misshapen, ...wrong, ...created.doubts.map((doubt) => toolWarning(doubt, publicUrl)));

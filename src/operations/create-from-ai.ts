@@ -23,11 +23,17 @@ export type CreatedFromAi =
  * Saves in the Timeline of a person what their Connected AI has written, or says all that prevents it. A possible
  * duplicate and a date that has passed only warn a person, who sees them. An AI may not say them, so they stop it.
  */
-export async function createFromAi(database: Database, person: Person, written: WrittenByAi, now: Date): Promise<CreatedFromAi> {
+export async function createFromAi(
+  database: Database,
+  person: Person,
+  ai: { name: string | null },
+  written: WrittenByAi,
+  now: Date,
+): Promise<CreatedFromAi> {
   const { draft, complete, allowed } = written;
   const { timeZone } = person;
   return database.transaction(async (transaction) => {
-    // One at a time for each person, or two that are the same would not see each other.
+    // One at a time for each person, or several at once would not see each other: so two that are the same would be saved.
     await transaction.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`created by the AIs of ${person.id}`}, 0))`);
 
     const read = readOpportunity(draft, timeZone);
@@ -37,7 +43,7 @@ export async function createFromAi(database: Database, person: Person, written: 
     if (read.is === 'wrong') return { is: 'refused', problems: read.problems, doubts };
     if (!complete || doubts.length > 0) return { is: 'refused', problems: [], doubts };
 
-    const opportunity = await insertOpportunity(transaction, person, { ...read.opportunity, status: draft.status ?? 'pending' }, now);
-    return { is: 'created', opportunity, warnings };
+    const content = { ...read.opportunity, status: draft.status ?? 'pending', addedByAi: { name: ai.name, at: now } };
+    return { is: 'created', opportunity: await insertOpportunity(transaction, person, content, now), warnings };
   });
 }

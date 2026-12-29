@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { AiSettings } from '@/auth/ai-settings';
-import { createOpportunity, updateOpportunity } from '@/operations/opportunities';
+import { oauthClient } from '@/database/schema';
+import { disconnect, forgetUnusedConnections } from '@/operations/disconnect';
+import { createOpportunity, duplicateOpportunity, openOpportunity, updateOpportunity } from '@/operations/opportunities';
+import { personalData } from '@/operations/personal-data';
 import type { OpportunityDraft, Status } from '@/rules/opportunity';
 import { Ai, connect, readClaude } from '../../tests/operations/ai';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
@@ -364,6 +367,45 @@ describe('create_opportunity', () => {
     const all = await Promise.all(Array.from({ length: 8 }, () => ai.use('create_opportunity', { title: 'Grant', ...window('2027-03-20') })));
     expect(all.filter(({ failed }) => !failed)).toHaveLength(1);
     expect((await ai.use('find_opportunities')).answer.total).toBe(1);
+  });
+});
+
+describe('where an Opportunity came from', () => {
+  const grant = { title: 'Grant', application_window: { closes: { date: '2027-05-01' } } };
+  const added = { name: 'Claude', at: now };
+
+  test('is kept: which AI added it and when, also after changing it and disconnecting the AI', async () => {
+    const auth = await start();
+    const { ai, visitor, person, has } = await someone(auth, 'Ada');
+    const { id } = (await ai.use('create_opportunity', grant)).answer;
+    expect(await openOpportunity(auth.database, person, id)).toMatchObject({ addedByAi: added });
+    expect(await openOpportunity(auth.database, person, await has('By hand', closes('2027-03-20')))).toMatchObject({ addedByAi: null });
+
+    vi.advanceTimersByTime(60_000);
+    await updateOpportunity(auth.database, person, id, { title: 'Another', status: 'applied' }, new Date());
+    await disconnect(auth.database, person, ai.program!.client_id);
+    // Nobody has it connected any more, so nothing is left of the program.
+    await forgetUnusedConnections(auth.database, new Date('2027-06-01T00:00:00Z'));
+    expect(await openOpportunity(auth.database, person, id)).toMatchObject({ title: 'Another', addedByAi: added });
+    const data = await personalData(auth, visitor.headers, new Date());
+    expect(data!.opportunities).toContainEqual(expect.objectContaining({ id, addedByAiName: 'Claude', addedByAiAt: now }));
+  });
+
+  test('is not copied when the person duplicates it', async () => {
+    const auth = await start();
+    const { ai, person } = await someone(auth, 'Ada');
+    const { id } = (await ai.use('create_opportunity', { ...grant, status: 'applied' })).answer;
+    const copy = await duplicateOpportunity(auth.database, person, id, {}, now);
+    if (copy.is !== 'created') throw new Error('It was not copied');
+    expect(await openOpportunity(auth.database, person, copy.id)).toMatchObject({ title: 'Grant', status: 'pending', addedByAi: null });
+  });
+
+  test('says that an AI with no name has added it', async () => {
+    const auth = await start();
+    const { ai, person } = await someone(auth, 'Ada');
+    await auth.database.update(oauthClient).set({ name: ' \u200b' });
+    const { id } = (await ai.use('create_opportunity', grant)).answer;
+    expect(await openOpportunity(auth.database, person, id)).toMatchObject({ addedByAi: { name: null, at: now } });
   });
 });
 
