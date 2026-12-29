@@ -268,7 +268,8 @@ test('the Feed gives twenty at a time, is as long as it was on coming back, and 
   await expect(form.getByText('You have already published 24 Posts in the last 24 hours')).toBeVisible();
   await expect(form.getByLabel('Title')).toHaveValue('One too many');
   await page.goto('/');
-  await expect(main(page).getByText('Course 24')).toBeVisible();
+  // Its spike. They were all added at the same moment, so any of them may speak first and be in the panel too.
+  await expect(main(page).getByRole('button', { name: 'Course 24' })).toBeVisible();
   await expect(main(page).getByText('One too many')).toHaveCount(0);
 
   await asVisitor(browser, async (visitor) => {
