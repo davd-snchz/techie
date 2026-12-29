@@ -374,6 +374,7 @@ test('an author keeps their Posts right: they edit one, bring it back once it ha
     await page.goto('/feed/mine');
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Passed']);
     await expect(main(page).getByText('Closed on 1 Mar')).toBeVisible();
+    await expect(main(page).getByText('Mon 1 Mar 2027')).toBeVisible();
     await main(page).getByRole('link', { name: 'Edit' }).click();
     await form.getByLabel('Closes').fill('2027-05-20');
     await form.getByRole('button', { name: 'Save', exact: true }).click();

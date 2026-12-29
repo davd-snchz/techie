@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { Post } from '@/operations/feed';
 import { ButtonLink } from '../../ui/button-link';
 import { Icon } from '../../ui/icons';
-import { PassedInWords, TimeLeftInWords } from '../../ui/time-left';
+import { exactDate, PassedInWords, TimeLeftInWords } from '../../ui/time-left';
 import { Byline } from '../post-words';
 import { standingFor, type Viewer } from '../viewer';
 import styles from './page.module.css';
@@ -13,6 +13,7 @@ import styles from './page.module.css';
 /** Posts of whoever looks, each one with the way to correct it. */
 export function MyPostList({ posts, viewer }: { posts: Post[]; viewer: Viewer }) {
   const t = useTranslations('MyPosts');
+  const language = useLocale();
   return (
     <ul>
       {posts.map((post) => {
@@ -25,15 +26,16 @@ export function MyPostList({ posts, viewer }: { posts: Post[]; viewer: Viewer })
                   {post.title}
                 </Link>
               </h3>
-              {stands.is === 'ahead' ? (
-                <p className={stands.next.urgent ? styles.urgent : undefined}>
-                  <TimeLeftInWords date={stands.next} />
-                </p>
-              ) : (
-                <p>
+              <p className={styles.when}>
+                {stands.is === 'ahead' ? (
+                  <span className={stands.next.urgent ? styles.urgent : undefined}>
+                    <TimeLeftInWords date={stands.next} />
+                  </span>
+                ) : (
                   <PassedInWords last={stands.last} />
-                </p>
-              )}
+                )}{' '}
+                <span className={styles.date}>{exactDate(stands.is === 'ahead' ? stands.next : stands.last, language)}</span>
+              </p>
               <Byline post={post} viewer={viewer} />
             </div>
             <ButtonLink href={`/feed/${post.id}/edit`} prefetch={false} aria-describedby={`post-${post.id}`}>
