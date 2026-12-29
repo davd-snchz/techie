@@ -101,7 +101,9 @@ function eventSpan(opportunity: OpportunityDates, now: Date, timeZone: string): 
   const { event } = opportunity;
   const dates = eventDates(opportunity, now, timeZone);
   if (!event || event.ends || !hasTime(event.starts)) return dates;
-  return [...dates, seen('ends', { ...event.starts, time: endOfDay }, now, timeZone)];
+  // The clocks may skip the hour when it starts, and then it starts the next day.
+  const date = calendarDay(momentOf(event.starts, timeZone), event.starts.timeZone);
+  return [...dates, seen('ends', { ...event.starts, date, time: endOfDay }, now, timeZone)];
 }
 
 const optional = (name: DateName, date: ExactDate | null, now: Date, timeZone: string) => (date ? [seen(name, date, now, timeZone)] : []);
