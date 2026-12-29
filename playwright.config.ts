@@ -18,7 +18,14 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], launchOptions: { args: ['--host-resolver-rules=MAP *.google.com ~NOTFOUND'] } },
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: {
+          args: ['--host-resolver-rules=MAP *.google.com ~NOTFOUND'],
+          // Chromium orders the parts of a date field by the language of the computer, not by `locale`. Here, day first.
+          env: { ...process.env, LANGUAGE: 'en_GB' },
+        },
+      },
     },
   ],
   webServer: {
