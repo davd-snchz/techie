@@ -8,7 +8,7 @@ import { appAuth, publicUrl } from '@/auth/app';
 import { now } from '@/clock';
 import { sendEmail } from '@/mail/app';
 import { codeChallenge } from '@/operations/code-challenge';
-import { startGoogle } from '@/operations/google';
+import { startGoogle } from '@/operations/google-trip';
 import {
   askForCode,
   createAccount,

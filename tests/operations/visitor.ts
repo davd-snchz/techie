@@ -5,7 +5,7 @@ import { createAuth, type Auth } from '@/auth/auth';
 import type { CodeSettings } from '@/auth/code-settings';
 import { codeChallenge } from '@/operations/code-challenge';
 import { askForNewEmail, changeEmail, type ChangeMail } from '@/operations/change-email';
-import { finishGoogle, startGoogle } from '@/operations/google';
+import { finishGoogle, startGoogle, type Errand } from '@/operations/google-trip';
 import { askToProve, enterProof, type Purpose } from '@/operations/proof';
 import { askForCode, createAccount, enterCode, personAsking, renewSession, signOut, type CodeMail } from '@/operations/sign-in';
 import { visitorIpHeader } from '@/rules/visitor-ip';
@@ -139,9 +139,9 @@ export class Visitor {
     return result;
   }
 
-  /** Presses the button of Google. Gives the address of Google where it leads. */
-  async pressGoogle(next = '/'): Promise<string> {
-    const { address, cookies } = await startGoogle(this.auth, { next, headers: this.headers });
+  /** Presses a button of Google. Gives the address of Google where it leads. */
+  async pressGoogle(next = '/', errand?: Errand): Promise<string> {
+    const { address, cookies } = await startGoogle(this.auth, { next, errand, headers: this.headers });
     this.keepCookies(cookies);
     return address;
   }
@@ -149,17 +149,19 @@ export class Visitor {
   /** Comes back from Google, at the address where it sends the browser. */
   async comeBack(address: string) {
     const answer = Object.fromEntries(new URL(address).searchParams);
-    const result = await finishGoogle(this.auth, { answer, browser: this.browser, headers: this.headers, now: new Date() });
+    const { browser, proof, headers } = this;
+    const result = await finishGoogle(this.auth, { answer, browser, proof, headers, now: new Date() });
     this.keepCookies(result.cookies);
     if (result.is === 'signed-in') this.keep(result);
     if (result.is === 'new') this.held = result.held;
     if (result.is === 'not-vouched') this.google = result.google;
+    if (result.is === 'proved') this.proof = result.proof;
     return result;
   }
 
   /** Presses the button, accepts at Google and comes back. */
-  async useGoogle(account: GoogleAccount, { next }: { next?: string } = {}) {
-    return this.comeBack(acceptAtGoogle(await this.pressGoogle(next), account));
+  async useGoogle(account: GoogleAccount, { next, errand }: { next?: string; errand?: Errand } = {}) {
+    return this.comeBack(acceptAtGoogle(await this.pressGoogle(next, errand), account));
   }
 
   async createAccount(details: Partial<Parameters<typeof createAccount>[1]> = {}) {

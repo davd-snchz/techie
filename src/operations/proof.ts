@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { constantTimeEqual } from 'better-auth/crypto';
-import { and, eq, gt, lte } from 'drizzle-orm';
+import { and, eq, gt } from 'drizzle-orm';
 import { codeTries, type Auth } from '@/auth/auth';
 import { verification } from '@/database/schema';
 import { addressPass, takeCodeRequest, type Asked, type Refused } from './code-limits';
@@ -17,7 +17,8 @@ const proofLasts = 30 * minute;
  * What changes who can get into an account. An open session is not enough for it, because it may be stolen: the
  * person first proves who they are, with a code to their email or with a Google account that is already linked.
  */
-export type Purpose = 'change-email' | 'link-google';
+export const purposes = ['change-email', 'link-google'] as const;
+export type Purpose = (typeof purposes)[number];
 
 type Asking = Omit<Asked, 'challenge' | 'email' | 'byAccount'> & { work: string };
 
@@ -106,10 +107,7 @@ export async function sendCodeFor(auth: Auth, name: string, asked: Asking & { em
   sendAlert(auth, taken.alert, mail);
 
   const code = String(randomInt(1_000_000)).padStart(6, '0');
-  await auth.database.transaction(async (transaction) => {
-    await transaction.delete(verification).where(lte(verification.expiresAt, now));
-    await keep(transaction, name, `${hashOf(auth, name, email, code)}:0`, now, codeLasts);
-  });
+  await keep(auth.database, name, `${hashOf(auth, name, email, code)}:0`, now, codeLasts);
   await mail.sendCode(email, { code, pass: addressPass(auth, email) });
   return 'sent';
 }
@@ -141,10 +139,10 @@ export async function tryCode(
 
 const hashOf = ({ hash }: Auth, name: string, email: string, code: string) => hash('code', name, email, code);
 
-/** The name is also the `id`, so there is never more than one. */
-async function keep(transaction: Transaction, name: string, value: string, now: Date, lasts: number): Promise<void> {
+/** The name is also the `id`, so there is never more than one. Better Auth deletes from this table all that is too old. */
+async function keep(database: Pick<Transaction, 'insert'>, name: string, value: string, now: Date, lasts: number): Promise<void> {
   const row = { value, expiresAt: new Date(now.getTime() + lasts), createdAt: now, updatedAt: now };
-  await transaction
+  await database
     .insert(verification)
     .values({ id: name, identifier: name, ...row })
     .onConflictDoUpdate({ target: verification.id, set: row });

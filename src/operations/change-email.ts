@@ -4,6 +4,7 @@ import { session, user } from '@/database/schema';
 import { emailAddress } from '@/rules/email';
 import { knownBrowser, type Asked, type Refused } from './code-limits';
 import { countEmail, oneEmailAtATime, sendAlert, type Alert, type AlertMail, type Transaction } from './email-quota';
+import { hasGoogle } from './google';
 import { onOwnAccount } from './own-account';
 import { forget, proofOf, sendCodeFor, tryCode } from './proof';
 import { alreadyUsed, sessionAsking, type CodeMail } from './sign-in';
@@ -35,8 +36,11 @@ export async function askForNewEmail(
 /** What the edge does for `changeEmail`. */
 export type ChangeMail = AlertMail & {
   /** Tells an address that it is no longer the one of an account. */
-  emailChanged: (account: { email: string; publicName: string }) => Promise<void>;
+  emailChanged: (account: OldEmail) => Promise<void>;
 };
+
+/** `opensWithGoogle` says whether the person can still get in without the new address. */
+type OldEmail = { email: string; publicName: string; opensWithGoogle: boolean };
 
 export type ChangedEmail =
   /** The browser has a new session, and the proof that it has signed in to the new address. */
@@ -48,7 +52,7 @@ export type ChangedEmail =
   | { is: 'not-proved' }
   | { is: 'signed-out' };
 
-type Changed = { is: 'changed'; userId: string; old: { email: string; publicName: string }; alert: Alert | null };
+type Changed = { is: 'changed'; userId: string; old: OldEmail; alert: Alert | null };
 
 /**
  * Changes the email of whoever is asking, with the code that was sent to the new one. Every session is closed, and
@@ -77,7 +81,8 @@ export async function changeEmail(
     // It leaves even if the emails of the day are over: it may be the only sign that someone took the account.
     await oneEmailAtATime(transaction);
     const alert = await countEmail(transaction, auth, now, 'email-changed');
-    return { is: 'changed', userId: owner.id, old: { email: owner.email, publicName }, alert };
+    const opensWithGoogle = await hasGoogle(transaction, owner.id);
+    return { is: 'changed', userId: owner.id, old: { email: owner.email, publicName, opensWithGoogle }, alert };
   });
   if (!result) return { is: 'signed-out' };
   if (!('userId' in result)) return result;

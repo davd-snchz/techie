@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Auth } from '@/auth/auth';
 import type { CodeSettings } from '@/auth/code-settings';
+import { acceptAtGoogle, fetchWithPretendGoogle } from '../../tests/google';
 import { authOver, createTestAuth, Visitor } from '../../tests/operations/visitor';
 
 const minute = 60_000;
 const [old, next] = ['ada@example.com', 'countess@example.com'];
 
 beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-03-06T20:00:00Z') }));
-afterEach(() => void vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 const later = (milliseconds: number) => vi.advanceTimersByTime(milliseconds);
 
 /** Ada, signed in on a laptop and on a phone. */
@@ -281,14 +285,12 @@ describe('several at once', () => {
     expect(await eve.person()).not.toBeNull();
   });
 
-  test('signing in with the old address while it changes does not stay open', async () => {
-    const { auth, ada } = await adaSignedIn();
-    const another = new Visitor(auth);
-    await another.askForCode(old);
+  /** Changes the email of Ada, and stops the change right before its end while something else happens. */
+  async function whileItChanges<Result>(auth: Auth, ada: Visitor, run: () => Promise<Result>): Promise<Result> {
     await ada.prove('change-email');
     await ada.askForNewEmail(next);
 
-    // The change stops right before its end, waiting for its turn to send an email.
+    // There it waits for its turn to send an email.
     const client = await auth.database.$client.connect();
     await client.query(`select pg_advisory_lock(hashtextextended('emails', 0))`);
     const waiting = async (count: number) =>
@@ -300,15 +302,33 @@ describe('several at once', () => {
       });
     const changing = ada.changeEmail(next);
     await waiting(1);
-    const entering = another.enterCode(old, another.code);
+    const running = run();
     await waiting(2);
     await client.query(`select pg_advisory_unlock(hashtextextended('emails', 0))`);
     client.release();
-
     expect(await changing).toMatchObject({ is: 'changed' });
-    expect(await entering).toEqual({ is: 'over' });
+    return running;
+  }
+
+  test('signing in with the old address while it changes does not stay open', async () => {
+    const { auth, ada } = await adaSignedIn();
+    const another = new Visitor(auth);
+    await another.askForCode(old);
+
+    expect(await whileItChanges(auth, ada, () => another.enterCode(old, another.code))).toEqual({ is: 'over' });
     expect(await another.person()).toBeNull();
     expect(await ada.person()).toMatchObject({ email: next });
+  });
+
+  test('a Google account of the old address that arrives while it changes is not linked', async () => {
+    vi.stubGlobal('fetch', fetchWithPretendGoogle(() => Promise.reject(new Error('Only Google is asked'))));
+    const { auth, ada } = await adaSignedIn();
+    const google = { sub: '1', email: old, email_verified: true, hd: 'example.com', name: 'Ada', picture: '' };
+    const another = new Visitor(auth);
+    const answer = acceptAtGoogle(await another.pressGoogle(), google);
+
+    expect(await whileItChanges(auth, ada, () => another.comeBack(answer))).toMatchObject({ is: 'new' });
+    expect(await another.person()).toBeNull();
   });
 });
 
