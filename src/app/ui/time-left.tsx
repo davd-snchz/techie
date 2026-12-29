@@ -44,4 +44,8 @@ export function TimeLeftInWords({ date: { name, daysLeft, time }, notBegun = fal
   return t.rich(key, { days: daysLeft, time: time ?? endOfDay, number, word });
 }
 
+/** The same where only text fits, such as in the drawing of the Galaxy. */
+export const timeLeftInText = (t: ReturnType<typeof useTranslations<'Opportunity'>>, { name, daysLeft, time }: DateSeen): string =>
+  t.markup(`left.${name}`, { days: daysLeft, time: time ?? endOfDay, number: (text) => text, word: (text) => text });
+
 const plain: Look = (text) => text;
