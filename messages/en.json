@@ -12,6 +12,7 @@
   "Navigation": {
     "label": "Main",
     "timeline": "Timeline",
+    "galaxy": "Galaxy",
     "add": "Add",
     "settings": "Settings"
   },
@@ -45,6 +46,25 @@
     "further": "{howMany} further on",
     "backToToday": "Back to today",
     "connectAi": "Connect your AI"
+  },
+  "Galaxy": {
+    "period": "How much time fits",
+    "periods": {
+      "week": "Week",
+      "month": "Month",
+      "year": "Year"
+    },
+    "closer": "Zoom in",
+    "further": "Zoom out",
+    "arms": {
+      "study": "Study",
+      "work": "Work",
+      "compete": "Compete",
+      "meet": "Meet"
+    },
+    "distance": "{days, plural, =1 {tomorrow} =365 {1 year} other {# days}}",
+    "firstOnes": "Showing the first {shown} of {total}.",
+    "all": "See them all in the Timeline"
   },
   "SignIn": {
     "title": "Sign in",

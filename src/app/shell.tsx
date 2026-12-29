@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import lockupDay from '@brand/assets/lockup-day.svg';
 import lockupNight from '@brand/assets/lockup-night.svg';
-import { surfaceOf } from '@/rules/day-or-night';
+import { surfaceOf, type Surface } from '@/rules/day-or-night';
 import { signInPath } from '@/rules/return-path';
 import { LanguageSwitch } from './language-switch';
 import { NavigationBar, WideNavigation, type Place } from './navigation';
@@ -17,17 +17,21 @@ type Props = {
   signIn?: boolean;
   slim?: boolean;
   foot?: boolean;
+  /** How the view is, unless the person has chosen one for all: day, except the Galaxy. */
+  ofTheView?: Surface;
+  /** Whether it takes just the screen, with what is inside filling what the header leaves. */
+  full?: boolean;
   children: React.ReactNode;
 };
 
 /** What surrounds a page. */
-export async function Shell({ at, signIn = false, slim = false, foot = true, children }: Props) {
+export async function Shell({ at, signIn = false, slim = false, foot = true, ofTheView = 'day', full = false, children }: Props) {
   const t = await getTranslations('Header');
   const privacy = await getTranslations('Privacy');
-  const surface = surfaceOf((await currentPerson())?.dayOrNight ?? 'by-view', 'day');
+  const surface = surfaceOf((await currentPerson())?.dayOrNight ?? 'by-view', ofTheView);
 
   return (
-    <>
+    <div data-surface={surface} className={full ? styles.full : undefined}>
       <div className={styles.page}>
         <header className={styles.header}>
           <Link href="/">
@@ -51,6 +55,6 @@ export async function Shell({ at, signIn = false, slim = false, foot = true, chi
         )}
       </div>
       {at && <NavigationBar at={at} />}
-    </>
+    </div>
   );
 }
