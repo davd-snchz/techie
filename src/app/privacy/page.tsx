@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { connection } from 'next/server';
+import { appAuth } from '@/auth/app';
 import { Shell } from '../shell';
 import { controller } from './controller';
 import styles from './page.module.css';
@@ -8,11 +9,11 @@ import styles from './page.module.css';
 export default async function PrivacyPage() {
   // `next build` does not know who runs Techie.
   await connection();
-  return <Privacy {...controller()} />;
+  return <Privacy {...controller()} google={appAuth().offersGoogle} />;
 }
 
 /** It only says what is true today: whatever changes what is kept, or who sees it, changes this page too. */
-function Privacy({ name, email }: { name: string; email: string }) {
+function Privacy({ name, email, google }: { name: string; email: string; google: boolean }) {
   const t = useTranslations('Privacy');
   return (
     <Shell slim>
@@ -22,6 +23,7 @@ function Privacy({ name, email }: { name: string; email: string }) {
         <h2>{t('kept')}</h2>
         <ul>
           <li>{t('account')}</li>
+          {google && <li>{t('google')}</li>}
           <li>{t('settings')}</li>
           <li>{t('opportunities')}</li>
           <li>{t('sessions')}</li>

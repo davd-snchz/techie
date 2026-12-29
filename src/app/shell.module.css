@@ -41,7 +41,8 @@
 
 .slim h1 {
   font-family: var(--font-family-display);
-  font-size: var(--font-size-count);
+  /* On a phone, a long word such as "Descartadas" still fits. */
+  font-size: min(var(--font-size-count), 10.5vw);
   font-stretch: calc(var(--font-stretch-black) * 1%);
   font-weight: var(--font-weight-black);
   letter-spacing: var(--font-tracking-display);

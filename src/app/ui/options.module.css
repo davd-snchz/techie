@@ -1,0 +1,70 @@
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+
+.options legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-size: var(--font-size-body-s);
+  font-weight: var(--font-weight-medium);
+}
+
+.option {
+  --height: 34px;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-body-s);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The slanted ends: the bottom edge is shifted left by the cut. */
+.option::before {
+  content: '';
+  position: absolute;
+  inset: calc((100% - var(--height)) / 2) calc(var(--cut-small) / 2);
+  z-index: -1;
+  border: var(--border-hairline) solid var(--role-text-muted);
+  transform: skewX(calc(-1 * atan2(var(--cut-small), var(--height))));
+}
+
+.option:hover::before {
+  border-color: var(--role-text);
+}
+
+/* The option itself is what is seen and pressed. */
+.option input {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  outline: none;
+  cursor: pointer;
+}
+
+.option:has(:checked) {
+  color: var(--role-on-action);
+}
+
+.option:has(:checked)::before {
+  border-color: var(--role-action);
+  background: var(--role-action);
+}
+
+.option:has(:focus-visible)::before {
+  outline: 2px solid var(--role-focus);
+  outline-offset: 3px;
+}

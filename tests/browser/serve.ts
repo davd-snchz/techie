@@ -1,12 +1,13 @@
 import { spawn } from 'node:child_process';
 import { GenericContainer, Wait } from 'testcontainers';
+import { googleClient } from '../google.ts';
 import { startPostgres } from '../postgres.ts';
 import { knownProxy } from './known-proxy.ts';
 import { testNow } from './now.ts';
 
 /** Serves the built app over a Postgres and a mail server of its own, with its clock stopped at `testNow`. */
 const [postgres, mail] = await Promise.all([startPostgres(), startMail(Number(process.env.MAIL_TEST_PORT))]);
-const app = spawn(process.execPath, ['src/server.ts', '--hostname', '127.0.0.1'], {
+const app = spawn(process.execPath, ['--import', './tests/browser/pretend-google.ts', 'src/server.ts', '--hostname', '127.0.0.1'], {
   stdio: 'inherit',
   env: {
     ...process.env,
@@ -15,6 +16,8 @@ const app = spawn(process.execPath, ['src/server.ts', '--hostname', '127.0.0.1']
     AUTH_SECRET: 'only-for-the-browser-tests-and-long-enough',
     PUBLIC_URL: `http://localhost:${process.env.PORT}`,
     SMTP_URL: mail.url,
+    GOOGLE_CLIENT_ID: googleClient.clientId,
+    GOOGLE_CLIENT_SECRET: googleClient.clientSecret,
     MAIL_FROM: 'Techie <techie@example.com>',
     ALERT_EMAIL: 'david@example.com',
     CONTROLLER_NAME: 'David',

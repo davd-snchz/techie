@@ -2,25 +2,64 @@
 
 import { useTranslations } from 'next-intl';
 import { unstable_rethrow } from 'next/navigation';
-import { useActionState, useId, useState } from 'react';
+import { useActionState, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { readOpportunity, type Problem } from '@/rules/opportunity';
+import { monthOf, monthToOpen } from '@/rules/calendar';
+import { calendarDay } from '@/rules/day';
+import { datesWritten, type DateName } from '@/rules/next-date';
+import {
+  categories,
+  descriptionLength,
+  modes,
+  readOpportunity,
+  type OpportunityContent,
+  type OpportunityDraft,
+  type Problem,
+  type Status,
+} from '@/rules/opportunity';
 import { Button } from '../../ui/button';
-import { Field, Problem as Notice } from '../../ui/field';
-import { addOpportunity } from './actions';
-import { draftIn, unfinished } from './draft';
+import { Field, LongField, Problem as Notice } from '../../ui/field';
+import { Icon, type IconName } from '../../ui/icons';
+import { Options } from '../../ui/options';
+import beside from './beside-calendar.module.css';
+import { Calendar } from './calendar';
+import { draftIn, fieldsOf, unfinished } from './draft';
 import styles from './opportunity-form.module.css';
 
-type FieldName = 'title' | 'opens' | 'closes' | 'starts' | 'ends';
+type FieldName = Exclude<Problem['field'], 'dates'> | 'place';
 type Answer = { written: FormData; problems: Problem[] } | { written: FormData; failed: true };
 
-export function OpportunityForm() {
+/** Each date that is picked leads to the one that ends its part, if it is still empty. */
+const nextToPick: Partial<Record<DateName, DateName>> = { opens: 'closes', starts: 'ends' };
+
+type Props = {
+  /** Saves it and leads elsewhere, or says what prevents it. */
+  save: (form: FormData) => Promise<Problem[]>;
+  /** What is in the form at the start, or nothing. */
+  filledWith?: OpportunityContent;
+  /** The Status it has or will have, which the calendar needs to know what is Urgent. */
+  status?: Status;
+  /** The moment and the time zone of the person, for the calendar. */
+  now: Date;
+  timeZone: string;
+  intro?: string;
+  button?: 'add' | 'save';
+};
+
+export function OpportunityForm({ save, filledWith, status = 'pending', now, timeZone, intro, button = 'add' }: Props) {
   const t = useTranslations('OpportunityForm');
+  const names = useTranslations('Opportunity');
   const id = useId();
-  const [answer, action] = useActionState(save, null);
+  const [answer, action] = useActionState(savingWith(save), null);
   /** What is wrong as the form is now. There is nothing until the person tries to save. */
   const [found, setFound] = useState<Problem[]>();
   const problems = found ?? (answer && 'problems' in answer ? answer.problems : []);
+  const start = filledWith && fieldsOf(filledWith);
+  const form = useRef<HTMLFormElement>(null);
+  /** What the calendar draws. The fields keep what was written. */
+  const [draft, setDraft] = useState<OpportunityDraft>(() => filledWith ?? draftIn(new FormData()));
+  const [picking, setPicking] = useState<DateName>(filledWith && !filledWith.applicationWindow ? 'starts' : 'closes');
+  const today = calendarDay(now, timeZone);
   const datesMissing = problems.some(({ field }) => field === 'dates');
 
   function trySaving(event: React.SubmitEvent<HTMLFormElement>) {
@@ -30,7 +69,24 @@ export function OpportunityForm() {
     flushSync(() => setFound(first ? [first, ...others] : []));
     if (!first) return;
     event.preventDefault();
-    fieldOf(form, first.field === 'dates' ? 'closes' : first.field)?.focus();
+    const field = fieldOf(form, first.field === 'dates' ? 'closes' : first.field);
+    field?.closest('details')?.setAttribute('open', '');
+    field?.focus();
+  }
+
+  function read(form: HTMLFormElement) {
+    setDraft(draftIn(new FormData(form)));
+    if (found) setFound(problemsIn(form));
+  }
+
+  function pick(day: string | null) {
+    const field = form.current && fieldOf(form.current, picking);
+    if (!form.current || !field) return;
+    const wasEmpty = !field.value;
+    field.value = day ?? '';
+    read(form.current);
+    const next = nextToPick[picking];
+    if (wasEmpty && next && !fieldOf(form.current, next)?.value) setPicking(next);
   }
 
   const field = (name: FieldName) => {
@@ -39,20 +95,26 @@ export function OpportunityForm() {
     return {
       name,
       label: t(name),
-      defaultValue: typeof written === 'string' ? written : undefined,
+      defaultValue: typeof written === 'string' ? written : start?.[name],
       problem: problem && t(`problems.${problem.code}`),
     };
   };
-  const date = (name: FieldName) => <Field {...field(name)} type="date" className={styles.date} />;
+  const date = (name: DateName) => <Field {...field(name)} type="date" className={styles.date} onFocus={() => setPicking(name)} />;
+  const options = (name: 'category' | 'mode', given: { value: string; words: string; icon?: IconName }[]) => {
+    const { label, defaultValue = '' } = field(name);
+    return <Options label={label} name={name} options={[{ value: '', words: t('notSet') }, ...given]} chosen={defaultValue} />;
+  };
 
   return (
     <form
+      ref={form}
       action={action}
-      className={styles.form}
+      className={beside.both}
       noValidate
       onSubmit={trySaving}
-      onChange={(event) => found && setFound(problemsIn(event.currentTarget))}
+      onChange={(event) => read(event.currentTarget)}
     >
+      {intro && <p>{intro}</p>}
       <Field {...field('title')} autoComplete="off" autoFocus />
       <div className={styles.dates} role="group" aria-describedby={datesMissing ? `${id}-dates` : `${id}-enough`}>
         {datesMissing ? (
@@ -73,6 +135,27 @@ export function OpportunityForm() {
           {date('ends')}
         </fieldset>
       </div>
+      <div className={beside.calendar}>
+        <Calendar
+          dates={datesWritten({ ...draft, status }, now, timeZone)}
+          today={today}
+          opensOn={filledWith ? monthToOpen({ ...filledWith, status }, now, timeZone) : monthOf(today)}
+          picking={{ name: picking, onChoose: setPicking, onPick: pick }}
+        />
+      </div>
+      <details className={styles.more} open={!!filledWith}>
+        <summary>
+          <Icon name="next" />
+          {t('moreDetails')}
+        </summary>
+        <div className={styles.facts}>
+          <Field {...field('link')} type="url" autoComplete="off" placeholder="https://" />
+          {options('category', categories.map((value) => ({ value, words: names(`categories.${value}`), icon: value })))}
+          {options('mode', modes.map((value) => ({ value, words: names(`modes.${value}`) })))}
+          <Field {...field('place')} autoComplete="off" />
+          <LongField {...field('description')} rows={5} note={t('upTo', { characters: descriptionLength })} />
+        </div>
+      </details>
       <div className={styles.end}>
         {problems.map(({ field, code }) => (
           <Notice key={field} quiet>
@@ -81,20 +164,22 @@ export function OpportunityForm() {
           </Notice>
         ))}
         {answer && 'failed' in answer && problems.length === 0 && <Notice>{t('notSaved')}</Notice>}
-        <Button main>{t('add')}</Button>
+        <Button main>{t(button)}</Button>
       </div>
     </form>
   );
 }
 
 /** Whatever goes wrong on the way, what was written stays in the form. */
-async function save(_: Answer | null, written: FormData): Promise<Answer> {
-  try {
-    return { written, problems: await addOpportunity(written) };
-  } catch (error) {
-    unstable_rethrow(error);
-    return { written, failed: true };
-  }
+function savingWith(save: Props['save']) {
+  return async (_: Answer | null, written: FormData): Promise<Answer> => {
+    try {
+      return { written, problems: await save(written) };
+    } catch (error) {
+      unstable_rethrow(error);
+      return { written, failed: true };
+    }
+  };
 }
 
 function problemsIn(element: HTMLFormElement): Problem[] {
@@ -107,7 +192,7 @@ function problemsIn(element: HTMLFormElement): Problem[] {
   return read.is === 'wrong' ? read.problems : [];
 }
 
-function fieldOf(form: HTMLFormElement, name: FieldName): HTMLInputElement | null {
+function fieldOf(form: HTMLFormElement, name: FieldName): HTMLInputElement | HTMLTextAreaElement | null {
   const field = form.elements.namedItem(name);
-  return field instanceof HTMLInputElement ? field : null;
+  return field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field : null;
 }

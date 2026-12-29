@@ -2,6 +2,7 @@ import { appDatabase } from '@/database/app';
 import { publicUrl } from '@/public-url';
 import { createAuth, type Auth } from './auth';
 import { codeSettingsIn } from './code-settings';
+import type { GoogleClient } from './google';
 
 // Kept in `globalThis` because `next dev` loads this module again after each change.
 const kept = globalThis as typeof globalThis & { techieAuth?: Auth };
@@ -13,7 +14,14 @@ export function appAuth(): Auth {
     secret: secret(),
     publicUrl: publicUrl(),
     codes: codeSettingsIn(process.env),
+    google: googleClient(),
   }));
+}
+
+/** Techie works without it, and then it does not offer to sign in with Google. */
+function googleClient(): GoogleClient | undefined {
+  const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = process.env;
+  return clientId && clientSecret ? { clientId, clientSecret } : undefined;
 }
 
 function secret(): string {

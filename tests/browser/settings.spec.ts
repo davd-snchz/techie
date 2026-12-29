@@ -6,7 +6,7 @@ test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid' });
 async function signIn(page: Page, email: string, { newName, codes = 1 }: { newName?: string; codes?: number }) {
   await page.goto('/sign-in?next=/settings');
   await page.locator('input[name=email]').fill(email);
-  await page.locator('form button').first().click();
+  await page.getByRole('button', { name: /^(Send code|Enviar código)$/ }).click();
   await expect(page).toHaveURL(/\/sign-in\/code/);
   await page.locator('input[name=code]').fill(codeIn(await lastEmail(email, codes)));
   await page.locator('form button').first().click();

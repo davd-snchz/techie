@@ -19,6 +19,10 @@
   font: inherit;
 }
 
+.long {
+  resize: vertical;
+}
+
 .input:hover {
   border-color: var(--role-text);
 }

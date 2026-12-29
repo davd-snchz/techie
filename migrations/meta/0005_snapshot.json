@@ -1,5 +1,5 @@
 {
-  "id": "8e3d3492-c17a-4222-9f9c-0fd617cdf753",
+  "id": "cc766ea8-10e1-43a9-bf76-18ab0b355abf",
   "prevId": "3e107292-658f-492f-ae29-f03bc2792568",
   "version": "7",
   "dialect": "postgresql",
@@ -277,6 +277,36 @@
           "primaryKey": false,
           "notNull": false
         },
+        "link": {
+          "name": "link",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mode": {
+          "name": "mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "place": {
+          "name": "place",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -337,43 +367,6 @@
         "opportunity_event_starts": {
           "name": "opportunity_event_starts",
           "value": "\"opportunity\".\"ends_on\" is null or \"opportunity\".\"starts_on\" is not null"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.running_days": {
-      "name": "running_days",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "default": 1
-        },
-        "days": {
-          "name": "days",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "counted_at": {
-          "name": "counted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "running_days_one_row": {
-          "name": "running_days_one_row",
-          "value": "\"running_days\".\"id\" = 1"
         }
       },
       "isRLSEnabled": false
@@ -594,25 +587,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'"
-        },
-        "last_used_at": {
-          "name": "last_used_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "warned_at": {
-          "name": "warned_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "warned_on_day": {
-          "name": "warned_on_day",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",

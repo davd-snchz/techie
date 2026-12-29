@@ -28,7 +28,7 @@ It downloads the version, applies its migrations, starts it and waits until `/he
 2. Clone the repo into a folder only for production, apart from any copy used to develop, and enter `production/`.
 3. Write the secrets: `cp .env.example .env`, `chmod 600 .env`, and fill it in as it says.
 4. Let Docker download the images, which are private: create a [classic token](https://github.com/settings/tokens) with only `read:packages`, and give it to `docker login ghcr.io --username davd-snchz`.
-5. Prepare the email, who answers for the data and the way in, below.
+5. Prepare the email, Google if wanted, who answers for the data and the way in, below.
 6. Deploy a version, and open <https://techie.davdsanchz.es/health>. It must say `{"healthy":true}`.
 
 This installs an empty Techie. Bringing the data back from a backup arrives with #68.
@@ -42,6 +42,16 @@ Nobody can sign in without the codes that Techie sends. It uses any SMTP server,
 3. In `.env`, write `SMTP_URL=smtps://resend:<API key>@smtp.resend.com:465`, and in `MAIL_FROM` an address of the subdomain.
 4. In `.env`, write in `ALERT_EMAIL` where to be told, at most once a day, that the emails are running out. With another number of emails a day, change `EMAILS_PER_DAY` too.
 5. After deploying, sign in and see that the code arrives. If it does not, `docker compose logs app` says why.
+
+### Google
+
+Optional: without it people sign in with codes, and no button of Google is shown.
+
+1. In [Google Cloud](https://console.cloud.google.com/auth/clients), in a project only for Techie, create an OAuth client of type **Web application**.
+2. Its authorized redirect URI is exactly `https://techie.davdsanchz.es/api/auth/callback/google`: `PUBLIC_URL` and that path.
+3. In the consent screen, choose **External**, ask only for `openid` and `email`, and publish it. While it is in testing, only the accounts in its list can enter.
+4. In `.env`, write `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and deploy.
+5. Sign in with Google and see that it asks for a Public Name, or enters if the account exists. If it does not, `docker compose logs app` says why.
 
 ### Who answers for the data
 

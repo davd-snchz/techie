@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Bin } from '../ui/bin';
+import { Icon } from '../ui/icons';
 import { Button } from '../ui/button';
 import { ButtonLink } from '../ui/button-link';
 import styles from './page.module.css';
@@ -17,7 +17,7 @@ export function YourData() {
           <Button>{t('download')}</Button>
         </form>
         <ButtonLink quiet href="/settings/delete">
-          <Bin />
+          <Icon name="remove" />
           {t('delete')}
         </ButtonLink>
       </div>

@@ -1,6 +1,5 @@
-import { APIError } from 'better-auth/api';
+import { isAPIError } from 'better-auth/api';
 import { codeTries, type Auth } from '@/auth/auth';
-import { withCodesOf } from '@/auth/code-key';
 import { accountNotFinished, openHeldAccount, sealHeldAccount } from '@/auth/held-account';
 import { isQueryFailed } from '@/database/query-failed';
 import type { DayOrNight } from '@/rules/day-or-night';
@@ -11,6 +10,7 @@ import { timeZoneOrUtc } from '@/rules/time-zone';
 import { solvedChallenge } from './code-challenge';
 import { addressPass, knownBrowser, takeCodeRequest, type Asked, type Refused } from './code-limits';
 import { forgetAlert } from './email-quota';
+import { linkGoogle, provedGoogle } from './google';
 import { noteUse } from './unused-accounts';
 
 export type Person = {
@@ -26,7 +26,7 @@ export type Person = {
 };
 
 /** What the browser keeps: the `Set-Cookie` headers of the session, and the proof for `askForCode`. */
-type SignedIn = { is: 'signed-in'; cookies: string[]; known: string };
+export type SignedIn = { is: 'signed-in'; cookies: string[]; known: string };
 
 export type EnteredCode =
   | SignedIn
@@ -79,7 +79,7 @@ export async function askForCode(
     });
   }
 
-  const code = await withCodesOf(
+  const code = await auth.withCodesOf(
     asked.browser,
     () => auth.better.api.createVerificationOTP({ body: { email, type: 'sign-in' } }),
     { forNobody: !leaves },
@@ -94,26 +94,34 @@ export async function askForCode(
   return 'sent-if-account';
 }
 
-/** Tries a code. With an account it opens a session. */
+/**
+ * Tries a code. With an account it opens a session. `google` is what `finishGoogle` gave when Google did not
+ * vouch for an email: a code for that same email links the Google account.
+ */
 export async function enterCode(
   auth: Auth,
-  given: { email: string; code: string; browser: string; headers: Headers; now: Date },
+  given: { email: string; code: string; browser: string; google: string | undefined; headers: Headers; now: Date },
 ): Promise<EnteredCode> {
   const email = emailAddress(given.email);
   if (!email) return { is: 'over' };
 
-  return withCodesOf(given.browser, async () => {
+  return auth.withCodesOf(given.browser, async () => {
     try {
-      const { headers } = await auth.better.api.signInEmailOTP({
+      const { response, headers } = await auth.better.api.signInEmailOTP({
         body: { email, otp: given.code.replace(/\s/g, '') },
         headers: given.headers,
         returnHeaders: true,
       });
+      const googleSub = await provedGoogle(auth, { ...given, email });
+      if (googleSub) await linkGoogle(auth, { userId: response.user.id, googleSub, now: given.now });
       return { is: 'signed-in', cookies: headers.getSetCookie(), known: knownBrowser(auth, email, given.browser) };
     } catch (error) {
       switch (errorCode(error)) {
         case accountNotFinished:
-          return { is: 'new', held: await sealHeldAccount(auth, { email }, given.now) };
+          return {
+            is: 'new',
+            held: await sealHeldAccount(auth, { email, googleSub: await provedGoogle(auth, { ...given, email }) }, given.now),
+          };
         case 'INVALID_OTP':
           return await triesLeft(auth, email);
         case 'OTP_EXPIRED':
@@ -151,7 +159,7 @@ export type AccountProblems = { publicName?: 'length' | 'taken'; age?: 'missing'
 export type CreatedAccount =
   | SignedIn
   | { is: 'incomplete'; problems: AccountProblems }
-  /** The email was proved too long ago, or already has an account: signing in starts again. */
+  /** It was proved too long ago, or the email or the Google account already has an account: signing in starts again. */
   | { is: 'not-proved' };
 
 /** Creates the account of a new person, who has already proved their email, and opens a session. */
@@ -180,6 +188,7 @@ export async function createAccount(auth: Auth, given: NewAccount): Promise<Crea
       case 'user_public_name_unique':
         return { is: 'incomplete', problems: { publicName: 'taken' } };
       case 'user_email_unique':
+      case 'account_provider_unique':
         return { is: 'not-proved' };
       default:
         throw error;
@@ -213,7 +222,8 @@ export async function signOut({ better }: Auth, headers: Headers): Promise<strin
   return answer.headers.getSetCookie();
 }
 
-const errorCode = (error: unknown) => (error instanceof APIError ? error.body?.code : undefined);
+// Not `instanceof`: the error may come from another copy of the class, for the reason that `codesByBrowser` gives.
+const errorCode = (error: unknown) => (isAPIError(error) ? error.body?.code : undefined);
 
 /** The unique index of the database that refused something, if that is what happened. */
 export function alreadyUsed(error: unknown): string | undefined {

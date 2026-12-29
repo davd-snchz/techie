@@ -1,4 +1,4 @@
-import { APIError } from 'better-auth/api';
+import { isAPIError } from 'better-auth/api';
 import { eq } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Auth } from '@/auth/auth';
@@ -53,7 +53,8 @@ export async function signedInRecently({ better }: Auth, headers: Headers): Prom
   try {
     return (await better.api.recentSession({ headers, query: { disableRefresh: true } })).recent;
   } catch (error) {
-    if (error instanceof APIError && (error.statusCode === 401 || error.statusCode === 403)) return false;
+    // Not `instanceof`: see `errorCode` in `sign-in.ts`.
+    if (isAPIError(error) && (error.statusCode === 401 || error.statusCode === 403)) return false;
     throw error;
   }
 }

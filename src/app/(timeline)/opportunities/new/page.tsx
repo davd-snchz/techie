@@ -1,18 +1,20 @@
 import { useTranslations } from 'next-intl';
+import { now } from '@/clock';
 import { personOrSignIn } from '../../../person';
 import { Layer } from '../../../ui/layer';
+import { addOpportunity } from '../actions';
 import { OpportunityForm } from '../opportunity-form';
 
 export default async function NewOpportunityPage() {
-  await personOrSignIn();
-  return <NewOpportunity />;
+  const { timeZone } = await personOrSignIn();
+  return <NewOpportunity now={now()} timeZone={timeZone} />;
 }
 
-function NewOpportunity() {
+function NewOpportunity(moment: { now: Date; timeZone: string }) {
   const t = useTranslations('OpportunityForm');
   return (
-    <Layer title={t('new')} under="/">
-      <OpportunityForm />
+    <Layer title={t('new')} under="/" wide>
+      <OpportunityForm save={addOpportunity} {...moment} />
     </Layer>
   );
 }

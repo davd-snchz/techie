@@ -1,5 +1,5 @@
-import { calendarDay, daysBetween, momentAt } from './day';
-import type { ExactDate, OpportunityDates, Status } from './opportunity';
+import { calendarDay, daysBetween, isCalendarDay, momentAt } from './day';
+import type { ExactDate, OpportunityDates, OpportunityDraft, Status } from './opportunity';
 
 export type DateName = 'opens' | 'closes' | 'starts' | 'ends';
 
@@ -21,12 +21,24 @@ export type DateSeen = {
 export type Standing = { is: 'ahead'; next: DateSeen } | { is: 'passed'; last: DateSeen } | { is: 'discarded' };
 
 type Dated = OpportunityDates & { status: Status };
+type HalfDated = Pick<OpportunityDraft, 'applicationWindow' | 'event'> & { status: Status };
 
 const urgentDays = 7;
 
 /** Every date of an Opportunity: opens, closes, starts and ends. */
 export function datesOf(opportunity: Dated, now: Date, timeZone: string): DateSeen[] {
   return [...windowDates(opportunity, now, timeZone), ...eventDates(opportunity, now, timeZone)];
+}
+
+/** The dates that are already right in something half written, where any of them may be missing. */
+export function datesWritten({ status, applicationWindow, event }: HalfDated, now: Date, timeZone: string): DateSeen[] {
+  const right = (date: ExactDate | null) => (date && isCalendarDay(date.date) ? date : null);
+  const written: HalfDated = {
+    status,
+    applicationWindow: applicationWindow && { opens: right(applicationWindow.opens), closes: right(applicationWindow.closes) },
+    event: event && { starts: right(event.starts), ends: right(event.ends) },
+  };
+  return [...windowDates(written, now, timeZone), ...eventDates(written, now, timeZone)];
 }
 
 /**
@@ -49,16 +61,29 @@ export function standing(opportunity: Dated, now: Date, timeZone: string): Stand
   return { is: 'ahead', next };
 }
 
-function windowDates({ status, applicationWindow }: Dated, now: Date, timeZone: string): DateSeen[] {
-  if (!applicationWindow) return [];
-  const closes = seen('closes', applicationWindow.closes, now, timeZone);
-  const urgent = status === 'pending' && !closes.passed && closes.daysLeft <= urgentDays;
-  return [...optional('opens', applicationWindow.opens, now, timeZone), { ...closes, urgent }];
+/** Whether something in its Event is still to come: its start or its end. */
+export function eventAhead(opportunity: OpportunityDates, now: Date, timeZone: string): boolean {
+  return eventDates(opportunity, now, timeZone).some((date) => !date.passed);
 }
 
-function eventDates({ event }: Dated, now: Date, timeZone: string): DateSeen[] {
+/** Whether to ask "Did you apply?": the Application Window has closed, but applying would bring its Event back. */
+export function asksIfApplied(opportunity: Dated, now: Date, timeZone: string): boolean {
+  if (opportunity.status !== 'pending') return false;
+  return standing(opportunity, now, timeZone).is === 'passed' && eventAhead(opportunity, now, timeZone);
+}
+
+function windowDates({ status, applicationWindow }: HalfDated, now: Date, timeZone: string): DateSeen[] {
+  if (!applicationWindow) return [];
+  const closes = optional('closes', applicationWindow.closes, now, timeZone).map((date) => ({
+    ...date,
+    urgent: status === 'pending' && !date.passed && date.daysLeft <= urgentDays,
+  }));
+  return [...optional('opens', applicationWindow.opens, now, timeZone), ...closes];
+}
+
+function eventDates({ event }: Pick<HalfDated, 'event'>, now: Date, timeZone: string): DateSeen[] {
   if (!event) return [];
-  return [seen('starts', event.starts, now, timeZone), ...optional('ends', event.ends, now, timeZone)];
+  return [...optional('starts', event.starts, now, timeZone), ...optional('ends', event.ends, now, timeZone)];
 }
 
 const optional = (name: DateName, date: ExactDate | null, now: Date, timeZone: string) => (date ? [seen(name, date, now, timeZone)] : []);
