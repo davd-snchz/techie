@@ -186,7 +186,7 @@
     "opportunities": "Your Opportunities, with all that you or your AI write in them. If an AI adds one, also its name and when, even after you disconnect it.",
     "sessions": "Each session you have not closed: when it began, when you last used it, its browser and its IP address.",
     "connectedAis": "Each AI you connect: its name, when you connected it and when it last used Techie. For an hour, the IP address from which a program asks to be connected, to limit how many do.",
-    "codes": "For about a day, each code you ask for, with your email and IP address. They are scrambled so that nobody can read them, and only serve to check the code and limit how many are sent.",
+    "codes": "For a day or two, each code you ask for, with your email and IP address. They are scrambled so that nobody can read them, and only serve to check the code and limit how many are sent.",
     "seen": "Who can see it",
     "onlyYou": "Nobody else who uses Techie can see any of this. There are no ads, and no other company measures what you do. These three make Techie work:",
     "cloudflare": "Carries what travels between your browser and Techie.",

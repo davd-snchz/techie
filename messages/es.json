@@ -186,7 +186,7 @@
     "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas, tú o tu IA. Si una la añade una IA, también su nombre y cuándo, aunque luego la desconectes.",
     "sessions": "Cada sesión que no has cerrado: cuándo empezó, cuándo la usaste por última vez, su navegador y su dirección IP.",
     "connectedAis": "Cada IA que conectas: su nombre, cuándo la conectaste y cuándo usó Techie por última vez. Durante una hora, la dirección IP desde la que un programa pide conectarse, para limitar cuántos lo hacen.",
-    "codes": "Durante un día más o menos, cada código que pides, con tu correo y tu dirección IP. Van cifrados de forma que nadie puede leerlos, y solo sirven para comprobar el código y limitar cuántos se envían.",
+    "codes": "Durante uno o dos días, cada código que pides, con tu correo y tu dirección IP. Van cifrados de forma que nadie puede leerlos, y solo sirven para comprobar el código y limitar cuántos se envían.",
     "seen": "Quién puede verlo",
     "onlyYou": "Nadie más que use Techie puede ver nada de esto. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas tres hacen que Techie funcione:",
     "cloudflare": "Lleva lo que viaja entre tu navegador y Techie.",
