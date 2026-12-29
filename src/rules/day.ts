@@ -78,6 +78,12 @@ export function monthOver(month: string, today: string, language: Language): str
   return month.slice(0, 4) === today.slice(0, 4) ? words.split(' ')[0]! : words;
 }
 
+/** The day something was done, such as publishing: `26 Dec`, or `26 Dec 2026` when it is not of the year of `today`. */
+export function dayOver(day: string, today: string, language: Language): string {
+  const [words, year] = [shortDay(day, language), day.slice(0, 4)];
+  return year === today.slice(0, 4) ? words : `${words} ${year}`;
+}
+
 function dateParts(language: string, moment: Date, options: Intl.DateTimeFormatOptions) {
   const parts = new Intl.DateTimeFormat(language, options).formatToParts(moment);
   return Object.fromEntries(parts.map(({ type, value }) => [type, value]));

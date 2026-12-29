@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Auth } from '@/auth/auth';
 import * as schema from '@/database/schema';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
+import { publishNew } from './feed';
 import { createOpportunity } from './opportunities';
 import { deleteAccount, personalData, signedInRecently } from './personal-data';
 
@@ -60,7 +61,9 @@ async function everythingOf(auth: Auth, name: string): Promise<Visitor> {
     .values({ id: `access-of-${name}`, ...access, token: `ai-token-of-${name}`, expiresAt: now });
   const applicationWindow = { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20' } };
   const event = { starts: { date: '2027-04-01' }, ends: { date: '2027-04-03' } };
-  await createOpportunity(auth.database, person, { title: `Something of ${name}`, applicationWindow, event }, now);
+  const own = { title: `Something of ${name}`, applicationWindow, event };
+  await createOpportunity(auth.database, person, own, now);
+  await publishNew(auth.database, person, { ...own, title: `Published by ${name}` }, now, { postsPerDay: 10 });
   return visitor;
 }
 
@@ -133,7 +136,8 @@ test('the download says when it was made, and has a name for each thing', async 
     account: { email: 'ada@example.com', publicName: 'Ada', language: 'en', timeZone: 'Europe/Madrid' },
     waysToSignIn: [{ providerId: 'google', accountId: 'sub-of-Ada' }],
     sessions: [{ ipAddress: '198.51.100.1' }],
-    opportunities: [{ title: 'Something of Ada', status: 'pending', closesOn: '2027-03-20' }],
+    opportunities: [{ title: 'Something of Ada', status: 'pending', closesOn: '2027-03-20' }, { title: 'Published by Ada' }],
+    posts: [{ title: 'Published by Ada', publishedAt: now }],
   });
 });
 

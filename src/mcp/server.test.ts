@@ -206,6 +206,8 @@ describe('create_opportunity', () => {
         application_window: { required: ['closes'], properties: { opens: day, closes: day } },
         event: { required: ['starts'], properties: { starts: day, ends: day } },
         description: { maxLength: 2000 },
+        link: { maxLength: 2000 },
+        place: { maxLength: 200 },
         mode: { enum: ['in-person', 'online', 'both'] },
         category: { enum: ['scholarship', 'internship', 'job', 'hackathon', 'course', 'talk', 'meetup', 'other'] },
         status: { enum: ['pending', 'applied', 'discarded'] },
@@ -285,6 +287,11 @@ describe('create_opportunity', () => {
       'category: not_a_category',
       'mode: not_a_mode',
       'description: description_too_long',
+    ]);
+    const long = { link: `https://example.org/${'x'.repeat(2000)}`, place: 'x'.repeat(201) };
+    expect(await wrong({ title: 'Long', application_window: { closes: { date: '2027-05-01' } }, ...long })).toEqual([
+      'link: link_too_long',
+      'place: place_too_long',
     ]);
     expect(await wrong({ title: 'Backwards', application_window: { opens: { date: '2027-05-02' }, closes: { date: '2027-05-01' } } })).toEqual([
       'application_window.closes: closes_before_opening',

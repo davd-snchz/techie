@@ -1,0 +1,5 @@
+import { numbersIn } from '@/auth/numbers-in';
+import type { FeedLimits } from '@/operations/feed';
+
+/** The limits of the Feed, which can be changed without a new version: see `production/.env.example`. */
+export const feedLimits = (): FeedLimits => numbersIn(process.env, { postsPerDay: 'POSTS_PER_DAY' }, { postsPerDay: 10 });

@@ -1,4 +1,4 @@
-import { categories, descriptionLength, modes, titleLength, type Problem } from '@/rules/opportunity';
+import { categories, descriptionLength, linkLength, modes, placeLength, titleLength, type Problem } from '@/rules/opportunity';
 import type { Warning } from '@/rules/warnings';
 import { opportunityMentioned, type ToolProblem } from './results';
 
@@ -56,9 +56,12 @@ const whatToDo: Record<Problem['code'], string> = {
   'closes-before-opening': 'It is before "opens". Read both dates again, or ask the person.',
   'start-missing': 'Send the day when the event starts. If the source does not give it, ask the person.',
   'ends-before-starting': 'It is before "starts". Read both dates again, or ask the person.',
+  'has-passed': 'It has passed, so it cannot be published in the Feed. Read its dates again, or ask the person.',
   'not-a-link': 'Send a whole address that begins with http:// or https://, or leave it out.',
+  'link-too-long': `Send the shortest address that works, of ${linkLength} characters at most, or leave it out.`,
   'not-a-category': `Send one of: ${categories.join(', ')}. If none fits, leave it out.`,
   'not-a-mode': `Send one of: ${modes.join(', ')}. If the source does not say it, leave it out.`,
+  'place-too-long': `Shorten it to ${placeLength} characters at most.`,
   'description-too-long': `Shorten it to ${descriptionLength} characters at most.`,
 };
 

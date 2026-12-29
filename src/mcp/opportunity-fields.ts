@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { categories, descriptionLength, modes, statuses, titleLength, type DraftDate, type OpportunityDraft, type Status } from '@/rules/opportunity';
+import { categories, descriptionLength, linkLength, modes, placeLength, statuses, titleLength, type DraftDate, type OpportunityDraft, type Status } from '@/rules/opportunity';
 import { described } from './reading';
 
 /*
@@ -22,9 +22,9 @@ export const writtenOpportunity = described(['title'], {
     .optional()
     .describe('When it takes place. Without "ends", it lasts one day'),
   description: z.string().meta({ maxLength: descriptionLength }).optional().describe("Plain text, in the person's language"),
-  link: z.string().optional().describe('A whole http or https address'),
+  link: z.string().meta({ maxLength: linkLength }).optional().describe('A whole http or https address'),
   mode: z.string().meta({ enum: [...modes] }).optional(),
-  place: z.string().optional(),
+  place: z.string().meta({ maxLength: placeLength }).optional(),
   category: z.string().meta({ enum: [...categories] }).optional().describe('"talk" is also for a conference'),
   status: z.enum(statuses).optional().describe('Without it, pending. Only when the person says that they have applied or do not want it'),
   allow_duplicate: z.boolean().optional().describe('Only after the error possible_duplicate, if the person wants both'),

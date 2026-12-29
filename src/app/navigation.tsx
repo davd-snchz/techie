@@ -4,7 +4,7 @@ import styles from './navigation.module.css';
 import { ButtonLink } from './ui/button-link';
 import { Icon } from './ui/icons';
 
-export type Place = 'timeline' | 'galaxy' | 'settings';
+export type Place = 'timeline' | 'galaxy' | 'feed' | 'settings';
 
 const newOpportunity = '/opportunities/new';
 
@@ -19,8 +19,10 @@ export function WideNavigation({ at }: { at: Place }) {
       <Link href="/galaxy" className={styles.link} aria-current={at === 'galaxy' ? 'page' : undefined}>
         {t('galaxy')}
       </Link>
+      <FeedLink at={at} />
       <span className={styles.add}>
-        <ButtonLink main href={newOpportunity} scroll={false}>
+        {/* A view has one main button, and that of the Feed is its own. */}
+        <ButtonLink main={at !== 'feed'} href={newOpportunity} scroll={false}>
           <Icon name="add" />
           {t('add')}
         </ButtonLink>
@@ -29,6 +31,25 @@ export function WideNavigation({ at }: { at: Place }) {
         {t('settings')}
       </Link>
     </nav>
+  );
+}
+
+/** For whoever has no account: only what they can see, at the top on a phone too. */
+export function VisitorNavigation({ at }: { at?: Place | undefined }) {
+  const t = useTranslations('Navigation');
+  return (
+    <nav className={styles.visitor} aria-label={t('label')}>
+      <FeedLink at={at} />
+    </nav>
+  );
+}
+
+function FeedLink({ at }: { at: Place | undefined }) {
+  const t = useTranslations('Navigation');
+  return (
+    <Link href="/feed" className={styles.link} aria-current={at === 'feed' ? 'page' : undefined}>
+      {t('feed')}
+    </Link>
   );
 }
 
@@ -47,6 +68,10 @@ export function NavigationBar({ at }: { at: Place }) {
       <Link href={newOpportunity} scroll={false} className={styles.main}>
         <Icon name="add" />
         {t('add')}
+      </Link>
+      <Link href="/feed" aria-current={at === 'feed' ? 'page' : undefined}>
+        <Icon name="feed" />
+        {t('feed')}
       </Link>
       <Link href="/settings" aria-current={at === 'settings' ? 'page' : undefined}>
         <Icon name="account" />

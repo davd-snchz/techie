@@ -11,8 +11,15 @@ import { Icon } from '../../../ui/icons';
 import { removeOpportunity } from '../actions';
 import styles from './more.module.css';
 
-/** What is done to an Opportunity less often: duplicating it and, after asking, deleting it. */
-export function More({ opportunity: { id, title } }: { opportunity: Opportunity }) {
+type Props = {
+  opportunity: Opportunity;
+  /** Its Post, if it has one. */
+  postId: string | null;
+  canBePublished: boolean;
+};
+
+/** What is done to an Opportunity less often: duplicating it, publishing it and, after asking, deleting it. */
+export function More({ opportunity: { id, title }, postId, canBePublished }: Props) {
   const t = useTranslations('Opportunity');
   const htmlId = useId();
   const opener = useRef<HTMLButtonElement>(null);
@@ -30,6 +37,19 @@ export function More({ opportunity: { id, title } }: { opportunity: Opportunity 
           <Icon name="duplicate" />
           {t('duplicate')}
         </Link>
+        {postId ? (
+          <Link href={`/feed/${postId}`}>
+            <Icon name="feed" />
+            {t('seeYourPost')}
+          </Link>
+        ) : (
+          canBePublished && (
+            <Link href={`/opportunities/${id}/publish`} scroll={false}>
+              <Icon name="feed" />
+              {t('publish')}
+            </Link>
+          )
+        )}
         <button type="button" onClick={() => question.current?.showModal()}>
           <Icon name="remove" />
           {t('delete')}
@@ -44,7 +64,10 @@ export function More({ opportunity: { id, title } }: { opportunity: Opportunity 
         onClose={() => opener.current?.focus()}
       >
         <h3 id={`${htmlId}-question`}>{t('deleteThis', { title })}</h3>
-        <p id={`${htmlId}-permanent`}>{t('permanent')}</p>
+        <p id={`${htmlId}-permanent`}>
+          {t('permanent')}
+          {postId && ` ${t('postStays')}`}
+        </p>
         {failed && <Problem>{t('notDeleted')}</Problem>}
         <form action={remove} className={styles.answers}>
           <input type="hidden" name="id" value={id} />

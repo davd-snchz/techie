@@ -4,14 +4,13 @@ import { getTranslations } from 'next-intl/server';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { timelineOpportunities, type Opportunity } from '@/operations/opportunities';
-import { dayInWords } from '@/rules/day';
 import { armOf, mostStars } from '@/rules/galaxy';
 import { inOrder, type Ahead } from '@/rules/who-speaks-first';
 import { personOrSignIn } from '../person';
 import { Shell } from '../shell';
 import { ButtonLink } from '../ui/button-link';
 import { Icon } from '../ui/icons';
-import { timeLeftInText } from '../ui/time-left';
+import { exactDate, timeLeftInText } from '../ui/time-left';
 import unseen from '../ui/unseen.module.css';
 import { Galaxy } from './galaxy';
 import styles from './galaxy.module.css';
@@ -37,7 +36,7 @@ function OwnGalaxy({ ahead, hasPassed }: { ahead: Ahead<Opportunity>[]; hasPasse
   const seen = ahead.slice(0, mostStars).map(({ opportunity: { id, title, category, status }, next }) => ({
     star: { id, title, arm: armOf(category), name: next.name, daysLeft: next.daysLeft, urgent: next.urgent, count: timeLeftInText(words, next) },
     applied: status === 'applied',
-    date: dayInWords(next.day, language) + (next.time ? `, ${next.time}` : ''),
+    date: exactDate(next, language),
   }));
 
   return (
