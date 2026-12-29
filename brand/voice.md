@@ -89,6 +89,7 @@ is feminine in Spanish: "la Timeline".
 | A possible duplicate, by its title | You already have one with this title and one of these dates. See it | Ya tienes una con este título y alguna de estas fechas. Verla |
 | Nothing close | Nothing closes this week. | Esta semana no cierra nada. |
 | Black Hole | What has passed. | Lo que ya pasó. |
+| Nothing in the list of what has passed | Nothing has passed. | Todavía no ha pasado nada. |
 | Published | Published in the Feed. | Publicado en el Feed. |
 | Error | That didn't save. Your text is still here, try again. | No se ha guardado. Tu texto sigue aquí, prueba otra vez. |
 
