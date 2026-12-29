@@ -74,6 +74,11 @@
   min-height: 48px;
 }
 
+.wide > .add {
+  grid-row: 1 / span 5;
+  grid-column: 2;
+}
+
 .wide > .mine {
   grid-row: 1;
   grid-column: 2;
@@ -108,6 +113,7 @@
     display: grid;
     gap: 2px;
     align-content: center;
+    position: relative;
     width: 100%;
     min-height: 64px;
     padding: var(--space-3) 0;
@@ -116,6 +122,17 @@
 
   .row .title {
     font-size: 17px;
+  }
+
+  .row button:has(.check) {
+    padding-right: var(--space-8);
+  }
+
+  .check {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: grid;
+    align-content: center;
   }
 
   .row .when {

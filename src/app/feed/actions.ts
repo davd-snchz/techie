@@ -4,7 +4,9 @@ import { revalidatePath } from 'next/cache';
 import { notFound, redirect } from 'next/navigation';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
+import { addPost } from '@/operations/add-post';
 import { feedPage, postWithLink, publishNew, publishOpportunity, type FeedPage, type Published } from '@/operations/feed';
+import type { Problem } from '@/rules/opportunity';
 import { timeZoneOrUtc } from '@/rules/time-zone';
 import { draftIn } from '../(timeline)/opportunities/draft';
 import type { Refused } from '../(timeline)/opportunities/opportunity-form';
@@ -48,11 +50,30 @@ function leadOn(published: Published): Refused {
     case 'too-many':
       return { refused: 'too-many-posts', atMost: feedLimits().postsPerDay };
     case 'already-published':
+    case 'copy-of':
       redirect(`/feed/${published.id}`);
     case 'published':
       revalidatePath('/', 'layout');
       redirect(`/feed?published=${published.id}`);
     default:
       notFound();
+  }
+}
+
+/** Where a person was when they decided to add a Post: in the list, or in its page. */
+export type AddedFrom = 'feed' | 'post';
+
+/** Saves the person's own copy of a Post, and says where to go on, or what prevents it. */
+export async function addFromFeed(id: string, from: AddedFrom, form: FormData): Promise<Problem[] | { leadsTo: string }> {
+  const added = await addPost(appDatabase(), await personOrSignIn(), id, draftIn(form), now());
+  const page = `/feed/${encodeURIComponent(id)}`;
+  switch (added.is) {
+    case 'wrong':
+      return added.problems;
+    case 'added':
+      return { leadsTo: from === 'feed' ? `/feed?added=${encodeURIComponent(id)}` : `${page}?added` };
+    default:
+      // Its page says why: it has passed, it no longer exists or the person already had it.
+      return { leadsTo: page };
   }
 }

@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
+import type { Copies, Copy } from '@/operations/add-post';
 import type { FeedPage, Post } from '@/operations/feed';
-import { datesOf } from '@/rules/next-date';
 import { aheadEverywhere, isAhead, pageSize } from '@/rules/post';
 import { Button } from '../ui/button';
 import { ButtonLink } from '../ui/button-link';
@@ -12,42 +12,64 @@ import { Dates } from '../ui/facts';
 import { Problem } from '../ui/field';
 import { Icon } from '../ui/icons';
 import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
+import unseen from '../ui/unseen.module.css';
 import { writtenByPeople } from '../ui/web-link';
 import { moreOfTheFeed } from './actions';
+import { AddButton } from './add/button';
 import styles from './post-list.module.css';
 import { Byline, PostFacts, PostShape } from './post-words';
-import { standingFor, useViewer, type Viewer } from './viewer';
+import { datesFor, standingFor, useViewer, type Viewer } from './viewer';
 
-type Loaded = FeedPage & { first: FeedPage; shown: number };
+type Loaded = FeedPage & {
+  first: FeedPage;
+  shown: number;
+  /** The row that is open on a phone. */
+  open: string | null;
+};
 
 /**
- * What has been asked for after each first page. Coming back from a Post, Next.js draws the Feed with the same
- * first page, and so it is as long as it was. On loading it again there is another one.
+ * How someone left the list, only in their browser and until they load the page again. So it is as long as it was
+ * on coming back from a Post, or from adding one, wherever they were in it.
  */
-const kept = new WeakMap<FeedPage, Loaded>();
+let left: (Loaded & { reader: string | null }) | undefined;
+const remember = (list: Loaded, reader: string | null) => void (left = { ...list, reader });
+
+/** The list from its first page, and what had been asked for after it if it still goes on from there. */
+function goOn(first: FeedPage, reader: string | null): Loaded {
+  const start = { ...first, first, shown: pageSize, open: null };
+  if (left?.reader !== reader) return start;
+  const { posts, more, shown, open } = left;
+  const end = posts.findIndex(({ id }) => id === first.posts.at(-1)?.id);
+  if (end === -1 || !first.more) return { ...start, open };
+  return { first, posts: [...first.posts, ...posts.slice(end + 1)], more, shown, open };
+}
 
 type Props = {
   first: FeedPage;
   now: Date;
+  /** Their Public Name, or nothing without an account. */
+  reader: string | null;
   /** The one of the account. Without it, the one of the browser counts. */
   timeZone: string | null;
+  /** What they have in their Timeline of each Post, and the one that they have just added. */
+  copies: Copies;
+  added: string | null;
   /** What to say if all of them turn out to have passed for whoever looks. */
   nothing: React.ReactNode;
 };
 
 /** The Posts, as a list on a wide screen and as thin rows on a phone: the styles leave the one that fits. */
-export function PostList({ first, now, timeZone, nothing }: Props) {
+export function PostList({ first, now, reader, timeZone, copies, added, nothing }: Props) {
   const t = useTranslations('Feed');
   const viewer = useViewer(now, timeZone);
-  const [last, setLast] = useState<Loaded | undefined>(() => kept.get(first));
+  const [last, setLast] = useState(() => goOn(first, reader));
   const [failed, setFailed] = useState(false);
-  /** The row that is open on a phone. */
-  const [open, setOpen] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
   /** Where the next Posts begin, to go on reading from there. */
   const goTo = useRef<number | null>(null);
 
-  const { posts, more, shown } = last?.first === first ? last : { ...first, shown: pageSize };
+  const loaded = last.first === first ? last : goOn(first, reader);
+  const { posts, more, shown, open } = loaded;
   const ahead = posts.filter((post) => (viewer ? isAhead(post, viewer.now, viewer.timeZone) : aheadEverywhere(post, now)));
   const inSight = ahead.slice(0, shown);
 
@@ -58,18 +80,30 @@ export function PostList({ first, now, timeZone, nothing }: Props) {
     goTo.current = null;
   }, [last]);
 
+  // The button that was pressed is no longer there, and what replaces it says that it was added.
+  useEffect(() => {
+    if (!added) return;
+    const all = list.current?.querySelectorAll<HTMLElement>(`[data-post="${CSS.escape(added)}"] [data-already]`) ?? [];
+    // One of them is not in sight, and does not get the focus.
+    for (const link of all) link.focus({ preventScroll: true });
+  }, [added]);
+
+  function change(next: Loaded) {
+    remember(next, reader);
+    setLast(next);
+  }
+
   async function showMore() {
     const lastOne = posts.at(-1);
     if (!viewer || !lastOne) return;
-    let next: Loaded = { first, posts, more, shown: shown + pageSize };
+    let next: Loaded = { ...loaded, shown: shown + pageSize };
     try {
       if (more && ahead.length < next.shown) {
         const page = await moreOfTheFeed({ id: lastOne.id, publishedAt: lastOne.publishedAt }, viewer.timeZone);
         next = { ...next, posts: [...posts, ...page.posts], more: page.more };
       }
       goTo.current = inSight.length;
-      kept.set(first, next);
-      setLast(next);
+      change(next);
       setFailed(false);
     } catch {
       setFailed(true);
@@ -81,9 +115,15 @@ export function PostList({ first, now, timeZone, nothing }: Props) {
     <>
       <ul ref={list} className={styles.list}>
         {inSight.map((post) => (
-          <li key={post.id} tabIndex={-1}>
-            <WidePost post={post} viewer={viewer} />
-            <Row post={post} viewer={viewer} isOpen={post.id === open} toggle={() => setOpen(post.id === open ? null : post.id)} />
+          <li key={post.id} tabIndex={-1} data-post={post.id}>
+            <WidePost post={post} viewer={viewer} copy={copies[post.id]} />
+            <Row
+              post={post}
+              viewer={viewer}
+              copy={copies[post.id]}
+              isOpen={post.id === open}
+              toggle={() => change({ ...loaded, open: post.id === open ? null : post.id })}
+            />
           </li>
         ))}
       </ul>
@@ -97,21 +137,22 @@ export function PostList({ first, now, timeZone, nothing }: Props) {
   );
 }
 
-type PostProps = { post: Post; viewer: Viewer | null };
+type PostProps = { post: Post; viewer: Viewer | null; copy: Copy | undefined };
 
 /** The Next Date of a Post of the list. None of them has passed. */
-function nextOf(post: Post, viewer: Viewer | null) {
-  const stands = viewer && standingFor(post, viewer);
+function nextOf({ post, viewer, copy }: PostProps) {
+  const stands = viewer && standingFor(post, viewer, copy);
   return stands?.is === 'ahead' ? stands.next : null;
 }
 
-function WidePost({ post, viewer }: PostProps) {
+function WidePost({ post, viewer, copy }: PostProps) {
   const t = useTranslations('Feed');
   const language = useLocale();
-  const next = nextOf(post, viewer);
+  const id = useId();
+  const next = nextOf({ post, viewer, copy });
   return (
     <article className={styles.wide}>
-      <h2 className={styles.title}>
+      <h2 id={id} className={styles.title}>
         <Link href={`/feed/${post.id}`} prefetch={false}>
           {post.title}
         </Link>
@@ -129,21 +170,34 @@ function WidePost({ post, viewer }: PostProps) {
       <div className={styles.shape}>{next && viewer && <PostShape post={post} next={next} viewer={viewer} />}</div>
       <PostFacts post={post} />
       <Byline post={post} viewer={viewer} />
-      {post.mine && <p className={styles.mine}>{t('yours')}</p>}
+      {post.mine ? (
+        <p className={styles.mine}>{t('yours')}</p>
+      ) : (
+        <div className={styles.add}>
+          <AddButton copy={copy} preview={`/feed/add/${post.id}`} describedBy={id} />
+        </div>
+      )}
     </article>
   );
 }
 
 /** A thin row that opens in place. Only then it has the very large count. */
-function Row({ post, viewer, isOpen, toggle }: PostProps & { isOpen: boolean; toggle: () => void }) {
+function Row({ post, viewer, copy, isOpen, toggle }: PostProps & { isOpen: boolean; toggle: () => void }) {
   const t = useTranslations('Feed');
+  const add = useTranslations('AddPost');
   const id = useId();
-  const next = nextOf(post, viewer);
+  const next = nextOf({ post, viewer, copy });
   return (
     <article className={styles.row}>
       <h2>
         <button type="button" aria-expanded={isOpen} aria-controls={isOpen ? id : undefined} onClick={toggle}>
           <span className={styles.title}>{post.title}</span>{' '}
+          {copy && (
+            <span className={styles.check}>
+              <Icon name="applied" />
+              <span className={unseen.unseen}>{add('already')}</span>
+            </span>
+          )}{' '}
           <span className={`${styles.when} ${next?.urgent ? styles.urgent : ''}`}>{next && <TimeLeftInWords date={next} />}</span>
         </button>
       </h2>
@@ -151,10 +205,11 @@ function Row({ post, viewer, isOpen, toggle }: PostProps & { isOpen: boolean; to
         <div id={id} className={styles.open}>
           <TimeLeft standing={{ is: 'ahead', next }} />
           <Byline post={post} viewer={viewer} />
-          <Dates dates={datesOf({ ...post, status: 'pending' }, viewer.now, viewer.timeZone)} />
+          <Dates dates={datesFor(post, viewer, copy)} />
           <PostFacts post={post} />
           {post.description && <p className={styles.description}>{post.description}</p>}
           <div className={styles.buttons}>
+            {!post.mine && <AddButton main copy={copy} preview={`/feed/add/${post.id}`} />}
             {post.link && (
               <ButtonLink href={post.link} rel={writtenByPeople}>
                 <Icon name="open" />

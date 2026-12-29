@@ -2,26 +2,35 @@ import { useTranslations } from 'next-intl';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { feedPage, type FeedPage } from '@/operations/feed';
+import type { Copies } from '@/operations/add-post';
 import type { Person } from '@/operations/sign-in';
 import { currentPerson } from '../person';
 import { Shell } from '../shell';
 import { ButtonLink } from '../ui/button-link';
 import { Icon } from '../ui/icons';
+import { AddedNotice } from './add/notice';
 import styles from './feed-view.module.css';
 import { inTheList } from './in-the-list';
+import { ownCopies } from './own-copies';
 import { PostList } from './post-list';
 
-/** The Feed, for anyone. `published` is the Post that has just brought its author here. */
-export async function FeedView({ published }: { published?: string | string[] | undefined }) {
+type Asked = string | string[] | undefined;
+
+/** The Feed, for anyone. `published` and `added` are the Post with which the person has just done that. */
+export async function FeedView({ published, added }: { published?: Asked; added?: Asked }) {
   const person = await currentPerson();
   const timeZone = person?.timeZone ?? null;
   const moment = now();
   const page = inTheList(await feedPage(appDatabase(), { person, timeZone, now: moment }));
   const isNew = page.posts.some(({ id, mine }) => mine && id === published);
-  return <Feed person={person} page={page} now={moment} isNew={isNew} />;
+  const copies = await ownCopies();
+  const justAdded = typeof added === 'string' && added in copies ? added : null;
+  return <Feed person={person} page={page} now={moment} isNew={isNew} copies={copies} added={justAdded} />;
 }
 
-function Feed({ person, page, now, isNew }: { person: Person | null; page: FeedPage; now: Date; isNew: boolean }) {
+type Props = { person: Person | null; page: FeedPage; now: Date; isNew: boolean; copies: Copies; added: string | null };
+
+function Feed({ person, page, now, isNew, copies, added }: Props) {
   const t = useTranslations('Feed');
   const isEmpty = page.posts.length === 0;
   return (
@@ -37,7 +46,20 @@ function Feed({ person, page, now, isNew }: { person: Person | null; page: FeedP
             {t('published')}
           </p>
         )}
-        {isEmpty ? <Nothing /> : <PostList first={page} now={now} timeZone={person?.timeZone ?? null} nothing={<Nothing />} />}
+        {added && <AddedNotice />}
+        {isEmpty ? (
+          <Nothing />
+        ) : (
+          <PostList
+            first={page}
+            now={now}
+            reader={person?.publicName ?? null}
+            timeZone={person?.timeZone ?? null}
+            copies={copies}
+            added={added}
+            nothing={<Nothing />}
+          />
+        )}
       </main>
     </Shell>
   );

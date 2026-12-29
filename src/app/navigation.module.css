@@ -133,11 +133,13 @@
   }
 
   /* Nothing is left under the bar, neither at the end of the page nor when it gets the focus. */
-  :global(body):has(.bar) {
-    padding-bottom: calc(69px + env(safe-area-inset-bottom));
+  :global(html):has(.bar) {
+    --navigation-bar: calc(69px + env(safe-area-inset-bottom));
+
+    scroll-padding-bottom: calc(var(--navigation-bar) + var(--space-6));
   }
 
-  :global(html):has(.bar) {
-    scroll-padding-bottom: calc(69px + var(--space-6) + env(safe-area-inset-bottom));
+  :global(body):has(.bar) {
+    padding-bottom: var(--navigation-bar);
   }
 }
