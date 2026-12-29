@@ -27,6 +27,12 @@
       "pending": "Nothing pending ahead.",
       "applied": "Nothing applied to ahead."
     },
+    "scale": "Scale",
+    "scales": {
+      "days": "Days",
+      "weeks": "Weeks",
+      "months": "Months"
+    },
     "week": "This week",
     "last": "No rush",
     "empty": "Nothing for {weeks} weeks",

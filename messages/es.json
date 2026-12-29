@@ -27,6 +27,12 @@
       "pending": "No hay ninguna pendiente por delante.",
       "applied": "No hay ninguna solicitada por delante."
     },
+    "scale": "Escala",
+    "scales": {
+      "days": "Días",
+      "weeks": "Semanas",
+      "months": "Meses"
+    },
     "week": "Esta semana",
     "last": "Sin prisa",
     "empty": "Nada en {weeks} semanas",

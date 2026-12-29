@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { dayInWords, shortDay } from '@/rules/day';
-import { datesWritten, furtherOn, nowAt, slant, speaking, spikeAt, type Spike } from '@/rules/spikes';
+import { dayInWords, shortDay, weekdayAndDay } from '@/rules/day';
+import { datesWritten, furtherOn, nowAt, slant, speaking, spikeAt, type Ruler, type Spike } from '@/rules/spikes';
 import { Button } from '../ui/button';
 import { TimeLeftInWords } from '../ui/time-left';
 import unseen from '../ui/unseen.module.css';
@@ -20,11 +20,15 @@ const height = base.down + speaking.length + aroundTheTip;
 const afterTheLast = 170;
 
 type Props = {
+  /** What scrolls. */
+  scroller: React.RefObject<HTMLDivElement | null>;
   spikes: Spike<Shown>[];
+  /** The ones that the options leave out too: the line goes as far as them, so that it does not move when they change. */
+  everyone: Spike<Shown>[];
   spoken: Spike<Shown> | undefined;
   selected: Spike<Shown> | undefined;
   today: string;
-  scale: number;
+  ruler: Ruler;
   /** What these three are given is the `id` of an Opportunity. */
   point: (id: string | null) => void;
   focus: (id: string | null) => void;
@@ -32,9 +36,8 @@ type Props = {
 };
 
 /** The line, which moves through time, with every spike on it. The keyboard has all of them in one stop. */
-export function SpikeLine({ spikes, spoken, selected, today, scale, point, focus, select }: Props) {
+export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today, ruler, point, focus, select }: Props) {
   const t = useTranslations('Timeline');
-  const scroller = useRef<HTMLDivElement>(null);
   const buttons = useRef<HTMLOListElement>(null);
   const [stop, setStop] = useState<string | null>(null);
   const { drag, dragging } = useDrag(scroller);
@@ -68,7 +71,7 @@ export function SpikeLine({ spikes, spoken, selected, today, scale, point, focus
       <div ref={scroller} className={styles.window}>
         <div
           className={`${styles.world} ${dragging ? styles.dragging : ''}`}
-          style={{ width: Math.max(0, ...spikes.map(({ x }) => x)) + afterTheLast, height, cursor: dragging ? undefined : 'grab' }}
+          style={{ width: Math.max(0, ...everyone.map(({ x }) => x)) + afterTheLast, height, cursor: dragging ? undefined : 'grab' }}
           onPointerDown={drag.start}
           onPointerMove={(event) => {
             if (!drag.move(event) && event.pointerType === 'mouse') point(under(event));
@@ -83,7 +86,7 @@ export function SpikeLine({ spikes, spoken, selected, today, scale, point, focus
             else if (!drag.moved()) press(under(event));
           }}
         >
-          <Drawing spikes={spikes} today={today} scale={scale} />
+          <Drawing spikes={spikes} everyone={everyone} today={today} ruler={ruler} />
           {spoken && (
             <svg className={styles.drawing} aria-hidden="true">
               <SpeakingSpike key={spoken.opportunity.id} spike={spoken} base={base[spoken.side]} />
@@ -122,25 +125,27 @@ export function SpikeLine({ spikes, spoken, selected, today, scale, point, focus
 }
 
 /** All that does not change while the person points: the spikes at rest and the dates under the line. */
-const Drawing = memo(function Drawing({ spikes, today, scale }: Pick<Props, 'spikes' | 'today' | 'scale'>) {
+const Drawing = memo(function Drawing({ spikes, everyone, today, ruler }: Pick<Props, 'spikes' | 'everyone' | 'today' | 'ruler'>) {
   const language = useLocale();
+  const { perDay, datesEvery } = ruler;
+  const inWords = datesEvery === 1 ? weekdayAndDay : shortDay;
   const ticks = useId();
   return (
     <div aria-hidden="true">
       <svg className={styles.drawing}>
-        <pattern id={ticks} x={nowAt + scale / 2} y={base.up} width={7 * scale} height={strip} patternUnits="userSpaceOnUse">
+        <pattern id={ticks} x={nowAt + perDay / 2} y={base.up} width={7 * perDay} height={strip} patternUnits="userSpaceOnUse">
           {Array.from({ length: 7 }, (_, day) => {
-            const x = (day + 0.5) * scale;
-            const [half, long] = day === 6 ? [2, 21] : [0.8, 14];
+            const x = (day + 0.5) * perDay;
+            const [half, long] = day === 6 || datesEvery === 1 ? [2, 21] : [0.8, 14];
             return <path key={day} className={styles.tick} d={`M${x - half} 0L${x} ${long}L${x + half} 0Z`} />;
           })}
         </pattern>
-        <rect x={nowAt + scale / 2} y={base.up} width="100%" height={strip} fill={`url(#${ticks})`} />
+        <rect x={nowAt + perDay / 2} y={base.up} width="100%" height={strip} fill={`url(#${ticks})`} />
         <SpikesAtRest spikes={spikes} base={base} />
       </svg>
-      {datesWritten(spikes, today, scale).map(({ day, x }) => (
+      {datesWritten(everyone, today, ruler).map(({ day, x }) => (
         <span key={day} className={styles.date} style={{ left: x, top: base.up + 23 }}>
-          {shortDay(day, language)}
+          {inWords(day, language)}
           {day.slice(0, 4) !== today.slice(0, 4) && ` ${day.slice(0, 4)}`}
         </span>
       ))}

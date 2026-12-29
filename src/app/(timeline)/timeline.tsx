@@ -58,7 +58,7 @@ export function Timeline({ limbs, today, todayInWords, hasPassed }: Omit<ViewPro
       )}
       {phone !== true && (
         <div className={styles.wide}>
-          <WideTimeline {...view} />
+          <WideTimeline {...view} everyone={limbs} />
         </div>
       )}
     </>
