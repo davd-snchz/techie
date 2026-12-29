@@ -9,6 +9,7 @@ import { isOver } from '@/rules/connection';
 import { signInPath } from '@/rules/return-path';
 import { visitorIpHeader } from '@/rules/visitor-ip';
 import { disconnect } from './disconnect';
+import { signedInRecently } from './personal-data';
 import { personAsking, type Person } from './sign-in';
 import { noteUse } from './unused-accounts';
 
@@ -88,7 +89,16 @@ export async function describeServer({ better, publicUrl }: Auth, path: string):
 }
 
 export type AskedConnection =
-  | { is: 'asked'; person: Person; /** What the AI says it is called. */ name: string | null; sentTo: AccessTarget }
+  | {
+      is: 'asked';
+      person: Person;
+      /** What the AI says it is called. */
+      name: string | null;
+      sentTo: AccessTarget;
+      /** Whether they can accept. If not, they sign in again first, and `next` asks again. */
+      recent: boolean;
+      next: string;
+    }
   /** After signing in, `next` asks again. */
   | { is: 'signed-out'; next: string }
   /** It was open for too long, or someone changed it on the way. */
@@ -98,20 +108,28 @@ export type AskedConnection =
 export async function askedConnection(auth: Auth, headers: Headers, query: URLSearchParams): Promise<AskedConnection> {
   const asked = await readAsked(auth, query);
   if (!asked) return { is: 'over' };
+  const next = `${startPath}?${asked.original}`;
   const person = await personAsking(auth, headers);
-  if (!person) return { is: 'signed-out', next: `${startPath}?${asked.original}` };
+  if (!person) return { is: 'signed-out', next };
 
   const [program] = await auth.database.select().from(oauthClient).where(eq(oauthClient.clientId, asked.clientId));
-  return program ? { is: 'asked', person, name: nameOfAi(program.name), sentTo: asked.sentTo } : { is: 'over' };
+  if (!program) return { is: 'over' };
+  const recent = await signedInRecently(auth, headers);
+  return { is: 'asked', person, name: nameOfAi(program.name), sentTo: asked.sentTo, recent, next };
 }
 
 export type AnsweredConnection =
   /** `address` is where the AI waits for the answer. */
   | { is: 'answered'; address: string; cookies: string[] }
+  /** They signed in too long ago to accept, and must do it again. */
+  | { is: 'not-recent' }
   /** They are not asked this any more: the page says what happens now. */
   | { is: 'not-asked' };
 
-/** The person says whether the AI can connect. `confirmed` is the id of the account that they were asked about. */
+/**
+ * The person says whether the AI can connect. `confirmed` is the id of the account that they were asked about.
+ * A yes needs a recent sign-in: the connection of whoever stole a session would outlive a change of email.
+ */
 export async function answerConnection(
   auth: Auth,
   given: { query: URLSearchParams; accept: boolean; confirmed: string; headers: Headers; now: Date },
@@ -120,6 +138,7 @@ export async function answerConnection(
   const asked = await readAsked(auth, given.query);
   const person = await personAsking(auth, headers);
   if (!asked || person?.id !== given.confirmed) return { is: 'not-asked' };
+  if (accept && !(await signedInRecently(auth, headers))) return { is: 'not-recent' };
   const mine = connection(person.id, asked.clientId);
 
   if (accept) {

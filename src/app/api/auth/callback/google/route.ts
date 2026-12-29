@@ -28,6 +28,7 @@ export async function GET(request: NextRequest) {
     case 'signed-in':
       await keep('known', result.known);
       await forget('google');
+      await forget('next');
       return redirect(returnPath(result.next));
     case 'new':
       await keep('held', result.held);
@@ -39,7 +40,8 @@ export async function GET(request: NextRequest) {
     case 'cancelled':
       return redirect(result.signingIn ? step('email', result.next) : result.next);
     case 'failed':
-      return redirect(result.signingIn ? step('email', result.next, { google: 'failed' }) : `${result.next}?google=failed`);
+      if (!result.signingIn) return redirect(`${result.next}?google=failed`);
+      return redirect(step('email', (await read('next')) ?? result.next, { google: 'failed' }));
     // From here on, someone inside their account, who left from the page of Settings that `next` says.
     case 'proved':
       await keep('proof', result.proof);
