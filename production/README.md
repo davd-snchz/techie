@@ -1,6 +1,6 @@
 # Techie in production
 
-One computer with Docker runs everything in [`compose.yaml`](compose.yaml): `app`, `db`, `migrate` and, if wanted, `tunnel`. The versions are the images that GitHub Actions stores in `ghcr.io/davd-snchz/techie`, one for each commit of `main` that passed every check.
+One computer with Docker runs everything in [`compose.yaml`](compose.yaml): `app`, `jobs`, `db`, `migrate` and, if wanted, `tunnel`. The versions are the images that GitHub Actions stores in `ghcr.io/davd-snchz/techie`, one for each commit of `main` that passed every check.
 
 ## Deploy a version
 
@@ -9,18 +9,18 @@ git pull
 ./deploy <commit>    # its 40 characters: git rev-parse origin/main
 ```
 
-It downloads the version, applies its migrations, starts it and waits until `/health` answers, which includes the database.
+It downloads the version, applies its migrations, starts it and waits until `/health` answers, which includes the database. Then it starts its `jobs`.
 
 | If | Then |
 |---|---|
 | The version cannot be downloaded, or a migration fails | It stops. The version that was running goes on, and the failed migration leaves nothing behind |
-| The new version does not answer within a minute | The previous one starts again, over the database already migrated |
+| The new version does not answer within a minute, or its `jobs` do not start | The previous one starts again, over the database already migrated, and its `jobs` too if it has them |
 | Techie answers but the tunnel does not connect | The new version stays, and the command ends with an error |
 
 - A version may ask for something new in `.env`. If it is missing, Compose says its name and nothing changes: write it as [`.env.example`](.env.example) says, and deploy again.
 - Every migration must work with the version before it. Actions checks it against the version just before, so do not skip a version that carries a migration.
 - There is no backup before a migration yet: it arrives with [#68](https://github.com/davd-snchz/techie/issues/68).
-- To go back by hand, deploy the earlier commit. The migrations are not undone.
+- To go back by hand, deploy the earlier commit without changing this folder, whose `deploy` knows which versions have `jobs`. The migrations are not undone.
 
 ## Install it on a new computer
 
@@ -64,9 +64,16 @@ In this folder:
 |---|---|
 | `docker compose ps` | What is running, and whether it answers |
 | `docker compose logs --follow app` | What `app` is saying |
+| `docker compose logs jobs` | What Techie has done by itself: how many accounts it has deleted and warned, never whose |
 | `cat .version` | The last version that answered |
 | `docker compose stop tunnel` | Closes the public door, and Techie goes on inside |
 | `docker compose down` | Stops everything and keeps the data. Never add `--volumes`: it deletes them |
 | `./deploy "$(cat .version)"` | Starts it again after that |
 
 After a restart of the computer everything that was running comes back by itself.
+
+### Accounts that nobody uses
+
+Once a day `jobs` deletes the accounts that nobody has used for 24 months, after an email that leaves at least 30 days before. An account stays if its email did not leave, or if Techie has not been running on 30 days since then, so a computer that was off, or whose clock jumps, deletes nothing.
+
+An email has left when the mail server takes it. If the address does not exist, `jobs` is not told. At most `WARNINGS_PER_DAY` leave in a day, and none when it would leave new people without codes.
