@@ -46,7 +46,38 @@
     "title": "Settings",
     "publicName": "Public Name",
     "email": "Email",
+    "saveName": "Save name",
+    "saved": "Saved.",
+    "recovery": "Nobody can recover an account by hand. If you lose this email, you lose the account, so link a second way in.",
+    "language": "Language",
+    "dayOrNight": "Day or night",
+    "by-view": "By view",
+    "day": "Day",
+    "night": "Night",
+    "byViewMeans": "By view: each view chooses between day and night.",
+    "timeZone": "Time zone",
+    "timeZoneMeans": "Your dates are worked out in this zone, on every device.",
+    "saveTimeZone": "Save time zone",
+    "regions": {
+      "Africa": "Africa",
+      "America": "America",
+      "Antarctica": "Antarctica",
+      "Arctic": "Arctic",
+      "Asia": "Asia",
+      "Atlantic": "Atlantic",
+      "Australia": "Australia",
+      "Europe": "Europe",
+      "Indian": "Indian Ocean",
+      "Pacific": "Pacific",
+      "other": "Other"
+    },
     "signOut": "Sign out"
+  },
+  "TimeZoneOffer": {
+    "label": "Time zone",
+    "other": "Your dates are on {account} time. This device is on {device} time.",
+    "use": "Use {device} time",
+    "keep": "Keep {account} time"
   },
   "CodeEmail": {
     "subject": "{code} is your Techie code",

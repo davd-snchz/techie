@@ -3,13 +3,24 @@ import { DatabaseError } from 'pg';
 import { codeTries, type Auth } from '@/auth/auth';
 import { withCodesOf } from '@/auth/code-key';
 import { accountNotFinished, openHeldAccount, sealHeldAccount } from '@/auth/held-account';
+import type { DayOrNight } from '@/rules/day-or-night';
 import { emailAddress } from '@/rules/email';
 import type { Language } from '@/rules/language';
 import { publicName } from '@/rules/public-name';
 import { timeZoneOrUtc } from '@/rules/time-zone';
 import { knownBrowser, takeCodeRequest } from './code-limits';
 
-export type Person = { id: string; publicName: string; email: string; language: Language; timeZone: string };
+export type Person = {
+  id: string;
+  publicName: string;
+  email: string;
+  language: Language;
+  /** The only one that counts for their dates. */
+  timeZone: string;
+  dayOrNight: DayOrNight;
+  /** The zones of a device that they did not want instead of `timeZone`. */
+  declinedTimeZones: string[];
+};
 
 /** What the browser keeps: the `Set-Cookie` headers of the session, and the proof for `askForCode`. */
 type SignedIn = { is: 'signed-in'; cookies: string[]; known: string };
@@ -141,8 +152,8 @@ export async function createAccount(auth: Auth, given: NewAccount): Promise<Crea
 export async function personAsking({ better }: Auth, headers: Headers): Promise<Person | null> {
   const signedIn = await better.api.getSession({ headers, query: { disableRefresh: true } });
   if (!signedIn) return null;
-  const { id, name, email, language, timeZone } = signedIn.user as typeof signedIn.user & Person;
-  return { id, publicName: name, email, language, timeZone };
+  const { id, name, email, language, timeZone, dayOrNight, declinedTimeZones } = signedIn.user as typeof signedIn.user & Person;
+  return { id, publicName: name, email, language, timeZone, dayOrNight, declinedTimeZones };
 }
 
 /** Counts a visit as a use of the session. Gives the cookies that the browser must keep, or forget. */
@@ -159,7 +170,7 @@ export async function signOut({ better }: Auth, headers: Headers): Promise<strin
 const errorCode = (error: unknown) => (error instanceof APIError ? error.body?.code : undefined);
 
 /** The unique index of the database that refused something, if that is what happened. */
-function alreadyUsed(error: unknown): string | undefined {
+export function alreadyUsed(error: unknown): string | undefined {
   for (let cause = error; cause instanceof Error; cause = cause.cause) {
     if (cause instanceof DatabaseError && cause.code === '23505') return cause.constraint;
   }

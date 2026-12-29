@@ -1,8 +1,9 @@
-.switch {
+.choice {
   display: flex;
+  margin-inline: calc(var(--cut-small) / 2);
 }
 
-.language {
+.option {
   --height: 44px;
 
   position: relative;
@@ -13,10 +14,11 @@
   font-size: var(--font-size-body-s);
   font-stretch: calc(var(--font-stretch-bold) * 1%);
   font-weight: var(--font-weight-bold);
+  white-space: nowrap;
 }
 
 /* The slanted ends: the bottom edge is shifted left by the cut. */
-.language::before {
+.option::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -25,15 +27,21 @@
   transform: skewX(calc(-1 * atan2(var(--cut-small), var(--height))));
 }
 
-.language:hover::before {
+.option:hover::before {
   border-color: var(--role-text);
 }
 
-.language[aria-pressed='true'] {
+.option[aria-pressed='true'] {
   color: var(--role-on-action);
 }
 
-.language[aria-pressed='true']::before {
+.option[aria-pressed='true']::before {
   border-color: var(--role-action);
   background: var(--role-action);
+}
+
+@media (width < 480px) {
+  .option {
+    padding: 0 var(--space-4);
+  }
 }

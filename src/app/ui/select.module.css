@@ -1,0 +1,21 @@
+.box {
+  position: relative;
+}
+
+.select {
+  appearance: none;
+  padding-right: var(--space-12);
+  cursor: pointer;
+}
+
+.box::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 4px);
+  right: var(--space-4);
+  width: 14px;
+  height: 8px;
+  background: var(--role-text);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  pointer-events: none;
+}

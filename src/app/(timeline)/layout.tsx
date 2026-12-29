@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { now } from '@/clock';
+import type { Person } from '@/operations/sign-in';
 import { currentPerson } from '../person';
 import { Shell } from '../shell';
 import { Today } from '../today';
@@ -10,22 +11,22 @@ import styles from './layout.module.css';
 export default async function FrontPageLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <FrontPage signedIn={!!(await currentPerson())} />
+      <FrontPage person={await currentPerson()} />
       {children}
     </>
   );
 }
 
-function FrontPage({ signedIn }: { signedIn: boolean }) {
+function FrontPage({ person }: { person: Person | null }) {
   const t = useTranslations('FirstPage');
   return (
-    <Shell link={signedIn ? 'settings' : 'signIn'}>
+    <Shell link={person ? 'settings' : 'signIn'}>
       <main className={styles.main}>
         <h1 className={styles.purpose}>{t('purpose')}</h1>
         <p className={styles.today}>
-          <Today now={now().toISOString()} />
+          <Today now={now().toISOString()} accountTimeZone={person?.timeZone} />
         </p>
-        {signedIn && (
+        {person && (
           <ButtonLink main href="/opportunities/new">
             {t('add')}
           </ButtonLink>

@@ -46,7 +46,38 @@
     "title": "Ajustes",
     "publicName": "Nombre público",
     "email": "Correo",
+    "saveName": "Guardar nombre",
+    "saved": "Guardado.",
+    "recovery": "Nadie puede recuperar una cuenta a mano. Si pierdes este correo, pierdes la cuenta: vincula una segunda forma de entrar.",
+    "language": "Idioma",
+    "dayOrNight": "Día o noche",
+    "by-view": "Según la vista",
+    "day": "Día",
+    "night": "Noche",
+    "byViewMeans": "Según la vista: cada una decide si es de día o de noche.",
+    "timeZone": "Zona horaria",
+    "timeZoneMeans": "Tus fechas se calculan en esta zona, en todos tus dispositivos.",
+    "saveTimeZone": "Guardar zona horaria",
+    "regions": {
+      "Africa": "África",
+      "America": "América",
+      "Antarctica": "Antártida",
+      "Arctic": "Ártico",
+      "Asia": "Asia",
+      "Atlantic": "Atlántico",
+      "Australia": "Australia",
+      "Europe": "Europa",
+      "Indian": "Océano Índico",
+      "Pacific": "Pacífico",
+      "other": "Otras"
+    },
     "signOut": "Cerrar sesión"
+  },
+  "TimeZoneOffer": {
+    "label": "Zona horaria",
+    "other": "Tus fechas van con la hora de {account}. Este dispositivo, con la de {device}.",
+    "use": "Usar la hora de {device}",
+    "keep": "Seguir con la de {account}"
   },
   "CodeEmail": {
     "subject": "{code} es tu código de Techie",

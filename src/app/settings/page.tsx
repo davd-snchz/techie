@@ -1,10 +1,17 @@
 import { useTranslations } from 'next-intl';
 import type { Person } from '@/operations/sign-in';
+import { dayOrNightChoices } from '@/rules/day-or-night';
+import { placeOf, timeZones } from '@/rules/time-zone';
+import { LanguageSwitch } from '../language-switch';
 import { personOrSignIn } from '../person';
 import { Shell } from '../shell';
 import { leave } from '../sign-in/actions';
 import { Button } from '../ui/button';
+import { Choice } from '../ui/choice';
+import { chooseDayOrNight } from './actions';
+import { NameForm } from './name-form';
 import styles from './page.module.css';
+import { TimeZoneForm } from './time-zone-form';
 
 export default async function SettingsPage() {
   return <Settings person={await personOrSignIn()} />;
@@ -13,17 +20,54 @@ export default async function SettingsPage() {
 function Settings({ person }: { person: Person }) {
   const t = useTranslations('Settings');
   return (
-    <Shell slim>
+    // Without the foot, which would offer the language a second time.
+    <Shell slim foot={false}>
       <h1>{t('title')}</h1>
-      <dl className={styles.list}>
-        <dt>{t('publicName')}</dt>
-        <dd>{person.publicName}</dd>
-        <dt>{t('email')}</dt>
-        <dd>{person.email}</dd>
-      </dl>
-      <form action={leave}>
-        <Button>{t('signOut')}</Button>
+      <NameForm publicName={person.publicName} />
+      <section className={styles.setting}>
+        <h2>{t('email')}</h2>
+        <p className={styles.email}>{person.email}</p>
+        <p className={styles.note}>{t('recovery')}</p>
+      </section>
+      <section className={styles.setting}>
+        <h2>{t('language')}</h2>
+        <LanguageSwitch />
+      </section>
+      <section className={styles.setting}>
+        <h2>{t('dayOrNight')}</h2>
+        <Choice
+          label={t('dayOrNight')}
+          name="dayOrNight"
+          options={dayOrNightChoices.map((choice) => ({ value: choice, words: t(choice) }))}
+          current={person.dayOrNight}
+          action={chooseDayOrNight}
+        />
+        <p className={styles.note}>{t('byViewMeans')}</p>
+      </section>
+      <TimeZoneForm timeZone={person.timeZone}>
+        <TimeZoneOptions current={person.timeZone} />
+      </TimeZoneForm>
+      <form action={leave} className={styles.setting}>
+        <div>
+          <Button>{t('signOut')}</Button>
+        </div>
       </form>
     </Shell>
   );
 }
+
+function TimeZoneOptions({ current }: { current: string }) {
+  const t = useTranslations('Settings.regions');
+  return timeZones(current).map(({ region, zones }) => (
+    <optgroup key={region} label={isNamed(region) ? t(region) : t('other')}>
+      {zones.map((zone) => (
+        <option key={zone} value={zone}>
+          {placeOf(zone)}
+        </option>
+      ))}
+    </optgroup>
+  ));
+}
+
+const named = ['Africa', 'America', 'Antarctica', 'Arctic', 'Asia', 'Atlantic', 'Australia', 'Europe', 'Indian', 'Pacific'] as const;
+const isNamed = (region: string): region is (typeof named)[number] => named.some((name) => name === region);

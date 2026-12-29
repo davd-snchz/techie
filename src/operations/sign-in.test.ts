@@ -32,6 +32,8 @@ describe('signing up', () => {
       email,
       language: 'es',
       timeZone: 'America/New_York',
+      dayOrNight: 'by-view',
+      declinedTimeZones: [],
     });
   });
 

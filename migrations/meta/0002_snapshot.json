@@ -1,5 +1,5 @@
 {
-  "id": "8feffbb7-cb56-42a4-b5d5-e2705f31f65a",
+  "id": "ef16a8ea-aec2-44fc-b1ae-9f2ab16dfcc4",
   "prevId": "795ff26b-bd08-45e9-beab-a7f3f7a454ff",
   "version": "7",
   "dialect": "postgresql",
@@ -225,122 +225,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.opportunity": {
-      "name": "opportunity",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "opens_on": {
-          "name": "opens_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closes_on": {
-          "name": "closes_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "starts_on": {
-          "name": "starts_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ends_on": {
-          "name": "ends_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "opportunity_user_id": {
-          "name": "opportunity_user_id",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "opportunity_user_id_user_id_fk": {
-          "name": "opportunity_user_id_user_id_fk",
-          "tableFrom": "opportunity",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "opportunity_has_a_part": {
-          "name": "opportunity_has_a_part",
-          "value": "\"opportunity\".\"closes_on\" is not null or \"opportunity\".\"starts_on\" is not null"
-        },
-        "opportunity_window_closes": {
-          "name": "opportunity_window_closes",
-          "value": "\"opportunity\".\"opens_on\" is null or \"opportunity\".\"closes_on\" is not null"
-        },
-        "opportunity_event_starts": {
-          "name": "opportunity_event_starts",
-          "value": "\"opportunity\".\"ends_on\" is null or \"opportunity\".\"starts_on\" is not null"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.session": {
       "name": "session",
       "schema": "",
@@ -485,6 +369,20 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "day_or_night": {
+          "name": "day_or_night",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'by-view'"
+        },
+        "declined_time_zones": {
+          "name": "declined_time_zones",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
         },
         "created_at": {
           "name": "created_at",

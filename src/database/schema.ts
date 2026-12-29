@@ -1,6 +1,7 @@
 // The tables of Techie. After a change here, `npm run db:generate` writes the migration to review.
 import { sql } from 'drizzle-orm';
 import { boolean, check, date, index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { dayOrNightChoices } from '../rules/day-or-night.ts';
 import { languages } from '../rules/language.ts';
 import { statuses } from '../rules/opportunity.ts';
 
@@ -19,6 +20,9 @@ export const user = pgTable(
     image: text('image'),
     language: text('language', { enum: languages }).notNull(),
     timeZone: text('time_zone').notNull(),
+    dayOrNight: text('day_or_night', { enum: dayOrNightChoices }).notNull().default('by-view'),
+    /** The zones of a device that the person did not want instead of `timeZone`. */
+    declinedTimeZones: text('declined_time_zones').array().notNull().default([]),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
