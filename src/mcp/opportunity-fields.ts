@@ -1,0 +1,44 @@
+import * as z from 'zod';
+import { categories, descriptionLength, modes, statuses, titleLength, type DraftDate, type OpportunityDraft, type Status } from '@/rules/opportunity';
+
+/*
+ * How an AI writes an Opportunity. What the rules check is only described here, so that they say all that is wrong
+ * at once: `meta` tells the AI about it and refuses nothing.
+ */
+
+const date = z.strictObject({
+  date: z.string().describe('A day, as 2027-03-15'),
+  time: z.string().optional().describe('As 14:00. Only if the source gives one: without it, the day ends at 23:59'),
+  time_zone: z.string().optional().describe('The zone of "time", as Europe/Madrid, or Etc/GMT+12 for Anywhere on Earth. Without it, the person\'s'),
+});
+
+export const writtenOpportunity = z.strictObject({
+  title: z.string().meta({ maxLength: titleLength }).describe('As the source writes it'),
+  application_window: z
+    .strictObject({ opens: date.optional(), closes: date })
+    .optional()
+    .describe('When it is possible to apply'),
+  event: z
+    .strictObject({ starts: date, ends: date.optional() })
+    .optional()
+    .describe('When it takes place. Without "ends", it lasts one day'),
+  description: z.string().meta({ maxLength: descriptionLength }).optional().describe("Plain text, in the person's language"),
+  link: z.string().optional().describe('A whole http or https address'),
+  mode: z.string().meta({ enum: [...modes] }).optional(),
+  place: z.string().optional(),
+  category: z.string().meta({ enum: [...categories] }).optional(),
+  status: z.enum(statuses).optional().describe('Without it, pending. Only when the person says that they have applied or do not want it'),
+});
+
+/** The same, as the rules read it. */
+export function draftOf({ application_window: applicationWindow, event, status, ...rest }: z.output<typeof writtenOpportunity>): OpportunityDraft & { status?: Status | undefined } {
+  return {
+    ...rest,
+    status,
+    applicationWindow: applicationWindow ? { opens: dateOf(applicationWindow.opens), closes: dateOf(applicationWindow.closes) } : null,
+    event: event ? { starts: dateOf(event.starts), ends: dateOf(event.ends) } : null,
+  };
+}
+
+const dateOf = (given: z.output<typeof date> | undefined): DraftDate | null =>
+  given ? { date: given.date, time: given.time, timeZone: given.time_zone } : null;

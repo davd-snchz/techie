@@ -32,11 +32,14 @@ const starts = (date: string) => ({ event: { starts: { date }, ends: null } });
 const titles = ({ answer }: { answer: { opportunities: { text: { title: string } }[] } }) => answer.opportunities.map(({ text }) => text.title);
 
 describe('the tools', () => {
-  test('say that they only read', async () => {
+  test('say which ones only read, and none deletes or publishes', async () => {
     const { ai } = await someone(await start(), 'Ada');
-    const tools = await ai.tools();
-    expect(tools.map(({ name }) => name)).toEqual(['find_opportunities', 'get_opportunity']);
-    for (const { annotations } of tools) expect(annotations).toMatchObject({ readOnlyHint: true });
+    const only = (await ai.tools()).map(({ name, annotations }) => [name, annotations?.readOnlyHint, annotations?.destructiveHint]);
+    expect(only).toEqual([
+      ['find_opportunities', true, undefined],
+      ['get_opportunity', true, undefined],
+      ['create_opportunity', false, false],
+    ]);
   });
 
   test('answer in plain JSON', async () => {
@@ -50,7 +53,7 @@ describe('the tools', () => {
     const { visitor, has } = await someone(auth, 'Ada');
     await has('Grant', closes('2027-03-20'));
     const older = await connect(visitor, new Ai(auth, { protocol: 'older' }));
-    expect((await older.tools()).map(({ name }) => name)).toEqual(['find_opportunities', 'get_opportunity']);
+    expect((await older.tools()).map(({ name }) => name)).toEqual(['find_opportunities', 'get_opportunity', 'create_opportunity']);
     expect(titles(await older.use('find_opportunities'))).toEqual(['Grant']);
   });
 
@@ -183,6 +186,50 @@ describe('get_opportunity', () => {
     const none = await ai.use('get_opportunity', { id: 'nothing' });
     expect(none.failed).toBe(true);
     expect(none.answer.errors).toEqual([expect.objectContaining({ code: 'not_found', field: 'id' })]);
+  });
+});
+
+describe('create_opportunity', () => {
+  test('saves all that it is given, and gives it back with its address in Techie', async () => {
+    const { ai } = await someone(await start(), 'Ada');
+    const { failed, answer } = await ai.use('create_opportunity', {
+      title: ' Beca  Aurora ',
+      application_window: { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20', time: '14:00', time_zone: 'America/New_York' } },
+      event: { starts: { date: '2027-09-01', time: '09:00' }, ends: { date: '2027-09-03' } },
+      description: 'Two years.\nBring the form.',
+      link: 'https://example.org/grant',
+      mode: 'in-person',
+      place: 'Málaga',
+      category: 'scholarship',
+      status: 'applied',
+    });
+    expect(failed).toBe(false);
+    expect(answer).toEqual({
+      today: '2027-03-06',
+      time_zone: 'Europe/Madrid',
+      id: expect.any(String),
+      url: `https://techie.example/opportunities/${answer.id}`,
+      status: 'applied',
+      category: 'scholarship',
+      mode: 'in-person',
+      passed: false,
+      next_date: { what: 'starts', date: '2027-09-01', time: '09:00', days_left: 179 },
+      application_window: { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20', time: '14:00', time_zone: 'America/New_York' } },
+      // Without a zone, a time is in the one of the person.
+      event: { starts: { date: '2027-09-01', time: '09:00', time_zone: 'Europe/Madrid' }, ends: { date: '2027-09-03' } },
+      text: { title: 'Beca Aurora', place: 'Málaga', link: 'https://example.org/grant', description: 'Two years.\nBring the form.' },
+    });
+    expect((await ai.use('get_opportunity', { id: answer.id })).answer).toEqual(answer);
+  });
+
+  test('needs only a title and one date, and starts as pending', async () => {
+    const { ai } = await someone(await start(), 'Ada');
+    for (const part of [{ application_window: { closes: { date: '2027-03-20' } } }, { event: { starts: { date: '2027-03-21' } } }]) {
+      const { failed, answer } = await ai.use('create_opportunity', { title: `With ${Object.keys(part)[0]}`, ...part });
+      expect(failed).toBe(false);
+      expect(answer).toMatchObject({ status: 'pending', category: null, text: { link: null, description: null } });
+    }
+    expect(titles(await ai.use('find_opportunities'))).toEqual(['With application_window', 'With event']);
   });
 });
 

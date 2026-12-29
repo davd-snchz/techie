@@ -1,11 +1,13 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod';
 import type { Auth } from '@/auth/auth';
+import { createFromAi } from '@/operations/create-from-ai';
 import { findOpportunities } from '@/operations/find-opportunities';
 import { openOpportunity } from '@/operations/opportunities';
 import type { Person } from '@/operations/sign-in';
 import { isCalendarDay } from '@/rules/day';
 import { categories, statuses } from '@/rules/opportunity';
+import { draftOf, writtenOpportunity } from './opportunity-fields';
 import { failure, foundResult, opportunityResult, result } from './results';
 
 /** What an AI reads about Techie before any tool. */
@@ -73,6 +75,32 @@ the person's.`,
       const found = await openOpportunity(database, person, id);
       if (found) return result(opportunityResult(found, seen));
       return failure({ code: 'not_found', field: 'id', what_to_do: 'Use find_opportunities to get the id of one that exists.' });
+    }),
+  );
+
+  server.registerTool(
+    'create_opportunity',
+    {
+      title: 'Create an Opportunity',
+      description: `Adds one Opportunity to the person's Timeline: a title, and an application window, an event or both. \
+Call it once for each. A new round of applications is another Opportunity; the stages of an event go in its description.
+
+Dates must be the ones of the source:
+- If the day or the month is missing, ask the person. Never guess it.
+- If the year is missing, take the next time that date comes round, and say so.
+- If a weekday does not match its date, ask the person.
+- Never make up a time: if the source gives none, leave "time" out.
+- With a time, use the source's time zone if it is clear. If not, leave "time_zone" out to use the person's. Say which one you used.
+
+Keep the title as in the source. Write the description in the person's language. Leave "status" out unless the person \
+asks for one.`,
+      inputSchema: writtenOpportunity,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    counted(async (written) => {
+      const created = await createFromAi(database, person, draftOf(written), now);
+      if (created.is === 'created') return result(opportunityResult(created.opportunity, seen));
+      return failure(...created.problems.map(({ field, code }) => ({ code, field, what_to_do: code })));
     }),
   );
 }

@@ -21,10 +21,21 @@ export async function createOpportunity(
   const read = readOpportunity(draft, person.timeZone);
   if (read.is === 'wrong') return read;
 
-  const id = randomUUID();
-  const kept = { ...columns(read.opportunity), id, userId: person.id, status: 'pending', createdAt: now, updatedAt: now } as const;
-  await database.insert(opportunity).values(kept);
+  const { id } = await insertOpportunity(database, person, { ...read.opportunity, status: 'pending' }, now);
   return { is: 'created', id };
+}
+
+/** Saves what has already been read, for the operations that create. */
+export async function insertOpportunity(
+  database: Pick<Database, 'insert'>,
+  person: Person,
+  content: Omit<Opportunity, 'id'>,
+  now: Date,
+): Promise<Opportunity> {
+  const id = randomUUID();
+  const kept = { ...columns(content), id, userId: person.id, status: content.status, createdAt: now, updatedAt: now };
+  await database.insert(opportunity).values(kept);
+  return { ...content, id };
 }
 
 /** What is changed, Status included. What is left out stays as it was, and `null` takes a part away. */
