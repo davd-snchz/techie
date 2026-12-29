@@ -1,4 +1,4 @@
-import { calendarDay, clockTime, endOfDay, isCalendarDay, momentAt } from './day.ts';
+import { calendarDay, clockTime, daysBetween, endOfDay, isCalendarDay, momentAt } from './day.ts';
 import type { DraftDate, ExactDate, TimedDate } from './opportunity.ts';
 import { timeZone as knownZone } from './time-zone.ts';
 
@@ -42,4 +42,13 @@ export function convert(date: ExactDate, timeZone: string): Converted {
   // A zone can have two names.
   const source = knownZone(date.timeZone) === knownZone(timeZone) ? null : date;
   return { day: calendarDay(moment, timeZone), time: clockTime(moment, timeZone), source };
+}
+
+/**
+ * Which of two dates comes first, as in `sort`. Two times are compared as moments. If either has none, it is any
+ * hour of its day, so they are compared as days of the person, and on the same day none comes first.
+ */
+export function compareDates(one: ExactDate, other: ExactDate, timeZone: string): number {
+  if (hasTime(one) && hasTime(other)) return momentOf(one, timeZone).getTime() - momentOf(other, timeZone).getTime();
+  return daysBetween(convert(other, timeZone).day, convert(one, timeZone).day);
 }

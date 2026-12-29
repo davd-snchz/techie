@@ -5,30 +5,33 @@ import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { dayInWords } from '@/rules/day';
 import { convert, readDate } from '@/rules/exact-date';
-import type { Problem } from '@/rules/opportunity';
+import type { DateName } from '@/rules/next-date';
+import type { DraftDate, Problem } from '@/rules/opportunity';
 import { Field } from '../../ui/field';
 import { Select } from '../../ui/select';
 import styles from './date-field.module.css';
-import { dateIn, fieldsIn, type DateName, type Fields } from './draft';
+import type { Fields } from './draft';
 
 type Props = {
   name: DateName;
   /** What is in the form at the start or, once it has been sent, what it had then. */
   start: Fields;
+  /** What it says now, as far as it is known. */
+  written: DraftDate | null;
   problems: Problem[];
   /** The one of the account. */
   timeZone: string;
   /** The options of every zone. */
   timeZones: React.ReactNode;
+  onFocus: () => void;
   onTimeRemoved: (form: HTMLFormElement) => void;
 };
 
 /** A date, and only if it is asked for, its time and its zone. */
-export function DateField({ name, start, problems, timeZone, timeZones, onTimeRemoved }: Props) {
+export function DateField({ name, start, written, problems, timeZone, timeZones, onFocus, onTimeRemoved }: Props) {
   const t = useTranslations('OpportunityForm');
   const words = useLocale();
-  const [date, setDate] = useState(() => dateIn(start, name));
-  const [timed, setTimed] = useState(date?.time !== undefined);
+  const [timed, setTimed] = useState(start(`${name}Time`) !== undefined);
   const time = useRef<HTMLDivElement>(null);
 
   const saying = (...codes: Problem['code'][]) => {
@@ -40,23 +43,15 @@ export function DateField({ name, start, problems, timeZone, timeZones, onTimeRe
   function toggle(event: React.MouseEvent<HTMLButtonElement>) {
     const { form } = event.currentTarget;
     flushSync(() => setTimed(!timed));
-    if (!form) return;
-    setDate(dateIn(fieldsIn(new FormData(form)), name));
-    if (timed) onTimeRemoved(form);
-    else time.current?.querySelector('input')?.focus();
+    if (timed && form) onTimeRemoved(form);
+    if (!timed) time.current?.querySelector('input')?.focus();
   }
 
-  const read = date && timed ? readDate(date, timeZone) : null;
+  const read = written && timed ? readDate(written, timeZone) : null;
   const converted = read && !Array.isArray(read) ? convert(read, timeZone) : null;
 
   return (
-    <div
-      className={styles.date}
-      onChange={(event) => {
-        const { form } = event.target as unknown as HTMLInputElement;
-        if (form) setDate(dateIn(fieldsIn(new FormData(form)), name));
-      }}
-    >
+    <div className={styles.date} onFocus={onFocus}>
       <Field name={name} type="date" label={t(name)} defaultValue={start(name)} problem={saying(...ofTheDate)} className={styles.mono} />
       {timed && (
         <div ref={time} className={styles.time} role="group" aria-label={t('timeOf', { date: t(name) })}>

@@ -66,6 +66,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **The addresses of Better Auth** are closed: Techie calls it from its operations. The only one under `/api/auth/` is the way back from Google, and `tests/browser/google.spec.ts` proves it.
 - **What a person chose** in Settings comes with `currentPerson()`. Their `timeZone` is the only one for their dates; the one of the browser is only for whoever has no account. `surfaceOf(person.dayOrNight, 'night')` says how a view that is its own by night is drawn.
 - **An Opportunity** opens in a `Layer`, `src/app/ui/layer.tsx`, at its own address. The pages in `src/app/(timeline)/` share the view under it, which is their layout.
+- **The calendar** of the form and of the details is one, `calendar.tsx`, next to them. It draws what `marksOn()`, in `src/rules/calendar.ts`, says of each day.
 - **What can be done** in a layer goes in its `foot`, which stays in sight.
 - **The Status** changes with `saveStatus`, for `useActionState`, and `StatusNotice` says what changed and offers to undo it. Both are in `src/app/(timeline)/opportunities/status-notice.tsx`.
 - **An icon** is `<Icon name="edit" />`, in `src/app/ui/icons.tsx`, copied from `brand/templates/ui/icons.mjs`.

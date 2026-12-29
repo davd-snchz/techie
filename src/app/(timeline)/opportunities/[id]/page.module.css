@@ -14,33 +14,45 @@
   text-wrap: pretty;
 }
 
-.dates {
+.list {
   display: grid;
   gap: var(--space-2);
 }
 
-.dates > div {
+.list > div {
   display: grid;
-  grid-template-columns: 88px 1fr;
+  grid-template-columns: 88px minmax(0, 1fr);
   align-items: baseline;
 }
 
-.dates dt {
+.list dt {
   font-weight: var(--font-weight-medium);
 }
 
-.dates dd {
+.date {
   font-family: var(--font-family-mono);
   font-size: var(--font-size-body-s);
 }
 
-.dates .source {
-  display: block;
-  color: var(--role-text-muted);
+.urgent {
+  color: var(--role-urgent);
 }
 
-.dates .urgent {
-  color: var(--role-urgent);
+.fact {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.fact svg {
+  flex: none;
+  align-self: center;
+}
+
+.description {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .question {
@@ -77,4 +89,9 @@
 .actions {
   display: flex;
   gap: var(--space-2);
+}
+
+.date .source {
+  display: block;
+  color: var(--role-text-muted);
 }

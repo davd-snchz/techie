@@ -9,6 +9,7 @@ import styles from './layer.module.css';
 type Props = {
   title: string;
   under: string;
+  wide?: boolean;
   /** What can be done with it, always in sight. */
   foot?: React.ReactNode;
   children: React.ReactNode;
@@ -16,9 +17,10 @@ type Props = {
 
 /**
  * What is read or written over a view, without leaving it. On a phone it fills the screen. Its page has an
- * address of its own, and closing it leads to `under`, the address of the view.
+ * address of its own, and closing it leads to `under`, the address of the view. `wide` leaves room for
+ * a calendar beside the words.
  */
-export function Layer({ title, under, foot, children }: Props) {
+export function Layer({ title, under, wide = false, foot, children }: Props) {
   const t = useTranslations('Layer');
   const router = useRouter();
   const id = useId();
@@ -39,7 +41,7 @@ export function Layer({ title, under, foot, children }: Props) {
     <dialog
       ref={layer}
       open
-      className={styles.layer}
+      className={`${styles.layer} ${wide ? styles.wide : ''}`}
       aria-labelledby={id}
       onCancel={(event) => {
         // React also tells it about a question asked over the layer, which closes alone.

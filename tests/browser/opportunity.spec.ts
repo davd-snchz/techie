@@ -157,4 +157,105 @@ test.describe('a person who reads English', () => {
       await expect(details.getByRole('definition')).toHaveText(['Sun 7 Mar 2027, 20:59 6 Mar, 23:59 anywhere on Earth']);
     });
   });
+
+  test('picks the dates on the calendar and adds everything else', async ({ page }) => {
+    await page.goto('/opportunities/new');
+    await signUp(page, 'joan@example.com', 'Joan');
+    const layer = page.getByRole('dialog', { name: 'Add an Opportunity' });
+    const calendar = layer.getByRole('group', { name: 'Calendar' });
+    const month = (name: string) => calendar.getByRole('grid', { name });
+    const day = (name: string) => calendar.getByRole('button', { name });
+
+    await test.step('two months are in sight, from this one, and Closes is the date to pick', async () => {
+      await expect(month('March 2027')).toBeVisible();
+      await expect(month('April 2027')).toBeVisible();
+      await expect(calendar.getByText('Pick the day it closes')).toBeVisible();
+      await expect(day('Saturday 6 March 2027')).toHaveAttribute('aria-current', 'date');
+    });
+
+    await test.step('a day is picked with the mouse, and pressing it again leaves the date empty', async () => {
+      await day('Saturday 20 March 2027').click();
+      await expect(layer.getByLabel('Closes')).toHaveValue('2027-03-20');
+      await expect(day('Saturday 20 March 2027, applications close')).toBeVisible();
+      await expect(day('Friday 19 March 2027, open for applications')).toBeVisible();
+      await day('Saturday 20 March 2027').click();
+      await expect(layer.getByLabel('Closes')).toHaveValue('');
+      await day('Saturday 20 March 2027').click();
+    });
+
+    await test.step('a day is picked with the keyboard, which goes on to other months', async () => {
+      await calendar.getByRole('button', { name: 'Starts' }).press('Enter');
+      await day('Thursday 1 April 2027').focus();
+      await page.keyboard.press('PageDown');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('End');
+      await expect(day('Sunday 9 May 2027')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(layer.getByLabel('Starts')).toHaveValue('2027-05-09');
+      await expect(calendar.getByText('Pick the day the event ends')).toBeVisible();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Space');
+      await expect(layer.getByLabel('Ends')).toHaveValue('2027-05-10');
+    });
+
+    await test.step('a date that is typed is brought to sight', async () => {
+      await layer.getByLabel('Opens').fill('2027-02-15');
+      await expect(day('Monday 15 February 2027, applications open')).toBeVisible();
+    });
+
+    await test.step('the other fields are folded, and a wrong link opens them', async () => {
+      const link = layer.getByLabel('Link');
+      await layer.getByLabel('Title').fill('Aurora scholarship');
+      await expect(link).toBeHidden();
+      await layer.getByText('More details').click();
+      await link.fill('javascript:alert(1)');
+      await layer.getByLabel('Conference or talk').check();
+      await layer.getByLabel('In person').check();
+      await layer.getByLabel('Place').fill('Sala Verdi, Madrid');
+      await layer.getByLabel('Description').fill('Bring:\n<b>a laptop</b> https://example.org');
+      await layer.getByText('More details').click();
+      await layer.getByRole('button', { name: 'Add', exact: true }).click();
+      await expect(link).toBeFocused();
+      await expect(link).toHaveAccessibleDescription('The link has to be a whole web address, such as https://example.com.');
+      await link.fill('https://www.example.com/aurora?year=2027');
+    });
+
+    await test.step('if it cannot be saved, nothing that was chosen is lost', async () => {
+      await page.route('**/opportunities/new', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
+      await layer.getByRole('button', { name: 'Add', exact: true }).click();
+      await expect(layer.getByText("That didn't save. Your text is still here, try again.")).toBeVisible();
+      await expect(layer.getByLabel('Conference or talk')).toBeChecked();
+      await expect(layer.getByLabel('Description')).toHaveValue('Bring:\n<b>a laptop</b> https://example.org');
+      await expect(layer.getByLabel('Ends')).toHaveValue('2027-05-10');
+      await page.unroute('**/opportunities/new');
+    });
+
+    await layer.getByRole('button', { name: 'Add', exact: true }).click();
+    const details = page.getByRole('dialog', { name: 'Details' });
+    await expect(details.getByRole('link', { name: 'www.example.com' })).toHaveAttribute('href', 'https://www.example.com/aurora?year=2027');
+    await expect(details.getByRole('definition').filter({ hasText: /^(Conference or talk|In person|Sala Verdi, Madrid)$/ })).toHaveCount(3);
+    await expect(details.getByText('<b>a laptop</b> https://example.org')).toBeVisible();
+    await expect(details.getByRole('table', { name: 'March 2027' }).getByRole('cell', { name: '20 applications close' })).toBeVisible();
+
+    await test.step('editing opens with everything in sight, and saving loses nothing', async () => {
+      await details.getByRole('link', { name: 'Edit' }).click();
+      const form = page.getByRole('dialog', { name: 'Edit' });
+      await expect(form.getByRole('grid', { name: 'March 2027' })).toBeVisible();
+      await expect(form.getByRole('button', { name: 'Saturday 20 March 2027, applications close' })).toBeVisible();
+      await expect(form.getByLabel('Conference or talk')).toBeChecked();
+      await form.getByLabel('Place').fill('Sala Grande, Madrid');
+      await form.getByRole('button', { name: 'Save' }).click();
+      await expect(details.getByText('Sala Grande, Madrid')).toBeVisible();
+      await expect(details.getByRole('link', { name: 'www.example.com' })).toBeVisible();
+      await expect(details.getByRole('definition').filter({ hasText: /^(Conference or talk|In person)$/ })).toHaveCount(2);
+      await expect(details.getByText('<b>a laptop</b> https://example.org')).toBeVisible();
+    });
+
+    await test.step('on a phone there is one month, that of the Next Date', async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.reload();
+      await expect(details.getByRole('table')).toHaveCount(1);
+      await expect(details.getByRole('table', { name: 'March 2027' })).toBeVisible();
+    });
+  });
 });

@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { boolean, check, date, index, integer, pgTable, text, time, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { dayOrNightChoices } from '../rules/day-or-night.ts';
 import { languages } from '../rules/language.ts';
-import { statuses } from '../rules/opportunity.ts';
+import { categories, modes, statuses } from '../rules/opportunity.ts';
 
 const moment = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -131,6 +131,11 @@ export const opportunity = pgTable(
     endsOn: date('ends_on'),
     endsTime: time('ends_time'),
     endsTimeZone: text('ends_time_zone'),
+    link: text('link'),
+    category: text('category', { enum: categories }),
+    mode: text('mode', { enum: modes }),
+    place: text('place'),
+    description: text('description'),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },

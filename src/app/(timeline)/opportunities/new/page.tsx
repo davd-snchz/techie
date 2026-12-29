@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { now } from '@/clock';
 import { personOrSignIn } from '../../../person';
 import { Layer } from '../../../ui/layer';
 import { addOpportunity } from '../actions';
@@ -7,14 +8,14 @@ import { DateZones } from '../zones';
 
 export default async function NewOpportunityPage() {
   const { timeZone } = await personOrSignIn();
-  return <NewOpportunity timeZone={timeZone} />;
+  return <NewOpportunity now={now()} timeZone={timeZone} />;
 }
 
-function NewOpportunity({ timeZone }: { timeZone: string }) {
+function NewOpportunity(moment: { now: Date; timeZone: string }) {
   const t = useTranslations('OpportunityForm');
   return (
-    <Layer title={t('new')} under="/">
-      <OpportunityForm save={addOpportunity} timeZone={timeZone} timeZones={<DateZones timeZone={timeZone} />} />
+    <Layer title={t('new')} under="/" wide>
+      <OpportunityForm save={addOpportunity} {...moment} timeZones={<DateZones timeZone={moment.timeZone} />} />
     </Layer>
   );
 }

@@ -115,7 +115,7 @@ function given<Changes extends object>(changes: Changes): { [Key in keyof Change
   return Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined)) as ReturnType<typeof given<Changes>>;
 }
 
-function columns({ title, applicationWindow, event }: OpportunityContent) {
+function columns({ title, applicationWindow, event, link, category, mode, place, description }: OpportunityContent) {
   const opens = dateColumns(applicationWindow?.opens);
   const closes = dateColumns(applicationWindow?.closes);
   const starts = dateColumns(event?.starts);
@@ -134,6 +134,11 @@ function columns({ title, applicationWindow, event }: OpportunityContent) {
     endsOn: ends.on,
     endsTime: ends.time,
     endsTimeZone: ends.timeZone,
+    link,
+    category,
+    mode,
+    place,
+    description,
   };
 }
 
@@ -142,7 +147,8 @@ function dateColumns(date: ExactDate | null | undefined) {
   return hasTime(date) ? { on: date.date, time: date.time, timeZone: date.timeZone } : { on: date.date, time: null, timeZone: null };
 }
 
-function fromRow({ id, title, status, ...row }: typeof opportunity.$inferSelect): Opportunity {
+function fromRow(row: typeof opportunity.$inferSelect): Opportunity {
+  const { id, title, status, link, category, mode, place, description } = row;
   const closes = fromColumns(row.closesOn, row.closesTime, row.closesTimeZone);
   const starts = fromColumns(row.startsOn, row.startsTime, row.startsTimeZone);
   return {
@@ -151,6 +157,11 @@ function fromRow({ id, title, status, ...row }: typeof opportunity.$inferSelect)
     status,
     applicationWindow: closes && { opens: fromColumns(row.opensOn, row.opensTime, row.opensTimeZone), closes },
     event: starts && { starts, ends: fromColumns(row.endsOn, row.endsTime, row.endsTimeZone) },
+    link,
+    category,
+    mode,
+    place,
+    description,
   };
 }
 
