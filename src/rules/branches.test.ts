@@ -91,6 +91,42 @@ test('a closing or an end knows whether what it ends has begun, and a start whet
   expect(seen({ starts: '2027-04-01' }, '2027-03-06')).toEqual([['starts', false, false]]);
 });
 
+test('an Event that starts at an hour and has no written end gets no branch for it until it is what counts', () => {
+  // It takes place in New York, where the day ends at 05:59 of the next one in Madrid.
+  const talk: Named = {
+    name: 'talk',
+    status: 'pending',
+    applicationWindow: null,
+    event: { starts: { date: '2027-03-06', time: '18:00', timeZone: 'America/New_York' }, ends: null },
+  };
+  const at = (now: string) =>
+    limbs([talk], now).flatMap(({ goesLast, branches }) =>
+      branches.map(({ date, isNext, begun, lasts }) => ({ name: date.name, day: date.day, time: date.time, daysLeft: date.daysLeft, isNext, begun, lasts, goesLast })),
+    );
+  const start = { name: 'starts', day: '2027-03-07', time: '00:00', daysLeft: 1, isNext: true, begun: false, lasts: false, goesLast: false };
+  const end = { name: 'ends', day: '2027-03-07', time: '05:59', daysLeft: 0, isNext: true, begun: true, lasts: false, goesLast: false };
+
+  expect(at('2027-03-06T22:59:00Z')).toEqual([start]);
+  // Under way, and still the day it starts, so it keeps its place.
+  expect(at('2027-03-06T23:00:00Z')).toEqual([end]);
+  expect(at('2027-03-07T04:58:59Z')).toEqual([end]);
+  expect(at('2027-03-07T04:59:00Z')).toEqual([]);
+});
+
+test('that end goes last if, for the person, it falls on the day after the start', () => {
+  // From 20:00 to 23:59 in Lisbon, which is an hour behind Madrid.
+  const dinner: Named = {
+    name: 'dinner',
+    status: 'pending',
+    applicationWindow: null,
+    event: { starts: { date: '2027-03-06', time: '20:00', timeZone: 'Europe/Lisbon' }, ends: null },
+  };
+  const at = (now: string) => limbs([dinner], now).map(({ next, goesLast }) => [next.name, next.day, next.daysLeft, goesLast]);
+
+  expect(at('2027-03-06T21:00:00Z')).toEqual([['ends', '2027-03-07', 1, false]]);
+  expect(at('2027-03-06T23:30:00Z')).toEqual([['ends', '2027-03-07', 0, true]]);
+});
+
 /** Each group as `week: it opens*, other closes`. `(4 weeks)` goes before a branch with nothing in the four before it. */
 const groups = (...given: Named[]) =>
   inGroups(limbs(given)).map(
