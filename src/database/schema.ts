@@ -366,6 +366,9 @@ export const opportunity = pgTable(
      */
     addedByAiAt: moment('added_by_ai_at'),
     addedByAiName: text('added_by_ai_name'),
+    /** The same of the last time that a Connected AI changed it. What the person changes later does not take it away. */
+    editedByAiAt: moment('edited_by_ai_at'),
+    editedByAiName: text('edited_by_ai_name'),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
@@ -373,6 +376,7 @@ export const opportunity = pgTable(
     index('opportunity_user_id').on(table.userId),
     ...contentChecks('opportunity', table),
     check('opportunity_added_by_ai', sql`${table.addedByAiName} is null or ${table.addedByAiAt} is not null`),
+    check('opportunity_edited_by_ai', sql`${table.editedByAiName} is null or ${table.editedByAiAt} is not null`),
   ],
 );
 

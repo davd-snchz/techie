@@ -3,10 +3,23 @@ import type { Database } from '@/database/client';
 import { opportunity } from '@/database/schema';
 import { readOpportunity, type OpportunityDraft, type Problem, type Status } from '@/rules/opportunity';
 import { warningsAbout, type Warning } from '@/rules/warnings';
+import type { Transaction } from './email-quota';
 import { comparableOpportunities, insertOpportunity, type Opportunity } from './opportunities';
 import type { Person } from './sign-in';
 
 const day = 24 * 60 * 60 * 1000;
+
+/** What would otherwise prevent saving, once the AI has been told. */
+export type Allowed = { duplicate: boolean; passed: boolean };
+
+/** What an AI has to be told before saving. A duplicate is not even looked for once it is allowed. */
+export const doubtsIn = (warnings: Warning[], allowed: Allowed) =>
+  warnings.filter(({ code }) => code === 'possible-duplicate' || (code === 'date-passed' && !allowed.passed));
+
+/** The AIs of a person save one at a time. At once, they would not see each other: neither to count them nor to compare them. */
+export async function oneAiAtATime(transaction: Transaction, person: Person): Promise<void> {
+  await transaction.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`created by the AIs of ${person.id}`}, 0))`);
+}
 
 /** Which AI is asking, and how many Opportunities all those of a person can add in a day. */
 export type AskingAi = { ai: { name: string | null }; perDay: number };
@@ -15,8 +28,7 @@ export type WrittenByAi = {
   draft: OpportunityDraft & { status?: Status | undefined };
   /** Whether it was understood whole. If not, it is only judged. */
   complete: boolean;
-  /** What would otherwise prevent saving, once the AI has been told. */
-  allowed: { duplicate: boolean; passed: boolean };
+  allowed: Allowed;
 };
 
 export type CreatedFromAi =
@@ -41,8 +53,7 @@ export async function createFromAi(
   const { draft, complete, allowed } = written;
   const { timeZone } = person;
   return database.transaction(async (transaction) => {
-    // One at a time for each person, or several at once would not see each other: neither to count them nor to compare them.
-    await transaction.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`created by the AIs of ${person.id}`}, 0))`);
+    await oneAiAtATime(transaction, person);
 
     const [first] = await transaction
       .select({ at: opportunity.addedByAiAt })
@@ -57,7 +68,7 @@ export async function createFromAi(
     const read = readOpportunity(draft, timeZone);
     const others = allowed.duplicate ? [] : await comparableOpportunities(transaction, person);
     const warnings = warningsAbout(draft, { others, now, timeZone });
-    const doubts = warnings.filter(({ code }) => code === 'possible-duplicate' || (code === 'date-passed' && !allowed.passed));
+    const doubts = doubtsIn(warnings, allowed);
     if (read.is === 'wrong') return { is: 'refused', problems: read.problems, doubts };
     if (!complete || doubts.length > 0) return { is: 'refused', problems: [], doubts };
 

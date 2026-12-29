@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { Found } from '@/operations/find-opportunities';
 import type { Opportunity } from '@/operations/opportunities';
 import type { Person } from '@/operations/sign-in';
@@ -54,6 +55,18 @@ export function opportunityResult(one: Opportunity, seen: Seen) {
     text: { title: one.title, place: one.place, link: one.link, description: one.description },
   };
 }
+
+/** What a change has left, and what it has changed as it was before, in the shape that takes it back. */
+export function changedResult({ before, after }: { before: Opportunity; after: Opportunity }, seen: Seen) {
+  const now = opportunityResult(after, seen);
+  const { status, category, mode, application_window, event, text } = opportunityResult(before, seen);
+  const previous = whatDiffers({ status, category, mode, application_window, event }, now);
+  const words = whatDiffers(text, now.text);
+  return { ...now, previous: { ...previous, ...(Object.keys(words).length > 0 && { text: words }) } };
+}
+
+const whatDiffers = <Fields extends object>(fields: Fields, others: NoInfer<Fields>) =>
+  Object.fromEntries(Object.entries(fields).filter(([name, value]) => !isDeepStrictEqual(value, others[name as keyof Fields])));
 
 const day = ({ person, now }: Seen) => ({ today: calendarDay(now, person.timeZone), time_zone: person.timeZone });
 

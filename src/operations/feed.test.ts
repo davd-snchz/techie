@@ -125,7 +125,7 @@ test('one that is created to publish it is saved in the Timeline too, and both o
   const id = idOf(await publishNew(database, ada, draft, now, limits));
   const [own, ...others] = await timelineOpportunities(database, ada);
   expect(others).toEqual([]);
-  expect(own).toEqual({ ...draft, id: own!.id, status: 'pending', addedByAi: null });
+  expect(own).toEqual({ ...draft, id: own!.id, status: 'pending', addedByAi: null, editedByAi: null });
   expect(await postOf(database, ada, own!.id)).toBe(id);
 
   const wrong = await publishNew(database, ada, { ...draft, ...closing('2027-03-05'), title: 'Late' }, now, limits);

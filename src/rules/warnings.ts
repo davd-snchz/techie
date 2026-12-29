@@ -1,8 +1,8 @@
 import { sameDayLater } from './calendar';
 import { calendarDay } from './day';
-import { compareDates, convert, dateSoFar, momentOf } from './exact-date';
+import { compareDates, convert, dateSoFar, hasTime, momentOf } from './exact-date';
 import { eventAhead, type DateName } from './next-date';
-import type { ExactDate, OpportunityDraft, Status } from './opportunity';
+import type { ExactDate, OpportunityContent, OpportunityDraft, Status } from './opportunity';
 import { possibleDuplicate, type Comparable } from './possible-duplicate';
 
 /** Something that looks odd, and may be right. It never prevents saving. */
@@ -58,6 +58,46 @@ export function warningsAbout(draft: OpportunityDraft & { status?: Status }, { o
   const twin = possibleDuplicate(draft, others, timeZone);
   if (twin) warnings.push({ field: twin.same, code: 'possible-duplicate', other: twin.other });
   return warnings;
+}
+
+/** Which dates each warning is about. A possible duplicate is not told by them alone. */
+const datesBehind = ({ field, code }: Exclude<Warning, { code: 'possible-duplicate' }>): DateName[] => {
+  if (code === 'date-passed') return [field];
+  if (code === 'closes-after-start') return ['closes', 'starts'];
+  return field === 'opens' || field === 'closes' ? ['opens', 'closes'] : ['starts', 'ends'];
+};
+
+/**
+ * What a change makes look odd. What it leaves as it was says nothing again: a date that had already passed, or
+ * another Opportunity that it already repeated. The new Status alone brings nothing, so that it can always be undone.
+ */
+export function warningsBrought(
+  before: OpportunityContent,
+  after: OpportunityDraft & { status: Status },
+  { others = [], now, timeZone }: Given,
+): Warning[] {
+  const already = warningsAbout({ ...before, status: after.status }, { now, timeZone });
+  const [old, written] = [datesByName(before, timeZone), datesByName(after, timeZone)];
+  const isNew = (warning: Warning) =>
+    warning.code === 'possible-duplicate' ||
+    !already.some(({ field, code }) => field === warning.field && code === warning.code) ||
+    datesBehind(warning).some((name) => !isSame(old[name], written[name]));
+  const notRepeated = others.filter((other) => !possibleDuplicate(before, [other], timeZone));
+  return warningsAbout(after, { others: notRepeated, now, timeZone }).filter(isNew);
+}
+
+const datesByName = ({ applicationWindow, event }: Pick<OpportunityDraft, 'applicationWindow' | 'event'>, timeZone: string) => ({
+  opens: dateSoFar(applicationWindow?.opens, timeZone),
+  closes: dateSoFar(applicationWindow?.closes, timeZone),
+  starts: dateSoFar(event?.starts, timeZone),
+  ends: dateSoFar(event?.ends, timeZone),
+});
+
+/** Whether two dates are written the same. */
+function isSame(one: ExactDate | null, other: ExactDate | null): boolean {
+  if (!one || !other) return one === other;
+  if (!hasTime(one) || !hasTime(other)) return one.date === other.date && hasTime(one) === hasTime(other);
+  return one.date === other.date && one.time === other.time && one.timeZone === other.timeZone;
 }
 
 /** Moves the last date of a part by the years it takes to be ahead, and the first one with it if they are in order. */
