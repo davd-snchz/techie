@@ -226,7 +226,7 @@
     "none": "No AI is connected.",
     "what": "They can see, create and edit your Opportunities. They cannot delete or publish them.",
     "sameName": "Each AI chooses its own name, and another one can use the same. Look at where its access can be sent, and since when. If you do not recognise one, disconnect it.",
-    "unnamed": "An AI without a name",
+    "unnamed": "An AI with no name",
     "goesTo": "Its access can be sent to <places></places>.",
     "program": "a program on one of your devices",
     "describedAt": "It describes itself at <strong>{domain}</strong>.",
