@@ -20,6 +20,13 @@ export function readDate({ date, time, timeZone: written }: DraftDate, timeZone:
   return problems.length > 0 ? problems : { date, time, timeZone: zone };
 }
 
+/** What can be told of a date that is still being written. Until its time is finished, it is a day. */
+export function dateSoFar(given: DraftDate | null | undefined, timeZone: string): ExactDate | null {
+  if (!given || !isCalendarDay(given.date)) return null;
+  const read = readDate(given, timeZone);
+  return Array.isArray(read) ? { date: given.date } : read;
+}
+
 /** A date in the zone of a person. */
 export type Converted = {
   /** The day it falls on for the person. */

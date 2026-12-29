@@ -4,6 +4,7 @@ import type { Database } from '@/database/client';
 import { opportunity } from '@/database/schema';
 import { hasTime } from '@/rules/exact-date';
 import { readOpportunity, type ExactDate, type OpportunityContent, type OpportunityDraft, type Problem, type Status } from '@/rules/opportunity';
+import type { Comparable } from '@/rules/possible-duplicate';
 import type { Person } from './sign-in';
 
 export type Opportunity = OpportunityContent & { id: string; status: Status };
@@ -116,6 +117,23 @@ export async function discardedOpportunities(database: Database, person: Person)
     .where(and(eq(opportunity.userId, person.id), eq(opportunity.status, 'discarded')))
     .orderBy(desc(opportunity.updatedAt), opportunity.id);
   return rows.map(fromRow);
+}
+
+/**
+ * All that the person has, whatever its Status, to look for a possible duplicate of what is going to enter their
+ * Timeline. The latest goes first. `except` is the original of a duplicate, which is no surprise.
+ */
+export async function comparableOpportunities(
+  database: Database,
+  person: Person,
+  { except }: { except?: string } = {},
+): Promise<Comparable[]> {
+  const rows = await database
+    .select()
+    .from(opportunity)
+    .where(and(eq(opportunity.userId, person.id), except ? ne(opportunity.id, except) : undefined))
+    .orderBy(desc(opportunity.createdAt), opportunity.id);
+  return rows.map(fromRow).map(({ id, title, status, link, applicationWindow, event }) => ({ id, title, status, link, applicationWindow, event }));
 }
 
 const ownedBy = (person: Person, id: string) => and(eq(opportunity.id, id), eq(opportunity.userId, person.id));

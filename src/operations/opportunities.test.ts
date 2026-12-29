@@ -3,7 +3,7 @@ import { createTestAuth, Visitor } from '../../tests/operations/visitor';
 import type { Database } from '@/database/client';
 import { datesOf } from '@/rules/next-date';
 import type { OpportunityDraft } from '@/rules/opportunity';
-import { createOpportunity, deleteOpportunity, discardedOpportunities, duplicateOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
+import { comparableOpportunities, createOpportunity, deleteOpportunity, discardedOpportunities, duplicateOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
 import { changeSettings } from './settings';
 import type { Person } from './sign-in';
 
@@ -299,4 +299,21 @@ test('the Timeline has what the person keeps, pending or applied, and nothing of
   expect(timeline.map(({ id }) => id).toSorted()).toEqual([pending, applied].toSorted());
   expect(timeline).toContainEqual(await openOpportunity(database, ada, applied));
   expect((await timelineOpportunities(database, eve)).map(({ id }) => id)).toEqual([hers]);
+});
+
+test('what a new Opportunity is compared with is all that the person has, discarded or not, except the original of a duplicate', async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const [id, discarded] = [await created(database, ada), await created(database, ada, { ...draft, title: 'Beca Boreal' })];
+  await updateOpportunity(database, ada, discarded, { status: 'discarded' }, later);
+  await created(database, eve);
+
+  const { applicationWindow, event, link } = draft;
+  const [first, second] = [
+    { id, title: 'Beca Aurora', status: 'pending', applicationWindow, event, link },
+    { id: discarded, title: 'Beca Boreal', status: 'discarded', applicationWindow, event, link },
+  ];
+  const all = await comparableOpportunities(database, ada);
+  expect(all).toHaveLength(2);
+  expect(all).toEqual(expect.arrayContaining([first, second]));
+  expect(await comparableOpportunities(database, ada, { except: id })).toEqual([second]);
 });

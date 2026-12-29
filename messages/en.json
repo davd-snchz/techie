@@ -281,6 +281,17 @@
       "not-a-category": "Choose a Category from the list.",
       "not-a-mode": "Choose a mode from the list.",
       "description-too-long": "The description can have up to 2,000 characters."
+    },
+    "warnings": {
+      "date-passed": "This date has already passed.",
+      "closes-after-start": "It closes after the event starts. That can be right, but check both dates.",
+      "far-away": "It is more than a year and a half away. Is {year} the right year?",
+      "same-link": "{status, select, discarded {You already have one with this link, and it is discarded: “{title}”.} other {You already have one with this link: “{title}”.}}",
+      "same-title": "{status, select, discarded {You already have one with this title and one of these dates, and it is discarded.} other {You already have one with this title and one of these dates.}}",
+      "moveIt": "Move it to {year}",
+      "moveBoth": "{years, plural, =1 {Move both dates to the next year} other {Move both dates # years on}}",
+      "see": "See it",
+      "seeApart": "See it, in another tab"
     }
   },
   "Calendar": {

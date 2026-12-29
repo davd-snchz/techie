@@ -82,6 +82,11 @@ is feminine in Spanish: "la Timeline".
 | Pending, with its Application Window closed and its Event ahead | Did you apply? Applications have closed, but the event is not over. | ¿La solicitaste? El plazo ya cerró, pero el evento aún no ha terminado. |
 | Deleting | Delete “Drone contest”? It is permanent and cannot be undone. | ¿Eliminar «Concurso de drones»? Es definitivo y no se puede deshacer. |
 | Duplicating | This is a copy, not saved yet. Change the dates for the next round. | Es una copia y aún no se ha guardado. Cambia las fechas para la próxima ronda. |
+| A date that has passed, in the form | This date has already passed. Move it to 2028 | Esta fecha ya pasó. Pasarla a 2028 |
+| Applications that close once the Event has started | It closes after the event starts. That can be right, but check both dates. | Cierra después de que empiece el evento. Puede ser correcto, pero revisa las dos fechas. |
+| A date very far away | It is more than a year and a half away. Is 2029 the right year? | Falta más de año y medio. ¿Es 2029 el año correcto? |
+| A possible duplicate, by its link | You already have one with this link: “Drone contest”. See it | Ya tienes una con este enlace: «Concurso de drones». Verla |
+| A possible duplicate, by its title | You already have one with this title and one of these dates. See it | Ya tienes una con este título y alguna de estas fechas. Verla |
 | Nothing close | Nothing closes this week. | Esta semana no cierra nada. |
 | Black Hole | What has passed. | Lo que ya pasó. |
 | Published | Published in the Feed. | Publicado en el Feed. |

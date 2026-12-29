@@ -1,5 +1,5 @@
-import { calendarDay, daysBetween, endOfDay, isCalendarDay } from './day';
-import { convert, hasTime, momentOf, readDate, type Converted } from './exact-date';
+import { calendarDay, daysBetween, endOfDay } from './day';
+import { convert, dateSoFar, hasTime, momentOf, type Converted } from './exact-date';
 import type { DraftDate, ExactDate, OpportunityDates, OpportunityDraft, Status } from './opportunity';
 
 export type DateName = 'opens' | 'closes' | 'starts' | 'ends';
@@ -37,12 +37,7 @@ export function datesOf(opportunity: Dated, now: Date, timeZone: string): DateSe
 
 /** The dates that are already right in something half written, where any of them may be missing. */
 export function datesWritten({ status, applicationWindow, event }: HalfWritten, now: Date, timeZone: string): DateSeen[] {
-  const right = (given: DraftDate | null): ExactDate | null => {
-    if (!given || !isCalendarDay(given.date)) return null;
-    const read = readDate(given, timeZone);
-    // Until its time is finished, it is still a day.
-    return Array.isArray(read) ? { date: given.date } : read;
-  };
+  const right = (given: DraftDate | null) => dateSoFar(given, timeZone);
   const written: HalfDated = {
     status,
     applicationWindow: applicationWindow && { opens: right(applicationWindow.opens), closes: right(applicationWindow.closes) },
