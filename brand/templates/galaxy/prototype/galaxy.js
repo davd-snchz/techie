@@ -1,11 +1,11 @@
 // PROTOTYPE. One engine on a 2D canvas; `V` says what each variant does. Physics taken from ../sky.js.
 const $ = (id) => document.getElementById(id), query = new URLSearchParams(location.search);
-const chosen = VARIANTS[query.get('variant')] ? query.get('variant') : 'A', V = VARIANTS[chosen], scene = SCENES[query.get('data')] ? query.get('data') : 'normal', RAW = SCENES[scene].list;
+const chosen = VARIANTS[query.get('variant')] ? query.get('variant') : 'C', V = VARIANTS[chosen], scene = SCENES[query.get('data')] ? query.get('data') : 'normal', RAW = SCENES[scene].list;
 const RAD = Math.PI / 180, PHI = (1 + Math.sqrt(5)) / 2, THREAD = 190, HIT = [250, 900], T0 = sample.today, C = COLOURS;
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches, phone = matchMedia('(max-width:800px)');
 const stage = $('stage'), canvas = stage.querySelector('canvas'), g = canvas.getContext('2d'), snippet = $('snippet'), panel = $('panel');
 let day = 0, amount = Infinity, minutes = 2, lines = true, auto = !still && !V.names, paused = still, straight = query.get('thread') === 'straight';
-let stars = [], passed = [], falling = [], w = 0, h = 0, unit = 1, zoom = 1, zoomTo = 1, span = V.span, spanTo = V.span, angle = 0, speed = 0, tilt = V.tilt && innerWidth <= 800 ? 0.45 : V.tilt, cx = 0, cy = 0;
+let stars = [], passed = [], falling = [], w = 0, h = 0, unit = 1, zoom = 1, zoomTo = 1, span = V.span, spanTo = V.span, angle = 0, speed = 0, tilt = innerWidth <= 800 ? V.phoneTilt : V.tilt, cx = 0, cy = 0;
 let hover = null, fixed = null, preview = 0, since = 0, held = null, view = null, pointer = null, shown = null, side = null, overHole = false;
 const armOf = new Map(); // the arm of each one is remembered, so that it never jumps to another
 
@@ -100,7 +100,8 @@ const thread = (a, b, colour, wide) => {
   g.stroke();
 };
 const ring = (r, from, to, wide, colour) => { g.beginPath(); for (let a = from; a <= to; a += 4) { const p = project(r * Math.cos((a - angle) * RAD), r * Math.sin((a - angle) * RAD)); g.lineTo(p.x, p.y); } g.strokeStyle = colour; g.lineWidth = wide; g.stroke(); };
-const written = (text, x, y, font, colour) => { g.font = font; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = C.bg; g.strokeText(text, x, y); g.fillStyle = colour; g.fillText(text, x, y); };
+let taken = [];
+const written = (text, x, y, font, colour) => { g.font = font; const W = g.measureText(text).width / 2 + 4; if (V.names && taken.some((q) => x - W < q[2] && x + W > q[0] && y - 14 < q[3] && y + 5 > q[1])) return; g.font = font; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = C.bg; g.strokeText(text, x, y); g.fillStyle = colour; g.fillText(text, x, y); };
 
 let sides = new Map(), gulp = 0;
 const draw = () => {
@@ -108,6 +109,7 @@ const draw = () => {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.setTransform(k, 0, 0, k, (w / 2 + cx) * k, (h / 2 + cy) * k); g.lineJoin = 'miter';
   const reach = V.span ? EDGE * 1.9 : EDGE + 10;
   if (lines) for (let arm = 0; arm < 4; arm++) { g.beginPath(); for (let r = HOLE; r < reach; r *= 1.02) { const p = project(...flat(arm, r)); g.lineTo(p.x, p.y); } g.strokeStyle = C.line; g.lineWidth = 1.2; g.stroke(); }
+  const scale0 = () => {
   for (const n of V.marks) {
     const r = rad(n); if (V.span && (r > EDGE || r < FIRST + 45)) continue;
     if (V.rings) ring(r, 0, 360, 1, C.line);
@@ -115,6 +117,8 @@ const draw = () => {
     written(n === 1 ? 'mañana' : n === 365 ? '1 año' : `${n} días`, p.x, p.y + 4, '12px "Geist Mono"', C.muted);
   }
   if (V.groups) GROUPS.forEach(([name], arm) => { const p = project(...flat(arm, EDGE * 0.97)); written(name, p.x, p.y, '700 13px Archivo', C.muted); });
+  };
+  if (!V.names) scale0();
   const one = fixed ?? held?.star ?? hover, on = one?.o.id;
   // At rest, thin threads if every date is a Star; the chosen one gets its blade and a heavier thread.
   const mates = (id) => stars.filter((s) => s.o.id === id);
@@ -148,11 +152,11 @@ const draw = () => {
     const t = Math.max(0, Math.min(1, f.t)), u = t ** 2.6, r = f.r + (6 - f.r) * u, p = project(...flat(f.s.arm, Math.max(r, 6)), f.s.z * (1 - u)), ahead = Math.atan2(-p.y, -p.x), long = 1 + 2.6 * Math.sin(Math.PI * Math.min(1, u * 1.1)) , thin = 1 - 0.75 * u;
     g.save(); g.translate(p.x, p.y); g.rotate(ahead); g.scale(long * thin, thin * (1 - 0.4 * u)); g.rotate(-ahead); mark(f.s.type, 0, 0, f.s.size * b, f.s.urgent ? C.urgent : C.text, f.s.urgent); g.restore();
   }
-  if (V.names) names(order.map(([s]) => s));
+  if (V.names) { names(order.map(([s]) => s)); scale0(); }
 };
 /** The names of the next ones, wherever they fit. */
 const names = (visible) => {
-  const boxes = [[-HOLE * unit * zoom, -HOLE * unit * zoom, HOLE * unit * zoom, HOLE * unit * zoom]], hit = (a) => a[0] < -w / 2 - cx || a[2] > w / 2 - cx || a[1] < -h / 2 - cy + 60 || a[3] > h / 2 - cy - 10 || boxes.some((q) => a[0] < q[2] && a[2] > q[0] && a[1] < q[3] && a[3] > q[1]);
+  const boxes = taken = [[-HOLE * unit * zoom, -HOLE * unit * zoom, HOLE * unit * zoom, HOLE * unit * zoom]], hit = (a) => a[0] < -w / 2 - cx || a[2] > w / 2 - cx || a[1] < -h / 2 - cy + 60 || a[3] > h / 2 - cy - 10 || boxes.some((q) => a[0] < q[2] && a[2] > q[0] && a[1] < q[3] && a[3] > q[1]);
   for (const s of visible) { const p = place(s), r = s.size * bulk() * 0.5; boxes.push([p.x - r, p.y - r, p.x + r, p.y + r]); }
   g.textAlign = 'left';
   for (const s of visible.filter((s) => s.next && s !== shown).sort((a, b) => a.i - b.i).slice(0, V.names)) {
@@ -295,7 +299,7 @@ keys.addEventListener('click', (e) => { const id = e.target.dataset.k; if (id ==
 document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => scale(+b.dataset.zoom)));
 document.querySelectorAll('[data-span]').forEach((b) => b.addEventListener('click', () => { spanTo = +b.dataset.span; spans(); }));
 $('spans').hidden = !V.span; spans();
-$('centre').addEventListener('click', () => { zoomTo = 1; tilt = V.tilt && phone.matches ? 0.45 : V.tilt; if (V.span) spanTo = V.span; spans(); setTimeout(arrange, 350); });
+$('centre').addEventListener('click', () => { zoomTo = 1; tilt = phone.matches ? V.phoneTilt : V.tilt; if (V.span) spanTo = V.span; spans(); setTimeout(arrange, 350); });
 $('options').addEventListener('click', () => $('choices').showModal());
 const choose = (name, act) => document.querySelectorAll(`[data-${name}]`).forEach((b) => b.addEventListener('click', () => { document.querySelectorAll(`[data-${name}]`).forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); act(+b.dataset[name]); }));
 choose('amount', (n) => { amount = n || Infinity; stars = []; load(); }); choose('minutes', (n) => { minutes = n; });
