@@ -5,7 +5,7 @@ import type { Auth } from '@/auth/auth';
 import * as schema from '@/database/schema';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
 import { createOpportunity } from './opportunities';
-import { deleteAccount, signedInRecently } from './personal-data';
+import { deleteAccount, personalData, signedInRecently } from './personal-data';
 
 const now = new Date('2027-03-06T20:00:00Z');
 const minute = 60_000;
@@ -47,6 +47,12 @@ async function everythingOf(auth: Auth, name: string): Promise<Visitor> {
 // From the schema and not from Postgres, which can already have the tables of the next version.
 const tables = Object.entries<unknown>(schema).filter((entry): entry is [string, PgTable] => is(entry[1], PgTable));
 
+/** What would let someone else in as the person. It is the only thing left out of the download. */
+const secrets: Record<string, string[]> = {
+  session: ['token'],
+  account: ['accessToken', 'refreshToken', 'idToken', 'password'],
+};
+
 type Rows = Record<string, unknown>[];
 
 /** Every row of the tables that hold data of people. */
@@ -72,6 +78,44 @@ async function eveAndAda() {
 test('no table that belongs to another one is taken for one about nobody', () => {
   const belonging = tables.filter(([, table]) => getTableConfig(table).foreignKeys.length > 0).map(([name]) => name);
   expect(belonging.filter((name) => aboutNobody.includes(name))).toEqual([]);
+});
+
+test('the download has every column of every row of the person, except their secrets, and nothing of the others', async () => {
+  const { auth, ada, onlyEve, both } = await eveAndAda();
+
+  const text = JSON.stringify(await personalData(auth, ada.headers, now));
+  const downloaded = Object.values(JSON.parse(text) as object).flat();
+
+  for (const [table, rows] of Object.entries(both)) {
+    for (const row of rows) {
+      const isEves = onlyEve[table]!.some((hers) => hers.id === row.id);
+      const shown = Object.entries(row).filter(([column]) => !secrets[table]?.includes(column));
+      const expected = JSON.parse(JSON.stringify(Object.fromEntries(shown)));
+      if (isEves) expect(downloaded).not.toContainEqual(expected);
+      else expect(downloaded, `a row of "${table}" is not in the download as it is`).toContainEqual(expected);
+
+      for (const secret of secrets[table] ?? []) expect(text).not.toContain(row[secret]);
+    }
+  }
+  expect(text).not.toContain('Eve');
+});
+
+test('the download says when it was made, and has a name for each thing', async () => {
+  const { auth, ada } = await eveAndAda();
+
+  expect(await personalData(auth, ada.headers, now)).toMatchObject({
+    downloadedAt: now,
+    account: { email: 'ada@example.com', publicName: 'Ada', language: 'en', timeZone: 'Europe/Madrid' },
+    waysToSignIn: [{ providerId: 'google', accountId: 'sub-of-Ada' }],
+    sessions: [{ ipAddress: '198.51.100.1' }],
+    opportunities: [{ title: 'Something of Ada', status: 'pending', closesOn: '2027-03-20' }],
+  });
+});
+
+test('nobody downloads anything without a session', async () => {
+  const { auth, ada } = await eveAndAda();
+  await ada.signOut();
+  expect(await personalData(auth, ada.headers, now)).toBeNull();
 });
 
 test('deleting the account leaves nothing of the person, and everything of the others', async () => {
