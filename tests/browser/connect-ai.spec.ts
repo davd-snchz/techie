@@ -3,6 +3,9 @@ import { createServer } from 'node:http';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { signUp } from './account';
+import { visitorAt } from './known-proxy';
+
+test.use(visitorAt('198.51.100.47'));
 
 /** A program on this device that wants to connect, as Claude Code does: it signs up and waits at a port. */
 async function program(request: APIRequestContext, name: string) {
