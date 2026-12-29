@@ -6,8 +6,8 @@ const screen: Box = { left: -200, top: -200, right: 200, bottom: 200 };
 const name = (x: number, y: number): Name => ({ x, y, gap: 10, width: 100, height: 30 });
 const around = (x: number, y: number, reach = 5): Box => ({ left: x - reach, top: y - reach, right: x + reach, bottom: y + reach });
 
-function sides(names: Name[], { stars = [], closed = [], before = [] }: { stars?: Box[]; closed?: Box[]; before?: (Side | undefined)[] } = {}) {
-  return placeNames(names, { screen, stars, closed, before }).map((placed) => placed?.side ?? null);
+function sides(names: Name[], { stars = [], lines = [], closed = [], before = [] }: { stars?: Box[]; lines?: Box[]; closed?: Box[]; before?: (Side | undefined)[] } = {}) {
+  return placeNames(names, { screen, stars, lines, closed, before }).map((placed) => placed?.side ?? null);
 }
 
 test('a name goes to the right of its Star, and where it does not fit, to another side', () => {
@@ -47,6 +47,19 @@ test('if the first one is out of the screen, its name stays at the edge, on that
   const [placed] = placeNames([name(900, 40)], { screen, stars: [], closed: [], before: [] });
   expect(placed?.box).toEqual({ left: 100, top: 25, right: 200, bottom: 55 });
   expect(sides([name(0, 0), name(900, 40)])).toEqual(['right', null]);
+});
+
+test('no name is over a line, but the first one is over it before it is over a Star', () => {
+  const line = [around(60, 0), around(60, 2), around(60, 4)];
+  expect(sides([name(0, 0)], { lines: line })).toEqual(['left']);
+  expect(sides([name(0, 0)], { lines: line, stars: walls.slice(1) })).toEqual(['right']);
+  expect(sides([name(0, -150), name(0, 0)], { lines: line, stars: walls.slice(1) })).toEqual(['right', null]);
+});
+
+test('at the edge it is not over its own Star either', () => {
+  // On both sides it goes out of the screen, and above and below there are others.
+  const [placed] = placeNames([name(110, 0)], { screen: { ...screen, left: 20 }, stars: walls.map((wall) => ({ ...wall, left: 20, right: 200 })), closed: [], before: [] });
+  expect(placed!.box.bottom <= -5 || placed!.box.top >= 5 || placed!.box.right <= 105 || placed!.box.left >= 115).toBe(true);
 });
 
 test('at the edge it also goes around the buttons', () => {

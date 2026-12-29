@@ -115,7 +115,7 @@ The Timeline and the names of the Galaxy use this same order.
 
 - **Bend**, with a mouse: a spike can be taken by its tip and bent sideways, like grass. Its base stays on its date, it bends its neighbours, and its blade hides meanwhile. On letting go, all of them come back with one soft sway.
 - **Move**: dragging anywhere else moves the line through time. A button says how many are further on, and another one goes back to today.
-- **Dates**: they are written in a strip of their own under the line, one a week. The Events go down from under that strip, so no spike crosses a date. After five years no date is written, and what is later stands together there.
+- **Dates**: they are written in a strip of their own under the line, one a week; in days every day has its own, and in months one of every two weeks. The Events go down from under that strip, so no spike crosses a date. After five years no date is written, and what is later stands together there.
 - **With a keyboard**: all the spikes are one stop of the Tab key, as in the Galaxy. The arrows go to the next or the previous one in the order of who speaks first, Home and End to the ends, Enter selects and Escape lets go.
 - **Options**: all, pending or applied; all the Opportunities or only the next 30 or 8; and days, weeks or months. It always opens in weeks: the scale never changes on its own, however full the week is.
 - **What has passed**: a quiet link opens the same list as the Black Hole, on a phone too. Marking one as applied there, when its Event is still ahead, brings it back.
@@ -128,7 +128,7 @@ The Timeline and the names of the Galaxy use this same order.
 - **Distance**: nearly true to time. The days left, divided by the days that fit, to the power of 0.75.
 - **Zoom** chooses how much time fits: Week, Month or Year, or anything between them with the wheel, two fingers or the buttons. It moves the Stars along their curves; it does not enlarge the drawing. It always opens in Week.
 - **Arms**: each Opportunity is on the Arm of its Category. A Star that would touch another one moves outwards along the curve, a little. Its place is never exact to the day; its words are.
-- **Select**: its blade, the rest of its Stars and the thread between them appear. The thread follows the curve, however much it winds, and is never a straight line. If a date does not fit, the Galaxy moves away until all of them do, and comes back on letting go, unless the person has changed the zoom meanwhile.
+- **Select**: its blade, the rest of its Stars and the thread between them appear. An Event of several days is one Star, and the point of its tail is its end. The thread follows the curve, however much it winds, and is never a straight line. If a date does not fit, the Galaxy moves away until all of them do, and comes back on letting go, unless the person has changed the zoom meanwhile.
 - **Black Hole**: pointing at it says how many have passed. A click opens the list of what has passed. Marking one as applied there, when its Event is still ahead, brings its Star back out.
 - **Turn**: dragging the background turns the Galaxy and changes its slant.
 - **Pull**, with a mouse: a Star can be pulled from its place. A thread ties it to that place, gets thinner as it stretches and has a longest length. On letting go, the Star springs back. Its date never changes.
@@ -151,7 +151,7 @@ Tried in [its own prototype](https://github.com/davd-snchz/techie/issues/21).
 ### The details and the form
 
 One layer in the centre, over the view it was opened from. On a phone it fills the screen. Reading and editing look alike: words on the left, a calendar on the right, or below on a phone.
-It is day or night like the view under it, so over the Galaxy it is night by default. Opened from its own address, it is over the Timeline.
+It is day or night like the view under it, so over the Galaxy it is night by default. Opened from its own address, it is over the Timeline, and the address that it has over the Galaxy opens it there.
 
 - **Calendar**: two months, or one on a phone, with arrows. It opens on the month of the Next Date. The days of the Application Window are a grey band, the closing date is a black point, or red if it is urgent, and each day of the Event is a burst. A key says so in words, and the dates are always written too.
 - **Details**: the title, the very large count, every date, the website, the Category, the place, where it came from and the description. At the foot, the Status as three tabs, "Edit" as the main button, and "More" with Duplicate, the Feed button and Delete. The website is a link that shows its domain.
@@ -166,7 +166,7 @@ It is day or night like the view under it, so over the Galaxy it is night by def
 - **Phone**: thin rows, with the Upvotes as a number, the title and the time left. Touching one opens it in place, and only one is open: the very large count, every date, the facts, the description cut at five lines, and all its buttons. "Read it all" opens its own page.
 - **Its own page**: the title, the author and the dates of publication and editing, the very large count, the blade or burst, every date, the description, and the link in a box with its domain. On a phone, "Add", the Upvote and "More" stay at the bottom.
 - **Red**: a Post counts as pending, so its closing date is red in its last week. If the person's own copy is applied or discarded, it is ink.
-- **Order**: two tabs, Newest and Most voted. Next to them, the search and the filters by Category and mode. Twenty Posts, and a button for twenty more.
+- **Order**: two tabs, Newest and Most voted. Next to them, the search and the filters by Category and mode. The modes are In person and Online, and what is both is in each. Twenty Posts, and a button for twenty more.
 - **Upvote**: the number changes at once and the button fills with ink. The list never moves because of it: the order is worked out again only on loading, sorting, searching or filtering. On one's own Post it is a number, not a button.
 - **Already added**: "Already in your Timeline" with a check replaces "Add", and opens the copy. In the rows of a phone, only the check.
 - **Publish and add** use the form above, in its layer. Afterwards, adding leaves the person where they were; publishing goes to Newest, with the new Post first.

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Copies, Copy } from '@/operations/add-post';
 import type { FeedPage, Post } from '@/operations/feed';
+import { addressOfFeed, type FeedSearch } from '@/rules/feed-search';
 import { aheadEverywhere, isAhead, pageSize } from '@/rules/post';
 import { Button } from '../ui/button';
 import { ButtonLink } from '../ui/button-link';
@@ -28,6 +29,8 @@ type Loaded = FeedPage & {
 };
 
 type Left = Loaded & {
+  /** Of which search, and whose. */
+  address: string;
   reader: string | null;
   /** Whether it was under the preview of a Post. */
   adding: boolean;
@@ -44,9 +47,9 @@ const remember = (list: Left) => void (left = list);
  * The list from its first page, and what had been asked for after it if they come back. Then Next.js draws the same
  * first page, except around adding a Post. On going to the Feed again it starts afresh, without what is no longer there.
  */
-function goOn(first: FeedPage, reader: string | null, isBack: boolean): Loaded {
+function goOn(first: FeedPage, address: string, reader: string | null, isBack: boolean): Loaded {
   const start = { ...first, first, shown: pageSize, open: null };
-  if (left?.reader !== reader || !(isBack || left.adding || left.first === first)) return start;
+  if (left?.address !== address || left.reader !== reader || !(isBack || left.adding || left.first === first)) return start;
   const { posts, more, shown, open } = left;
   const end = posts.findIndex(({ id }) => id === first.posts.at(-1)?.id);
   if (end === -1 || !first.more) return { ...start, open };
@@ -55,6 +58,7 @@ function goOn(first: FeedPage, reader: string | null, isBack: boolean): Loaded {
 
 type Props = {
   first: FeedPage;
+  search: FeedSearch;
   now: Date;
   /** Their Public Name, or nothing without an account. */
   reader: string | null;
@@ -70,17 +74,18 @@ type Props = {
 };
 
 /** The Posts, as a list on a wide screen and as thin rows on a phone: the styles leave the one that fits. */
-export function PostList({ first, now, reader, timeZone, copies, added, adding, nothing }: Props) {
+export function PostList({ first, search, now, reader, timeZone, copies, added, adding, nothing }: Props) {
   const t = useTranslations('Feed');
   const viewer = useViewer(now, timeZone);
+  const address = addressOfFeed(search);
   const isBack = adding || !!added;
-  const [last, setLast] = useState(() => goOn(first, reader, isBack));
+  const [last, setLast] = useState(() => goOn(first, address, reader, isBack));
   const [failed, setFailed] = useState(false);
   const list = useRef<HTMLUListElement>(null);
   /** Where the next Posts begin, to go on reading from there. */
   const goTo = useRef<number | null>(null);
 
-  const loaded = last.first === first ? last : goOn(first, reader, isBack);
+  const loaded = last.first === first ? last : goOn(first, address, reader, isBack);
   const { posts, more, shown, open } = loaded;
   const ahead = posts.filter((post) => (viewer ? isAhead(post, viewer.now, viewer.timeZone) : aheadEverywhere(post, now)));
   const inSight = ahead.slice(0, shown);
@@ -92,7 +97,7 @@ export function PostList({ first, now, reader, timeZone, copies, added, adding, 
     goTo.current = null;
   }, [last]);
 
-  useEffect(() => remember({ ...loaded, reader, adding }));
+  useEffect(() => remember({ ...loaded, address, reader, adding }));
 
   // The button that was pressed is no longer there, and what replaces it says that it was added.
   useEffect(() => {
@@ -108,7 +113,7 @@ export function PostList({ first, now, reader, timeZone, copies, added, adding, 
     let next: Loaded = { ...loaded, shown: shown + pageSize };
     try {
       if (more && ahead.length < next.shown) {
-        const page = await moreOfTheFeed({ id: lastOne.id, publishedAt: lastOne.publishedAt }, viewer.timeZone);
+        const page = await moreOfTheFeed({ id: lastOne.id, publishedAt: lastOne.publishedAt }, viewer.timeZone, search);
         next = { ...next, posts: [...posts, ...page.posts], more: page.more };
       }
       goTo.current = inSight.length;
@@ -125,11 +130,12 @@ export function PostList({ first, now, reader, timeZone, copies, added, adding, 
       <ul ref={list} className={styles.list}>
         {inSight.map((post) => (
           <li key={post.id} tabIndex={-1} data-post={post.id}>
-            <WidePost post={post} viewer={viewer} copy={copies[post.id]} />
+            <WidePost post={post} viewer={viewer} copy={copies[post.id]} preview={addressOfFeed(search, `/feed/add/${post.id}`)} />
             <Row
               post={post}
               viewer={viewer}
               copy={copies[post.id]}
+              preview={addressOfFeed(search, `/feed/add/${post.id}`)}
               isOpen={post.id === open}
               toggle={() => setLast({ ...loaded, open: post.id === open ? null : post.id })}
             />
@@ -147,6 +153,8 @@ export function PostList({ first, now, reader, timeZone, copies, added, adding, 
 }
 
 type PostProps = { post: Post; viewer: Viewer | null; copy: Copy | undefined };
+/** `preview` is where it is added. */
+type ItemProps = PostProps & { preview: string };
 
 /** The Next Date of a Post of the list. None of them has passed. */
 function nextOf({ post, viewer, copy }: PostProps) {
@@ -154,7 +162,7 @@ function nextOf({ post, viewer, copy }: PostProps) {
   return stands?.is === 'ahead' ? stands.next : null;
 }
 
-function WidePost({ post, viewer, copy }: PostProps) {
+function WidePost({ post, viewer, copy, preview }: ItemProps) {
   const t = useTranslations('Feed');
   const language = useLocale();
   const id = useId();
@@ -183,7 +191,7 @@ function WidePost({ post, viewer, copy }: PostProps) {
         <p className={styles.mine}>{t('yours')}</p>
       ) : (
         <div className={styles.add}>
-          <AddButton copy={copy} preview={`/feed/add/${post.id}`} describedBy={id} />
+          <AddButton copy={copy} preview={preview} describedBy={id} />
         </div>
       )}
     </article>
@@ -191,7 +199,7 @@ function WidePost({ post, viewer, copy }: PostProps) {
 }
 
 /** A thin row that opens in place. Only then it has the very large count. */
-function Row({ post, viewer, copy, isOpen, toggle }: PostProps & { isOpen: boolean; toggle: () => void }) {
+function Row({ post, viewer, copy, preview, isOpen, toggle }: ItemProps & { isOpen: boolean; toggle: () => void }) {
   const t = useTranslations('Feed');
   const add = useTranslations('AddPost');
   const id = useId();
@@ -218,7 +226,7 @@ function Row({ post, viewer, copy, isOpen, toggle }: PostProps & { isOpen: boole
           <PostFacts post={post} />
           {post.description && <p className={styles.description}>{post.description}</p>}
           <div className={styles.buttons}>
-            {!post.mine && <AddButton main copy={copy} preview={`/feed/add/${post.id}`} />}
+            {!post.mine && <AddButton main copy={copy} preview={preview} />}
             {post.link && (
               <ButtonLink href={post.link} rel={writtenByPeople}>
                 <Icon name="open" />

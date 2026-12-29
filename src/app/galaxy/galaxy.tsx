@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { arms, closer, periods, type Arm, type Period } from '@/rules/galaxy';
+import { arms, periods, type Arm, type Period } from '@/rules/galaxy';
 import { Choice } from '../ui/choice';
 import { Icon } from '../ui/icons';
 import styles from './galaxy.module.css';
 import { listenToHands } from './gestures';
+import { Panel } from './panel';
 import { openSky, type Sky } from './sky';
 import type { Star } from './star';
 
@@ -24,29 +26,60 @@ type Props = {
   total: number;
 };
 
-/** The Opportunities as Stars around the Black Hole. Without any, only its curves. */
+/**
+ * The Opportunities as Stars around the Black Hole. Without any, only its curves. One can be selected, and stays so
+ * under the layer with its details.
+ */
 export function Galaxy({ stars, total }: Props) {
   const t = useTranslations('Galaxy');
   const canvas = useRef<HTMLCanvasElement>(null);
   const sky = useRef<Sky>(null);
+  const panel = useRef<HTMLElement>(null);
   const [days, setDays] = useState(periods.week);
+  const [chosen, choose] = useChosen();
+  const selected = stars.find(({ id }) => id === chosen);
+  const selectedId = selected?.id ?? null;
   const isEmpty = stars.length === 0;
-  const zoom = (factor: number) => setDays((now) => closer(now, factor));
+
+  useEffect(() => {
+    const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const opened = openSky(canvas.current!, { still: () => lessMotion.matches, onFit: setDays });
+    sky.current = opened;
+    return () => opened.close();
+  }, []);
 
   useEffect(() => {
     const signs = {
       arms: Object.fromEntries(arms.map((arm) => [arm, t(`arms.${arm}`)])) as Record<Arm, string>,
       distances: distances.map((days) => ({ days, words: t('distance', { days }) })),
     };
-    const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    const opened = openSky(canvas.current!, { signs: isEmpty ? null : signs, still: () => lessMotion.matches });
-    sky.current = opened;
-    return () => opened.close();
+    sky.current?.write(isEmpty ? null : signs);
   }, [t, isEmpty]);
 
-  useEffect(() => sky.current?.show(stars), [t, stars]);
-  useEffect(() => sky.current?.fit(days), [t, isEmpty, days]);
-  useEffect(() => (isEmpty ? undefined : listenToHands(canvas.current!, { zoom })), [isEmpty]);
+  useEffect(() => sky.current?.show(stars), [stars]);
+  // After `show`, because it is about the same Stars.
+  useEffect(() => sky.current?.select(selectedId, panel.current), [selectedId, stars]);
+
+  useEffect(() => {
+    if (isEmpty) return;
+    return listenToHands(canvas.current!, {
+      zoom: (factor) => sky.current?.zoom(factor),
+      point: (spot) => sky.current?.point(spot),
+      press: (spot, hand) => {
+        const id = sky.current?.at(spot, hand) ?? null;
+        choose((before) => (id === before ? null : id));
+      },
+    });
+  }, [isEmpty, choose]);
+
+  useEffect(() => {
+    const letGo = (event: KeyboardEvent) => {
+      // The Escape that closes a layer is not for what is under it.
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) choose(null);
+    };
+    window.addEventListener('keydown', letGo);
+    return () => window.removeEventListener('keydown', letGo);
+  }, [choose]);
 
   return (
     <>
@@ -59,7 +92,7 @@ export function Galaxy({ stars, total }: Props) {
               name="period"
               options={allPeriods.map((value) => ({ value, words: t(`periods.${value}`) }))}
               current={allPeriods.find((period) => periods[period] === days) ?? null}
-              action={(form) => setDays(periods[form.get('period') as Period])}
+              action={(form) => sky.current?.fit(periods[form.get('period') as Period])}
             />
             {total > stars.length && (
               <p className={styles.firstOnes}>
@@ -68,13 +101,29 @@ export function Galaxy({ stars, total }: Props) {
             )}
           </div>
           <div className={styles.zoom}>
-            <ZoomButton icon="add" name={t('closer')} disabled={days === periods.week} press={() => zoom(oneStep)} />
-            <ZoomButton icon="less" name={t('further')} disabled={days === periods.year} press={() => zoom(1 / oneStep)} />
+            <ZoomButton icon="add" name={t('closer')} disabled={days === periods.week} press={() => sky.current?.zoom(oneStep)} />
+            <ZoomButton icon="less" name={t('further')} disabled={days >= periods.year} press={() => sky.current?.zoom(1 / oneStep)} />
           </div>
+          {selected && <Panel key={selected.id} ref={panel} star={selected} />}
         </>
       )}
     </>
   );
+}
+
+/**
+ * Which one is selected. The one whose details are opened is too, also when they come from their own address or from
+ * adding it, so that closing them leaves the person at its Star.
+ */
+function useChosen() {
+  const { id: open } = useParams<{ id?: string }>();
+  const [chosen, choose] = useState(open ?? null);
+  const [lastOpen, setLastOpen] = useState(open);
+  if (open !== lastOpen) {
+    setLastOpen(open);
+    if (open) choose(open);
+  }
+  return [chosen, choose] as const;
 }
 
 function ZoomButton({ icon, name, disabled, press }: { icon: 'add' | 'less'; name: string; disabled: boolean; press: () => void }) {

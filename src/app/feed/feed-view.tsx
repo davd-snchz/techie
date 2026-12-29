@@ -5,6 +5,7 @@ import { appDatabase } from '@/database/app';
 import { feedPage, type FeedPage } from '@/operations/feed';
 import type { Copies } from '@/operations/add-post';
 import type { Person } from '@/operations/sign-in';
+import { addressOfFeed, wholeFeed, type FeedSearch } from '@/rules/feed-search';
 import { currentPerson } from '../person';
 import { Shell } from '../shell';
 import { ButtonLink } from '../ui/button-link';
@@ -14,36 +15,52 @@ import styles from './feed-view.module.css';
 import { inTheList } from './in-the-list';
 import { ownCopies } from './own-copies';
 import { PostList } from './post-list';
+import { ClearSearch, SearchForm } from './search-form';
 
-type Asked = string | string[] | undefined;
+type Given = {
+  search?: FeedSearch;
+  /** The Post that the person has just published, and the one that they have just added, as the address says. */
+  published?: string | string[] | undefined;
+  added?: string | string[] | undefined;
+  /** Whether it is under the preview of a Post. */
+  adding?: boolean;
+};
 
-/**
- * The Feed, for anyone. `published` and `added` are the Post with which the person has just done that, and `adding`
- * says that it is under the preview of one.
- */
-export async function FeedView({ published, added, adding = false }: { published?: Asked; added?: Asked; adding?: boolean }) {
+/** The Feed, or what a search finds in it, for anyone. */
+export async function FeedView({ search = wholeFeed, published, added, adding = false }: Given) {
   const person = await currentPerson();
   const timeZone = person?.timeZone ?? null;
   const moment = now();
-  const page = inTheList(await feedPage(appDatabase(), { person, timeZone, now: moment }));
+  const page = inTheList(await feedPage(appDatabase(), { person, timeZone, now: moment, search }));
   const isNew = page.posts.some(({ id, mine }) => mine && id === published);
   const copies = await ownCopies();
   const justAdded = typeof added === 'string' && added in copies ? added : null;
-  return <Feed person={person} page={page} now={moment} isNew={isNew} copies={copies} added={justAdded} adding={adding} />;
+  return <Feed person={person} search={search} page={page} now={moment} isNew={isNew} copies={copies} added={justAdded} adding={adding} />;
 }
 
-type Props = { person: Person | null; page: FeedPage; now: Date; isNew: boolean; copies: Copies; added: string | null; adding: boolean };
+type Props = {
+  person: Person | null;
+  search: FeedSearch;
+  page: FeedPage;
+  now: Date;
+  isNew: boolean;
+  copies: Copies;
+  added: string | null;
+  adding: boolean;
+};
 
-function Feed({ person, page, now, isNew, copies, added, adding }: Props) {
+function Feed({ person, search, page, now, isNew, copies, added, adding }: Props) {
   const t = useTranslations('Feed');
+  const address = addressOfFeed(search);
+  const isSearch = address !== '/feed';
   const isEmpty = page.posts.length === 0;
-  const nothing = <Nothing hasAccount={!!person} />;
+  const nothing = isSearch ? <NothingMatches /> : <Nothing hasAccount={!!person} />;
   return (
     <Shell at="feed">
       <main className={styles.feed}>
         <header className={styles.header}>
-          <h1>{t('title')}</h1>
-          {!isEmpty && <Publish hasAccount={!!person} />}
+          <h1 tabIndex={-1}>{t('title')}</h1>
+          {(isSearch || !isEmpty) && <Publish hasAccount={!!person} />}
         </header>
         {isNew && (
           <p role="status" className={styles.notice}>
@@ -52,11 +69,14 @@ function Feed({ person, page, now, isNew, copies, added, adding }: Props) {
           </p>
         )}
         {added && <AddedNotice />}
+        {(isSearch || !isEmpty) && <SearchForm search={search} nothingMatches={isEmpty} />}
         {isEmpty ? (
           nothing
         ) : (
           <PostList
+            key={address}
             first={page}
+            search={search}
             now={now}
             reader={person?.publicName ?? null}
             timeZone={person?.timeZone ?? null}
@@ -85,6 +105,18 @@ function Publish({ hasAccount }: { hasAccount: boolean }) {
         <Icon name="feed" />
         {t('publish')}
       </ButtonLink>
+    </div>
+  );
+}
+
+/** There are others, but none like the ones looked for. */
+function NothingMatches() {
+  const t = useTranslations('Feed');
+  return (
+    <div className={styles.nothing}>
+      <h2>{t('nothingMatches')}</h2>
+      <p>{t('tryOthers')}</p>
+      <ClearSearch />
     </div>
   );
 }

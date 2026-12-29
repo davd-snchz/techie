@@ -1,7 +1,10 @@
 import type { Spot } from '@/rules/galaxy';
 
-/** From where the disc is seen: how much it has turned, how much it leans, both in radians, and the size of the screen. */
-export type View = { turned: number; slant: number; width: number; height: number };
+/**
+ * From where the disc is seen: how much it has turned, how much it leans, both in radians, the size of the screen, and
+ * how far the disc has moved from its middle, to make room for something.
+ */
+export type View = { turned: number; slant: number; width: number; height: number; moved: Spot };
 
 /** On the screen, from the centre of the Galaxy. `scale` says how much larger it looks for being near. */
 export type Seen = Spot & { scale: number };
@@ -10,7 +13,7 @@ export type Seen = Spot & { scale: number };
 const eye = 1500;
 const phone = 640;
 
-const isPhone = ({ width }: Pick<View, 'width'>) => width <= phone;
+export const isPhone = ({ width }: Pick<View, 'width'>) => width <= phone;
 
 /** About 66 degrees from above, and 49 on a phone, where the screen is tall. */
 export const usualSlant = (width: number): number => (isPhone({ width }) ? 0.85 : 1.15);

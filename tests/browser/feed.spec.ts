@@ -270,6 +270,7 @@ test('the Feed gives twenty at a time, is as long as it was on coming back, and 
   await expect(form.getByText('You have already published 24 Posts in the last 24 hours')).toBeVisible();
   await expect(form.getByLabel('Title')).toHaveValue('One too many');
   await page.goto('/');
+  // Its spike. They were all added at the same moment, so any of them may speak first and be in the panel too.
   await expect(main(page).getByRole('button', { name: 'Course 24' })).toBeVisible();
   await expect(main(page).getByText('One too many')).toHaveCount(0);
 
@@ -286,6 +287,97 @@ test('the Feed gives twenty at a time, is as long as it was on coming back, and 
     await visitor.goBack();
     await expect(items).toHaveCount(27);
   });
+});
+
+test('anyone finds Posts by words, Category and mode, and the address says what they looked for', async ({ page, browser }) => {
+  await page.goto('/feed/publish/new');
+  await signUp(page, 'henrietta@example.com', 'Henrietta');
+  const publishForm = page.getByRole('dialog', { name: 'Publish in the Feed' });
+  await expect(publishForm).toBeVisible();
+  for (const [title, category, mode, place] of [
+    ['Radio workshop', 'Course', 'Both', 'Málaga'],
+    ['Radio meetup', 'Meetup', 'In person', 'Vienna'],
+  ] as const) {
+    await page.goto('/feed/publish/new');
+    await publishForm.getByLabel('Title').fill(title);
+    await publishForm.getByLabel('Closes').fill('2027-06-10');
+    await publishForm.getByText(category, { exact: true }).click();
+    await publishForm.getByText(mode, { exact: true }).click();
+    await publishForm.getByLabel('Place').fill(place);
+    await publishForm.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(page.getByText('Published in the Feed.')).toBeVisible();
+  }
+
+  const looks = async (one: Page) => {
+    await one.goto('/feed');
+    const search = one.getByRole('search');
+    const items = main(one).getByRole('listitem');
+    const nothing = main(one).getByRole('heading', { name: 'Nothing matches' });
+    await expect(items).toHaveCount(20);
+
+    await search.getByLabel('Search').fill('malaga');
+    await search.getByLabel('Search').press('Enter');
+    await expect(one).toHaveURL('/feed?text=malaga');
+    await expect(items).toHaveCount(1);
+    await expect(seen(items, 'Radio workshop')).toBeVisible();
+
+    await search.getByLabel('Search').fill('radio');
+    await search.getByLabel('Mode').selectOption('Online');
+    await expect(one).toHaveURL('/feed?text=radio&mode=online');
+    await expect(items).toHaveCount(1);
+    await search.getByLabel('Mode').selectOption('Any');
+    await expect(items).toHaveCount(2);
+    await search.getByLabel('Category').selectOption('Job');
+    await expect(nothing).toBeVisible();
+    await expect(main(one).getByText('Nothing has been published yet')).toHaveCount(0);
+    await expect(search.getByRole('status')).toHaveText('Nothing matches');
+
+    await test.step('it is there after loading it again and on going Back', async () => {
+      await one.reload();
+      await expect(nothing).toBeVisible();
+      await expect(search.getByLabel('Search')).toHaveValue('radio');
+      await expect(search.getByLabel('Category')).toHaveValue('job');
+      await one.goBack();
+      await expect(items).toHaveCount(2);
+      await expect(search.getByLabel('Category')).toHaveValue('');
+      await one.goForward();
+      await expect(nothing).toBeVisible();
+      await expect(search.getByLabel('Category')).toHaveValue('job');
+    });
+
+    await main(one).getByRole('link', { name: 'Clear search and filters' }).click();
+    await expect(one).toHaveURL('/feed');
+    await expect(items).toHaveCount(20);
+    await expect(search.getByLabel('Search')).toHaveValue('');
+    await expect(search.getByLabel('Category')).toHaveValue('');
+    await expect(main(one).getByRole('heading', { level: 1 })).toBeFocused();
+
+    await test.step('"Show more" goes on with the same search', async () => {
+      await search.getByLabel('Search').fill('course');
+      await search.getByRole('button', { name: 'Search' }).click();
+      await expect(items).toHaveCount(20);
+      await expect(main(one).getByText('Radio')).toHaveCount(0);
+      await main(one).getByRole('button', { name: 'Show more' }).click();
+      await expect(items).toHaveCount(24);
+      await expect(main(one).getByText('Radio')).toHaveCount(0);
+    });
+    expect(await one.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  };
+  await looks(page);
+  await asVisitor(browser, looks, phone);
+
+  await asVisitor(
+    browser,
+    async (visitor) => {
+      await visitor.goto('/feed');
+      await visitor.getByLabel('Search').fill('vienna');
+      await visitor.getByRole('button', { name: 'Search' }).click();
+      await expect(main(visitor).getByRole('listitem')).toHaveCount(1);
+      await expect(main(visitor).getByRole('link', { name: 'Radio meetup' })).toBeVisible();
+      await expect(visitor.getByLabel('Search')).toHaveValue('vienna');
+    },
+    { javaScriptEnabled: false },
+  );
 });
 
 test('deleting the account takes its Posts away, and their addresses no longer exist', async ({ page, browser }) => {
@@ -307,7 +399,7 @@ test('deleting the account takes its Posts away, and their addresses no longer e
     expect((await visitor.goto(address))?.status()).toBe(404);
     await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('This Post does not exist');
     await visitor.goto('/feed');
-    await expect(main(visitor).getByRole('listitem').first()).toContainText('Course 24');
+    await expect(main(visitor).getByRole('listitem').first()).toContainText('Radio meetup');
   });
 });
 
@@ -469,6 +561,22 @@ test('adding from the middle of the Feed leaves the list as it was, and says if 
   await page.getByRole('navigation').getByRole('link', { name: 'Feed' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Feed');
   await expect(items).toHaveCount(20);
+
+  await test.step('from a search, it goes back to that search', async () => {
+    await page.goto('/feed?text=radio');
+    await expect(items).toHaveCount(2);
+    const meetup = items.filter({ hasText: 'Radio meetup' });
+    await meetup.getByRole('link', { name: 'Add', exact: true }).click();
+    await expect(page).toHaveURL(/\/feed\/add\/[^?]+\?text=radio$/);
+    await preview.getByRole('link', { name: 'Close' }).click();
+    await expect(page).toHaveURL('/feed?text=radio');
+    await meetup.getByRole('link', { name: 'Add', exact: true }).click();
+    await preview.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page).toHaveURL(/\/feed\?text=radio&added=/);
+    await expect(items).toHaveCount(2);
+    await expect(main(page).getByLabel('Search')).toHaveValue('radio');
+    await expect(meetup.getByRole('link', { name: 'Already in your Timeline' }).filter({ visible: true })).toBeFocused();
+  });
 
   const state = await page.context().storageState();
   await asVisitor(

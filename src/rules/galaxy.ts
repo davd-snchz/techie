@@ -32,10 +32,10 @@ export const periods: Record<Period, number> = { week: 9, month: 38, year: 400 }
 
 /**
  * The days that fit after coming closer by a factor: with 2, everything is twice as far from the Black Hole, and with
- * less than 1 it is nearer. It goes from a week to a year.
+ * less than 1 it is nearer. It goes from a week to a year, or to where it already was if a Star took it further.
  */
 export const closer = (daysThatFit: number, factor: number): number =>
-  Math.min(periods.year, Math.max(periods.week, daysThatFit / factor ** (1 / power)));
+  Math.min(Math.max(periods.year, daysThatFit), Math.max(periods.week, daysThatFit / factor ** (1 / power)));
 
 /** The disc, in units of its own. The screen decides how large one is. */
 export const hole = 54;
@@ -74,20 +74,24 @@ const spacings = [0.8, 0.6, 0.4];
 
 /**
  * How much each Star moves outwards along its Arm so as not to touch another. They come in the order of who speaks
- * first, and each one gives way to those before it. It is heavy: once for each change, and not in every frame.
+ * first, and each one gives way to those before it, and all of them to those that are already `there`, which have been
+ * moved by their own push. It is heavy: once for each change, and not in every frame.
  */
-export function movedApart(stars: readonly Body[], daysThatFit: number): number[] {
+export function movedApart(stars: readonly Body[], daysThatFit: number, there: readonly (Body & { push: number })[] = []): number[] {
   let pushes: number[] = [];
   for (const spacing of spacings) {
-    pushes = pushedBy(spacing, stars, daysThatFit);
+    pushes = pushedBy(spacing, stars, daysThatFit, there);
     if (pushes.every((push) => push <= aLittle)) break;
   }
   return pushes;
 }
 
 /** If there is no room nearby for one, it stays where there is most. */
-function pushedBy(spacing: number, stars: readonly Body[], daysThatFit: number): number[] {
-  const taken: (Spot & { radius: number; reach: number })[] = [];
+function pushedBy(spacing: number, stars: readonly Body[], daysThatFit: number, there: readonly (Body & { push: number })[]): number[] {
+  const taken: (Spot & { radius: number; reach: number })[] = there.map(({ arm, daysLeft, reach, push }) => {
+    const radius = radiusOf(daysLeft, daysThatFit) + push;
+    return { ...spotOn(arm, radius), radius, reach };
+  });
   return stars.map(({ arm, daysLeft, reach }) => {
     const own = radiusOf(daysLeft, daysThatFit);
     let best = { push: 0, room: -1, spot: spotOn(arm, own) };

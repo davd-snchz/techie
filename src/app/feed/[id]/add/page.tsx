@@ -8,7 +8,7 @@ export default async function AddPostPage({ params }: PageProps<'/feed/[id]/add'
   return (
     <>
       <PostView post={post} />
-      <AddPreview person={person} post={post} from="post" />
+      <AddPreview person={person} post={post} under={`/feed/${post.id}`} doneAt={`/feed/${post.id}?added`} />
     </>
   );
 }

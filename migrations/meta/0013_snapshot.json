@@ -1,5 +1,5 @@
 {
-  "id": "f189588e-07af-4ca1-8295-15e2fab5bd03",
+  "id": "7b1c0294-d4f4-4859-aa8f-fabe82fe036f",
   "prevId": "ca9ea766-6eb7-4c94-b0bc-9c26ec02d663",
   "version": "7",
   "dialect": "postgresql",
@@ -1604,25 +1604,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "added_from_feed_at": {
-          "name": "added_from_feed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "post_id": {
-          "name": "post_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "text_from_feed": {
-          "name": "text_from_feed",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1651,27 +1632,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "opportunity_post_unique": {
-          "name": "opportunity_post_unique",
-          "columns": [
-            {
-              "expression": "post_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -1686,19 +1646,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "opportunity_post_id_post_id_fk": {
-          "name": "opportunity_post_id_post_id_fk",
-          "tableFrom": "opportunity",
-          "tableTo": "post",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -1741,10 +1688,6 @@
         "opportunity_edited_by_ai": {
           "name": "opportunity_edited_by_ai",
           "value": "\"opportunity\".\"edited_by_ai_name\" is null or \"opportunity\".\"edited_by_ai_at\" is not null"
-        },
-        "opportunity_from_feed": {
-          "name": "opportunity_from_feed",
-          "value": "(\"opportunity\".\"post_id\" is null or \"opportunity\".\"added_from_feed_at\" is not null) and (\"opportunity\".\"added_from_feed_at\" is null or \"opportunity\".\"text_from_feed\")"
         }
       },
       "isRLSEnabled": false
@@ -1885,6 +1828,16 @@
           "primaryKey": false,
           "notNull": false
         },
+        "searchable": {
+          "name": "searchable",
+          "type": "tsvector",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "as": "to_tsvector('simple', regexp_replace(regexp_replace(normalize(\"post\".\"title\" || ' ' || coalesce(\"post\".\"place\", '') || ' ' || coalesce(\"post\".\"description\", ''), NFKD), '[\\u0300-\\u036f]', '', 'g'), '[^[:alnum:]]+' collate \"pg_c_utf8\", ' ', 'g')) || array_to_tsvector(array_remove(array['#' || \"post\".\"category\", '@' || \"post\".\"mode\"], null))",
+            "type": "stored"
+          }
+        },
         "published_at": {
           "name": "published_at",
           "type": "timestamp with time zone",
@@ -1969,6 +1922,36 @@
           "isUnique": false,
           "concurrently": false,
           "method": "hash",
+          "with": {}
+        },
+        "post_searchable": {
+          "name": "post_searchable",
+          "columns": [
+            {
+              "expression": "searchable",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        },
+        "post_last_day": {
+          "name": "post_last_day",
+          "columns": [
+            {
+              "expression": "(coalesce(\"closes_on\", \"ends_on\", \"starts_on\"))",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
           "with": {}
         }
       },

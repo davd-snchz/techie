@@ -1,13 +1,24 @@
 import { star as shapeOf } from '../(timeline)/branch-shape';
 import type { Look } from './look';
-import type { Measure, Scene } from './scene';
-import type { Star } from './star';
+import { checkReach, type Measure, type Scene } from './scene';
+import type { StarDate } from './star';
 
 const longest = 30;
 /** How many spots at the end of an Arm. */
 const fading = 24;
 const lineOfName = 17;
 const lineOfCount = 17;
+
+const snippet = { widest: 280, mostLines: 3, line: 20, padding: 8 };
+
+/** The width of a blade where it starts. */
+const bladeWidth = 10;
+const threadWidth = 2;
+/** The lines of a blade that is not open yet. */
+const hatch = { apart: 7, width: 2, turned: (-35 * Math.PI) / 180 };
+/** The same check as the icon, from its middle. */
+const check = 'M-13 1L-5 10L13 -14L-6 1Z';
+const checkDrawnAt = 13;
 
 /** The points of each shape reach this far, and it is made as small as each Star. */
 const drawnAt = 100;
@@ -23,7 +34,7 @@ function shapes(): Record<Shape, Path2D> {
   };
 }
 
-function shapeFor({ name, daysLeft }: Star, week: number): Shape {
+function shapeFor({ name, daysLeft }: StarDate, week: number): Shape {
   if (name === 'opens') return 'opening';
   if (name === 'closes') return daysLeft <= week ? 'closing-soon' : 'closing';
   return 'event';
@@ -35,6 +46,7 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
   const paths = shapes();
   const { colours, fonts } = look;
   const widths = new Map<string, number>();
+  const checkPath = new Path2D(check);
 
   function widthOf(words: string, font: string): number {
     const key = `${font} ${words}`;
@@ -46,12 +58,39 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
     return width;
   }
 
+  /** A title in the lines that it needs. What does not fit in the last one is cut. */
+  function linesOf(title: string): string[] {
+    const fits = (words: string) => widthOf(words, fonts.title) <= snippet.widest;
+    const shortened = (words: string, end: string) => {
+      const letters = Array.from(words);
+      while (letters.length > 1 && !fits(letters.join('') + end)) letters.pop();
+      return letters.join('').trimEnd() + end;
+    };
+    const lines: string[] = [];
+    let rest = title;
+    while (rest && lines.length < snippet.mostLines - 1 && !fits(rest)) {
+      const most = shortened(rest, '');
+      const space = most.length < rest.length && rest[most.length] !== ' ' ? most.lastIndexOf(' ') : most.length;
+      // A word that is longer than a line is cut where it ends.
+      const line = space > 0 ? most.slice(0, space) : most;
+      lines.push(line);
+      rest = rest.slice(line.length).trimStart();
+    }
+    if (rest) lines.push(fits(rest) ? rest : shortened(rest, '…'));
+    return lines;
+  }
+
   const measure: Measure = {
     name: ({ title, count }) => ({
       width: Math.max(widthOf(cut(title), fonts.name), widthOf(count, fonts.count)),
       height: lineOfName + lineOfCount,
     }),
     sign: (words) => ({ width: Math.max(widthOf(words, fonts.arm), widthOf(words, fonts.distance)), height: lineOfCount }),
+    snippet: ({ title }, { count, exact }) => {
+      const lines = linesOf(title);
+      const widest = Math.max(...lines.map((words) => widthOf(words, fonts.title)), widthOf(count, fonts.count), widthOf(exact, fonts.count));
+      return { width: widest + 2 * snippet.padding, height: lines.length * snippet.line + 2 * lineOfCount + snippet.padding };
+    },
   };
 
   const line = (spots: { x: number; y: number }[], width: number, colour: string) => {
@@ -90,28 +129,89 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
     write(words, x, y, font, colour);
   };
 
-  function paintStar({ star, x, y, reach }: Scene['stars'][number]) {
-    const shape = shapeFor(star, look.week);
+  /** Along its curve: thick where it starts and sharp at its date. */
+  function paintBlade({ is, urgent, line: spine }: Scene['along'][number]) {
+    const blade = new Path2D();
+    const sides = [1, -1].map((side) =>
+      spine.map(({ x, y, scale, left }, index) => {
+        const [from, to] = [spine[Math.max(0, index - 1)]!, spine[Math.min(spine.length - 1, index + 1)]!];
+        const half = ((bladeWidth * left) / 2 + 0.7) * scale * side;
+        const long = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+        return { x: x - ((to.y - from.y) / long) * half, y: y + ((to.x - from.x) / long) * half };
+      }),
+    );
+    for (const { x, y } of [...sides[0]!, ...sides[1]!.reverse()]) blade.lineTo(x, y);
+    blade.closePath();
+
+    const colour = urgent ? colours.urgent : colours.text;
+    const isHollow = is === 'not-open' || is === 'hollow';
+    pen.fillStyle = isHollow ? colours.ground : colour;
+    pen.fill(blade);
+    if (is === 'not-open') paintHatch(blade, spine);
+    if (!isHollow) return;
+    pen.lineWidth = look.outline;
+    pen.strokeStyle = colours.text;
+    pen.stroke(blade);
+  }
+
+  function paintHatch(blade: Path2D, spine: { x: number; y: number }[]) {
+    const far = Math.max(...spine.map(({ x, y }) => Math.hypot(x, y))) + bladeWidth;
+    pen.save();
+    pen.clip(blade);
+    pen.rotate(hatch.turned);
+    pen.fillStyle = colours.text;
+    for (let x = -far; x < far; x += hatch.apart) pen.fillRect(x, -far, hatch.width, 2 * far);
+    pen.restore();
+  }
+
+  function paintCheck({ x, y }: { x: number; y: number }) {
+    pen.save();
+    pen.translate(x, y);
+    pen.scale(checkReach / checkDrawnAt, checkReach / checkDrawnAt);
+    pen.fillStyle = colours.text;
+    pen.fill(checkPath);
+    pen.restore();
+  }
+
+  function paintStar({ date, x, y, reach, quiet }: Scene['stars'][number]) {
+    const shape = shapeFor(date, look.week);
+    const { text, urgent } = quiet ? look.quiet.shape : colours;
     const scale = reach / drawnAt;
     pen.save();
     pen.translate(x, y);
     pen.scale(scale, scale);
-    pen.fillStyle = shape === 'opening' ? colours.ground : star.urgent ? colours.urgent : colours.text;
+    pen.fillStyle = shape === 'opening' ? colours.ground : date.urgent ? urgent : text;
     pen.fill(paths[shape]);
     if (shape === 'opening') {
       pen.lineWidth = look.outline / scale;
-      pen.strokeStyle = colours.text;
+      pen.strokeStyle = text;
       pen.stroke(paths[shape]);
     }
     pen.restore();
   }
 
-  function paintName({ star, box }: Scene['names'][number], isFirst: boolean) {
-    // The first one may be over another Star: its words can be read, and as much of the Star as possible is seen.
-    const put = isFirst ? writeClear : write;
+  function paintName({ star, box, clear, quiet }: Scene['names'][number]) {
+    // Over a Star its words can be read, and as much of the Star as possible is seen.
+    const put = clear ? writeClear : write;
+    const { text, muted, urgent } = quiet ? look.quiet.words : colours;
     pen.textAlign = 'left';
-    put(cut(star.title), box.left, box.top + lineOfName / 2, fonts.name, colours.text);
-    put(star.count, box.left, box.top + lineOfName + lineOfCount / 2, fonts.count, star.urgent ? colours.urgent : colours.muted);
+    put(cut(star.title), box.left, box.top + lineOfName / 2, fonts.name, text);
+    put(star.count, box.left, box.top + lineOfName + lineOfCount / 2, fonts.count, star.urgent ? urgent : muted);
+  }
+
+  function paintSnippet({ star, date, box }: NonNullable<Scene['snippet']>) {
+    pen.fillStyle = colours.ground;
+    pen.fillRect(box.left, box.top, box.right - box.left, box.bottom - box.top);
+    pen.textAlign = 'left';
+    const left = box.left + snippet.padding;
+    let top = box.top + snippet.padding / 2;
+    const put = (words: string, height: number, font: string, colour: string) => {
+      write(words, left, top + height / 2, font, colour);
+      top += height;
+    };
+    for (const words of linesOf(star.title)) put(words, snippet.line, fonts.title, colours.text);
+    put(date.count, lineOfCount, fonts.count, date.urgent ? colours.urgent : colours.text);
+    put(date.exact, lineOfCount, fonts.count, colours.muted);
   }
 
   return {
@@ -120,14 +220,16 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
     /** What was measured before its font arrived is no longer true. */
     measureAgain: () => widths.clear(),
 
-    /** Draws it all again, on a canvas with that many pixels in each one of the page. */
-    paint(scene: Scene, density: number) {
+    /** Draws it all again, with its centre that far from the middle, on a canvas with `density` pixels in each one of the page. */
+    paint(scene: Scene, moved: { x: number; y: number }, density: number) {
       pen.setTransform(1, 0, 0, 1, 0, 0);
       pen.clearRect(0, 0, canvas.width, canvas.height);
-      pen.setTransform(density, 0, 0, density, canvas.width / 2, canvas.height / 2);
+      pen.setTransform(density, 0, 0, density, canvas.width / 2 + moved.x * density, canvas.height / 2 + moved.y * density);
       pen.textBaseline = 'middle';
 
       for (const arm of scene.arms) paintArm(arm);
+      // What leaves the Black Hole comes out from behind it.
+      for (const along of scene.along) if (along.leavesTheHole) paintBlade(along);
       line(scene.ring.behind, look.hairline, colours.text);
       pen.beginPath();
       pen.arc(0, 0, scene.hole, 0, 2 * Math.PI);
@@ -139,14 +241,19 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
       line(scene.ring.before, look.hairline, colours.text);
 
       // Over the Black Hole too: a Star that closes today is never behind it.
-      for (const star of scene.stars) paintStar(star);
-      scene.names.forEach((name, index) => paintName(name, index === 0));
+      for (const star of scene.stars) if (!star.isChosen) paintStar(star);
+      for (const along of scene.along) if (along.is === 'thread') line(along.line, threadWidth, colours.text);
+      for (const along of scene.along) if (along.is !== 'thread' && !along.leavesTheHole) paintBlade(along);
+      for (const star of scene.stars) if (star.isChosen) paintStar(star);
+      if (scene.check) paintCheck(scene.check);
+      for (const name of scene.names) paintName(name);
 
       pen.textAlign = 'center';
       for (const { kind, words, x, y } of scene.signs) {
         // The curve goes around the words, not through them.
         writeClear(words, x, y, fonts[kind], colours.muted);
       }
+      if (scene.snippet) paintSnippet(scene.snippet);
     },
   };
 }

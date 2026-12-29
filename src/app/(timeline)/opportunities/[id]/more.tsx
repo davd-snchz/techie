@@ -7,6 +7,7 @@ import type { Opportunity } from '@/operations/opportunities';
 import { Button } from '../../../ui/button';
 import { DeleteQuestion } from '../../../ui/delete-question';
 import { Icon } from '../../../ui/icons';
+import { useOver } from '../../../use-over';
 import { removeOpportunity } from '../actions';
 import styles from './more.module.css';
 
@@ -22,6 +23,7 @@ type Props = {
 /** What is done to an Opportunity less often: duplicating it, publishing it and, after asking, deleting it. */
 export function More({ opportunity: { id, title }, post, originalId, canBePublished }: Props) {
   const t = useTranslations('Opportunity');
+  const over = useOver();
   const htmlId = useId();
   const opener = useRef<HTMLButtonElement>(null);
   const question = useRef<HTMLDialogElement>(null);
@@ -33,7 +35,7 @@ export function More({ opportunity: { id, title }, post, originalId, canBePublis
         {t('more')}
       </Button>
       <div id={`${htmlId}-menu`} popover="auto" className={styles.menu}>
-        <Link href={`/opportunities/${id}/duplicate`}>
+        <Link href={over(`/opportunities/${id}/duplicate`)}>
           <Icon name="duplicate" />
           {t('duplicate')}
         </Link>
@@ -44,7 +46,7 @@ export function More({ opportunity: { id, title }, post, originalId, canBePublis
           </Link>
         ) : (
           canBePublished && (
-            <Link href={`/opportunities/${id}/publish`} scroll={false}>
+            <Link href={over(`/opportunities/${id}/publish`)} scroll={false}>
               <Icon name="feed" />
               {t('publish')}
             </Link>

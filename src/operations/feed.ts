@@ -1,16 +1,18 @@
 import { randomUUIDv7 } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { and, desc, eq, gt, lte, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, gt, lte, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from '@/database/client';
 import { deletedPost, lastDayOf, opportunity, post, user } from '@/database/schema';
 import { calendarDay } from '@/rules/day';
+import { wholeFeed, type FeedSearch } from '@/rules/feed-search';
 import { readOpportunity, type OpportunityContent, type OpportunityDraft, type Problem } from '@/rules/opportunity';
 import { comparableLink } from '@/rules/possible-duplicate';
 import { aheadEverywhere, isAhead, pageSize, readPost } from '@/rules/post';
 import { anywhereOnEarth } from '@/rules/time-zone';
 import { contentColumns, contentOf } from './content';
 import type { Transaction } from './email-quota';
+import { lookingFor } from './feed-search';
 import { fromRow as opportunityFromRow, insertOpportunity, type Opportunity } from './opportunities';
 import type { Person } from './sign-in';
 
@@ -205,6 +207,8 @@ export type FeedAsked = {
   /** The zone of whoever looks, or `null` while it is not known, as when the server draws a page for a visitor. */
   timeZone: string | null;
   now: Date;
+  /** Without it, the whole Feed. */
+  search?: FeedSearch | undefined;
   /** The last Post that they already have. */
   after?: Pick<Post, 'id' | 'publishedAt'> | undefined;
 };
@@ -216,10 +220,11 @@ export type FeedPage = { posts: Post[]; more: boolean };
  * The next Posts of the Feed, the newest first. Without a zone, it gives twenty that have passed nowhere, and
  * among them those that may have passed for whoever looks, for the browser to decide.
  */
-export async function feedPage(database: Database, { person, timeZone, now, after }: FeedAsked): Promise<FeedPage> {
+export async function feedPage(database: Database, { person, timeZone, now, search = wholeFeed, after }: FeedAsked): Promise<FeedPage> {
   const posts: Post[] = [];
   let certain = 0;
-  for await (const found of currentPosts(database, person, { now, timeZone: timeZone ?? anywhereOnEarth, after })) {
+  const asked = { now, timeZone: timeZone ?? anywhereOnEarth, only: lookingFor(search), after };
+  for await (const found of currentPosts(database, person, asked)) {
     if (certain === pageSize) return { posts, more: true };
     posts.push(found);
     if (timeZone || aheadEverywhere(found, now)) certain += 1;
@@ -259,20 +264,35 @@ export async function publishable(database: Database, person: Person, now: Date)
 
 type Current = Pick<FeedAsked, 'now' | 'after'> & { timeZone: string; only?: SQL };
 
+/** How many Posts are looked at one by one before asking the indexes for the ones that match. */
+const nearby = 1000;
+
 /**
  * The Posts that have not passed in a zone, the newest first. Postgres leaves out by their last day those that
  * have passed everywhere, however many there are, and the rule decides about the few of these days.
+ *
+ * What many Posts have is found at once among the nearby ones. When it is not there, few have it, and the indexes
+ * give them all, to be put in order. Postgres alone would have to guess which of the two ways is the short one,
+ * and a wrong guess reads the whole table: anyone can ask for that.
  */
 async function* currentPosts(database: Database, person: Person | null, { now, timeZone, after, only }: Current): AsyncGenerator<Post> {
   const batch = 2 * pageSize;
-  const notOver = sql`${lastDayOf(post)} >= ${calendarDay(now, anywhereOnEarth)}::date`;
+  const matches = and(sql`${lastDayOf(post)} >= ${calendarDay(now, anywhereOnEarth)}::date`, only);
+  const newest = sql`order by ${post.publishedAt} desc, ${post.id} desc`;
   let last = after;
   while (true) {
-    const older = last && sql`(${post.publishedAt}, ${post.id}) < (${last.publishedAt.toISOString()}::timestamptz, ${last.id})`;
-    const rows = await postsWithAuthor(database)
-      .where(and(notOver, only, older))
-      .orderBy(desc(post.publishedAt), desc(post.id))
-      .limit(batch);
+    const older = last ? sql`(${post.publishedAt}, ${post.id}) < (${last.publishedAt.toISOString()}::timestamptz, ${last.id})` : sql`true`;
+    const inOrder = (ids: SQL) =>
+      postsWithAuthor(database)
+        .where(sql`${post.id} in (${ids})`)
+        .orderBy(desc(post.publishedAt), desc(post.id));
+
+    const near = sql`select * from ${post} where ${older} ${newest} limit ${nearby}`;
+    let rows = await inOrder(sql`select ${post.id} from (${near}) as ${post} where ${matches} ${newest} limit ${batch}`);
+    if (rows.length < batch) {
+      const all = sql`select ${post.id}, ${post.publishedAt} from ${post} where ${matches} and ${older}`;
+      rows = await inOrder(sql`with ${post} as materialized (${all}) select ${post.id} from ${post} ${newest} limit ${batch}`);
+    }
     for (const row of rows) {
       const found = fromRow(row, person);
       if (isAhead(found, now, timeZone)) yield found;
@@ -282,8 +302,11 @@ async function* currentPosts(database: Database, person: Person | null, { now, t
   }
 }
 
+/** Without what is only for the indexes, which can be as long as all the rest. */
+const columns = { ...getTableColumns(post), searchable: sql<string>`''` };
+
 const postsWithAuthor = (database: Database) =>
-  database.select({ post, author: user.publicName }).from(post).innerJoin(user, eq(post.userId, user.id)).$dynamic();
+  database.select({ post: columns, author: user.publicName }).from(post).innerJoin(user, eq(post.userId, user.id)).$dynamic();
 
 /** Written field by field, so that a new column is never public by itself. */
 const fromRow = ({ post: row, author }: { post: typeof post.$inferSelect; author: string }, person: Person | null): Post => ({

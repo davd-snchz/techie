@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { bentLine } from '@/rules/bend';
 import { slant, speaking, type Spike } from '@/rules/spikes';
 import { Icon } from '../ui/icons';
 import { star } from './branch-shape';
@@ -12,16 +13,17 @@ export function SpikesAtRest({ spikes, base }: { spikes: Spike<Shown>[]; base: R
     <>
       <Hatch id={hatch} />
       {spikes.map((spike) => {
-        const { opportunity, branch, side, x, length } = spike;
+        const { opportunity, branch, side, x } = spike;
         const { name, urgent } = branch.date;
         const hollow = opportunity.status === 'applied' && name !== 'opens';
         return (
           <path
             key={opportunity.id}
+            data-spike={opportunity.id}
             className={`${styles.rest} ${urgent ? styles.urgent : ''} ${hollow ? styles.hollow : ''}`}
             style={name === 'opens' ? { fill: `url(#${hatch})` } : undefined}
             transform={`translate(${round(x)} ${base[side]})`}
-            d={blade(length, 5, side)}
+            d={restingBlade(spike)}
           />
         );
       })}
@@ -30,8 +32,9 @@ export function SpikesAtRest({ spikes, base }: { spikes: Spike<Shown>[]; base: R
 }
 
 /** The spike of the one that speaks: longer, and with the blade or the burst of its Next Date at the tip. */
-export function SpeakingSpike({ spike: { opportunity, branch, side, x, length }, base }: { spike: Spike<Shown>; base: number }) {
+export function SpeakingSpike({ spike, base }: { spike: Spike<Shown>; base: number }) {
   const hatch = useId();
+  const { opportunity, branch, side, x, length } = spike;
   const { date, lasts } = branch;
   const applied = opportunity.status === 'applied';
   const opens = date.name === 'opens';
@@ -57,15 +60,15 @@ export function SpeakingSpike({ spike: { opportunity, branch, side, x, length },
   const left = isEvent ? -burst : opens ? 0 : -speaking.blade;
 
   return (
-    <g transform={`translate(${round(x)} ${base})`} className={date.urgent ? styles.urgent : ''}>
+    <g data-speaks={opportunity.id} transform={`translate(${round(x)} ${base})`} className={date.urgent ? styles.urgent : ''}>
       <Hatch id={hatch} />
       <path
         className={`${styles.solid} ${styles.speaks} ${styles.grows}`}
         style={{ '--from': round(length / speaking.length) } as React.CSSProperties}
-        d={blade(speaking.length, 7, side)}
+        d={speakingBlade(spike)}
       />
       <g transform={`translate(${speaking.length * slant} ${side === 'up' ? -speaking.length : speaking.length})`}>
-        <g className={styles.appears}>
+        <g data-tip className={`${styles.tip} ${styles.appears}`}>
           <g className={styles.halo}>{tip}</g>
           {tip}
           {applied && (
@@ -88,8 +91,18 @@ function Hatch({ id }: { id: string }) {
   );
 }
 
-/** From its base, at 0, to a sharp tip that leans to the right. */
-const blade = (length: number, half: number, side: Spike<unknown>['side']) =>
-  `M${-half} 0L${round(length * slant)} ${side === 'up' ? -length : length}L${half} 0Z`;
+type Shape = Pick<Spike<unknown>, 'length' | 'side'>;
+
+/** How a spike is drawn at rest and when it speaks, with its tip bent so many pixels from its place. */
+export const restingBlade = ({ length, side }: Shape, by = 0) => blade(bentLine(length, by), 5, side);
+export const speakingBlade = ({ side }: Shape, by = 0) => blade(bentLine(speaking.length, by), 7, side);
+
+/** From its base, at 0, to a sharp tip. */
+function blade(line: ReturnType<typeof bentLine>, half: number, side: Shape['side']): string {
+  const last = line.length - 1;
+  const edge = (way: number) =>
+    line.map(({ x, up }, piece) => `${round(x + way * half * (1 - piece / last))} ${round(side === 'up' ? -up : up)}`);
+  return `M${edge(-1).join('L')}L${edge(1).reverse().slice(1).join('L')}Z`;
+}
 
 const round = (length: number) => Number(length.toFixed(2));

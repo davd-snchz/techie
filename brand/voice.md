@@ -96,6 +96,7 @@ is feminine in Spanish: "la Timeline".
 | The link is already in the Feed | There is already a Post with this link. | Ya hay una publicación con este enlace. |
 | Too many Posts | You have already published 10 Posts in the last 24 hours, and that is the most you can. Your text is still here, try again later. | Ya has publicado 10 veces en las últimas 24 horas, y es el máximo. Tu texto sigue aquí, prueba más tarde. |
 | Empty Feed | Nothing has been published yet. | Todavía no hay nada publicado. |
+| Nothing matches in the Feed | Nothing matches. Try other words or fewer filters. | Nada coincide. Prueba con otras palabras o con menos filtros. |
 | A Post that has passed | This Post has passed. It is no longer in the Feed. | Esta publicación ya pasó. Ya no está en el Feed. |
 | The same, for its author | Correct its date and it comes back. | Corrige su fecha y volverá. |
 | Editing a Post | What you change here only changes the Post. Anyone will see that you edited it, and when. | Lo que cambies aquí solo cambia la publicación. Cualquiera verá que la has editado, y cuándo. |

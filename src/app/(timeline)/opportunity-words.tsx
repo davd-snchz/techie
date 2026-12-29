@@ -3,6 +3,7 @@ import type { OpportunityFacts, Status } from '@/rules/opportunity';
 import { ButtonLink } from '../ui/button-link';
 import { Icon } from '../ui/icons';
 import unseen from '../ui/unseen.module.css';
+import { useOver } from '../use-over';
 import styles from './opportunity-words.module.css';
 
 /** What the Timeline says of an Opportunity. */
@@ -34,6 +35,7 @@ export function Facts({ opportunity: { category, mode, place }, inOneLine = fals
 /** The buttons that lead to its website and to its details. */
 export function Ways({ to: { id, link }, main }: { to: Shown; main: boolean }) {
   const t = useTranslations('Timeline');
+  const over = useOver();
   return (
     <div className={styles.buttons}>
       {link && (
@@ -42,7 +44,7 @@ export function Ways({ to: { id, link }, main }: { to: Shown; main: boolean }) {
           {t('website')}
         </ButtonLink>
       )}
-      <ButtonLink href={`/opportunities/${id}`} scroll={false}>
+      <ButtonLink href={over(`/opportunities/${id}`)} scroll={false}>
         {t('details')}
       </ButtonLink>
     </div>
