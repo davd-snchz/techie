@@ -12,8 +12,12 @@ const lasts = {
   browser: year,
   /** The proof that it has signed in before. */
   known: year,
+  /** What the link of an email left here, to ask for codes whatever others do. */
+  pass: year,
   /** Where its last code was sent. */
   email: 30 * minute,
+  /** That it was asked for when only those with an account got one. */
+  onlyAccounts: 30 * minute,
   /** The proved email of an account that does not exist yet. */
   held: 30 * minute,
   /** The Google account that a code has to prove, because Google does not vouch for its email. */

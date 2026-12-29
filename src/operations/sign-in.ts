@@ -1,13 +1,15 @@
 import { isAPIError } from 'better-auth/api';
-import { DatabaseError } from 'pg';
 import { codeTries, type Auth } from '@/auth/auth';
 import { accountNotFinished, openHeldAccount, sealHeldAccount } from '@/auth/held-account';
+import { isQueryFailed } from '@/database/query-failed';
 import type { DayOrNight } from '@/rules/day-or-night';
 import { emailAddress } from '@/rules/email';
 import type { Language } from '@/rules/language';
 import { publicName } from '@/rules/public-name';
 import { timeZoneOrUtc } from '@/rules/time-zone';
-import { knownBrowser, takeCodeRequest } from './code-limits';
+import { solvedChallenge } from './code-challenge';
+import { addressPass, knownBrowser, takeCodeRequest, type Asked, type Refused } from './code-limits';
+import { forgetAlert } from './email-quota';
 import { linkGoogle, provedGoogle } from './google';
 
 export type Person = {
@@ -33,26 +35,62 @@ export type EnteredCode =
   /** There is no code to try: never asked for, already used, too old or with no tries left. */
   | { is: 'over' };
 
+/** What the edge does for `askForCode`. */
+export type CodeMail = {
+  /** `pass` goes in a link. The browser that opens it can ask for codes even if strangers have used up theirs. */
+  sendCode: (email: string, content: { code: string; pass: string }) => Promise<void>;
+  /** Tells David that this percentage of the emails of the day has been sent. */
+  almostOut: (percentage: number) => Promise<void>;
+  /** Runs something once the browser has its answer. */
+  afterAnswering: (run: () => Promise<void>) => void;
+};
+
+/** `sent-if-account`: today only those with an account get a code, and there is no saying whether one has left. */
+export type AskedForCode = 'sent' | 'sent-if-account' | 'not-an-email' | Refused;
+
 /**
  * Sends a code to an email. The answer never says whether it has an account.
  *
  * `browser` is a secret that each browser keeps. The code only works there, and only there is it
- * cancelled by a new one. `known` is what signing in gave that browser the last time.
+ * cancelled by a new one. `work` is the solution of a `codeChallenge`.
  */
 export async function askForCode(
   auth: Auth,
-  asked: { email: string; browser: string; known: string | undefined; now: Date },
-  sendCode: (email: string, code: string) => Promise<void>,
-): Promise<'sent' | 'not-an-email' | 'too-many'> {
+  asked: Omit<Asked, 'challenge'> & { work: string },
+  mail: CodeMail,
+): Promise<AskedForCode> {
   const email = emailAddress(asked.email);
   if (!email) return 'not-an-email';
-  if (!(await takeCodeRequest(auth, { ...asked, email }))) return 'too-many';
+  const challenge = await solvedChallenge(auth, asked.work, asked.now);
+  if (!challenge) return 'no-work';
+  const taken = await takeCodeRequest(auth, { ...asked, email, challenge });
+  if (typeof taken === 'string') return taken;
+  const { onlyAccounts, leaves, alert } = taken;
 
-  const code = await auth.withCodesOf(asked.browser, () =>
-    auth.better.api.createVerificationOTP({ body: { email, type: 'sign-in' } }),
+  if (alert) {
+    mail.afterAnswering(async () => {
+      try {
+        await mail.almostOut(alert.percentage);
+      } catch (error) {
+        await forgetAlert(auth, alert);
+        throw error;
+      }
+    });
+  }
+
+  const code = await auth.withCodesOf(
+    asked.browser,
+    () => auth.better.api.createVerificationOTP({ body: { email, type: 'sign-in' } }),
+    { forNobody: !leaves },
   );
-  await sendCode(email, code);
-  return 'sent';
+  const send = () => mail.sendCode(email, { code, pass: addressPass(auth, email) });
+  if (!onlyAccounts) {
+    await send();
+    return 'sent';
+  }
+  // Waiting for the email to leave, or saying that it did not, would tell who has an account.
+  if (leaves) mail.afterAnswering(send);
+  return 'sent-if-account';
 }
 
 /**
@@ -182,6 +220,6 @@ const errorCode = (error: unknown) => (isAPIError(error) ? error.body?.code : un
 /** The unique index of the database that refused something, if that is what happened. */
 export function alreadyUsed(error: unknown): string | undefined {
   for (let cause = error; cause instanceof Error; cause = cause.cause) {
-    if (cause instanceof DatabaseError && cause.code === '23505') return cause.constraint;
+    if (isQueryFailed(cause) && cause.code === '23505') return cause.constraint;
   }
 }

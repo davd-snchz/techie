@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node src/server.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.ts",
     "types": "next typegen && tsc --noEmit",
@@ -26,6 +26,7 @@
     "@fontsource-variable/geist": "6.0.1",
     "@fontsource-variable/geist-mono": "6.0.1",
     "@fontsource/google-sans": "6.0.1",
+    "altcha-lib": "2.10.0",
     "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
     "next": "16.5.3",

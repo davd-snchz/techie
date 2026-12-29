@@ -4,12 +4,13 @@ import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { Button } from '../ui/button';
 import { Field } from '../ui/field';
-import { sendCode } from './actions';
+import { sendCode, type EmailAnswer } from './actions';
+import { doWork } from './do-work';
 import styles from './form.module.css';
 
 export function EmailForm({ next, email }: { next: string; email?: string | undefined }) {
   const t = useTranslations('SignIn');
-  const [answer, action] = useActionState(sendCode, null);
+  const [answer, action] = useActionState(workAndSend, null);
 
   return (
     <form action={action} className={styles.form} noValidate>
@@ -27,4 +28,9 @@ export function EmailForm({ next, email }: { next: string; email?: string | unde
       <Button main>{t('send')}</Button>
     </form>
   );
+}
+
+async function workAndSend(before: EmailAnswer | null, form: FormData): Promise<EmailAnswer | null> {
+  form.set('work', await doWork());
+  return sendCode(before, form);
 }

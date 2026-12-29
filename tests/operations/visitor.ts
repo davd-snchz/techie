@@ -1,23 +1,38 @@
 import { randomBytes } from 'node:crypto';
+import { solveChallenge } from 'altcha-lib';
+import { deriveKey } from 'altcha-lib/algorithms/pbkdf2';
 import { createAuth, type Auth } from '@/auth/auth';
+import type { CodeSettings } from '@/auth/code-settings';
+import { codeChallenge } from '@/operations/code-challenge';
 import { finishGoogle, startGoogle } from '@/operations/google';
 import { askForCode, createAccount, enterCode, personAsking, renewSession, signOut } from '@/operations/sign-in';
+import { visitorIpHeader } from '@/rules/visitor-ip';
 import { acceptAtGoogle, googleClient, type GoogleAccount } from '../google';
 import { createTestDatabase } from './database';
 
-export async function createTestAuth(): Promise<Auth> {
-  return authOver(await createTestDatabase());
+/** Almost no work, and no limits in the way of a test that is about something else. */
+const easy = { perMinute: 1000, perHour: 1000, perDay: 1000, perVisitorHour: 1000, emailsPerDay: 10_000, work: 2 };
+
+export async function createTestAuth(codes: Partial<CodeSettings> = easy): Promise<Auth> {
+  return authOver(await createTestDatabase(), codes);
 }
 
-export function authOver(database: Auth['database']): Auth {
+export function authOver(database: Auth['database'], codes: Partial<CodeSettings> = easy): Auth {
   const secret = 'only-for-the-tests-and-long-enough';
-  return createAuth({ database, secret, publicUrl: 'https://techie.example', google: googleClient });
+  return createAuth({ database, secret, publicUrl: 'https://techie.example', codes, google: googleClient });
 }
 
 /** A browser that keeps what Techie gives it, as the pages do with cookies. */
 export class Visitor {
   readonly browser = randomBytes(32).toString('base64url');
-  readonly received: { email: string; code: string }[] = [];
+  readonly received: { email: string; code: string; pass: string }[] = [];
+  /** How full the day was, each time that David was told. */
+  readonly alerts: number[] = [];
+  mailIsDown = false;
+  /** To see that the answer does not take longer when an email leaves. */
+  receivedBeforeTheAnswer = 0;
+  /** What opening the link of an email leaves in the browser. */
+  pass: string | undefined;
   private known: string | undefined;
   private held: string | undefined;
   private google: string | undefined;
@@ -25,13 +40,42 @@ export class Visitor {
 
   readonly auth: Auth;
 
-  constructor(auth: Auth) {
+  /** Where it connects from. */
+  readonly ip: string;
+
+  constructor(auth: Auth, ip = '198.51.100.1') {
     this.auth = auth;
+    this.ip = ip;
   }
 
-  askForCode(email: string) {
-    const send = async (address: string, code: string) => void this.received.push({ email: address, code });
-    return askForCode(this.auth, { email, browser: this.browser, known: this.known, now: new Date() }, send);
+  async askForCode(email: string, work?: string) {
+    const { browser, known, pass, headers } = this;
+    const asked = { email, browser, known, pass, headers, work: work ?? (await this.work()), now: new Date() };
+    const already = this.received.length;
+    const after: (() => Promise<void>)[] = [];
+    const asking = askForCode(this.auth, asked, {
+      sendCode: async (to, { code, pass }) => {
+        if (this.mailIsDown) throw new Error('The mail server does not answer');
+        this.received.push({ email: to, code, pass });
+      },
+      almostOut: async (percentage) => {
+        if (this.mailIsDown) throw new Error('The mail server does not answer');
+        this.alerts.push(percentage);
+      },
+      afterAnswering: (run) => void after.push(run),
+    });
+    try {
+      return await asking;
+    } finally {
+      this.receivedBeforeTheAnswer = this.received.length - already;
+      for (const run of after) await run().catch(() => {});
+    }
+  }
+
+  /** What a browser does before asking for a code. */
+  async work(): Promise<string> {
+    const challenge = await codeChallenge(this.auth, new Date());
+    return JSON.stringify({ challenge, solution: await solveChallenge({ challenge, deriveKey }) });
   }
 
   /** The last code that arrived. */
@@ -112,7 +156,7 @@ export class Visitor {
 
   /** The headers that this browser sends, with the cookies that have not expired. */
   get headers(): Headers {
-    return new Headers({ cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; ') });
+    return new Headers({ [visitorIpHeader]: this.ip, cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; ') });
   }
 
   /** The browser of a thief who has a copy of the cookies. */
