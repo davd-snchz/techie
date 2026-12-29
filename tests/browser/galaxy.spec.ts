@@ -4,6 +4,7 @@ import { signUp } from './account';
 import { listenToCanvas, pixelsOf, timesDrawn, wordsDrawn } from './canvas';
 import { rgb } from './colour';
 import { visitorAt } from './known-proxy';
+import { giveMany } from './many';
 
 const red = tokens.color['edge-on-ink'].$value;
 const night = rgb(tokens.color.ink.$value);
@@ -12,7 +13,7 @@ test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 1280
 
 type Dates = Partial<Record<'Opens' | 'Closes' | 'Starts' | 'Ends', string>>;
 
-/** Adds an Opportunity and gives back what the browser sent, to be able to repeat it. */
+/** Adds an Opportunity. */
 async function add(page: Page, title: string, dates: Dates, category?: string) {
   await page.goto('/opportunities/new');
   await page.getByLabel('Title').fill(title);
@@ -21,10 +22,8 @@ async function add(page: Page, title: string, dates: Dates, category?: string) {
     await page.getByText('More details').click();
     await page.getByLabel(category).check();
   }
-  const sent = page.waitForRequest((request) => request.method() === 'POST');
   await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Details' })).toBeVisible();
-  return sent;
 }
 
 /** Leaves the page at the Timeline of a new account. */
@@ -177,12 +176,14 @@ test.describe('on a phone, with less motion', () => {
 
 test('with more than 200, the first 200 are drawn and a line leads to the Timeline', async ({ page }) => {
   await start(page, 'annie@example.com', 'Annie');
-  const sent = await add(page, 'Grant', { Closes: '2027-04-05' });
-  test.slow();
-  // The rest are the same request, sent again.
-  const headers = Object.fromEntries(Object.entries(await sent.allHeaders()).filter(([name]) => !/^:|^content-length$/.test(name)));
-  const again = () => page.request.post(sent.url(), { headers, data: sent.postDataBuffer()!, maxRedirects: 0 });
-  for (let done = 1; done < 203; done += 10) await Promise.all(Array.from({ length: Math.min(10, 203 - done) }, again));
+  await giveMany(
+    'annie@example.com',
+    Array.from({ length: 203 }, (_, index) => ({
+      title: `Grant ${index + 1}`,
+      applicationWindow: { opens: null, closes: { date: `2027-04-${String(1 + (index % 30)).padStart(2, '0')}` } },
+      event: null,
+    })),
+  );
 
   await openGalaxy(page);
   const main = page.getByRole('main');
