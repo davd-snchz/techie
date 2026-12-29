@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
-import { createOpportunity, deleteOpportunity, duplicateOpportunity, openOpportunity, updateOpportunity } from './opportunities';
+import { createOpportunity, deleteOpportunity, discardedOpportunities, duplicateOpportunity, openOpportunity, updateOpportunity } from './opportunities';
 import type { Database } from '@/database/client';
 import type { OpportunityDraft } from '@/rules/opportunity';
 import type { Person } from './sign-in';
@@ -200,4 +200,23 @@ test("nobody deletes someone else's Opportunity, which is said not to exist", as
   expect(await deleteOpportunity(database, eve, id)).toBe('not-found');
   expect(await deleteOpportunity(database, eve, 'never-existed')).toBe('not-found');
   expect(await openOpportunity(database, ada, id)).not.toBeNull();
+});
+
+test('a person sees only what they discarded, the last one first, until they recover it', async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const [first, second, third] = [await created(database, ada), await created(database, ada), await created(database, ada)];
+  const day = (date: number) => new Date(Date.UTC(2027, 4, date));
+  await updateOpportunity(database, ada, second, { status: 'discarded' }, day(1));
+  await updateOpportunity(database, ada, first, { status: 'discarded' }, day(2));
+  await updateOpportunity(database, ada, third, { status: 'applied' }, day(3));
+  const hers = await created(database, eve);
+  await updateOpportunity(database, eve, hers, { status: 'discarded' }, day(3));
+
+  const ids = async (person: Person) => (await discardedOpportunities(database, person)).map(({ id }) => id);
+  expect(await ids(ada)).toEqual([first, second]);
+  expect(await ids(eve)).toEqual([hers]);
+  expect((await discardedOpportunities(database, ada))[0]).toEqual(await openOpportunity(database, ada, first));
+
+  await updateOpportunity(database, ada, first, { status: 'pending' }, day(4));
+  expect(await ids(ada)).toEqual([second]);
 });
