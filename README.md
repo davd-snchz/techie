@@ -73,6 +73,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **Next Date, Urgent and Passed** come from `standing()` and `datesOf()`, in `src/rules/next-date.ts`. They are never stored.
 - **A table that holds something of a person** points at `user` with `onDelete: 'cascade'`, so deleting the account reaches it, and is added to `everything` in `src/operations/personal-data.ts`, so the download has it. Its columns come by themselves; only a secret is left out by name. The tests of that file fail until both are done and `everythingOf()` gives the table a row. If it changes what Techie keeps or who sees it, the words of `src/app/privacy/` change too.
 - **An operation test** starts with `await createTestDatabase()`: an empty, migrated database that no other test sees. A `Visitor`, in `tests/operations/visitor.ts`, signs in and keeps cookies like a browser.
+- **What changes who can get into an account**, or closes its sessions, goes through `onOwnAccount`, in `src/operations/own-account.ts`, so that two at once leave one result. An open session may be stolen, so changing a way in also needs a `Purpose` of its own in `src/operations/proof.ts`.
 - **An email** that leaves counts in the ones of the day: see `src/operations/email-quota.ts`.
 - **The IP of a visitor** is in the header `visitorIpHeader`, of `src/rules/visitor-ip.ts`. No other header can be believed.
 - **In a browser test** the server's clock is stopped at `testNow`, in `tests/browser/now.ts`. `signUp`, in `tests/browser/account.ts`, creates an account.
