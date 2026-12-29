@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
-import { endOfDay, shortDay } from '@/rules/day';
+import { dayInWords, endOfDay, shortDay } from '@/rules/day';
+import type { Language } from '@/rules/language';
 import type { DateSeen, Standing } from '@/rules/next-date';
 import styles from './time-left.module.css';
 
@@ -58,3 +59,6 @@ const keyOf = (name: DateSeen['name'], notBegun: boolean) =>
   notBegun && (name === 'closes' || name === 'ends') ? (`notBegun.${name}` as const) : (`left.${name}` as const);
 
 const plain: Look = (text) => text;
+
+/** What goes near the count: `Sat 6 Mar 2027`, with its time if it has one, both as they are for the person. */
+export const exactDate = ({ day, time }: DateSeen, language: Language) => dayInWords(day, language) + (time ? `, ${time}` : '');

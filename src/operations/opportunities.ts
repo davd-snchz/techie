@@ -2,17 +2,32 @@ import { randomUUID } from 'node:crypto';
 import { and, desc, eq, ne } from 'drizzle-orm';
 import type { Database } from '@/database/client';
 import { opportunity } from '@/database/schema';
-import { hasTime } from '@/rules/exact-date';
-import { readOpportunity, type ExactDate, type OpportunityContent, type OpportunityDraft, type Problem, type Status } from '@/rules/opportunity';
+import {
+  readChanges,
+  readOpportunity,
+  sent,
+  type OpportunityChanges,
+  type OpportunityContent,
+  type OpportunityDraft,
+  type Problem,
+  type ReadOpportunity,
+  type Status,
+} from '@/rules/opportunity';
 import type { Comparable } from '@/rules/possible-duplicate';
+import { contentColumns, contentOf } from './content';
+import type { Transaction } from './email-quota';
 import type { Person } from './sign-in';
 
 export type Opportunity = OpportunityContent & {
   id: string;
   status: Status;
   /** Which Connected AI added it, by the name that it gives itself if it has one, and when. */
-  addedByAi: { name: string | null; at: Date } | null;
+  addedByAi: ByAi | null;
+  /** The same of the last time that one changed it, even if the person has changed it since. */
+  editedByAi: ByAi | null;
 };
+
+type ByAi = { name: string | null; at: Date };
 
 export type CreatedOpportunity = { is: 'created'; id: string } | { is: 'wrong'; problems: Problem[] };
 
@@ -34,7 +49,7 @@ export async function createOpportunity(
 export async function insertOpportunity(
   database: Pick<Database, 'insert'>,
   person: Person,
-  content: Omit<Opportunity, 'id'>,
+  content: Omit<Opportunity, 'id' | 'editedByAi'>,
   now: Date,
 ): Promise<Opportunity> {
   const id = randomUUID();
@@ -42,12 +57,12 @@ export async function insertOpportunity(
   const origin = { addedByAiAt: addedByAi?.at, addedByAiName: addedByAi?.name };
   await database
     .insert(opportunity)
-    .values({ ...columns(content), ...origin, id, userId: person.id, status, createdAt: now, updatedAt: now });
-  return { ...content, id };
+    .values({ ...contentColumns(content), ...origin, id, userId: person.id, status, createdAt: now, updatedAt: now });
+  return { ...content, id, editedByAi: null };
 }
 
-/** What is changed, Status included. What is left out stays as it was, and `null` takes a part away. */
-export type OpportunityChanges = Partial<OpportunityDraft & { status: Status }>;
+/** What is changed, Status included. */
+export type Changes = OpportunityChanges & { status?: Status | undefined };
 
 type NotFound = { is: 'not-found' };
 
@@ -61,30 +76,47 @@ export async function updateOpportunity(
   database: Database,
   person: Person,
   id: string,
-  changes: OpportunityChanges,
+  changes: Changes,
   now: Date,
 ): Promise<UpdatedOpportunity> {
   return database.transaction(async (transaction) => {
-    // Nobody else changes it until this ends, so that what is left out is as the last one left it.
-    const [row] = await transaction.select().from(opportunity).where(ownedBy(person, id)).for('update');
-    if (!row) return { is: 'not-found' };
-
-    const before = fromRow(row);
-    const { status = before.status, ...described } = given(changes);
-    // The Status alone judges nothing again: in another zone of the account, days without a time are other moments.
-    const read =
-      Object.keys(described).length > 0
-        ? readOpportunity({ ...before, ...described }, person.timeZone)
-        : { is: 'right' as const, opportunity: before };
-    if (read.is === 'wrong') return read;
-
-    const after = { ...before, ...read.opportunity, status };
-    await transaction
-      .update(opportunity)
-      .set({ ...columns(after), status: after.status, updatedAt: now })
-      .where(ownedBy(person, id));
-    return { is: 'updated', before, after };
+    const change = await readChange(transaction, person, id, changes);
+    if (change.is === 'not-found') return change;
+    const { before, after } = change;
+    if (after.is === 'wrong') return after;
+    await saveChange(transaction, person, after.opportunity, now);
+    return { is: 'updated', before, after: after.opportunity };
   });
+}
+
+/** What an Opportunity of the person would be with some changes, right or not. `draft` is that as it was written. */
+export type Change = {
+  is: 'read';
+  before: Opportunity;
+  draft: OpportunityDraft & { status: Status };
+  after: Extract<ReadOpportunity, { is: 'wrong' }> | { is: 'right'; opportunity: Opportunity };
+};
+
+/** Reads a change, for the operations that save it. Nobody else changes the Opportunity until the transaction ends. */
+export async function readChange(transaction: Transaction, person: Person, id: string, changes: Changes): Promise<Change | NotFound> {
+  const [row] = await transaction.select().from(opportunity).where(ownedBy(person, id)).for('update');
+  if (!row) return { is: 'not-found' };
+
+  const before = fromRow(row);
+  const { status = before.status, ...described } = sent(changes);
+  const { draft, read } = readChanges(before, described, person.timeZone);
+  const after = read.is === 'wrong' ? read : { is: 'right' as const, opportunity: { ...before, ...read.opportunity, status } };
+  return { is: 'read', before, draft: { ...draft, status }, after };
+}
+
+/** Saves what `readChange` has found right, in the same transaction. */
+export async function saveChange(transaction: Transaction, person: Person, after: Opportunity, now: Date): Promise<void> {
+  const { status, editedByAi } = after;
+  const origin = { editedByAiAt: editedByAi?.at ?? null, editedByAiName: editedByAi?.name ?? null };
+  await transaction
+    .update(opportunity)
+    .set({ ...contentColumns(after), ...origin, status, updatedAt: now })
+    .where(ownedBy(person, after.id));
 }
 
 /**
@@ -100,7 +132,7 @@ export async function duplicateOpportunity(
 ): Promise<CreatedOpportunity | NotFound> {
   const original = await openOpportunity(database, person, id);
   if (!original) return { is: 'not-found' };
-  return createOpportunity(database, person, { ...original, ...given(changes) }, now);
+  return createOpportunity(database, person, { ...original, ...sent(changes) }, now);
 }
 
 /** Deletes an Opportunity of the person for good. Asking first is for whoever calls it. */
@@ -157,64 +189,10 @@ export async function comparableOpportunities(
 
 const ownedBy = (person: Person, id: string) => and(eq(opportunity.id, id), eq(opportunity.userId, person.id));
 
-/** Without what is there but undefined, which would otherwise replace what was saved. */
-function given<Changes extends object>(changes: Changes): { [Key in keyof Changes]: Exclude<Changes[Key], undefined> } {
-  return Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined)) as ReturnType<typeof given<Changes>>;
-}
-
-function columns({ title, applicationWindow, event, link, category, mode, place, description }: OpportunityContent) {
-  const opens = dateColumns(applicationWindow?.opens);
-  const closes = dateColumns(applicationWindow?.closes);
-  const starts = dateColumns(event?.starts);
-  const ends = dateColumns(event?.ends);
-  return {
-    title,
-    opensOn: opens.on,
-    opensTime: opens.time,
-    opensTimeZone: opens.timeZone,
-    closesOn: closes.on,
-    closesTime: closes.time,
-    closesTimeZone: closes.timeZone,
-    startsOn: starts.on,
-    startsTime: starts.time,
-    startsTimeZone: starts.timeZone,
-    endsOn: ends.on,
-    endsTime: ends.time,
-    endsTimeZone: ends.timeZone,
-    link,
-    category,
-    mode,
-    place,
-    description,
-  };
-}
-
-function dateColumns(date: ExactDate | null | undefined) {
-  if (!date) return { on: null, time: null, timeZone: null };
-  return hasTime(date) ? { on: date.date, time: date.time, timeZone: date.timeZone } : { on: date.date, time: null, timeZone: null };
-}
-
-export function fromRow(row: typeof opportunity.$inferSelect): Opportunity {
-  const { id, title, status, link, category, mode, place, description } = row;
-  const closes = fromColumns(row.closesOn, row.closesTime, row.closesTimeZone);
-  const starts = fromColumns(row.startsOn, row.startsTime, row.startsTimeZone);
-  return {
-    id,
-    title,
-    status,
-    applicationWindow: closes && { opens: fromColumns(row.opensOn, row.opensTime, row.opensTimeZone), closes },
-    event: starts && { starts, ends: fromColumns(row.endsOn, row.endsTime, row.endsTimeZone) },
-    link,
-    category,
-    mode,
-    place,
-    description,
-    addedByAi: row.addedByAiAt && { name: row.addedByAiName, at: row.addedByAiAt },
-  };
-}
-
-function fromColumns(date: string | null, time: string | null, timeZone: string | null): ExactDate | null {
-  if (!date) return null;
-  // Postgres also gives the seconds, which nobody has written.
-  return time && timeZone ? { date, time: time.slice(0, 5), timeZone } : { date };
-}
+export const fromRow = (row: typeof opportunity.$inferSelect): Opportunity => ({
+  id: row.id,
+  status: row.status,
+  ...contentOf(row),
+  addedByAi: row.addedByAiAt && { name: row.addedByAiName, at: row.addedByAiAt },
+  editedByAi: row.editedByAiAt && { name: row.editedByAiName, at: row.editedByAiAt },
+});

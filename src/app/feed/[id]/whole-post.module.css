@@ -1,0 +1,92 @@
+.post {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-content: start;
+  width: 100%;
+  max-width: calc(720px + 2 * var(--space-6));
+  margin-inline: auto;
+}
+
+.post header {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.post h1 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-count);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-display);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.passed,
+.unlinked {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  color: var(--role-text-muted);
+}
+
+.passed {
+  border: var(--border-outline) solid var(--role-text-muted);
+  padding: var(--space-3) var(--space-4);
+}
+
+.passed svg,
+.unlinked svg,
+.link svg {
+  flex: none;
+}
+
+/* The place of the count, which the browser of a visitor fills in at once. */
+.waiting {
+  min-height: 220px;
+}
+
+.description {
+  max-width: 60ch;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.link {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  border: var(--border-hairline) solid var(--role-text-muted);
+  padding: var(--space-4);
+  background: var(--role-panel);
+  text-decoration: none;
+}
+
+.link:hover {
+  border-color: var(--role-text);
+}
+
+.link strong {
+  display: block;
+  font-family: var(--font-family-display);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+}
+
+@media (width <= 640px) {
+  .post {
+    padding: var(--space-2) var(--space-4) var(--space-6);
+  }
+
+  .post h1 {
+    font-size: var(--font-size-heading);
+  }
+}

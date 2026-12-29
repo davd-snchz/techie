@@ -23,7 +23,7 @@ function EditOpportunity({ view, opportunity, ...moment }: { view: View; opportu
         filledWith={opportunity}
         status={opportunity.status}
         {...moment}
-        button="save"
+        to="save"
         timeZones={<DateZones timeZone={moment.timeZone} dates={opportunity} />}
       />
     </Layer>

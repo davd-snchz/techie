@@ -1,6 +1,9 @@
+import { eq } from 'drizzle-orm';
 import { expect, test } from 'vitest';
+import { techieWith } from '../../tests/operations/people';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
 import type { Database } from '@/database/client';
+import { opportunity } from '@/database/schema';
 import { datesOf } from '@/rules/next-date';
 import type { OpportunityDraft } from '@/rules/opportunity';
 import { comparableOpportunities, createOpportunity, deleteOpportunity, discardedOpportunities, duplicateOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
@@ -21,18 +24,6 @@ const draft = {
   event: { starts: { date: '2027-04-01', time: '09:00', timeZone: 'Asia/Tokyo' }, ends: null },
   ...facts,
 };
-
-/** Techie with an account for each name. */
-async function techieWith<const Names extends string[]>(...names: Names) {
-  const auth = await createTestAuth();
-  const people: Person[] = [];
-  for (const name of names) {
-    const visitor = new Visitor(auth);
-    await visitor.signIn(`${name}@example.com`, name);
-    people.push((await visitor.person())!);
-  }
-  return { database: auth.database, people: people as { [Index in keyof Names]: Person } };
-}
 
 /** The id of a new Opportunity, which has to be right. */
 async function created(database: Database, person: Person, given: OpportunityDraft = draft) {
@@ -57,6 +48,7 @@ test('a person creates an Opportunity, which starts as pending, and opens it', a
     event: { starts: { date: '2027-04-01', time: '09:00', timeZone: 'Asia/Tokyo' }, ends: null },
     ...facts,
     addedByAi: null,
+    editedByAi: null,
   });
 });
 
@@ -114,6 +106,18 @@ test('a time is kept with its zone, and no date moves by changing the one of the
   ]);
 });
 
+test('one from before there was a maximum for the place and the link still opens and changes', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const id = await created(database, ada);
+  const long = { place: 'a'.repeat(300), link: 'https://example.com/'.padEnd(3000, 'a') };
+  await database.update(opportunity).set(long).where(eq(opportunity.id, id));
+
+  expect(await openOpportunity(database, ada, id)).toMatchObject(long);
+  expect(await updateOpportunity(database, ada, id, { ...long, title: 'Beca Boreal' }, later)).toMatchObject({ is: 'updated' });
+  expect(await openOpportunity(database, ada, id)).toMatchObject({ ...long, title: 'Beca Boreal' });
+  expect(await updateOpportunity(database, ada, id, { place: 'b'.repeat(300) }, later)).toMatchObject({ is: 'wrong' });
+});
+
 test('what is wrong is not saved, and every reason is given', async () => {
   const { database, people: [ada] } = await techieWith('Ada');
 
@@ -154,6 +158,25 @@ test('what is changed is saved, what is not sent stays, and the answer has the p
   expect(await openOpportunity(database, ada, id)).toEqual({ ...after, title: 'Beca Boreal', event: null });
 });
 
+test('of a part, only the date that is sent changes', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const id = await created(database, ada, { ...draft, event: { starts: { date: '2027-04-01' }, ends: { date: '2027-04-03' } } });
+  const { opens } = draft.applicationWindow;
+
+  // A date is replaced whole, so the time that it had goes away.
+  await updateOpportunity(database, ada, id, { applicationWindow: { closes: { date: '2027-03-25' } }, event: { ends: null } }, later);
+  expect(await openOpportunity(database, ada, id)).toMatchObject({
+    applicationWindow: { opens, closes: { date: '2027-03-25' } },
+    event: { starts: { date: '2027-04-01' }, ends: null },
+  });
+
+  await updateOpportunity(database, ada, id, { applicationWindow: null }, later);
+  expect(await updateOpportunity(database, ada, id, { applicationWindow: { opens } }, later)).toEqual({
+    is: 'wrong',
+    problems: [{ field: 'closes', code: 'closing-missing' }],
+  });
+});
+
 test('the Status changes in any direction, and nothing else does', async () => {
   const { database, people: [ada] } = await techieWith('Ada');
   const id = await created(database, ada);
@@ -165,7 +188,7 @@ test('the Status changes in any direction, and nothing else does', async () => {
   }
 });
 
-test('the Status changes even if, after moving to another zone, the dates would no longer be saved', async () => {
+test('all but the dates changes even if, after moving to another zone, they would no longer be saved', async () => {
   const { database, people: [ada] } = await techieWith('Ada');
   // Those 09:00 are still the 9th in Honolulu, and a day with no time is always the one of the person.
   const applicationWindow = { opens: { date: '2027-03-10' }, closes: { date: '2027-03-10', time: '09:00', timeZone: 'Europe/Madrid' } };
@@ -173,6 +196,7 @@ test('the Status changes even if, after moving to another zone, the dates would 
   const moved = { ...ada, timeZone: 'Pacific/Honolulu' };
 
   expect(await updateOpportunity(database, moved, id, { status: 'applied' }, later)).toMatchObject({ is: 'updated', after: { status: 'applied', applicationWindow } });
+  expect(await updateOpportunity(database, moved, id, { title: 'Beca Boreal' }, later)).toMatchObject({ is: 'updated', after: { title: 'Beca Boreal', applicationWindow } });
   expect(await updateOpportunity(database, moved, id, { applicationWindow }, later)).toMatchObject({
     is: 'wrong',
     problems: [{ field: 'closes', code: 'closes-before-opening' }],

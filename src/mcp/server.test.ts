@@ -3,7 +3,8 @@ import type { AiSettings } from '@/auth/ai-settings';
 import { oauthClient } from '@/database/schema';
 import { createFromAi } from '@/operations/create-from-ai';
 import { disconnect, forgetUnusedConnections } from '@/operations/disconnect';
-import { createOpportunity, duplicateOpportunity, openOpportunity, updateOpportunity } from '@/operations/opportunities';
+import { openPost, publishOpportunity } from '@/operations/feed';
+import { createOpportunity, duplicateOpportunity, insertOpportunity, openOpportunity, updateOpportunity } from '@/operations/opportunities';
 import { personalData } from '@/operations/personal-data';
 import type { OpportunityDraft, Status } from '@/rules/opportunity';
 import { Ai, connect, readClaude } from '../../tests/operations/ai';
@@ -34,6 +35,7 @@ async function someone(auth: Visitor['auth'], name: string) {
 const closes = (date: string) => ({ applicationWindow: { opens: null, closes: { date } } });
 const starts = (date: string) => ({ event: { starts: { date }, ends: null } });
 const titles = ({ answer }: { answer: { opportunities: { text: { title: string } }[] } }) => answer.opportunities.map(({ text }) => text.title);
+const codes = ({ answer }: { answer: { errors: { field?: string; code: string }[] } }) => answer.errors.map(({ field, code }) => `${field}: ${code}`);
 
 describe('the tools', () => {
   test('say which ones only read, and none deletes or publishes', async () => {
@@ -43,6 +45,7 @@ describe('the tools', () => {
       ['find_opportunities', true, undefined],
       ['get_opportunity', true, undefined],
       ['create_opportunity', false, false],
+      ['update_opportunity', false, true],
     ]);
   });
 
@@ -57,7 +60,7 @@ describe('the tools', () => {
     const { visitor, has } = await someone(auth, 'Ada');
     await has('Grant', closes('2027-03-20'));
     const older = await connect(visitor, new Ai(auth, { protocol: 'older' }));
-    expect((await older.tools()).map(({ name }) => name)).toEqual(['find_opportunities', 'get_opportunity', 'create_opportunity']);
+    expect((await older.tools()).map(({ name }) => name)).toEqual(['find_opportunities', 'get_opportunity', 'create_opportunity', 'update_opportunity']);
     expect(titles(await older.use('find_opportunities'))).toEqual(['Grant']);
   });
 
@@ -206,6 +209,8 @@ describe('create_opportunity', () => {
         application_window: { required: ['closes'], properties: { opens: day, closes: day } },
         event: { required: ['starts'], properties: { starts: day, ends: day } },
         description: { maxLength: 2000 },
+        link: { maxLength: 2000 },
+        place: { maxLength: 200 },
         mode: { enum: ['in-person', 'online', 'both'] },
         category: { enum: ['scholarship', 'internship', 'job', 'hackathon', 'course', 'talk', 'meetup', 'other'] },
         status: { enum: ['pending', 'applied', 'discarded'] },
@@ -285,6 +290,11 @@ describe('create_opportunity', () => {
       'category: not_a_category',
       'mode: not_a_mode',
       'description: description_too_long',
+    ]);
+    const long = { link: `https://example.org/${'x'.repeat(2000)}`, place: 'x'.repeat(201) };
+    expect(await wrong({ title: 'Long', application_window: { closes: { date: '2027-05-01' } }, ...long })).toEqual([
+      'link: link_too_long',
+      'place: place_too_long',
     ]);
     expect(await wrong({ title: 'Backwards', application_window: { opens: { date: '2027-05-02' }, closes: { date: '2027-05-01' } } })).toEqual([
       'application_window.closes: closes_before_opening',
@@ -390,6 +400,233 @@ describe('create_opportunity', () => {
   });
 });
 
+describe('update_opportunity', () => {
+  const whole = {
+    applicationWindow: { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20', time: '14:00', timeZone: 'America/New_York' } },
+    event: { starts: { date: '2027-09-01' }, ends: { date: '2027-09-03' } },
+    link: 'https://example.org/grant',
+    category: 'scholarship',
+    mode: 'in-person',
+    place: 'Málaga',
+    description: 'Two years.',
+  };
+  const opens = { date: '2027-03-10' };
+  const closing = { date: '2027-03-20', time: '14:00', time_zone: 'America/New_York' };
+
+  test('changes only what it is sent, and gives the new values and the previous ones', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const id = await has('Grant', whole);
+    const { answer: before } = await ai.use('get_opportunity', { id });
+
+    const { failed, answer } = await ai.use('update_opportunity', { id, title: ' Beca  Aurora ', status: 'applied', place: 'Toledo' });
+    expect(failed).toBe(false);
+    expect(answer).toEqual({
+      ...before,
+      status: 'applied',
+      next_date: { what: 'starts', date: '2027-09-01', days_left: 179 },
+      text: { ...before.text, title: 'Beca Aurora', place: 'Toledo' },
+      previous: { status: 'pending', text: { title: 'Grant', place: 'Málaga' } },
+    });
+    const { previous, ...after } = answer;
+    expect((await ai.use('get_opportunity', { id })).answer).toEqual(after);
+
+    // What it gives as previous is what undoes it.
+    const { text, ...rest } = previous;
+    await ai.use('update_opportunity', { id, ...rest, ...text });
+    expect((await ai.use('get_opportunity', { id })).answer).toEqual(before);
+  });
+
+  test('replaces each date whole and leaves the other one of its part, and null removes', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const id = await has('Grant', whole);
+    const update = async (given: Record<string, unknown>) => (await ai.use('update_opportunity', { id, ...given })).answer;
+
+    const window = { opens, closes: { date: '2027-03-25' } };
+    expect(await update({ application_window: { closes: { date: '2027-03-25' } } })).toMatchObject({
+      application_window: window,
+      previous: { application_window: { opens, closes: closing } },
+    });
+    // Inside a date, null is the same as leaving it out.
+    expect(await update({ application_window: { opens: null, closes: { date: '2027-03-26', time: null, time_zone: null } } })).toMatchObject({
+      application_window: { opens: null, closes: { date: '2027-03-26' } },
+      previous: { application_window: window },
+    });
+    expect(await update({ event: { ends: null }, link: null, category: null, mode: null, place: null, description: null })).toMatchObject({
+      event: { starts: { date: '2027-09-01' }, ends: null },
+      category: null,
+      mode: null,
+      text: { title: 'Grant', link: null, place: null, description: null },
+      previous: { category: 'scholarship', mode: 'in-person', text: { link: 'https://example.org/grant', place: 'Málaga', description: 'Two years.' } },
+    });
+    const { previous } = await update({ event: null });
+    expect(previous).toEqual({ event: { starts: { date: '2027-09-01' }, ends: null } });
+    // The part that comes back is the previous one.
+    expect(await update(previous)).toMatchObject({ event: previous.event, previous: { event: null } });
+  });
+
+  test('tells an AI which fields it needs, and which ones null removes', async () => {
+    const { ai } = await someone(await start(), 'Ada');
+    const { inputSchema, description } = (await ai.tools()).find(({ name }) => name === 'update_opportunity')!;
+    expect(description).toContain('Change "status" only when the person asks for it.');
+    const removable = (field: unknown) => JSON.stringify(field).includes('"null"');
+    expect(inputSchema).toMatchObject({ required: ['id'], additionalProperties: false });
+    const removed = ['application_window', 'event', 'description', 'link', 'mode', 'place', 'category'];
+    const properties = Object.entries(inputSchema.properties!).filter(([name]) => !name.startsWith('allow_'));
+    expect(properties.filter(([, field]) => removable(field)).map(([name]) => name).toSorted()).toEqual(removed.toSorted());
+  });
+
+  test('says all that is wrong at once, as when creating, and changes nothing', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const id = await has('Grant', closes('2027-03-20'));
+    const { answer: before } = await ai.use('get_opportunity', { id });
+    const wrong = async (given: Record<string, unknown>) => {
+      const refused = await ai.use('update_opportunity', { id, ...given });
+      expect(refused.failed).toBe(true);
+      for (const { what_to_do: advice } of refused.answer.errors) expect(advice).toMatch(/^[A-Z].+\.$/);
+      return codes(refused);
+    };
+
+    expect(await wrong({ application_window: null, place: 'Toledo' })).toEqual(['application_window: dates_missing']);
+    expect(await wrong({ title: ' ', event: { ends: { date: '2027-06-31' } }, link: 'example.org', status: 'applied' })).toEqual([
+      'title: title_missing',
+      'event.starts: start_missing',
+      'event.ends.date: not_a_date',
+      'link: not_a_link',
+    ]);
+    expect(await wrong({ application_window: { opens: { date: '2027-03-21' } } })).toEqual(['application_window.closes: closes_before_opening']);
+    expect(await wrong({ title: null, status: null, application_window: { closes: null }, notes: 'x', mode: 'remote' })).toEqual([
+      'title: cannot_be_removed',
+      'application_window.closes: cannot_be_removed',
+      'status: cannot_be_removed',
+      'notes: unknown_field',
+      'mode: not_a_mode',
+    ]);
+    expect(codes(await ai.use('update_opportunity', { title: 'Which one' }))).toEqual(['id: not_found']);
+    expect((await ai.use('get_opportunity', { id })).answer).toEqual(before);
+  });
+
+  test('refuses a date that has passed only if the change brings it', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const id = await has('Grant', { ...closes('2027-03-05'), event: { starts: { date: '2027-03-01' }, ends: { date: '2027-05-01' } } });
+    const update = (given: Record<string, unknown>) => ai.use('update_opportunity', { id, ...given });
+
+    // It was already there, even if it is sent again.
+    expect((await update({ status: 'applied' })).failed).toBe(false);
+    expect((await update({ status: 'pending' })).failed).toBe(false);
+    expect((await update({ place: 'Toledo', application_window: { opens: { date: '2027-02-01' }, closes: { date: '2027-03-05' } } })).failed).toBe(false);
+
+    const refused = await update({ title: 'Another', application_window: { closes: { date: '2027-03-04' } } });
+    expect(refused.answer.errors).toEqual([
+      { code: 'date_passed', field: 'application_window.closes', what_to_do: expect.stringContaining('"allow_passed": true') },
+    ]);
+    // What starts has not changed, but without its end it is what has passed.
+    expect(codes(await update({ event: { ends: null } }))).toEqual(['event.starts: date_passed']);
+    expect((await ai.use('get_opportunity', { id })).answer).toMatchObject({ event: { ends: { date: '2027-05-01' } }, text: { title: 'Grant' } });
+
+    expect(await update({ application_window: { closes: { date: '2027-03-04' } }, allow_passed: true })).toMatchObject({ failed: false });
+  });
+
+  test('refuses a possible duplicate only if the change brings it', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const link = 'https://example.org/grant';
+    const id = await has('Grant', { ...closes('2027-03-20'), link });
+    await has('The same', { ...closes('2027-03-21'), link }, 'discarded');
+    const other = await has('Aurora', closes('2027-03-20'));
+    const update = (given: Record<string, unknown>) => ai.use('update_opportunity', { id, ...given });
+
+    expect((await update({ status: 'applied', place: 'Toledo', link: 'http://www.example.org/grant/' })).failed).toBe(false);
+    // It is not compared with itself, and the one that it already repeated hides no other.
+    const refused = await update({ title: 'aurora' });
+    expect(refused.answer.errors).toEqual([
+      {
+        code: 'possible_duplicate',
+        field: 'title',
+        what_to_do: expect.stringContaining('"allow_duplicate": true'),
+        opportunity: { id: other, url: `https://techie.example/opportunities/${other}`, status: 'pending', text: { title: 'Aurora' } },
+      },
+    ]);
+    expect((await update({ title: 'aurora', allow_passed: true })).failed).toBe(true);
+    expect((await update({ title: 'aurora', allow_duplicate: true })).failed).toBe(false);
+
+    const brought = await ai.use('update_opportunity', { id: other, link, application_window: { closes: { date: '2027-03-01' } }, category: 'grant' });
+    expect(codes(brought)).toEqual(['category: not_a_category', 'application_window.closes: date_passed', 'link: possible_duplicate']);
+  });
+
+  test('refuses a link or a place that is too long, unless it already was and stays as it was', async () => {
+    const auth = await start();
+    const { ai, person } = await someone(auth, 'Ada');
+    // From before there was a maximum.
+    const old = { link: `https://example.org/${'x'.repeat(2000)}`, place: 'x'.repeat(201) };
+    const applicationWindow = { opens: null, closes: { date: '2027-03-20' } };
+    const saved = { title: 'Grant', applicationWindow, event: null, category: null, mode: null, description: null, status: 'pending', addedByAi: null } as const;
+    const { id } = await insertOpportunity(auth.database, person, { ...saved, ...old }, now);
+    const update = (given: Record<string, unknown>) => ai.use('update_opportunity', { id, ...given });
+
+    expect((await update({ status: 'applied', title: 'Beca Aurora' })).failed).toBe(false);
+    expect(await update({ mode: 'online', ...old })).toMatchObject({ failed: false, answer: { previous: { mode: null }, text: old } });
+    expect(codes(await update({ link: `${old.link}x`, place: `${old.place}x` }))).toEqual(['link: link_too_long', 'place: place_too_long']);
+    expect((await update({ link: null, place: 'Toledo' })).failed).toBe(false);
+    expect(codes(await update({ place: old.place }))).toEqual(['place: place_too_long']);
+  });
+
+  test('changes nothing in the Post of the Opportunity, which never says that an AI edited it', async () => {
+    const auth = await start();
+    const { ai, person, has } = await someone(auth, 'Ada');
+    const id = await has('Grant', closes('2027-03-20'));
+    await ai.use('update_opportunity', { id, place: 'Toledo' });
+    const published = await publishOpportunity(auth.database, person, id, (await openOpportunity(auth.database, person, id))!, now, { postsPerDay: 10 });
+    if (published.is !== 'published') throw new Error(published.is);
+    const before = await openPost(auth.database, null, published.id);
+    expect(before).toMatchObject({ title: 'Grant', place: 'Toledo', author: 'Ada' });
+    expect(JSON.stringify(before)).not.toMatch(/claude|editedBy/i);
+
+    await ai.use('update_opportunity', { id, title: 'Another', application_window: { closes: { date: '2027-03-25' } }, status: 'discarded' });
+    expect(await openPost(auth.database, null, published.id)).toEqual(before);
+  });
+
+  test('says what the change leaves odd, and not what already was', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const id = await has('Fair', { ...closes('2027-05-02'), ...starts('2027-05-01') });
+    const update = async (given: Record<string, unknown>) => (await ai.use('update_opportunity', { id, ...given })).answer;
+    expect(await update({ status: 'applied' })).not.toHaveProperty('warnings');
+    expect((await update({ event: { ends: { date: '2029-05-03' } } })).warnings).toEqual([
+      { code: 'far_away', field: 'event.ends', what_to_do: expect.any(String) },
+    ]);
+    expect(await update({ place: 'Toledo' })).not.toHaveProperty('warnings');
+    expect((await update({ application_window: { closes: { date: '2027-05-03' } } })).warnings).toMatchObject([{ code: 'closes_after_start' }]);
+  });
+
+  test('loses nothing of what is changed at once, and always leaves a part', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const id = await has('Grant', whole);
+    const update = (given: Record<string, unknown>) => ai.use('update_opportunity', { id, ...given });
+
+    const all = [
+      { status: 'applied' },
+      { place: 'Toledo' },
+      { link: null },
+      { application_window: { opens: { date: '2027-03-11' } } },
+      { application_window: { closes: { date: '2027-03-22' } } },
+    ];
+    for (const { failed } of await Promise.all(all.map(update))) expect(failed).toBe(false);
+    expect((await ai.use('get_opportunity', { id })).answer).toMatchObject({
+      status: 'applied',
+      application_window: { opens: { date: '2027-03-11' }, closes: { date: '2027-03-22' } },
+      text: { title: 'Grant', place: 'Toledo', link: null },
+    });
+
+    const parts = await Promise.all([update({ application_window: null }), update({ event: null })]);
+    expect(parts.filter(({ failed }) => failed).map(codes)).toEqual([['application_window: dates_missing']]);
+  });
+
+  test('two that are made the same at once do not go unnoticed', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const ids = [await has('One', closes('2027-03-20')), await has('Two', closes('2027-03-20'))];
+    const all = await Promise.all(ids.map((id) => ai.use('update_opportunity', { id, title: 'Grant' })));
+    expect(all.filter(({ failed }) => failed).map(codes)).toEqual([['title: possible_duplicate']]);
+  });
+});
+
 describe('where an Opportunity came from', () => {
   const grant = { title: 'Grant', application_window: { closes: { date: '2027-05-01' } } };
   const added = { name: 'Claude', at: now };
@@ -411,13 +648,54 @@ describe('where an Opportunity came from', () => {
     expect(data!.opportunities).toContainEqual(expect.objectContaining({ id, addedByAiName: 'Claude', addedByAiAt: now }));
   });
 
+  test('says which AI last edited it and when, whatever the person does later by hand', async () => {
+    const auth = await start();
+    const { ai, visitor, person, has } = await someone(auth, 'Ada');
+    const other = await connect(visitor, new Ai(auth, {}));
+    const id = await has('By hand', closes('2027-03-20'));
+    const opened = () => openOpportunity(auth.database, person, id);
+    expect(await opened()).toMatchObject({ addedByAi: null, editedByAi: null });
+
+    // Neither what is refused nor what changes nothing is an edit.
+    await ai.use('update_opportunity', { id, link: 'example.org' });
+    await ai.use('update_opportunity', { id, title: 'By hand', status: 'pending' });
+    expect(await opened()).toMatchObject({ editedByAi: null });
+
+    await ai.use('update_opportunity', { id, status: 'applied' });
+    expect(await opened()).toMatchObject({ addedByAi: null, editedByAi: added });
+    vi.advanceTimersByTime(60_000);
+    const last = { name: 'An AI that signs up', at: new Date(now.getTime() + 60_000) };
+    await other.use('update_opportunity', { id, place: 'Toledo' });
+    expect(await opened()).toMatchObject({ editedByAi: last });
+
+    const later = new Date('2027-03-07T10:00:00Z');
+    await updateOpportunity(auth.database, person, id, { title: 'Another' }, later);
+    await disconnect(auth.database, person, other.program!.client_id);
+    await forgetUnusedConnections(auth.database, new Date('2027-06-01T00:00:00Z'));
+    expect(await opened()).toMatchObject({ title: 'Another', editedByAi: last });
+    const data = await personalData(auth, visitor.headers, later);
+    expect(data!.opportunities).toContainEqual(expect.objectContaining({ id, editedByAiName: last.name, editedByAiAt: last.at }));
+  });
+
+  test('keeps who added it when an AI edits it', async () => {
+    const auth = await start();
+    const { ai, person } = await someone(auth, 'Ada');
+    const { id } = (await ai.use('create_opportunity', grant)).answer;
+    expect(await openOpportunity(auth.database, person, id)).toMatchObject({ addedByAi: added, editedByAi: null });
+    vi.advanceTimersByTime(60_000);
+    await ai.use('update_opportunity', { id, place: 'Toledo' });
+    const edited = { name: 'Claude', at: new Date(now.getTime() + 60_000) };
+    expect(await openOpportunity(auth.database, person, id)).toMatchObject({ addedByAi: added, editedByAi: edited });
+  });
+
   test('is not copied when the person duplicates it', async () => {
     const auth = await start();
     const { ai, person } = await someone(auth, 'Ada');
-    const { id } = (await ai.use('create_opportunity', { ...grant, status: 'applied' })).answer;
+    const { id } = (await ai.use('create_opportunity', grant)).answer;
+    await ai.use('update_opportunity', { id, status: 'applied' });
     const copy = await duplicateOpportunity(auth.database, person, id, {}, now);
     if (copy.is !== 'created') throw new Error('It was not copied');
-    expect(await openOpportunity(auth.database, person, copy.id)).toMatchObject({ title: 'Grant', status: 'pending', addedByAi: null });
+    expect(await openOpportunity(auth.database, person, copy.id)).toMatchObject({ title: 'Grant', status: 'pending', addedByAi: null, editedByAi: null });
   });
 
   test('says that an AI with no name has added it', async () => {
@@ -440,6 +718,12 @@ test('the AI of one person cannot reach what is of another', async () => {
   const asked = await eve.ai.use('get_opportunity', { id: hers });
   // The same as for one that does not exist.
   expect(asked.text).toBe((await eve.ai.use('get_opportunity', { id: 'nothing' })).text);
+  for (const given of [{ title: 'Of Eve' }, { status: 'discarded' }, { title: ' ', application_window: null }, { notes: 'x' }]) {
+    const changed = await eve.ai.use('update_opportunity', { id: hers, ...given });
+    expect(codes(changed)).toContain('id: not_found');
+    expect(changed.text).toBe((await eve.ai.use('update_opportunity', { id: 'nothing', ...given })).text);
+  }
+  expect(await openOpportunity(auth.database, ada.person, hers)).toMatchObject({ title: 'Of Ada', status: 'pending' });
   expect(titles(await ada.ai.use('find_opportunities'))).toEqual(['Of Ada']);
 });
 

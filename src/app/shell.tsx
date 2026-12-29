@@ -1,19 +1,21 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import lockupDay from '@brand/assets/lockup-day.svg';
 import lockupNight from '@brand/assets/lockup-night.svg';
 import { surfaceOf, type Surface } from '@/rules/day-or-night';
 import { signInPath } from '@/rules/return-path';
+import { addressHeader } from './address-header';
 import { LanguageSwitch } from './language-switch';
-import { NavigationBar, WideNavigation, type Place } from './navigation';
+import { NavigationBar, VisitorNavigation, WideNavigation, type Place } from './navigation';
 import { currentPerson } from './person';
 import styles from './shell.module.css';
 
 type Props = {
-  /** Where in the navigation the page is. Without it there is no navigation. */
+  /** Where in the navigation the page is. Without it there is no navigation. A visitor gets their own, with "Sign in". */
   at?: Place;
-  /** Whether it offers to sign in, at the top right. */
+  /** For the front page of a visitor, which is in no view: whether it has their navigation. */
   signIn?: boolean;
   slim?: boolean;
   foot?: boolean;
@@ -28,7 +30,11 @@ type Props = {
 export async function Shell({ at, signIn = false, slim = false, foot = true, ofTheView = 'day', full = false, children }: Props) {
   const t = await getTranslations('Header');
   const privacy = await getTranslations('Privacy');
-  const surface = surfaceOf((await currentPerson())?.dayOrNight ?? 'by-view', ofTheView);
+  const person = await currentPerson();
+  const surface = surfaceOf(person?.dayOrNight ?? 'by-view', ofTheView);
+  const visitor = signIn || (at && !person);
+  // From a view, a visitor comes back to where they were.
+  const address = at && (await headers()).get(addressHeader);
 
   return (
     <div data-surface={surface} className={full ? styles.full : undefined}>
@@ -37,11 +43,14 @@ export async function Shell({ at, signIn = false, slim = false, foot = true, ofT
           <Link href="/">
             <Image src={surface === 'day' ? lockupDay : lockupNight} alt="Techie" height={32} loading="eager" />
           </Link>
-          {at && <WideNavigation at={at} />}
-          {signIn && (
-            <Link className={styles.link} href={signInPath}>
-              {t('signIn')}
-            </Link>
+          {at && person && <WideNavigation at={at} />}
+          {visitor && (
+            <>
+              <VisitorNavigation at={at} />
+              <Link className={styles.link} href={address ? `${signInPath}?${new URLSearchParams({ next: address })}` : signInPath}>
+                {t('signIn')}
+              </Link>
+            </>
           )}
         </header>
         {slim ? <main className={styles.slim}>{children}</main> : children}
@@ -54,7 +63,7 @@ export async function Shell({ at, signIn = false, slim = false, foot = true, ofT
           </footer>
         )}
       </div>
-      {at && <NavigationBar at={at} />}
+      {at && person && <NavigationBar at={at} />}
     </div>
   );
 }

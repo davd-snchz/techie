@@ -1,13 +1,15 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { now } from '@/clock';
+import { appDatabase } from '@/database/app';
+import { postOf } from '@/operations/feed';
 import type { Opportunity } from '@/operations/opportunities';
 import { monthToOpen } from '@/rules/calendar';
-import { calendarDay, dayInWords, shortDay } from '@/rules/day';
+import { calendarDay, dayInWords } from '@/rules/day';
 import { asksIfApplied, datesOf, eventAhead, standing } from '@/rules/next-date';
-import type { TimedDate } from '@/rules/opportunity';
-import { anywhereOnEarth, placeOf } from '@/rules/time-zone';
+import { isAhead } from '@/rules/post';
 import { Button } from '../../../ui/button';
 import { ButtonLink } from '../../../ui/button-link';
+import { Dates, Fact, Facts } from '../../../ui/facts';
 import { Icon } from '../../../ui/icons';
 import { Layer } from '../../../ui/layer';
 import { TimeLeft } from '../../../ui/time-left';
@@ -23,13 +25,15 @@ import { StatusTabs } from './status-tabs';
 
 export default async function OpportunityPage({ params }: PageProps<'/opportunities/[id]'>) {
   const { person, opportunity } = await opportunityAt(params);
-  return <Details under={await viewAsked()} opportunity={opportunity} now={now()} timeZone={person.timeZone} />;
+  const postId = await postOf(appDatabase(), person, opportunity.id);
+  return <Details under={await viewAsked()} opportunity={opportunity} postId={postId} now={now()} timeZone={person.timeZone} />;
 }
 
-function Details({ under, opportunity, now, timeZone }: { under: View; opportunity: Opportunity; now: Date; timeZone: string }) {
+type Props = { under: View; opportunity: Opportunity; postId: string | null; now: Date; timeZone: string };
+
+function Details({ under, opportunity, postId, now, timeZone }: Props) {
   const t = useTranslations('Opportunity');
-  const language = useLocale();
-  const { link, category, mode, place, description, addedByAi } = opportunity;
+  const { link, category, mode, place, description, addedByAi, editedByAi } = opportunity;
   const dates = datesOf(opportunity, now, timeZone);
 
   const foot = (
@@ -40,7 +44,7 @@ function Details({ under, opportunity, now, timeZone }: { under: View; opportuni
           <Icon name="edit" />
           {t('edit')}
         </ButtonLink>
-        <More opportunity={opportunity} />
+        <More opportunity={opportunity} postId={postId} canBePublished={isAhead(opportunity, now, timeZone)} />
       </div>
     </div>
   );
@@ -62,22 +66,9 @@ function Details({ under, opportunity, now, timeZone }: { under: View; opportuni
               </Button>
             </div>
           )}
-          <dl className={styles.list}>
-            {dates.map(({ name, day, time, source, urgent }) => (
-              <div key={name}>
-                <dt>{t(name)}</dt>
-                <dd className={styles.date}>
-                  <span className={urgent ? styles.urgent : undefined}>
-                    {dayInWords(day, language)}
-                    {time && `, ${time}`}
-                  </span>{' '}
-                  {source && <Source date={source} />}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {(link || category || mode || place || addedByAi) && (
-            <dl className={styles.list}>
+          <Dates dates={dates} />
+          {(link || category || mode || place || addedByAi || editedByAi) && (
+            <Facts>
               {link && (
                 <Fact name={t('website')}>
                   <a href={link} rel="noreferrer">
@@ -96,13 +87,15 @@ function Details({ under, opportunity, now, timeZone }: { under: View; opportuni
               {place && <Fact name={t('place')}>{place}</Fact>}
               {addedByAi && (
                 <Fact name={t('addedBy')}>
-                  {t(addedByAi.name ? 'ai' : 'unnamedAi', {
-                    name: addedByAi.name ?? '',
-                    day: dayInWords(calendarDay(addedByAi.at, timeZone), language),
-                  })}
+                  <ByAi {...addedByAi} timeZone={timeZone} />
                 </Fact>
               )}
-            </dl>
+              {editedByAi && (
+                <Fact name={t('editedBy')}>
+                  <ByAi {...editedByAi} timeZone={timeZone} />
+                </Fact>
+              )}
+            </Facts>
           )}
           {description && <p className={styles.description}>{description}</p>}
         </article>
@@ -114,22 +107,9 @@ function Details({ under, opportunity, now, timeZone }: { under: View; opportuni
   );
 }
 
-function Fact({ name, children }: { name: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt>{name}</dt>
-      <dd className={styles.fact}>{children}</dd>
-    </div>
-  );
-}
-
-/** The date as whoever announced it wrote it. */
-function Source({ date: { date, time, timeZone } }: { date: TimedDate }) {
+/** Which Connected AI did something, and what day it was for the person. */
+function ByAi({ name, at, timeZone }: { name: string | null; at: Date; timeZone: string }) {
   const t = useTranslations('Opportunity');
-  const day = shortDay(date, useLocale());
-  return (
-    <span className={styles.source}>
-      {timeZone === anywhereOnEarth ? t('sourceAnywhere', { day, time }) : t('source', { day, time, place: placeOf(timeZone) })}
-    </span>
-  );
+  const day = dayInWords(calendarDay(at, timeZone), useLocale());
+  return t(name ? 'ai' : 'unnamedAi', { name: name ?? '', day });
 }

@@ -38,6 +38,13 @@
   }
 }
 
+/* The mark, the Feed and "Sign in" fit in the narrowest phone too. */
+@media (width <= 340px) {
+  .header {
+    padding-inline: var(--space-4);
+  }
+}
+
 .link {
   display: grid;
   align-content: center;

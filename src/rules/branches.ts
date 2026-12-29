@@ -27,7 +27,7 @@ export function branchesOf(
   const dates = datesOf(opportunity, now, timeZone);
   const dateOf = (name: DateName) => dates.find((date) => date.name === name);
   const [opens, starts, ends] = [dateOf('opens'), dateOf('starts'), dateOf('ends')];
-  const lasts = !!starts && !!ends && ends.day !== starts.day;
+  const lasts = lastsDays(starts, ends);
 
   const others = dates.filter(
     ({ name, passed }) => !passed && inTime.indexOf(name) > inTime.indexOf(next.name) && (name !== 'ends' || lasts),
@@ -39,6 +39,14 @@ export function branchesOf(
     lasts: date.name === 'starts' && lasts,
   }));
 }
+
+/** Whether an Event goes on for more than a day. */
+export function eventLasts(dated: OpportunityDates, now: Date, timeZone: string): boolean {
+  const dates = datesOf({ ...dated, status: 'pending' }, now, timeZone);
+  return lastsDays(dates.find(({ name }) => name === 'starts'), dates.find(({ name }) => name === 'ends'));
+}
+
+const lastsDays = (starts: DateSeen | undefined, ends: DateSeen | undefined) => !!starts && !!ends && ends.day !== starts.day;
 
 /** `week` is this week, a month is as `2027-03`, and `last` holds what goes after all the others. */
 export type Group<Dated> = {

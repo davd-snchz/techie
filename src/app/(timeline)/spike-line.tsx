@@ -3,10 +3,10 @@ import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react
 import { dayInWords, shortDay } from '@/rules/day';
 import { datesWritten, furtherOn, nowAt, slant, speaking, spikeAt, type Spike } from '@/rules/spikes';
 import { Button } from '../ui/button';
-import { TimeLeftInWords } from '../ui/time-left';
+import { exactDate, TimeLeftInWords } from '../ui/time-left';
 import unseen from '../ui/unseen.module.css';
 import { star } from './branch-shape';
-import { Applied, exactDate, type Shown } from './opportunity-words';
+import { Applied, type Shown } from './opportunity-words';
 import styles from './spike-line.module.css';
 import { SpeakingSpike, SpikesAtRest } from './spike-shape';
 
