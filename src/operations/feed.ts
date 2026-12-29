@@ -9,7 +9,7 @@ import { aheadEverywhere, isAhead, pageSize, readPost } from '@/rules/post';
 import { anywhereOnEarth } from '@/rules/time-zone';
 import { contentColumns, contentOf } from './content';
 import type { Transaction } from './email-quota';
-import { insertOpportunity, type Opportunity } from './opportunities';
+import { fromRow as opportunityFromRow, insertOpportunity, type Opportunity } from './opportunities';
 import type { Person } from './sign-in';
 
 export type FeedLimits = {
@@ -79,7 +79,7 @@ export async function publishNew(
   return database.transaction(async (transaction) => {
     const cannot = await reasonNotToPublish(transaction, person, now, limits);
     if (cannot) return cannot;
-    const id = await insertOpportunity(transaction, person, read.opportunity, now);
+    const { id } = await insertOpportunity(transaction, person, { ...read.opportunity, status: 'pending', addedByAi: null }, now);
     return insertPost(transaction, person, id, read.opportunity, now);
   });
 }
@@ -164,7 +164,7 @@ export async function publishable(database: Database, person: Person, now: Date)
     .where(eq(opportunity.userId, person.id))
     .orderBy(desc(opportunity.createdAt), opportunity.id);
   return rows
-    .map(({ opportunity: row, postId }) => ({ ...contentOf(row), id: row.id, status: row.status, postId }))
+    .map(({ opportunity: row, postId }) => ({ ...opportunityFromRow(row), postId }))
     .filter((one) => isAhead(one, now, person.timeZone));
 }
 

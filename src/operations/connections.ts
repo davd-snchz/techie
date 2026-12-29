@@ -160,25 +160,29 @@ export async function answerConnection(
   }
 }
 
+export type Connection = { person: Person; /** What the AI says it is called. */ ai: { name: string | null } };
+
 /**
- * Whose Opportunities an access opens, if it still opens any, and counts it as a use. An access is signed and kept
+ * Whose Opportunities an access opens and to which AI, if it still opens any, and counts it as a use. An access is signed and kept
  * nowhere, so this is what ends it at once when the person disconnects the AI or deletes the account.
  */
 export async function connectionOf(
   { database }: Pick<Auth, 'database'>,
   access: { userId: string; clientId: string; givenAt: Date },
   now: Date,
-): Promise<Person | null> {
+): Promise<Connection | null> {
   const { id, publicName, email, language, timeZone, dayOrNight, declinedTimeZones } = getTableColumns(user);
   const mine = connection(access.userId, access.clientId);
   const [found] = await database
     .select({
       person: { id, publicName, email, language, timeZone, dayOrNight, declinedTimeZones },
+      name: oauthClient.name,
       createdAt: oauthConsent.createdAt,
       lastUsedAt: oauthConsent.lastUsedAt,
     })
     .from(oauthConsent)
     .innerJoin(user, eq(user.id, oauthConsent.userId))
+    .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
     .where(mine);
   // One from before belongs to a connection that was cut. An access only says the second when it was given.
   if (!found || access.givenAt.getTime() < found.createdAt.getTime() - (found.createdAt.getTime() % 1000)) return null;
@@ -192,7 +196,7 @@ export async function connectionOf(
   }
   // Whoever only talks to their AI also uses Techie.
   await noteUse(database, found.person.id, now);
-  return found.person;
+  return { person: found.person, ai: { name: nameOfAi(found.name) } };
 }
 
 const connection = (userId: string, clientId: string) =>

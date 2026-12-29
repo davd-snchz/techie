@@ -18,8 +18,8 @@ export async function answerAi(auth: Auth, request: Request, now: Date): Promise
     auth.better as unknown as Parameters<typeof requireMcpAuth>[0],
     async (accepted, { sub, azp, iat }) => {
       const access = { userId: String(sub), clientId: String(azp), givenAt: new Date((iat ?? 0) * 1000) };
-      const person = await connectionOf(auth, access, now);
-      if (person) return serve({ auth, person, now }, accepted);
+      const connection = await connectionOf(auth, access, now);
+      if (connection) return serve({ auth, ...connection, now }, accepted);
       // As if it had brought nothing, so that it asks the person again.
       const headers = new Headers(accepted.headers);
       headers.delete('authorization');

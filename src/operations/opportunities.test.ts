@@ -47,6 +47,7 @@ test('a person creates an Opportunity, which starts as pending, and opens it', a
     applicationWindow: { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20', time: '23:59', timeZone: 'Etc/GMT+12' } },
     event: { starts: { date: '2027-04-01', time: '09:00', timeZone: 'Asia/Tokyo' }, ends: null },
     ...facts,
+    addedByAi: null,
   });
 });
 

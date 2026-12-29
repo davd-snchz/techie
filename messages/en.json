@@ -184,7 +184,7 @@
     "account": "Your email, to send you codes, to tell you if it changes and to write before deleting an account that nobody uses. Your Public Name, and when you last used Techie.",
     "google": "If you sign in with Google, the number that identifies your Google account. We do not ask for your name or photo. Google knows that you sign in to Techie.",
     "settings": "What you choose in Settings: language, day or night, and time zones.",
-    "opportunities": "Your Opportunities, with all you write in them.",
+    "opportunities": "Your Opportunities, with all that you or your AI write in them. If an AI adds one, also its name and when, even after you disconnect it.",
     "posts": "What you publish in the Feed: a copy of the Opportunity, as you published it, and when.",
     "sessions": "Each session you have not closed: when it began, when you last used it, its browser and its IP address.",
     "connectedAis": "Each AI you connect: its name, when you connected it and when it last used Techie. For an hour, the IP address from which a program asks to be connected, to limit how many do.",
@@ -336,6 +336,9 @@
     "category": "Category",
     "mode": "Mode",
     "place": "Place",
+    "addedBy": "Added by",
+    "ai": "{name}, {day}",
+    "unnamedAi": "An AI with no name, {day}",
     "categories": {
       "scholarship": "Scholarship",
       "internship": "Internship",

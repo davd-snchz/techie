@@ -30,6 +30,14 @@ export function foundResult({ total, page, pages, opportunities }: Found, seen: 
   };
 }
 
+/** One that is already there, for the AI to tell the person about it. */
+export const opportunityMentioned = (one: Pick<Opportunity, 'id' | 'status' | 'title'>, publicUrl: string) => ({
+  id: one.id,
+  url: url(one, { publicUrl }),
+  status: one.status,
+  text: { title: one.title },
+});
+
 /** The dates have the shape in which an AI writes them. */
 export function opportunityResult(one: Opportunity, seen: Seen) {
   const { applicationWindow, event } = one;
@@ -49,7 +57,7 @@ export function opportunityResult(one: Opportunity, seen: Seen) {
 
 const day = ({ person, now }: Seen) => ({ today: calendarDay(now, person.timeZone), time_zone: person.timeZone });
 
-const url = ({ id }: Opportunity, { publicUrl }: Seen) => `${publicUrl}/opportunities/${id}`;
+const url = ({ id }: Pick<Opportunity, 'id'>, { publicUrl }: Pick<Seen, 'publicUrl'>) => `${publicUrl}/opportunities/${id}`;
 
 /** As it was written, with its own zone. */
 const date = (exact: ExactDate | null) =>
@@ -69,7 +77,13 @@ function where(at: Standing) {
 }
 
 /** What went wrong, all at once: each with a fixed code, the field if it is about one, and what to do. */
-export type ToolProblem = { code: string; field?: string; what_to_do: string };
+export type ToolProblem = {
+  code: string;
+  field?: string;
+  what_to_do: string;
+  /** The one that it is about, if it is another. */
+  opportunity?: ReturnType<typeof opportunityMentioned>;
+};
 
 export const result = (content: object) => ({ content: [{ type: 'text' as const, text: JSON.stringify(content) }] });
 export const failure = (...errors: ToolProblem[]) => ({ ...result({ errors }), isError: true });

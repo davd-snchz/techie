@@ -45,6 +45,7 @@ services:
       POSTS_PER_DAY: ${POSTS_PER_DAY:-}
       # The limits of the Connected AIs. Empty means the usual one.
       AI_CALLS_PER_MINUTE: ${AI_CALLS_PER_MINUTE:-}
+      AI_CREATIONS_PER_DAY: ${AI_CREATIONS_PER_DAY:-}
       AI_REGISTRATIONS_PER_VISITOR_HOUR: ${AI_REGISTRATIONS_PER_VISITOR_HOUR:-}
     # Only this computer reaches it here. Visitors come in through whatever stands in front, such as `tunnel`.
     ports:

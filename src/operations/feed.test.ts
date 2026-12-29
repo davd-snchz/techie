@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import { techieWith } from '../../tests/operations/people';
 import type { Database } from '@/database/client';
-import type { OpportunityDraft } from '@/rules/opportunity';
+import { readOpportunity, type OpportunityDraft } from '@/rules/opportunity';
 import { feedPage, openPost, postOf, postWithLink, publishable, publishNew, publishOpportunity, type FeedAsked, type Published } from './feed';
-import { createOpportunity, deleteOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
+import { createOpportunity, deleteOpportunity, insertOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
 import { deleteAccount } from './personal-data';
 import { changePublicName } from './settings';
 import type { Person } from './sign-in';
@@ -123,7 +123,7 @@ test('one that is created to publish it is saved in the Timeline too, and both o
   const id = idOf(await publishNew(database, ada, draft, now, limits));
   const [own, ...others] = await timelineOpportunities(database, ada);
   expect(others).toEqual([]);
-  expect(own).toEqual({ ...draft, id: own!.id, status: 'pending' });
+  expect(own).toEqual({ ...draft, id: own!.id, status: 'pending', addedByAi: null });
   expect(await postOf(database, ada, own!.id)).toBe(id);
 
   const wrong = await publishNew(database, ada, { ...draft, ...closing('2027-03-05'), title: 'Late' }, now, limits);
@@ -199,7 +199,10 @@ test('without knowing the zone, the Feed gives what may have passed too, and twe
 
 test('nothing private leaves with the Feed or with a Post', async () => {
   const { auth, database, visitors: [adaVisits], people: [ada, eve] } = await techieWith('Ada', 'Eve');
-  const id = await created(database, ada);
+  const read = readOpportunity(draft, ada.timeZone);
+  if (read.is === 'wrong') throw new Error('The draft is wrong');
+  const byAi = { ...read.opportunity, status: 'pending', addedByAi: { name: 'Some AI', at: now } } as const;
+  const { id } = await insertOpportunity(database, ada, byAi, now);
   const postId = idOf(await publishOpportunity(database, ada, id, draft, now, limits));
   await updateOpportunity(database, ada, id, { status: 'discarded' }, now);
 
@@ -213,7 +216,7 @@ test('nothing private leaves with the Feed or with a Post', async () => {
       );
       expect(one).toMatchObject({ author: 'Ada', mine: false });
     }
-    for (const secret of [ada.id, id, ada.email, 'discarded']) expect(JSON.stringify(given)).not.toContain(secret);
+    for (const secret of [ada.id, id, ada.email, 'discarded', 'Some AI']) expect(JSON.stringify(given)).not.toContain(secret);
   }
 
   expect(await changePublicName(auth, adaVisits.headers, 'Lovelace', now)).toBe('changed');

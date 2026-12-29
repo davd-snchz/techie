@@ -2,7 +2,10 @@ import type { opportunity } from '@/database/schema';
 import { hasTime } from '@/rules/exact-date';
 import type { ExactDate, OpportunityContent } from '@/rules/opportunity';
 
-type Columns = Omit<typeof opportunity.$inferSelect, 'id' | 'userId' | 'status' | 'createdAt' | 'updatedAt'>;
+type Columns = Omit<
+  typeof opportunity.$inferSelect,
+  'id' | 'userId' | 'status' | 'addedByAiAt' | 'addedByAiName' | 'createdAt' | 'updatedAt'
+>;
 
 /** What describes an Opportunity or a Post, in the columns that both tables have. */
 export function contentColumns({ title, applicationWindow, event, link, category, mode, place, description }: OpportunityContent): Columns {

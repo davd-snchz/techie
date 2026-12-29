@@ -360,12 +360,19 @@ export const opportunity = pgTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     status: text('status', { enum: statuses }).notNull(),
     ...content(),
+    /**
+     * When a Connected AI added it, or nothing if the person did, and what that AI said it was called, if it did.
+     * It is a copy: the connection and the program can go away, and this stays.
+     */
+    addedByAiAt: moment('added_by_ai_at'),
+    addedByAiName: text('added_by_ai_name'),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
   (table) => [
     index('opportunity_user_id').on(table.userId),
     ...contentChecks('opportunity', table),
+    check('opportunity_added_by_ai', sql`${table.addedByAiName} is null or ${table.addedByAiAt} is not null`),
   ],
 );
 

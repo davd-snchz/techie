@@ -1,10 +1,10 @@
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { postOf } from '@/operations/feed';
 import type { Opportunity } from '@/operations/opportunities';
 import { monthToOpen } from '@/rules/calendar';
-import { calendarDay } from '@/rules/day';
+import { calendarDay, dayInWords } from '@/rules/day';
 import { asksIfApplied, datesOf, eventAhead, standing } from '@/rules/next-date';
 import { isAhead } from '@/rules/post';
 import { Button } from '../../../ui/button';
@@ -31,7 +31,8 @@ type Props = { opportunity: Opportunity; postId: string | null; now: Date; timeZ
 
 function Details({ opportunity, postId, now, timeZone }: Props) {
   const t = useTranslations('Opportunity');
-  const { link, category, mode, place, description } = opportunity;
+  const language = useLocale();
+  const { link, category, mode, place, description, addedByAi } = opportunity;
   const dates = datesOf(opportunity, now, timeZone);
 
   const foot = (
@@ -65,7 +66,7 @@ function Details({ opportunity, postId, now, timeZone }: Props) {
             </div>
           )}
           <Dates dates={dates} />
-          {(link || category || mode || place) && (
+          {(link || category || mode || place || addedByAi) && (
             <Facts>
               {link && (
                 <Fact name={t('website')}>
@@ -83,6 +84,14 @@ function Details({ opportunity, postId, now, timeZone }: Props) {
               )}
               {mode && <Fact name={t('mode')}>{t(`modes.${mode}`)}</Fact>}
               {place && <Fact name={t('place')}>{place}</Fact>}
+              {addedByAi && (
+                <Fact name={t('addedBy')}>
+                  {t(addedByAi.name ? 'ai' : 'unnamedAi', {
+                    name: addedByAi.name ?? '',
+                    day: dayInWords(calendarDay(addedByAi.at, timeZone), language),
+                  })}
+                </Fact>
+              )}
             </Facts>
           )}
           {description && <p className={styles.description}>{description}</p>}
