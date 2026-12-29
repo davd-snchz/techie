@@ -1,0 +1,14 @@
+.git
+.claude
+.env
+.next
+node_modules
+**/node_modules
+brand/templates
+docs
+production
+tests
+**/*.test.ts
+playwright-report
+test-results
+*.tsbuildinfo

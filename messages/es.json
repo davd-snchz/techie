@@ -1,0 +1,9 @@
+{
+  "FirstPage": {
+    "purpose": "Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio.",
+    "today": "Hoy, {day}"
+  },
+  "LanguageSwitch": {
+    "label": "Idioma"
+  }
+}

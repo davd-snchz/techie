@@ -1,0 +1,68 @@
+# Techie for development: `docker compose up --build --watch`.
+# The project takes the name of the folder, so each worktree has its own containers and data.
+
+x-techie: &techie
+  build: { context: ., target: development }
+  init: true
+  environment:
+    DATABASE_URL: postgres://techie:techie@db:5432/techie
+    SMTP_URL: smtp://mail:1025
+
+services:
+  app:
+    <<: *techie
+    ports:
+      - 127.0.0.1:${APP_PORT:-3210}:3000
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mail:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:3000/health]
+      interval: 5s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 1s
+    develop:
+      watch:
+        - { action: rebuild, path: package-lock.json }
+        - { action: rebuild, path: next.config.ts }
+        - { action: sync, path: src, target: /app/src }
+        - { action: sync, path: messages, target: /app/messages }
+        - { action: sync, path: brand, target: /app/brand, ignore: [templates/] }
+
+  migrate:
+    <<: *techie
+    command: npm run db:migrate
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: techie
+      POSTGRES_PASSWORD: techie
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because while it prepares a new database it only answers on its socket.
+      test: [CMD, pg_isready, --host, 127.0.0.1, --username, techie]
+      interval: 5s
+      start_period: 30s
+      start_interval: 500ms
+
+  # Keeps every email that Techie sends in development. None leaves the computer.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - 127.0.0.1:${MAIL_PORT:-8125}:8025
+    healthcheck:
+      test: [CMD, /mailpit, readyz]
+      interval: 5s
+      start_period: 30s
+      start_interval: 500ms
+
+volumes:
+  db:

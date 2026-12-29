@@ -1,0 +1,32 @@
+/* Every value comes from brand/tokens.json, through src/brand/tokens.ts. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[data-surface] {
+  background: var(--role-bg);
+  color: var(--role-text);
+}
+
+body {
+  font: var(--font-weight-regular) var(--font-size-body) / var(--font-leading-body) var(--font-family-text);
+  letter-spacing: var(--font-tracking-body);
+}
+
+button {
+  border: 0;
+  border-radius: var(--radius-none);
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--role-focus);
+  outline-offset: 3px;
+}

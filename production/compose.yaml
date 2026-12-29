@@ -1,0 +1,95 @@
+# Techie in production. `deploy` starts it: see README.md in this folder.
+# The project has its own name, so it never meets the containers and data of development.
+name: techie-production
+
+x-safe: &safe
+  init: true
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+x-techie: &techie
+  <<: *safe
+  # `deploy` gives the version. Without it there is no such image, and nothing starts by accident.
+  image: ${TECHIE_IMAGE:-ghcr.io/davd-snchz/techie}:${TECHIE_VERSION:-start-it-with-deploy}
+  read_only: true
+
+services:
+  app:
+    <<: *techie
+    mem_limit: 512m
+    environment:
+      DATABASE_URL: &database postgres://techie:${POSTGRES_PASSWORD:?is missing in .env}@db:5432/techie
+      NODE_OPTIONS: --max-old-space-size=384
+    # Only this computer reaches it here. Visitors come in through whatever stands in front, such as `tunnel`.
+    ports:
+      - 127.0.0.1:${APP_PORT:-3220}:3000
+    networks: [entrance, data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:3000/health]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+
+  migrate:
+    <<: *techie
+    restart: 'no'
+    mem_limit: 256m
+    command: [node, scripts/migrate.ts]
+    environment:
+      DATABASE_URL: *database
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    <<: *safe
+    image: postgres:18.7-alpine
+    user: postgres
+    mem_limit: 512m
+    shm_size: 128m
+    stop_grace_period: 1m
+    environment:
+      POSTGRES_USER: techie
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?is missing in .env}
+    volumes:
+      - db:/var/lib/postgresql
+    networks: [data]
+    healthcheck:
+      # Over TCP, because while it prepares a new database it only answers on its socket.
+      test: [CMD, pg_isready, --host, 127.0.0.1, --username, techie]
+      interval: 10s
+      start_period: 60s
+      start_interval: 500ms
+
+  # Optional: it starts only with COMPOSE_PROFILES=tunnel in `.env`.
+  tunnel:
+    <<: *safe
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.12.2
+    read_only: true
+    mem_limit: 128m
+    command: [tunnel, --metrics, '127.0.0.1:20241', run]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    networks: [entrance]
+    healthcheck:
+      test: [CMD, cloudflared, tunnel, --metrics, '127.0.0.1:20241', ready]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+
+networks:
+  entrance:
+  # No way out to the internet, and `tunnel` is not in it.
+  data:
+    internal: true
+
+volumes:
+  db:

@@ -1,0 +1,1 @@
+-- Techie starts with an empty database. Each table arrives with the change that needs it.

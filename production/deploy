@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Puts a version of Techie in production: ./deploy <commit>
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+say() { printf '\n%s\n' "$*"; }
+fail() { say "$@" >&2; exit 1; }
+
+version=${1:-}
+[[ $version =~ ^[0-9a-f]{40}$ ]] || fail 'Usage: ./deploy <commit>, with its 40 characters'
+[[ -f .env ]] || fail 'There is no .env here. README.md says how to write it.'
+
+exec 9> .lock
+flock --nonblock 9 || fail 'Another deploy is running.'
+
+# The last version that answered, or nothing the first time.
+previous=$(cat .version 2> /dev/null || true)
+
+compose() { TECHIE_VERSION=$1 docker compose "${@:2}"; }
+start() { compose "$1" up --detach --no-deps --wait --wait-timeout 60 app; }
+
+say "Downloading $version"
+compose "$version" pull app || fail 'It could not be downloaded. Nothing has changed.'
+compose "$version" up --detach --wait --wait-timeout 60 db || fail 'The database does not answer.'
+
+# The backup before a migration goes here, with its service: issue #68.
+
+say 'Migrating'
+compose "$version" run --rm --no-deps migrate ||
+  fail "The migration failed, so $version was not started. ${previous:+$previous is still running.}"
+
+say "Starting $version"
+if ! start "$version"; then
+  compose "$version" logs --no-log-prefix --tail 30 app >&2
+  [[ $previous && $previous != "$version" ]] ||
+    fail "$version does not answer, and there is no previous version to go back to."
+  say "$version does not answer. Going back to $previous"
+  start "$previous" || fail "$previous does not answer either. Techie is down."
+  fail "$previous is running again. $version was not deployed."
+fi
+echo "$version" > .version
+
+if compose "$version" config --services | grep -qx tunnel; then
+  compose "$version" up --detach --no-deps --wait --wait-timeout 60 tunnel ||
+    fail "$version is running, but the tunnel does not connect: docker compose logs tunnel"
+fi
+say "$version is running."

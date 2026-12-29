@@ -1,0 +1,61 @@
+# Techie
+
+Techie shows what a person has to do next, and how much time is left to do it.
+
+The words of the project are in [`GLOSSARY.md`](GLOSSARY.md), the decisions in [`docs/adr/`](docs/adr/) and the brand in [`brand/`](brand/).
+
+## Start it
+
+With Docker:
+
+```sh
+docker compose up --build --watch
+```
+
+- Techie: <http://localhost:3210>. `/health` answers 200 only if the database answers too.
+- Every email it sends: <http://localhost:8125>. None leaves the computer.
+- Changes in `src/`, `messages/` and `brand/` show at once. After adding a migration, run the command again.
+- The ports can be changed in `.env` (see [`.env.example`](.env.example)). Each worktree has its own containers and data, so two of them only need different ports.
+- `docker compose down` stops it, and with `--volumes` it also forgets the data.
+
+Development uses only invented data. Never copy real data into it.
+
+## Work on it
+
+With Node 26 and Docker, once: `npm ci` and `npx playwright install chromium`.
+
+| Command | What it does |
+|---|---|
+| `npm run check` | Every check below, at the same time where they share nothing. Run it before handing work over |
+| `npm run types` | TypeScript |
+| `npm run lint` | ESLint and Stylelint, with the rules of the layers, the clock and the colours |
+| `npm run test:rules` | Rules, with no database |
+| `npm run test:operations` | Operations, on a real Postgres that it starts and removes |
+| `npm run test:browser` | Builds the app and visits it with Playwright, over another Postgres of its own |
+| `npm run db:generate -- --name=<what-changes>` | Writes the migration after a change in `src/database/schema.ts`. Read the SQL before committing it |
+
+The tests choose free ports and do not need Compose, so several worktrees can run them at once. GitHub Actions runs the same commands on each pull request and on `main`.
+
+When a change carries a migration, Actions also runs the operation tests of the previous version over the new database. To do it here: `scripts/test-previous-version.sh origin/main`.
+
+## Deploy it
+
+Each commit of `main` that passes every check leaves an image in GHCR, and `production/deploy <commit>` puts it in production. [`production/README.md`](production/README.md) says how, and how to install Techie on a new computer.
+
+## Where things go
+
+| Folder | What it holds |
+|---|---|
+| `src/rules/` | Pure functions. The moment and the time zone are given to them |
+| `src/operations/` | Everything a person can do. They are given the database, who is asking and, if they need it, the moment |
+| `src/app/` | Edges: pages and addresses. They hold no rules |
+| `src/clock.ts` | The only place that asks what time it is, for the edges. `TECHIE_NOW` stops it at a moment |
+| `src/database/`, `migrations/` | The tables, and the reviewed SQL that creates them |
+| `src/i18n/`, `messages/` | The languages, and the words of each one |
+| `src/brand/tokens.ts` | Offers `brand/tokens.json` as CSS variables: `var(--space-4)`, `var(--role-text)` |
+| `production/` | What runs Techie for real: its Compose file and `deploy` |
+| `tests/` | The browser tests, and what the tests share. The others are next to what they test |
+
+- **Colours** are asked for by role. `data-surface="day"` or `data-surface="night"` on an element gives the roles inside it their values.
+- **An operation test** starts with `await createTestDatabase()`: an empty, migrated database that no other test sees.
+- **In a browser test** the server's clock is stopped at `testNow`, in `tests/browser/now.ts`.
