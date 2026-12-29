@@ -194,6 +194,25 @@ describe('get_opportunity', () => {
 });
 
 describe('create_opportunity', () => {
+  test('tells an AI what it needs before it writes anything', async () => {
+    const { ai } = await someone(await start(), 'Ada');
+    const { inputSchema } = (await ai.tools()).find(({ name }) => name === 'create_opportunity')!;
+    const day = { required: ['date'], additionalProperties: false };
+    expect(inputSchema).toMatchObject({
+      required: ['title'],
+      additionalProperties: false,
+      properties: {
+        title: { maxLength: 120 },
+        application_window: { required: ['closes'], properties: { opens: day, closes: day } },
+        event: { required: ['starts'], properties: { starts: day, ends: day } },
+        description: { maxLength: 2000 },
+        mode: { enum: ['in-person', 'online', 'both'] },
+        category: { enum: ['scholarship', 'internship', 'job', 'hackathon', 'course', 'talk', 'meetup', 'other'] },
+        status: { enum: ['pending', 'applied', 'discarded'] },
+      },
+    });
+  });
+
   test('saves all that it is given, and gives it back with its address in Techie', async () => {
     const { ai } = await someone(await start(), 'Ada');
     const { failed, answer } = await ai.use('create_opportunity', {

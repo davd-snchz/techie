@@ -25,7 +25,7 @@ export const writtenOpportunity = described(['title'], {
   link: z.string().optional().describe('A whole http or https address'),
   mode: z.string().meta({ enum: [...modes] }).optional(),
   place: z.string().optional(),
-  category: z.string().meta({ enum: [...categories] }).optional(),
+  category: z.string().meta({ enum: [...categories] }).optional().describe('"talk" is also for a conference'),
   status: z.enum(statuses).optional().describe('Without it, pending. Only when the person says that they have applied or do not want it'),
   allow_duplicate: z.boolean().optional().describe('Only after the error possible_duplicate, if the person wants both'),
   allow_passed: z.boolean().optional().describe('Only after the error date_passed, if the person says that the date is right'),
