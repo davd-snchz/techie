@@ -115,7 +115,7 @@ The Timeline and the names of the Galaxy use this same order.
 
 - **Bend**, with a mouse: a spike can be taken by its tip and bent sideways, like grass. Its base stays on its date, it bends its neighbours, and its blade hides meanwhile. On letting go, all of them come back with one soft sway.
 - **Move**: dragging anywhere else moves the line through time. A button says how many are further on, and another one goes back to today.
-- **Dates**: they are written in a strip of their own under the line, one a week. The Events go down from under that strip, so no spike crosses a date. After five years no date is written, and what is later stands together there.
+- **Dates**: they are written in a strip of their own under the line, one a week; in days every day has its own, and in months one of every two weeks. The Events go down from under that strip, so no spike crosses a date. After five years no date is written, and what is later stands together there.
 - **With a keyboard**: all the spikes are one stop of the Tab key, as in the Galaxy. The arrows go to the next or the previous one in the order of who speaks first, Home and End to the ends, Enter selects and Escape lets go.
 - **Options**: all, pending or applied; all the Opportunities or only the next 30 or 8; and days, weeks or months. It always opens in weeks: the scale never changes on its own, however full the week is.
 - **What has passed**: a quiet link opens the same list as the Black Hole, on a phone too. Marking one as applied there, when its Event is still ahead, brings it back.
