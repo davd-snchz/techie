@@ -64,3 +64,13 @@ test('the one with the same link goes before the one with the same title', () =>
   const byTitle: Comparable = { ...aurora, id: 'by-title', link: null };
   expect(say({ title: 'Beca Aurora', link: aurora.link, applicationWindow: aurora.applicationWindow }, [byTitle, aurora])).toBe('aurora, by link');
 });
+
+test('a date with the time of another zone is in common by its day there or by the one of the person', () => {
+  const title = 'Beca Aurora';
+  // 20 March, anywhere on Earth, is over on 21 March in Madrid.
+  const anywhere = { date: '2027-03-20', time: '23:59', timeZone: 'Etc/GMT+12' };
+  expect(say({ title, applicationWindow: { opens: null, closes: anywhere } })).toBe('aurora, by title');
+  const timed: Comparable = { ...aurora, event: null, applicationWindow: { opens: null, closes: anywhere } };
+  expect(say({ title, applicationWindow: closing('2027-03-21') }, [timed])).toBe('aurora, by title');
+  expect(say({ title, applicationWindow: closing('2027-03-22') }, [timed])).toBeNull();
+});

@@ -1,4 +1,4 @@
-import { datesWritten } from './next-date';
+import { convert, dateSoFar } from './exact-date';
 import { isWebAddress, oneLine, type OpportunityContent, type OpportunityDraft, type Status } from './opportunity';
 
 /** What has to be known of an Opportunity to tell whether another one repeats it. */
@@ -25,11 +25,16 @@ export function possibleDuplicate(draft: OpportunityDraft, others: Comparable[],
 
 const comparableTitle = (written: string) => oneLine(written)?.toLowerCase();
 
-/** Each date with its name, because the day one closes is not the day another one starts. */
+/**
+ * Each date with its name, because the day one closes is not the day another one starts. A date with the time of
+ * another zone has two days, the one there and the one of the person, and whoever wrote the other one may have
+ * read any of them.
+ */
 function daysOf({ applicationWindow, event }: Pick<OpportunityDraft, 'applicationWindow' | 'event'>, timeZone: string): string[] {
-  // The day of a date is the same at any moment.
-  const dates = datesWritten({ status: 'pending', applicationWindow, event }, new Date(0), timeZone);
-  return dates.map(({ name, day }) => `${name} ${day}`);
+  return Object.entries({ ...applicationWindow, ...event }).flatMap(([name, given]) => {
+    const date = dateSoFar(given, timeZone);
+    return date ? [`${name} ${date.date}`, `${name} ${convert(date, timeZone).day}`] : [];
+  });
 }
 
 /** A link to compare it with others: `http` or `https`, `www.` and a last bar lead to the same page. */
