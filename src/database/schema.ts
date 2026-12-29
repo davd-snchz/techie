@@ -393,6 +393,8 @@ export const post = pgTable(
     /** What `comparableLink` makes of the link, to find the Posts that have the same one. */
     comparableLink: text('comparable_link'),
     publishedAt: moment('published_at').notNull(),
+    /** When its author last changed it, or nothing if they never did. */
+    editedAt: moment('edited_at'),
   },
   (table) => [
     uniqueIndex('post_opportunity_unique').on(table.opportunityId),
@@ -402,6 +404,22 @@ export const post = pgTable(
     index('post_comparable_link').using('hash', table.comparableLink),
     ...contentChecks('post', table),
   ],
+);
+
+/**
+ * When a Post that no longer exists was published, so that deleting it leaves no room for more that day. It says
+ * nothing else of the Post, and is forgotten once it no longer counts: see `forgetDeletedPosts`.
+ */
+export const deletedPost = pgTable(
+  'deleted_post',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    publishedAt: moment('published_at').notNull(),
+  },
+  (table) => [index('deleted_post_user_id').on(table.userId, table.publishedAt)],
 );
 
 /** Each email sent in the last day, whatever it says, because the server only accepts so many. It never says to whom. */
