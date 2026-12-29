@@ -75,6 +75,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **Next Date, Urgent and Passed** come from `standing()` and `datesOf()`, in `src/rules/next-date.ts`. They are never stored.
 - **A date** is a whole day or has a time with its time zone, as `ExactDate` in `src/rules/opportunity.ts` says. `convert()` and `momentOf()`, in `src/rules/exact-date.ts`, say what it is for a person, and `compareDates()` which of two comes first. "Anywhere on Earth" is kept as `Etc/GMT+12`.
 - **Who speaks first**, and the order of the rest, comes from `inOrder()`, in `src/rules/who-speaks-first.ts`. The Timeline and the Galaxy share it.
+- **What has passed** is one list, `WhatHasPassed`, in `src/app/(timeline)/passed/`. A view opens it from a page of its own that gives its address as `under`, and `PassedLink` is the quiet link of the Timeline. What is in it, and in which order, comes from `whatPassed()`, in `src/rules/passed.ts`.
 - **The Timeline of a phone** takes its branches from `branchesOf()` and its groups from `inGroups()`, in `src/rules/branches.ts`. The server works out the dates; the browser only filters and groups them.
 - **How long is left**, in words and with its verb, is `TimeLeftInWords`, in `src/app/ui/time-left.tsx`. `TimeLeft` is the very large count.
 - **The navigation** is in `src/app/navigation.tsx`, and a page has it when it gives `at` to its `Shell`. A view is added there when it exists.
