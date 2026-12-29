@@ -1,0 +1,158 @@
+'use client';
+
+import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
+import { useId, useState } from 'react';
+import { inGroups, type Group, type Limb } from '@/rules/branches';
+import { dayInWords, monthOver } from '@/rules/day';
+import type { Status } from '@/rules/opportunity';
+import { ButtonLink } from '../ui/button-link';
+import { Choice } from '../ui/choice';
+import { Icon } from '../ui/icons';
+import { TimeLeft, TimeLeftInWords } from '../ui/time-left';
+import unseen from '../ui/unseen.module.css';
+import { BranchShape, star } from './branch-shape';
+import styles from './timeline.module.css';
+
+/** What a branch says of its Opportunity. */
+export type Shown = { id: string; title: string; status: Status };
+
+type Placed = Group<Shown>['branches'][number];
+
+const filters = ['all', 'pending', 'applied'] as const;
+type Filter = (typeof filters)[number];
+
+/** The Timeline of a phone: a line that runs down the left edge, with a branch for each date still ahead. */
+export function Timeline({ limbs, today, todayInWords }: { limbs: Limb<Shown>[]; today: string; todayInWords: React.ReactNode }) {
+  const t = useTranslations('Timeline');
+  const language = useLocale();
+  const [filter, setFilter] = useState<Filter>('all');
+  /** The branch that the person has opened. The first one always is. */
+  const [open, setOpen] = useState<string | null>(null);
+
+  const groups = inGroups(limbs.filter(({ opportunity }) => filter === 'all' || opportunity.status === filter));
+  const all = groups.flatMap(({ branches }) => branches);
+  const spoken = all.find((branch) => keyOf(branch) === open) ?? all[0];
+
+  const heading = (name: string) => (name === 'week' || name === 'last' ? t(name) : monthOver(name, today, language));
+
+  return (
+    <>
+      <Choice
+        label={t('show')}
+        name="filter"
+        options={filters.map((value) => ({ value, words: t(`filters.${value}`) }))}
+        current={filter}
+        action={(form) => setFilter(form.get('filter') as Filter)}
+      />
+      <div className={styles.line}>
+        <p className={styles.now}>
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d={star(24, 22, { points: 4, waist: 0.16, minor: 0.5 })} />
+          </svg>
+          {todayInWords}
+        </p>
+        {filter !== 'all' && all.length === 0 && <p className={styles.none}>{t(`none.${filter}`)}</p>}
+        {groups.map(({ name, branches }) => (
+          <section key={name ?? 'top'} className={styles.group}>
+            {branches[0]!.emptyWeeks > 0 && <p className={styles.empty}>{t('empty', { weeks: branches[0]!.emptyWeeks })}</p>}
+            {name && <h2>{heading(name)}</h2>}
+            <ol>
+              {branches.map((branch, index) => (
+                <li key={keyOf(branch)}>
+                  {index > 0 && branch.emptyWeeks > 0 && <p className={styles.empty}>{t('empty', { weeks: branch.emptyWeeks })}</p>}
+                  {branch === all[0] ? (
+                    <First branch={branch} />
+                  ) : (
+                    <OneBranch
+                      branch={branch}
+                      isOpen={branch === spoken}
+                      isAnotherDate={branch !== spoken && branch.opportunity.id === spoken?.opportunity.id}
+                      toggle={() => setOpen(keyOf(branch) === open ? null : keyOf(branch))}
+                    />
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+
+const keyOf = ({ opportunity, date }: Placed) => `${opportunity.id} ${date.name}`;
+
+/** The one that speaks first: the only one with the very large count, and always open. */
+function First({ branch }: { branch: Placed }) {
+  const { opportunity, date } = branch;
+  const language = useLocale();
+  return (
+    <div className={styles.first}>
+      <BranchShape branch={branch} applied={opportunity.status === 'applied'} first />
+      <TimeLeft standing={{ is: 'ahead', next: date }} />
+      <p className={styles.title}>
+        <Applied status={opportunity.status} />
+        <Link href={`/opportunities/${opportunity.id}`} scroll={false}>
+          {opportunity.title}
+        </Link>
+      </p>
+      <p className={styles.date}>{dayInWords(date.day, language)}</p>
+      <Actions opportunity={opportunity} />
+    </div>
+  );
+}
+
+type BranchProps = {
+  branch: Placed;
+  isOpen: boolean;
+  /** Whether it is of the same Opportunity as the one that is open. */
+  isAnotherDate: boolean;
+  toggle: () => void;
+};
+
+function OneBranch({ branch, isOpen, isAnotherDate, toggle }: BranchProps) {
+  const { opportunity, date, isNext, begun } = branch;
+  const language = useLocale();
+  const id = useId();
+  return (
+    <div className={`${styles.branch} ${isNext ? '' : styles.later} ${isAnotherDate ? styles.same : ''}`}>
+      <button type="button" aria-expanded={isOpen} aria-controls={isOpen ? id : undefined} onClick={toggle}>
+        <BranchShape branch={branch} applied={opportunity.status === 'applied'} />
+        <span className={styles.words}>
+          <span className={`${styles.when} ${date.urgent && isNext ? styles.urgent : ''}`}>
+            <Applied status={opportunity.status} />
+            <TimeLeftInWords date={date} notBegun={!isNext && !begun} />
+          </span>{' '}
+          <span className={styles.name}>{opportunity.title}</span> <span className={styles.date}>{dayInWords(date.day, language)}</span>
+        </span>
+      </button>
+      {isOpen && (
+        <div id={id} className={styles.more}>
+          <Actions opportunity={opportunity} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Actions({ opportunity }: { opportunity: Shown }) {
+  const t = useTranslations('Timeline');
+  return (
+    <ButtonLink href={`/opportunities/${opportunity.id}`} scroll={false}>
+      {t('details')}
+    </ButtonLink>
+  );
+}
+
+/** The check of what is applied to, with its word for whoever does not see it. */
+function Applied({ status }: { status: Status }) {
+  const t = useTranslations('Status');
+  if (status !== 'applied') return null;
+  return (
+    <>
+      <Icon name="applied" />
+      <span className={unseen.unseen}>{t('applied')}. </span>
+    </>
+  );
+}

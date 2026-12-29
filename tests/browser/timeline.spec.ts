@@ -52,7 +52,7 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
     await summer.tap();
     await expect(summer).toHaveAttribute('aria-expanded', 'true');
     const at = await page.evaluate(() => window.scrollY);
-    await main.getByRole('listitem').filter({ has: summer }).getByRole('link', { name: 'See details' }).tap();
+    await main.getByRole('listitem').filter({ hasText: 'Summer school' }).getByRole('link', { name: 'See details' }).tap();
     const details = page.getByRole('dialog', { name: 'Details' });
     await expect(details.getByRole('heading', { name: 'Summer school' })).toBeVisible();
 

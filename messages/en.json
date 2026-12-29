@@ -15,6 +15,31 @@
     "add": "Add",
     "settings": "Settings"
   },
+  "Timeline": {
+    "show": "Show",
+    "filters": {
+      "all": "All",
+      "pending": "Pending",
+      "applied": "Applied"
+    },
+    "none": {
+      "pending": "Nothing pending ahead.",
+      "applied": "Nothing applied to ahead."
+    },
+    "week": "This week",
+    "last": "No rush",
+    "empty": "Nothing for {weeks} weeks",
+    "details": "See details",
+    "nothing": {
+      "title": "Nothing here yet.",
+      "add": "Add the first thing you don't want to miss."
+    },
+    "allPassed": {
+      "title": "Nothing ahead.",
+      "add": "What was here has passed. Add what comes next."
+    },
+    "add": "Add"
+  },
   "SignIn": {
     "title": "Sign in",
     "email": "Email",

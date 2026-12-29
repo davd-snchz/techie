@@ -15,6 +15,31 @@
     "add": "Añadir",
     "settings": "Ajustes"
   },
+  "Timeline": {
+    "show": "Mostrar",
+    "filters": {
+      "all": "Todas",
+      "pending": "Pendientes",
+      "applied": "Solicitadas"
+    },
+    "none": {
+      "pending": "No hay ninguna pendiente por delante.",
+      "applied": "No hay ninguna solicitada por delante."
+    },
+    "week": "Esta semana",
+    "last": "Sin prisa",
+    "empty": "Nada en {weeks} semanas",
+    "details": "Ver detalles",
+    "nothing": {
+      "title": "Aquí no hay nada todavía.",
+      "add": "Añade lo primero que no quieras perderte."
+    },
+    "allPassed": {
+      "title": "No hay nada por delante.",
+      "add": "Lo que había aquí ya pasó. Añade lo que venga ahora."
+    },
+    "add": "Añadir"
+  },
   "SignIn": {
     "title": "Entrar",
     "email": "Correo",
