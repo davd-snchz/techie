@@ -5,6 +5,7 @@ import { NotSent, sendEmail } from '@/mail/app';
 import type { ChangeMail } from '@/operations/change-email';
 import type { CodeMail } from '@/operations/sign-in';
 import { publicUrl } from '@/public-url';
+import { connectedAisPath } from '../settings/connected-ais/path';
 import { linkPath } from './steps';
 
 /**
@@ -20,11 +21,12 @@ export function emailCode(purpose: 'sign-in' | 'change-email' | 'link-google' | 
   };
 }
 
-/** Tells an address that it no longer opens an account. #47: link here to the Connected AIs, which stay. */
+/** Tells an address that it no longer opens an account. The Connected AIs stay, so it leads to their list. */
 export const emailChanged: ChangeMail['emailChanged'] = async ({ email, publicName, opensWithGoogle }) => {
   const t = await getTranslations('EmailChangedEmail');
   const google = String(opensWithGoogle && appAuth().offersGoogle);
-  await sendEmail({ to: email, subject: t('subject'), text: t('text', { publicName, google, settings: settings() }) });
+  const links = { settings: settings(), ais: `${publicUrl()}${connectedAisPath}` };
+  await sendEmail({ to: email, subject: t('subject'), text: t('text', { publicName, google, ...links }) });
 };
 
 /** Tells David, in Spanish, which is what he reads. */

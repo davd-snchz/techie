@@ -302,7 +302,7 @@
   },
   "EmailChangedEmail": {
     "subject": "The email of your Techie account has changed",
-    "text": "{publicName}, this address no longer opens your Techie account. Your other devices have been signed out.\n\nIf it was you, there is nothing left to do.\n\nIf it was not you, {google, select, true {sign in with Google, change the email again and sign out the devices that you do not recognise:\n{settings}} other {someone else can probably read the emails of this address, so change its password. We cannot recover the account by hand.}}\n"
+    "text": "{publicName}, this address no longer opens your Techie account. Your other devices have been signed out.\n\nYour Connected AIs stay connected. Here you can see them and disconnect any:\n{ais}\n\nIf it was you, there is nothing left to do.\n\nIf it was not you, {google, select, true {sign in with Google, change the email again and sign out the devices and disconnect the AIs that you do not recognise:\n{settings}} other {someone else can probably read the emails of this address, so change its password. We cannot recover the account by hand.}}\n"
   },
   "Layer": {
     "close": "Close"

@@ -302,7 +302,7 @@
   },
   "EmailChangedEmail": {
     "subject": "El correo de tu cuenta de Techie ha cambiado",
-    "text": "{publicName}, esta dirección ya no abre tu cuenta de Techie. Hemos cerrado la sesión en tus otros dispositivos.\n\nSi lo has hecho tú, no tienes que hacer nada más.\n\nSi no has sido tú, {google, select, true {entra con Google, vuelve a cambiar el correo y cierra la sesión en los dispositivos que no reconozcas:\n{settings}} other {es probable que otra persona pueda leer los correos de esta dirección, así que cambia su contraseña. No podemos recuperar la cuenta a mano.}}\n"
+    "text": "{publicName}, esta dirección ya no abre tu cuenta de Techie. Hemos cerrado la sesión en tus otros dispositivos.\n\nTus IA conectadas siguen conectadas. Aquí puedes verlas y desconectar cualquiera:\n{ais}\n\nSi lo has hecho tú, no tienes que hacer nada más.\n\nSi no has sido tú, {google, select, true {entra con Google, vuelve a cambiar el correo y cierra la sesión en los dispositivos y desconecta las IA que no reconozcas:\n{settings}} other {es probable que otra persona pueda leer los correos de esta dirección, así que cambia su contraseña. No podemos recuperar la cuenta a mano.}}\n"
   },
   "Layer": {
     "close": "Cerrar"
