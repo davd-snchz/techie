@@ -109,7 +109,7 @@ function backwards(first: ExactDate | null, last: ExactDate | null): boolean {
 }
 
 /** What was written, without line breaks or blanks around it. Nothing, if nobody could see it. */
-function oneLine(written: string | null | undefined): string | null {
+export function oneLine(written: string | null | undefined): string | null {
   const line = (written ?? '').normalize('NFC').replace(/\s+/gu, ' ').replace(/\p{Cc}/gu, '').trim();
   return canBeSeen(line) ? line : null;
 }
@@ -121,7 +121,7 @@ function severalLines(written: string | null | undefined): string | null {
 }
 
 /** Whether it is a whole `http` or `https` address. A browser reads `https:example.com` as a place inside Techie. */
-const isWebAddress = (written: string) => /^https?:\/\//i.test(written) && URL.canParse(written);
+export const isWebAddress = (written: string) => /^https?:\/\//i.test(written) && URL.canParse(written);
 
 const isOneOf = (list: readonly string[], written: string) => list.includes(written);
 
