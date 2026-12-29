@@ -17,8 +17,72 @@ const armOfCategory: Record<Category, Arm> = {
 /** The Arm of the Galaxy that holds an Opportunity. Without a Category, that of "other". */
 export const armOf = (category: Category | null): Arm => armOfCategory[category ?? 'other'];
 
+const power = 0.75;
+
 /**
  * How far from the Black Hole a Star sits: 0 is now and 1 the edge of the Galaxy, which is as far as the days that
  * fit. It is nearly true to time, with a little more room for what is close.
  */
-export const distance = (daysLeft: number, daysThatFit: number): number => (daysLeft / daysThatFit) ** 0.75;
+export const distance = (daysLeft: number, daysThatFit: number): number => (daysLeft / daysThatFit) ** power;
+
+export type Period = 'week' | 'month' | 'year';
+
+/** The days that fit in each period. There are a few more than in its name, so that its last day is not at the very edge. */
+export const periods: Record<Period, number> = { week: 9, month: 38, year: 400 };
+
+/**
+ * The days that fit after coming closer by a factor: with 2, everything is twice as far from the Black Hole, and with
+ * less than 1 it is nearer. It goes from a week to a year.
+ */
+export const closer = (daysThatFit: number, factor: number): number =>
+  Math.min(periods.year, Math.max(periods.week, daysThatFit / factor ** (1 / power)));
+
+/** The disc, in units of its own. The screen decides how large one is. */
+export const hole = 54;
+export const nearest = 84;
+export const edge = 430;
+
+/** How far from the centre of the disc a date is. */
+export const radiusOf = (daysLeft: number, daysThatFit: number): number => nearest + (edge - nearest) * distance(daysLeft, daysThatFit);
+
+export type Spot = { x: number; y: number };
+
+const golden = (1 + Math.sqrt(5)) / 2;
+const aQuarter = Math.PI / 2;
+
+/** Where an Arm is at that distance from the centre. It is a golden curve: a quarter turn each time the distance grows by φ. */
+export function spotOn(arm: Arm, radius: number): Spot {
+  const angle = (arms.indexOf(arm) + Math.log(radius / hole) / Math.log(golden)) * aQuarter;
+  return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
+}
+
+/** `reach` is how far from its centre a Star would touch another. */
+type Body = { arm: Arm; daysLeft: number; reach: number };
+
+const step = 4;
+const furthest = 160;
+
+/**
+ * How much each Star moves outwards along its Arm so as not to touch another. They come in the order of who speaks
+ * first, and each one gives way to those before it. If there is no room nearby, it stays where there is most.
+ */
+export function movedApart(stars: readonly Body[], daysThatFit: number): number[] {
+  const taken: (Spot & { radius: number; reach: number })[] = [];
+  return stars.map(({ arm, daysLeft, reach }) => {
+    const own = radiusOf(daysLeft, daysThatFit);
+    let best = { push: 0, room: -1, spot: spotOn(arm, own) };
+    for (let push = 0; push <= furthest && best.room < 1; push += step) {
+      const radius = own + push;
+      const spot = spotOn(arm, radius);
+      let room = 1;
+      for (const other of taken) {
+        const need = reach + other.reach;
+        // Most are too far to touch, and their distance from the centre already says so.
+        if (Math.abs(other.radius - radius) < need * room) room = Math.min(room, Math.hypot(other.x - spot.x, other.y - spot.y) / need);
+      }
+      if (room > best.room) best = { push, room, spot };
+    }
+    taken.push({ ...best.spot, radius: own + best.push, reach });
+    return best.push;
+  });
+}
