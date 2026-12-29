@@ -3,11 +3,12 @@ import tokens from '../../brand/tokens.json' with { type: 'json' };
 import { signUp } from './account';
 import { listenToCanvas, pixelsOf, timesDrawn, wordsDrawn } from './canvas';
 import { rgb } from './colour';
+import { visitorAt } from './known-proxy';
 
 const red = tokens.color['edge-on-ink'].$value;
 const night = rgb(tokens.color.ink.$value);
 
-test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 1280, height: 800 } });
+test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 1280, height: 800 }, ...visitorAt('198.51.100.51') });
 
 type Dates = Partial<Record<'Opens' | 'Closes' | 'Starts' | 'Ends', string>>;
 
