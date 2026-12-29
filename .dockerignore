@@ -1,6 +1,7 @@
 .git
 .claude
 .env
+.env.lab
 .next
 node_modules
 **/node_modules

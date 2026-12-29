@@ -1,0 +1,30 @@
+# The lab of issue #25, over `compose.yaml`. `npm run lab` starts it: see LAB.md.
+name: techie-lab
+
+services:
+  app:
+    # Built, not `next dev`: cookies, limits and speed as they would be for real.
+    command: sh -c "npm run build && npm run start -- --hostname 0.0.0.0"
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL}
+      AUTH_SECRET: ${AUTH_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      IP_HEADER: ${IP_HEADER:-cf-connecting-ip}
+      FAKE_GOOGLE_URL: ${FAKE_GOOGLE_URL:-}
+      FAKE_GOOGLE_INTERNAL_URL: ${FAKE_GOOGLE_INTERNAL_URL:-}
+    healthcheck:
+      start_period: 180s
+
+  db:
+    ports:
+      - 127.0.0.1:${DB_PORT}:5432
+
+  # A pretend Google, only for `npm run lab:check`.
+  fake-google:
+    build: .
+    init: true
+    profiles: [fake]
+    command: node lab/fake-google.ts
+    ports:
+      - 127.0.0.1:${FAKE_GOOGLE_PORT:-3311}:4000
