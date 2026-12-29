@@ -1,6 +1,6 @@
 # Specs
 
-> Status: draft v0.13. How to use the brand, in the same sections as the my-space-base brand
+> Status: draft v0.14. How to use the brand, in the same sections as the my-space-base brand
 > page. Values live in `tokens.json`; when a number here and a token differ, the token wins.
 
 ## 01 Mark
