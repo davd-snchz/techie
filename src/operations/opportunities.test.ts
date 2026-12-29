@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
-import { createOpportunity, openOpportunity, updateOpportunity } from './opportunities';
+import { createOpportunity, duplicateOpportunity, openOpportunity, updateOpportunity } from './opportunities';
 import type { Database } from '@/database/client';
 import type { OpportunityDraft } from '@/rules/opportunity';
 import type { Person } from './sign-in';
@@ -149,4 +149,36 @@ test("nobody changes someone else's Opportunity, which is said not to exist", as
     expect(await updateOpportunity(database, eve, 'never-existed', changes, later)).toEqual({ is: 'not-found' });
   }
   expect(await openOpportunity(database, ada, id)).toEqual(before);
+});
+
+test('a duplicate is another one, pending, with everything of the original except what is changed', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const id = await created(database, ada);
+  await updateOpportunity(database, ada, id, { status: 'applied' }, now);
+  const original = await openOpportunity(database, ada, id);
+
+  const same = await duplicateOpportunity(database, ada, id, {}, later);
+  if (same.is !== 'created') throw new Error('It was not duplicated');
+  expect(same.id).not.toBe(id);
+  expect(await openOpportunity(database, ada, same.id)).toEqual({ ...original, id: same.id, status: 'pending' });
+
+  const applicationWindow = { opens: null, closes: { date: '2028-03-20' } };
+  const nextRound = await duplicateOpportunity(database, ada, id, { applicationWindow }, later);
+  if (nextRound.is !== 'created') throw new Error('It was not duplicated');
+  expect(await openOpportunity(database, ada, nextRound.id)).toEqual({ ...original, id: nextRound.id, status: 'pending', applicationWindow });
+
+  expect(await duplicateOpportunity(database, ada, id, { title: '' }, later)).toEqual({
+    is: 'wrong',
+    problems: [{ field: 'title', code: 'title-missing' }],
+  });
+  expect(await openOpportunity(database, ada, id)).toEqual(original);
+});
+
+test("nobody duplicates someone else's Opportunity, which is said not to exist", async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const id = await created(database, ada);
+
+  expect(await duplicateOpportunity(database, eve, id, {}, later)).toEqual({ is: 'not-found' });
+  expect(await duplicateOpportunity(database, eve, id, draft, later)).toEqual({ is: 'not-found' });
+  expect(await duplicateOpportunity(database, eve, 'never-existed', draft, later)).toEqual({ is: 'not-found' });
 });

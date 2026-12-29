@@ -62,6 +62,22 @@ export async function updateOpportunity(
   });
 }
 
+/**
+ * Saves a copy of an Opportunity of the person, pending and with its `changes`. Only what describes it is
+ * copied, never where it came from nor its Post.
+ */
+export async function duplicateOpportunity(
+  database: Database,
+  person: Person,
+  id: string,
+  changes: Partial<OpportunityDraft>,
+  now: Date,
+): Promise<CreatedOpportunity | NotFound> {
+  const original = await openOpportunity(database, person, id);
+  if (!original) return { is: 'not-found' };
+  return createOpportunity(database, person, { ...original, ...given(changes) }, now);
+}
+
 /** An Opportunity of the person. The answer is the same for someone else's as for one that does not exist. */
 export async function openOpportunity(database: Database, person: Person, id: string): Promise<Opportunity | null> {
   const [row] = await database
