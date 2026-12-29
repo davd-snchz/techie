@@ -243,6 +243,7 @@
       "closes-before-opening": "It closes before it opens. Check both dates.",
       "start-missing": "Add the day it starts.",
       "ends-before-starting": "It ends before it starts. Check both dates.",
+      "has-passed": "What has passed cannot be published.",
       "not-a-link": "The link has to be a whole web address, such as https://example.com.",
       "link-too-long": "The link can have up to 2,000 characters.",
       "not-a-category": "Choose a Category from the list.",

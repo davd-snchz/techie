@@ -243,6 +243,7 @@
       "closes-before-opening": "Cierra antes de abrir. Revisa las dos fechas.",
       "start-missing": "Falta el día en que empieza.",
       "ends-before-starting": "Termina antes de empezar. Revisa las dos fechas.",
+      "has-passed": "Lo que ya pasó no se puede publicar.",
       "not-a-link": "El enlace tiene que ser una dirección web completa, como https://ejemplo.com.",
       "link-too-long": "El enlace puede tener hasta 2000 caracteres.",
       "not-a-category": "Elige una Categoría de la lista.",

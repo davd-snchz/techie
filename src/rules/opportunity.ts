@@ -64,6 +64,8 @@ export type Problem = {
     | 'closes-before-opening'
     | 'start-missing'
     | 'ends-before-starting'
+    /** Only for a Post. */
+    | 'has-passed'
     | 'not-a-link'
     | 'link-too-long'
     | 'not-a-category'
