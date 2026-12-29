@@ -8,6 +8,7 @@ import { account, user } from '@/database/schema';
 import { emailAddress } from '@/rules/email';
 import { googleVouchesFor } from '@/rules/google';
 import { knownBrowser } from './code-limits';
+import type { Transaction } from './email-quota';
 import type { SignedIn } from './sign-in';
 
 /** Where to send the browser so that Google says who the person is. `next` is where they were going. */
@@ -55,7 +56,7 @@ export async function finishGoogle(
     if (!vouched(person)) {
       return { is: 'not-vouched', email, google: await sealUnprovedGoogle(auth, came, given.now), next, cookies };
     }
-    userId = await join(auth, email, googleSub, given.now);
+    userId = await joinGoogle(auth, { ...came, now: given.now });
     if (!userId) return { is: 'new', held: await sealHeldAccount(auth, came, given.now), next, cookies };
   }
 
@@ -78,24 +79,29 @@ async function ownerOf({ database }: Auth, googleSub: string): Promise<string | 
   return found?.userId ?? null;
 }
 
-/** Links a Google account to the person who has its email, if there is one. */
-async function join(auth: Auth, email: string, googleSub: string, now: Date): Promise<string | null> {
-  const [person] = await auth.database.select({ id: user.id }).from(user).where(eq(user.email, email));
-  if (!person) return null;
-  await linkGoogle(auth, { userId: person.id, googleSub, now });
-  return person.id;
+/** Links a Google account to the person who has this email, if there is one. The email has to be proved before. */
+export async function joinGoogle({ database }: Auth, came: { email: string; googleSub: string; now: Date }): Promise<string | null> {
+  return database.transaction(async (transaction) => {
+    // If the email of the account is changing, it waits until it knows whose it is.
+    const [person] = await transaction.select({ id: user.id }).from(user).where(eq(user.email, came.email)).for('key share');
+    if (!person) return null;
+    await linkGoogle(transaction, { ...came, userId: person.id });
+    return person.id;
+  });
 }
 
 /**
- * From now on this Google account opens the account of that person. Their email has to be proved before.
- * One that already opens another account stays there. Google's tokens are not kept: Techie does not use them.
+ * From now on this Google account opens the account of that person, who has to prove before that it can. Says
+ * whether it is a new way in: one that already opens an account stays there. Google's tokens are not kept,
+ * because Techie does not use them.
  */
-export async function linkGoogle({ database }: Auth, link: { userId: string; googleSub: string; now: Date }): Promise<void> {
+export async function linkGoogle(transaction: Transaction, link: { userId: string; googleSub: string; now: Date }): Promise<boolean> {
   const { userId, googleSub, now } = link;
-  await database
+  const { rowCount } = await transaction
     .insert(account)
     .values({ id: randomUUID(), providerId: google, accountId: googleSub, userId, createdAt: now, updatedAt: now })
     .onConflictDoNothing({ target: [account.providerId, account.accountId] });
+  return rowCount === 1;
 }
 
 const vouched = (person: { email: string; email_verified: boolean; hd?: string | undefined }) =>

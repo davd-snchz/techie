@@ -2,6 +2,7 @@ import { and, eq, ne } from 'drizzle-orm';
 import type { Auth } from '@/auth/auth';
 import { session } from '@/database/schema';
 import { deviceOf, type Device } from '@/rules/device';
+import { onOwnAccount } from './own-account';
 import { sessionAsking } from './sign-in';
 
 export type SignedInDevice = Device & {
@@ -34,16 +35,18 @@ export async function devices(auth: Auth, headers: Headers): Promise<SignedInDev
 
 /** Signs out one of the devices of whoever is asking. If it is not theirs, or is already out, nothing changes. */
 export async function signOutDevice(auth: Auth, headers: Headers, id: string): Promise<'changed' | 'signed-out'> {
-  const asking = await sessionAsking(auth, headers);
-  if (!asking) return 'signed-out';
-  await auth.database.delete(session).where(and(eq(session.id, id), eq(session.userId, asking.person.id)));
-  return 'changed';
+  const done = await onOwnAccount(auth, headers, async (transaction, owner) => {
+    await transaction.delete(session).where(and(eq(session.id, id), eq(session.userId, owner.id)));
+    return 'changed' as const;
+  });
+  return done ?? 'signed-out';
 }
 
 /** Signs out all the devices of whoever is asking, except this one. */
 export async function signOutOthers(auth: Auth, headers: Headers): Promise<'changed' | 'signed-out'> {
-  const asking = await sessionAsking(auth, headers);
-  if (!asking) return 'signed-out';
-  await auth.database.delete(session).where(and(eq(session.userId, asking.person.id), ne(session.id, asking.sessionId)));
-  return 'changed';
+  const done = await onOwnAccount(auth, headers, async (transaction, owner) => {
+    await transaction.delete(session).where(and(eq(session.userId, owner.id), ne(session.id, owner.sessionId)));
+    return 'changed' as const;
+  });
+  return done ?? 'signed-out';
 }

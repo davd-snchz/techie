@@ -1,7 +1,9 @@
 import { isAPIError } from 'better-auth/api';
+import { and, eq } from 'drizzle-orm';
 import { codeTries, type Auth } from '@/auth/auth';
 import { accountNotFinished, openHeldAccount, sealHeldAccount } from '@/auth/held-account';
 import { isQueryFailed } from '@/database/query-failed';
+import { session, user } from '@/database/schema';
 import type { DayOrNight } from '@/rules/day-or-night';
 import { emailAddress } from '@/rules/email';
 import type { Language } from '@/rules/language';
@@ -10,7 +12,7 @@ import { timeZoneOrUtc } from '@/rules/time-zone';
 import { solvedChallenge } from './code-challenge';
 import { addressPass, knownBrowser, takeCodeRequest, type Asked, type Refused } from './code-limits';
 import { sendAlert, type AlertMail } from './email-quota';
-import { linkGoogle, provedGoogle } from './google';
+import { joinGoogle, provedGoogle } from './google';
 
 export type Person = {
   id: string;
@@ -98,8 +100,9 @@ export async function enterCode(
         headers: given.headers,
         returnHeaders: true,
       });
+      if (!(await stillOpens(auth, email, response))) return { is: 'over' };
       const googleSub = await provedGoogle(auth, { ...given, email });
-      if (googleSub) await linkGoogle(auth, { userId: response.user.id, googleSub, now: given.now });
+      if (googleSub) await joinGoogle(auth, { email, googleSub, now: given.now });
       return { is: 'signed-in', cookies: headers.getSetCookie(), known: knownBrowser(auth, email, given.browser) };
     } catch (error) {
       switch (errorCode(error)) {
@@ -118,6 +121,16 @@ export async function enterCode(
       }
     }
   });
+}
+
+/**
+ * Whether the account still has this email. If it was changing while the code was tried, this session began after
+ * the change closed the others, so it is closed too.
+ */
+async function stillOpens({ database }: Auth, email: string, opened: { token: string; user: { id: string } }): Promise<boolean> {
+  if ((await database.$count(user, and(eq(user.id, opened.user.id), eq(user.email, email)))) > 0) return true;
+  await database.delete(session).where(eq(session.token, opened.token));
+  return false;
 }
 
 /** Better Auth keeps a code as `<hash>:<failed tries>`, and says the same whether it was wrong or not there. */

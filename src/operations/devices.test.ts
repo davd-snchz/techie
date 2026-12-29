@@ -87,10 +87,10 @@ test('nobody signs out the devices of another person, or without a session', asy
   expect(await laptop.person()).not.toBeNull();
 });
 
-test('a session that is over before it asks does nothing', async () => {
-  const { auth, laptop, phone, tablet } = await adaAndEve();
-  await signOutOthers(auth, laptop.headers);
-  expect(await signOutOthers(auth, phone.headers)).toBe('signed-out');
-  expect(await laptop.person()).not.toBeNull();
-  expect(await tablet.person()).toBeNull();
+test('two devices that sign out the others at once do not leave the person outside', async () => {
+  const { auth, laptop, phone } = await adaAndEve();
+  const answers = await Promise.all([laptop, phone].map((one) => signOutOthers(auth, one.headers)));
+  expect(answers.sort()).toEqual(['changed', 'signed-out']);
+  const inside = [await laptop.person(), await phone.person()].filter((person) => person !== null);
+  expect(inside).toHaveLength(1);
 });

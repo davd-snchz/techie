@@ -20,6 +20,8 @@ export type Asked = {
   challenge: string;
   headers: Headers;
   now: Date;
+  /** Whoever asks is inside their account, so theirs is a code for someone with an account, whatever the address. */
+  byAccount?: boolean;
 };
 
 export type Refused =
@@ -96,7 +98,7 @@ export async function takeCodeRequest(auth: Auth, asked: Asked): Promise<Taken |
     if (used >= 100) return 'none-left';
     if (used >= codes.almostOutAt && owner.length === 0) return 'few-left';
 
-    const onlyAccounts = used >= codes.onlyAccountsAt;
+    const onlyAccounts = !asked.byAccount && used >= codes.onlyAccountsAt;
     const leaves = !onlyAccounts || (await transaction.$count(user, eq(user.email, email))) > 0;
     const askedBy = [...new Set(limits.map((one) => one.askedBy))];
     await transaction.insert(codeRequest).values(askedBy.map((one) => ({ askedBy: one, askedAt: now })));

@@ -4,8 +4,10 @@ import { deriveKey } from 'altcha-lib/algorithms/pbkdf2';
 import { createAuth, type Auth } from '@/auth/auth';
 import type { CodeSettings } from '@/auth/code-settings';
 import { codeChallenge } from '@/operations/code-challenge';
+import { askForNewEmail, changeEmail, type ChangeMail } from '@/operations/change-email';
 import { finishGoogle, startGoogle } from '@/operations/google';
-import { askForCode, createAccount, enterCode, personAsking, renewSession, signOut } from '@/operations/sign-in';
+import { askToProve, enterProof, type Purpose } from '@/operations/proof';
+import { askForCode, createAccount, enterCode, personAsking, renewSession, signOut, type CodeMail } from '@/operations/sign-in';
 import { visitorIpHeader } from '@/rules/visitor-ip';
 import { acceptAtGoogle, googleClient, type GoogleAccount } from '../google';
 import { createTestDatabase } from './database';
@@ -24,16 +26,20 @@ export function authOver(database: Auth['database'], codes: Partial<CodeSettings
 
 /** A browser that keeps what Techie gives it, as the pages do with cookies. */
 export class Visitor {
-  readonly browser = randomBytes(32).toString('base64url');
+  browser = randomBytes(32).toString('base64url');
   readonly received: { email: string; code: string; pass: string }[] = [];
   /** How full the day was, each time that David was told. */
   readonly alerts: number[] = [];
+  /** The addresses that were told that they are no longer the one of an account. */
+  readonly told: string[] = [];
   mailIsDown = false;
   userAgent = '';
   /** To see that the answer does not take longer when an email leaves. */
   receivedBeforeTheAnswer = 0;
   /** What opening the link of an email leaves in the browser. */
   pass: string | undefined;
+  /** What proving who they are leaves in the browser. */
+  proof = '';
   private known: string | undefined;
   private held: string | undefined;
   private google: string | undefined;
@@ -50,26 +56,65 @@ export class Visitor {
   }
 
   async askForCode(email: string, work?: string) {
+    const asked = { ...(await this.asking(work)), email };
+    return this.withMail((mail) => askForCode(this.auth, asked, mail));
+  }
+
+  /** Asks for a code to their own email, to prove who they are. */
+  async askToProve(purpose: Purpose) {
+    const asked = { ...(await this.asking()), purpose };
+    return this.withMail((mail) => askToProve(this.auth, asked, mail));
+  }
+
+  async enterProof(purpose: Purpose, code = this.code) {
+    const { browser, headers } = this;
+    const result = await enterProof(this.auth, { purpose, code, browser, headers, now: new Date() });
+    if (result.is === 'proved') this.proof = result.proof;
+    return result;
+  }
+
+  /** Proves who they are with a code. */
+  async prove(purpose: Purpose) {
+    await this.askToProve(purpose);
+    return this.enterProof(purpose);
+  }
+
+  async askForNewEmail(email: string) {
+    const asked = { ...(await this.asking()), email, proof: this.proof };
+    return this.withMail((mail) => askForNewEmail(this.auth, asked, mail));
+  }
+
+  async changeEmail(email: string, code = this.code) {
+    const { browser, proof, headers } = this;
+    const given = { email, code, proof, browser, headers, now: new Date() };
+    const result = await this.withMail((mail) => changeEmail(this.auth, given, mail));
+    if (result.is === 'changed') this.keep(result);
+    return result;
+  }
+
+  private async asking(work?: string) {
     const { browser, known, pass, headers } = this;
-    const asked = { email, browser, known, pass, headers, work: work ?? (await this.work()), now: new Date() };
+    return { browser, known, pass, headers, work: work ?? (await this.work()), now: new Date() };
+  }
+
+  /** Runs something that sends emails, and then what was left for after the answer. */
+  private async withMail<Result>(run: (mail: CodeMail & ChangeMail) => Promise<Result>): Promise<Result> {
     const already = this.received.length;
     const after: (() => Promise<void>)[] = [];
-    const asking = askForCode(this.auth, asked, {
-      sendCode: async (to, { code, pass }) => {
-        if (this.mailIsDown) throw new Error('The mail server does not answer');
-        this.received.push({ email: to, code, pass });
-      },
-      almostOut: async (percentage) => {
-        if (this.mailIsDown) throw new Error('The mail server does not answer');
-        this.alerts.push(percentage);
-      },
-      afterAnswering: (run) => void after.push(run),
-    });
+    const leaves = (arrives: () => void) => {
+      if (this.mailIsDown) throw new Error('The mail server does not answer');
+      arrives();
+    };
     try {
-      return await asking;
+      return await run({
+        sendCode: async (email, { code, pass }) => leaves(() => this.received.push({ email, code, pass })),
+        almostOut: async (percentage) => leaves(() => this.alerts.push(percentage)),
+        emailChanged: async ({ email }) => leaves(() => this.told.push(email)),
+        afterAnswering: (then) => void after.push(then),
+      });
     } finally {
       this.receivedBeforeTheAnswer = this.received.length - already;
-      for (const run of after) await run().catch(() => {});
+      for (const then of after) await then().catch(() => {});
     }
   }
 
@@ -164,10 +209,20 @@ export class Visitor {
     });
   }
 
-  /** The browser of a thief who has a copy of the cookies. */
+  /** The browser of a thief who has a copy of the session. */
   copy(): Visitor {
     const copy = new Visitor(this.auth);
     copy.cookies = new Map(this.cookies);
+    return copy;
+  }
+
+  /** The browser of a thief who has a copy of all that Techie keeps in this one, but cannot read the emails. */
+  copyOfEverything(): Visitor {
+    const copy = this.copy();
+    copy.browser = this.browser;
+    copy.known = this.known;
+    copy.pass = this.pass;
+    copy.proof = this.proof;
     return copy;
   }
 
