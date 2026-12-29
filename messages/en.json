@@ -361,6 +361,9 @@
     "mode": "Mode",
     "place": "Place",
     "addedBy": "Added by",
+    "addedFrom": "Added from",
+    "fromFeed": "<post>A Post</post> in the Feed, {day}",
+    "goneFromFeed": "The Feed, {day}. That Post no longer exists.",
     "editedBy": "Edited by",
     "ai": "{name}, {day}",
     "unnamedAi": "An AI with no name, {day}",
@@ -393,7 +396,8 @@
     "cancel": "Cancel",
     "notDeleted": "That didn't get deleted. Try again.",
     "publish": "Publish in the Feed",
-    "seeYourPost": "See your Post"
+    "seeYourPost": "See your Post",
+    "seeThePost": "See the Post"
   },
   "Status": {
     "label": "Status",
@@ -472,6 +476,7 @@
       "seeApart": "See it, in another tab",
       "same-post": "There is already a Post with this link.",
       "seeLink": "Go to the link",
+      "same-link-above": "You already have one with this link.",
       "seePostApart": "See “{title}”, in another tab"
     },
     "publish": "Publish",
@@ -552,11 +557,19 @@
     "choose": "What do you want to publish?",
     "chooseThis": "Choose",
     "seeYourPost": "See your Post",
+    "seeThePost": "See the Post",
     "writeOne": "Create a new one",
     "savedToo": "A new one is saved in your Timeline too.",
     "title": "Publish in the Feed",
     "public": "Anyone will be able to see it, with your Public Name, {name}. What you change here only changes the Post.",
     "publicAndSaved": "Anyone will be able to see it, with your Public Name, {name}. It is saved in your Timeline too.",
     "passed": "This Opportunity has passed, so it cannot be published."
+  },
+  "AddPost": {
+    "title": "Add to your Timeline",
+    "yourCopy": "This is your own copy. Change what you need: the Post stays as it is.",
+    "add": "Add",
+    "already": "Already in your Timeline",
+    "added": "Added to your Timeline."
   }
 }

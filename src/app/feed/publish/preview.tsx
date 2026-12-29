@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import { redirect } from 'next/navigation';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
-import { postOf, postWithLink } from '@/operations/feed';
+import { originalOf, postOf, postWithLink } from '@/operations/feed';
 import type { Opportunity } from '@/operations/opportunities';
 import type { Person } from '@/operations/sign-in';
 import { isAhead } from '@/rules/post';
@@ -14,10 +14,10 @@ import { findSamePost, publishChosen } from '../actions';
 
 type Props = { person: Person; opportunity: Opportunity; under: string };
 
-/** The preview of a Post, which can be changed before publishing it. If it already has one, it goes there. */
+/** The preview of a Post, which can be changed before publishing it. If it already has one, or is a copy of one, it goes there. */
 export async function PublishPreview({ person, opportunity, under }: Props) {
   const moment = now();
-  const already = await postOf(appDatabase(), person, opportunity.id);
+  const already = (await postOf(appDatabase(), person, opportunity.id)) ?? (await originalOf(appDatabase(), person, opportunity, moment));
   if (already) redirect(`/feed/${already}`);
   if (!isAhead(opportunity, moment, person.timeZone)) return <CannotBePublished under={under} />;
   const same = await postWithLink(appDatabase(), person, opportunity.link, moment);

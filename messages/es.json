@@ -361,6 +361,9 @@
     "mode": "Modalidad",
     "place": "Lugar",
     "addedBy": "La añadió",
+    "addedFrom": "Añadida desde",
+    "fromFeed": "<post>Una publicación</post> del Feed, {day}",
+    "goneFromFeed": "El Feed, {day}. Esa publicación ya no existe.",
     "editedBy": "La editó",
     "ai": "{name}, {day}",
     "unnamedAi": "Una IA sin nombre, {day}",
@@ -393,7 +396,8 @@
     "cancel": "Cancelar",
     "notDeleted": "No se ha eliminado. Prueba otra vez.",
     "publish": "Publicar en el Feed",
-    "seeYourPost": "Ver tu publicación"
+    "seeYourPost": "Ver tu publicación",
+    "seeThePost": "Ver la publicación"
   },
   "Status": {
     "label": "Estado",
@@ -472,6 +476,7 @@
       "seeApart": "Verla, en otra pestaña",
       "same-post": "Ya hay una publicación con este enlace.",
       "seeLink": "Ir al enlace",
+      "same-link-above": "Ya tienes una con este enlace.",
       "seePostApart": "Ver «{title}», en otra pestaña"
     },
     "publish": "Publicar",
@@ -552,11 +557,19 @@
     "choose": "¿Qué quieres publicar?",
     "chooseThis": "Elegir",
     "seeYourPost": "Ver tu publicación",
+    "seeThePost": "Ver la publicación",
     "writeOne": "Crear una nueva",
     "savedToo": "Si creas una nueva, también se guarda en tu Timeline.",
     "title": "Publicar en el Feed",
     "public": "Podrá verla cualquiera, con tu nombre público, {name}. Lo que cambies aquí solo cambia la publicación.",
     "publicAndSaved": "Podrá verla cualquiera, con tu nombre público, {name}. También se guarda en tu Timeline.",
     "passed": "Esta Oportunidad ya pasó y no se puede publicar."
+  },
+  "AddPost": {
+    "title": "Añadir a tu Timeline",
+    "yourCopy": "Es tu propia copia. Cambia lo que necesites: la publicación se queda como está.",
+    "add": "Añadir",
+    "already": "Ya está en tu Timeline",
+    "added": "Añadida a tu Timeline."
   }
 }
