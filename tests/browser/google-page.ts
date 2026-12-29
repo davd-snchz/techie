@@ -11,7 +11,7 @@ export async function pretendGoogle(page: Page, account: GoogleAccount) {
   });
   // Pressed before the page has its JavaScript, the button works as a plain form, and the server answers with a
   // redirect. Playwright does not let a test answer where a redirect leads, so here the browser goes by itself.
-  await page.route(/\/sign-in(\?|$)/, async (route) => {
+  await page.route(/\/(sign-in|settings\/google)(\?|$)/, async (route) => {
     if (route.request().method() !== 'POST') return route.continue();
     const response = await route.fetch({ maxRedirects: 0 });
     if (response.status() !== 303) return route.fulfill({ response });
