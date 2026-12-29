@@ -47,12 +47,14 @@ type WordsProps = {
 /** How long is left until a date, always with its verb: `6 days left`, `Starts tomorrow`. */
 export function TimeLeftInWords({ date: { name, daysLeft, time }, notBegun = false, number = plain, word = plain }: WordsProps) {
   const t = useTranslations('Opportunity');
-  const key = notBegun && (name === 'closes' || name === 'ends') ? (`notBegun.${name}` as const) : (`left.${name}` as const);
-  return t.rich(key, { days: daysLeft, time: time ?? endOfDay, number, word });
+  return t.rich(keyOf(name, notBegun), { days: daysLeft, time: time ?? endOfDay, number, word });
 }
 
 /** The same where only text fits, such as in the drawing of the Galaxy. */
-export const timeLeftInText = (t: ReturnType<typeof useTranslations<'Opportunity'>>, { name, daysLeft, time }: DateSeen): string =>
-  t.markup(`left.${name}`, { days: daysLeft, time: time ?? endOfDay, number: (text) => text, word: (text) => text });
+export const timeLeftInText = (t: ReturnType<typeof useTranslations<'Opportunity'>>, { name, daysLeft, time }: DateSeen, notBegun = false): string =>
+  t.markup(keyOf(name, notBegun), { days: daysLeft, time: time ?? endOfDay, number: (text) => text, word: (text) => text });
+
+const keyOf = (name: DateSeen['name'], notBegun: boolean) =>
+  notBegun && (name === 'closes' || name === 'ends') ? (`notBegun.${name}` as const) : (`left.${name}` as const);
 
 const plain: Look = (text) => text;

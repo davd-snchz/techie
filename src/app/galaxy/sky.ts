@@ -1,23 +1,37 @@
-import { movedApart, periods, radiusOf } from '@/rules/galaxy';
-import type { Box, Side } from '@/rules/galaxy-names';
-import { starScale, unitOf, usualSlant, type View } from './camera';
+import { closer, movedApart, periods, radiusOf, type Spot } from '@/rules/galaxy';
+import { isInside, type Box } from '@/rules/galaxy-names';
+import { isPhone, starScale, unitOf, usualSlant, type View } from './camera';
+import type { Hand } from './gestures';
 import { reachOf, readLook } from './look';
 import { createPainter } from './paint';
-import { compose, type Signs } from './scene';
-import type { Star } from './star';
+import { areSeen, compose, near, otherStarsOf, starAt, type Floating, type Scene, type Signs } from './scene';
+import type { Star, StarDate } from './star';
 
 type Options = {
-  /** Nothing is written when there is nothing to say. */
-  signs: Signs | null;
   /** With less motion, every change jumps to its result. */
   still: () => boolean;
+  /** Says how many days fit from now on, whether the person chose it or a Star took it there. */
+  onFit: (days: number) => void;
 };
 
 export type Sky = {
+  /** The words that are not of any Star, or none when there is nothing to say. */
+  write: (signs: Signs | null) => void;
   /** Which Stars there are, in the order of who speaks first. */
   show: (stars: readonly Star[]) => void;
-  /** How many days fit. The Stars go to their new place along their Arms. */
+  /** The person chooses how many days fit. The Stars go to their new place along their Arms. */
   fit: (days: number) => void;
+  /** The person comes closer by a factor. */
+  zoom: (factor: number) => void;
+  /**
+   * Which Opportunity is selected, if any. What is over the canvas has to be already there. If one of its dates does
+   * not fit, the Galaxy moves away until all of them do, and comes back when it is no longer selected.
+   */
+  select: (id: string | null, panel: HTMLElement | null) => void;
+  /** Where the mouse is, from the corner of the canvas. */
+  point: (spot: Spot | null) => void;
+  /** The Opportunity at a place, by its Star or its name. */
+  at: (spot: Spot, hand: Hand) => string | null;
   close: () => void;
 };
 
@@ -25,21 +39,40 @@ export type Sky = {
 const eagerness = 7;
 /** In the middle of a gesture, the Stars wait this long without another change to move apart, in milliseconds. */
 const pause = 120;
+/** The Star of the one that is selected is larger, and neither it nor those of its other dates are ever tiny. */
+const chosen = { larger: 1.4, least: 20, leastOfOthers: 14 };
+/** How far the disc moves aside for a panel beside it, as a part of the screen and at most in pixels. */
+const aside = { part: 0.13, most: 180 };
+/** How many days fit, at most, for a date that is very far away. Everything is then next to the Black Hole. */
+const furthestAway = 100_000;
+
+/** `push` is how far it is moved along its Arm so as not to touch another, and `pushTo` how far it is going to be. */
+type Moving = { star: Star; date: StarDate; reach: number; push: number; pushTo: number };
 
 /**
  * The Galaxy on its canvas, over time. It holds where each Star is and where it is going, and it asks for a frame
  * only while something moves: at rest, and in a hidden tab, nothing runs.
  */
-export function openSky(canvas: HTMLCanvasElement, { signs, still }: Options): Sky {
+export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): Sky {
   const look = readLook(canvas);
   const painter = createPainter(canvas, look);
 
-  let view: View = { turned: 0, slant: usualSlant(0), width: 0, height: 0 };
+  let signs: Signs | null = null;
+  let view: View = { turned: 0, slant: usualSlant(0), width: 0, height: 0, moved: { x: 0, y: 0 } };
+  /** Where the disc is going, to make room for the panel. */
+  let movedTo: Spot = { x: 0, y: 0 };
   let covered: Box[] = [];
   let density = 1;
 
-  let floating: { star: Star; reach: number; push: number; pushTo: number }[] = [];
-  let sides = new Map<string, Side>();
+  let floating: Moving[] = [];
+  /** The one that is selected, with the Stars that only appear for it. */
+  let selected: { id: string; others: Moving[]; panel: HTMLElement | null } | null = null;
+  let pointer: Spot | null = null;
+  let seen: Scene | null = null;
+  /** The days that fit for the person, while a Star that is selected needs more. */
+  let own: number = periods.week;
+  /** The person has changed the zoom since they selected it, so it stays as they left it. */
+  let changedByHand = false;
   let daysThatFit = periods.week;
   let daysToFit = periods.week;
   /** The zoom has changed since the last frame. */
@@ -52,17 +85,74 @@ export function openSky(canvas: HTMLCanvasElement, { signs, still }: Options): S
   let lastFrame: number | null = null;
 
   /** The heavy part, which is done once for each change and never in every frame. */
-  function moveApart() {
-    crowded = false;
+  function pushesFor(days: number): { floating: number[]; others: number[] } {
     // The disc leans, and what is one behind the other looks closer than it is.
     const inDisc = starScale(view) / unitOf(view) / Math.cos(usualSlant(view.width));
-    const pushes = movedApart(floating.map(({ star, reach }) => ({ arm: star.arm, daysLeft: star.daysLeft, reach: reach * inDisc })), daysToFit);
-    floating.forEach((each, index) => (each.pushTo = pushes[index]!));
+    const bodies = (stars: Moving[]) => stars.map(({ star, date, reach }) => ({ arm: star.arm, daysLeft: date.daysLeft, reach: reach * inDisc }));
+    const there = bodies(floating);
+    const pushes = movedApart(there, days);
+    const others = selected ? bodies(selected.others) : [];
+    return { floating: pushes, others: movedApart(others, days, there.map((body, index) => ({ ...body, push: pushes[index]! }))) };
   }
+
+  function moveApart() {
+    crowded = false;
+    const pushes = pushesFor(daysToFit);
+    floating.forEach((each, index) => (each.pushTo = pushes.floating[index]!));
+    selected?.others.forEach((each, index) => (each.pushTo = pushes.others[index]!));
+  }
+
+  const moving = () => [...floating, ...(selected?.others ?? [])];
 
   function settle() {
     daysThatFit = daysToFit;
-    for (const each of floating) each.push = each.pushTo;
+    view = { ...view, moved: movedTo };
+    for (const each of moving()) each.push = each.pushTo;
+  }
+
+  const floatingAt = ({ star, date, reach }: Moving, push: number, days: number): Floating => ({ star, date, reach, radius: radiusOf(date.daysLeft, days) + push });
+
+  /** Whether every date of the one that is selected would be seen, once everything is in its place. */
+  function wouldBeSeen(days: number): boolean {
+    const index = floating.findIndex(({ star }) => star.id === selected!.id);
+    const areSeenWith = (push: number, others: number[]) =>
+      areSeen(
+        [floatingAt(floating[index]!, push, days), ...selected!.others.map((each, at) => floatingAt(each, others[at] ?? 0, days))],
+        { view: { ...view, moved: movedTo }, daysThatFit: days, covered },
+      );
+    // What does not fit in its exact place is not worth the heavy part.
+    if (!areSeenWith(0, [])) return false;
+    const pushes = pushesFor(days);
+    return areSeenWith(pushes.floating[index]!, pushes.others);
+  }
+
+  /** As the person had it or, if a date of the one that is selected does not fit, just far enough. */
+  function daysNeeded(): number {
+    if (!selected || changedByHand || view.width === 0) return own;
+    for (let days = own; days < furthestAway; days *= 1.08) if (wouldBeSeen(days)) return days;
+    return own;
+  }
+
+  function goTo(days: number) {
+    if (days === daysToFit) return;
+    daysToFit = days;
+    changed = true;
+    onFit(days);
+    wake();
+  }
+
+  function byHand(days: number) {
+    own = days;
+    changedByHand = true;
+    goTo(days);
+  }
+
+  /** The disc moves up for a panel that takes the width of a phone, and aside for one that is beside it. */
+  function makeRoom() {
+    const panel = selected?.panel;
+    if (!panel) movedTo = { x: 0, y: 0 };
+    else if (isPhone(view)) movedTo = { x: 0, y: -panel.offsetHeight / 2 };
+    else movedTo = { x: Math.min(aside.most, view.width * aside.part), y: 0 };
   }
 
   /** Moves everything on, and says whether there is still something to move. */
@@ -83,7 +173,11 @@ export function openSky(canvas: HTMLCanvasElement, { signs, still }: Options): S
     const step = 1 - Math.exp(-seconds * eagerness);
     daysThatFit *= (daysToFit / daysThatFit) ** step;
     let away = Math.abs(Math.log(daysToFit / daysThatFit)) * 1000;
-    for (const each of floating) {
+    const { x, y } = view.moved;
+    const next = { x: x + (movedTo.x - x) * step, y: y + (movedTo.y - y) * step };
+    view = { ...view, moved: next };
+    away = Math.max(away, Math.hypot(movedTo.x - next.x, movedTo.y - next.y));
+    for (const each of moving()) {
       each.push += (each.pushTo - each.push) * step;
       away = Math.max(away, Math.abs(each.pushTo - each.push));
     }
@@ -94,18 +188,24 @@ export function openSky(canvas: HTMLCanvasElement, { signs, still }: Options): S
 
   function draw() {
     if (view.width === 0 || view.height === 0) return;
-    const scene = compose({
+    const now = (each: Moving) => floatingAt(each, each.push, daysThatFit);
+    seen = compose({
       view,
       daysThatFit,
-      floating: floating.map(({ star, reach, push }) => ({ star, reach, radius: radiusOf(star.daysLeft, daysThatFit) + push })),
+      floating: floating.map(now),
+      selected: selected && { id: selected.id, others: selected.others.map(now) },
+      pointer: pointer && fromCentre(pointer),
       signs,
       measure: painter.measure,
       covered,
-      sides,
+      before: seen,
     });
-    sides = new Map(scene.names.map(({ star, side }) => [star.id, side]));
-    painter.paint(scene, density);
+    canvas.style.cursor = seen.pointed ? 'pointer' : '';
+    painter.paint(seen, view.moved, density);
   }
+
+  /** From the corner of the canvas to the centre of the Galaxy, where it is now. */
+  const fromCentre = ({ x, y }: Spot): Spot => ({ x: x - view.width / 2 - view.moved.x, y: y - view.height / 2 - view.moved.y });
 
   function onFrame(time: number) {
     frame = null;
@@ -132,27 +232,37 @@ export function openSky(canvas: HTMLCanvasElement, { signs, still }: Options): S
     canvas.height = Math.round(height * density);
     view = { ...view, width, height, slant: usualSlant(width) };
     measureCovered();
+    makeRoom();
+    refit();
     moveApart();
+    changed = false;
     settle();
     // Changing its size has emptied the canvas, so it does not wait for a frame.
     draw();
   }
 
-  /** What is beside the canvas is over it. */
+  const refit = () => goTo(daysNeeded());
+
+  /** What is beside the canvas is over it. It is measured where it stays, even if it is still moving there. */
   function measureCovered() {
-    const { left, top } = canvas.getBoundingClientRect();
-    const beside = [...(canvas.parentElement?.children ?? [])].filter((element) => element !== canvas);
-    covered = beside.map((element) => {
-      const box = element.getBoundingClientRect();
-      const [x, y] = [box.left - left - view.width / 2, box.top - top - view.height / 2];
-      return { left: x, top: y, right: x + box.width, bottom: y + box.height };
+    const beside = [...(canvas.parentElement?.children ?? [])].filter((element) => element instanceof HTMLElement && element !== canvas);
+    covered = (beside as HTMLElement[]).map(({ offsetLeft, offsetTop, offsetWidth, offsetHeight }) => {
+      const [x, y] = [offsetLeft - view.width / 2, offsetTop - view.height / 2];
+      return { left: x, top: y, right: x + offsetWidth, bottom: y + offsetHeight };
     });
+  }
+
+  function onScreenAgain() {
+    measureCovered();
+    makeRoom();
+    refit();
+    moveApart();
+    wake();
   }
 
   function onFonts() {
     painter.measureAgain();
-    measureCovered();
-    wake();
+    onScreenAgain();
   }
 
   const sizes = new ResizeObserver(resize);
@@ -175,17 +285,47 @@ export function openSky(canvas: HTMLCanvasElement, { signs, still }: Options): S
   return {
     show(stars) {
       const before = new Map(floating.map((each) => [each.star.id, each]));
-      floating = stars.map((star) => ({ star, reach: reachOf(star.daysLeft, look), push: before.get(star.id)?.push ?? 0, pushTo: 0 }));
+      floating = stars.map((star) => ({ star, date: star, reach: reachOf(star.daysLeft, look), push: before.get(star.id)?.push ?? 0, pushTo: 0 }));
       measureCovered();
       moveApart();
       if (before.size === 0) settle();
       wake();
     },
-    fit(days) {
-      if (days === daysToFit) return;
-      daysToFit = days;
-      changed = true;
+    write(words) {
+      signs = words;
       wake();
+    },
+    fit: byHand,
+    zoom: (factor) => byHand(closer(daysToFit, factor)),
+    select(id, panel) {
+      const star = id === null ? undefined : floating.find((each) => each.star.id === id)?.star;
+      if (!star && !selected) return;
+      if (star?.id !== selected?.id) changedByHand = false;
+      const before = new Map(selected?.id === star?.id ? selected?.others.map((each) => [each.date.name, each.push]) : []);
+      for (const each of floating) {
+        const reach = reachOf(each.date.daysLeft, look);
+        each.reach = each.star === star ? Math.max(reach * chosen.larger, chosen.least) : reach;
+      }
+      selected = star
+        ? {
+            id: star.id,
+            others: otherStarsOf(star).map((date) => ({ star, date, reach: Math.max(reachOf(date.daysLeft, look), chosen.leastOfOthers), push: before.get(date.name) ?? 0, pushTo: 0 })),
+            panel,
+          }
+        : null;
+      onScreenAgain();
+    },
+    point(spot) {
+      pointer = spot;
+      const pointed = spot && seen && starAt(seen.stars, fromCentre(spot), near.mouse);
+      if (pointed?.star !== seen?.pointed?.star || pointed?.date !== seen?.pointed?.date) wake();
+    },
+    at(spot, hand) {
+      if (!seen) return null;
+      const place = fromCentre(spot);
+      const star = starAt(seen.stars, place, near[hand]);
+      const named = seen.names.find(({ box }) => isInside({ left: place.x, right: place.x, top: place.y, bottom: place.y }, box));
+      return (star ?? named)?.star.id ?? null;
     },
     close() {
       if (frame !== null) cancelAnimationFrame(frame);
