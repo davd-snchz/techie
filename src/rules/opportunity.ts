@@ -1,4 +1,4 @@
-import { isCalendarDay } from './day';
+import { isCalendarDay } from './day.ts';
 
 export const statuses = ['pending', 'applied', 'discarded'] as const;
 export type Status = (typeof statuses)[number];
