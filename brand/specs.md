@@ -1,6 +1,6 @@
 # Specs
 
-> Status: draft v0.11. How to use the brand, in the same sections as the my-space-base brand
+> Status: draft v0.12. How to use the brand, in the same sections as the my-space-base brand
 > page. Values live in `tokens.json`; when a number here and a token differ, the token wins.
 
 ## 01 Mark
@@ -159,6 +159,25 @@ One layer in the centre, over the view it was opened from. On a phone it fills t
 - **Empty**: "Nothing has been published yet", with speed lines and "Publish", is not the same as "Nothing matches", with a button that clears the search and the filters.
 - **Without an account** everything can be read. Upvoting, adding or reporting asks to sign in and then goes on with it.
 - **My Posts** is next to "Publish", and on a phone inside Account.
+- **Arriving from a link**: without an account, the page of a Post has one quiet line saying what Techie is, which leads to the landing. Nothing ever covers the Post.
+
+### The landing
+
+What a visitor without an account finds first. It was agreed in
+[its own ticket](https://github.com/davd-snchz/techie/issues/20) and has no drawing yet.
+
+- **Order**: the line of the brand, what Techie is for, the buttons and the example Timeline, already in sight without scrolling; the example Galaxy, at night; your AI; the Feed; the buttons again, with privacy and language at the foot. No testimonials, user numbers or prices.
+- **Buttons**: "Get started" is the main one, with "See the Feed" outlined beside it. "Sign in" is quiet, at the top right. "Get started" and "Sign in" lead to the same screen.
+- **Examples**: the real views with invented Opportunities, the same ones in both. They say that they are an example, and their dates are counted from today. They can be pointed at and selected, never edited or saved.
+- **Scrolling comes first**: the wheel and a vertical finger always move the page. The Galaxy turns by dragging with a mouse or with a horizontal finger, and its zoom only has buttons. The Timeline follows the same rule. On a phone it shows only a few branches.
+- **Your AI**: a drawn example beside the words: a screenshot of an invented scholarship, the message "add it to Techie" and the Opportunity in the Timeline. "MCP" is written small. Only assistants that have been tried are named. It says that the AI can see, create and edit, but not delete or publish.
+- **Nothing is announced before it works**: a part appears on the landing when it exists in the product.
+- **With a session**, the front page is the person's own Timeline. The landing stays at its own address, linked from Settings as "What Techie is", with "Go to your Timeline" instead of "Get started".
+
+### An empty start
+
+- **Timeline**: the empty message, "Add" as the main button, and two quiet ways out: "Look at the Feed" and "Connect your AI". No tour and no example data. It goes away with the first Opportunity.
+- **Galaxy**: the Black Hole and the four curves, turning, with the same message and "Add" only.
 
 ## 06 Interface
 
@@ -173,6 +192,7 @@ writes a page with all of them, by day and at night, wide and on a phone.
 - **Category**: eight fixed ones, each with its icon and its name.
 - **Day or night** is chosen only in Settings: By view, Day or Night. By view is the default: day for the Timeline, the Feed and everything else, night for the Galaxy. It does not follow the theme of the device. No view has a switch of its own.
 - **Navigation**: Timeline, Galaxy, Feed. The current one has a blade under it. On a phone, a bar at the bottom with Add in the centre.
+- **Navigation without an account**: only the mark, which leads to the landing, the Feed and "Sign in". On a phone they are at the top, with no bar at the bottom.
 - **Layers** (publish, add, report) sit in the centre, or rise from the bottom on a phone.
 - **A number never goes without its verb**: "Opens in 12 days", not "12 days".
 - "Continue with Google" must follow Google's own rules for its button. Check them when it is built.
