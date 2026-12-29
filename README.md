@@ -69,6 +69,9 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **An Opportunity** opens in a `Layer`, `src/app/ui/layer.tsx`, at its own address. The pages in `src/app/(timeline)/` share the view under it, which is their layout.
 - **The calendar** of the form and of the details is one, `calendar.tsx`, next to them. It draws what `marksOn()`, in `src/rules/calendar.ts`, says of each day.
 - **What looks odd** in an Opportunity comes from `warningsAbout()`, in `src/rules/warnings.ts`, as a field and a code with no sentences. It never prevents saving. A possible duplicate is looked for only when it is given `others`, from `comparableOpportunities()`: only for what enters a Timeline. `comparableLink()` compares only links.
+- **The Feed** is `src/app/feed/` over `src/operations/feed.ts`. A `Post` that leaves an operation has only what anyone may read: it is written field by field, and a test names them all. `lastDayOf()` lets Postgres leave out what has passed everywhere, and `isAhead()`, in `src/rules/post.ts`, decides for the zone of whoever looks. Without an account only the browser knows that zone: `useViewer()` gives it, or nothing while the server draws the page.
+- **What is published** goes through `readPost()`, which is `readOpportunity()` and not having passed. `reasonNotToPublish()` locks the account, so the limit of a day holds with several at once.
+- **A link that a person wrote** has `rel={writtenByPeople}`, from `src/app/ui/web-link.tsx`, when others can see it.
 - **What can be done** in a layer goes in its `foot`, which stays in sight.
 - **The Status** changes with `saveStatus`, for `useActionState`, and `StatusNotice` says what changed and offers to undo it. Both are in `src/app/(timeline)/opportunities/status-notice.tsx`.
 - **An icon** is `<Icon name="edit" />`, in `src/app/ui/icons.tsx`, copied from `brand/templates/ui/icons.mjs`.
