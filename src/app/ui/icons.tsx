@@ -1,0 +1,22 @@
+/**
+ * The icons of the brand, on a grid of 24. Their paths are those of `brand/templates/ui/icons.mjs`. The file is
+ * not `icon.tsx`, which Next.js would take for the icon of the site.
+ */
+const paths = {
+  date: 'M6 1H8.5V4H15.5V1H18V4H22V22H2V4H6ZM4.2 9V19.8H19.8V9Z',
+  duplicate:
+    'M2 2H15V6H22V22H8V17H2ZM4.2 4.2V14.8H8V6H12.8V4.2ZM13.9 9.5V12.9H10.5V15.1H13.9V18.5H16.1V15.1H19.5V12.9H16.1V9.5Z',
+  edit: 'M16.5 2L22 7.5L8 21.5L2 22L2.5 16ZM16.5 5.2L14.6 7.1L16.9 9.4L18.8 7.5Z',
+  more: 'M12 1.5L14.6 4.5L12 7.5L9.4 4.5ZM12 9L14.6 12L12 15L9.4 12ZM12 16.5L14.6 19.5L12 22.5L9.4 19.5Z',
+  remove: 'M8.5 2H15.5L16.5 5H22V7.5H20L18.5 22H5.5L4 7.5H2V5H7.5ZM8.5 9L9.3 19H11L10.6 9ZM13.4 9L13 19H14.7L15.5 9Z',
+  restore: 'M2 3L4.5 7.5A9.5 9.5 0 1 1 3 15.5L5.6 14.6A6.8 6.8 0 1 0 6.6 9.5L10.5 11.5L1.5 13Z',
+};
+
+/** Always beside its words: a screen reader does not name it. */
+export function Icon({ name }: { name: keyof typeof paths }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentcolor" aria-hidden="true">
+      <path fillRule="evenodd" d={paths[name]} />
+    </svg>
+  );
+}
