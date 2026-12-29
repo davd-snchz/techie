@@ -1,15 +1,45 @@
 {
   "FirstPage": {
     "purpose": "Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio.",
-    "today": "Hoy, {day}",
-    "add": "Añadir"
+    "today": "Hoy, {day}"
   },
   "LanguageSwitch": {
     "label": "Idioma"
   },
   "Header": {
-    "signIn": "Entrar",
+    "signIn": "Entrar"
+  },
+  "Navigation": {
+    "label": "Principal",
+    "timeline": "Timeline",
+    "add": "Añadir",
     "settings": "Ajustes"
+  },
+  "Timeline": {
+    "show": "Mostrar",
+    "filters": {
+      "all": "Todas",
+      "pending": "Pendientes",
+      "applied": "Solicitadas"
+    },
+    "none": {
+      "pending": "No hay ninguna pendiente por delante.",
+      "applied": "No hay ninguna solicitada por delante."
+    },
+    "week": "Esta semana",
+    "last": "Sin prisa",
+    "empty": "Nada en {weeks} semanas",
+    "website": "Abrir web",
+    "details": "Ver detalles",
+    "nothing": {
+      "title": "Aquí no hay nada todavía.",
+      "add": "Añade lo primero que no quieras perderte."
+    },
+    "allPassed": {
+      "title": "No hay nada por delante.",
+      "add": "Lo que había aquí ya pasó. Añade lo que venga ahora."
+    },
+    "add": "Añadir"
   },
   "SignIn": {
     "title": "Entrar",
@@ -172,6 +202,10 @@
       "starts": "{days, plural, =0 {Empieza <word>hoy</word>} =1 {Empieza <word>mañana</word>} other {Empieza en <number>#</number> días}}",
       "ends": "{days, plural, =0 {En curso, termina <word>hoy</word>} =1 {En curso, termina <word>mañana</word>} other {En curso, termina en <number>#</number> días}}"
     },
+    "notBegun": {
+      "closes": "{days, plural, =0 {Cierra <word>hoy</word>} =1 {Cierra <word>mañana</word>} other {Cierra en <number>#</number> días}}",
+      "ends": "{days, plural, =0 {Termina <word>hoy</word>} =1 {Termina <word>mañana</word>} other {Termina en <number>#</number> días}}"
+    },
     "closedOn": "Cerró el {day}",
     "endedOn": "Terminó el {day}",
     "source": "{day}, {time} en {place}",
@@ -269,6 +303,17 @@
       "not-a-category": "Elige una Categoría de la lista.",
       "not-a-mode": "Elige una modalidad de la lista.",
       "description-too-long": "La descripción puede tener hasta 2000 caracteres."
+    },
+    "warnings": {
+      "date-passed": "Esta fecha ya pasó.",
+      "closes-after-start": "Cierra después de que empiece el evento. Puede ser correcto, pero revisa las dos fechas.",
+      "far-away": "Falta más de año y medio. ¿Es {year} el año correcto?",
+      "same-link": "{status, select, discarded {Ya tienes una con este enlace, descartada: «{title}».} other {Ya tienes una con este enlace: «{title}».}}",
+      "same-title": "{status, select, discarded {Ya tienes una con este título y alguna de estas fechas, descartada.} other {Ya tienes una con este título y alguna de estas fechas.}}",
+      "moveIt": "Pasarla a {year}",
+      "moveBoth": "{years, plural, =1 {Pasar las dos fechas al año siguiente} other {Pasar las dos fechas # años más tarde}}",
+      "see": "Verla",
+      "seeApart": "Verla, en otra pestaña"
     }
   },
   "Calendar": {

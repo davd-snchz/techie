@@ -7,7 +7,7 @@ import { dayInWords } from '@/rules/day';
 import { convert, readDate } from '@/rules/exact-date';
 import type { DateName } from '@/rules/next-date';
 import type { DraftDate, Problem } from '@/rules/opportunity';
-import { Field } from '../../ui/field';
+import { Field, type FieldWarning } from '../../ui/field';
 import { Select } from '../../ui/select';
 import styles from './date-field.module.css';
 import type { Fields } from './draft';
@@ -19,6 +19,7 @@ type Props = {
   /** What it says now, as far as it is known. */
   written: DraftDate | null;
   problems: Problem[];
+  warnings: FieldWarning[];
   /** The one of the account. */
   timeZone: string;
   /** The options of every zone. */
@@ -28,7 +29,7 @@ type Props = {
 };
 
 /** A date, and only if it is asked for, its time and its zone. */
-export function DateField({ name, start, written, problems, timeZone, timeZones, onFocus, onTimeRemoved }: Props) {
+export function DateField({ name, start, written, problems, warnings, timeZone, timeZones, onFocus, onTimeRemoved }: Props) {
   const t = useTranslations('OpportunityForm');
   const words = useLocale();
   const [timed, setTimed] = useState(start(`${name}Time`) !== undefined);
@@ -52,7 +53,15 @@ export function DateField({ name, start, written, problems, timeZone, timeZones,
 
   return (
     <div className={styles.date} onFocus={onFocus}>
-      <Field name={name} type="date" label={t(name)} defaultValue={start(name)} problem={saying(...ofTheDate)} className={styles.mono} />
+      <Field
+        name={name}
+        type="date"
+        label={t(name)}
+        defaultValue={start(name)}
+        problem={saying(...ofTheDate)}
+        warnings={warnings}
+        className={styles.mono}
+      />
       {timed && (
         <div ref={time} className={styles.time} role="group" aria-label={t('timeOf', { date: t(name) })}>
           <Field

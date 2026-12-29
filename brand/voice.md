@@ -58,6 +58,8 @@ is feminine in Spanish: "la Timeline".
 | Not open yet | Opens in 12 days | Abre en 12 días |
 | Event ahead | Starts in 24 days | Empieza en 24 días |
 | Event under way | Under way, ends tomorrow | En curso, termina mañana |
+| Closing date, before it opens | Closes in 20 days | Cierra en 20 días |
+| End of an Event that has not started | Ends in 18 days | Termina en 18 días |
 | Passed | Closed on 6 Mar | Cerró el 6 mar |
 
 - Count in days. Use hours only on the last day.
@@ -69,6 +71,10 @@ is feminine in Spanish: "la Timeline".
 | Moment | English | Spanish |
 |---|---|---|
 | Empty Timeline | Nothing here yet. Add the first thing you don't want to miss. | Aquí no hay nada todavía. Añade lo primero que no quieras perderte. |
+| Timeline where all has passed | Nothing ahead. What was here has passed. Add what comes next. | No hay nada por delante. Lo que había aquí ya pasó. Añade lo que venga ahora. |
+| Filter with nothing in it | Nothing pending ahead. Nothing applied to ahead. | No hay ninguna pendiente por delante. No hay ninguna solicitada por delante. |
+| Empty stretch | Nothing for 7 weeks | Nada en 7 semanas |
+| What goes after all the others, on a phone | No rush | Sin prisa |
 | Marked as applied, with an Event ahead | Applied. We'll keep the event in sight. | Solicitada. El evento sigue a la vista. |
 | Marked as applied, with no Event ahead | Applied. | Solicitada. |
 | Marked as discarded | Discarded. You can recover it from Settings. | Descartada. Puedes recuperarla desde Ajustes. |
@@ -76,6 +82,11 @@ is feminine in Spanish: "la Timeline".
 | Pending, with its Application Window closed and its Event ahead | Did you apply? Applications have closed, but the event is not over. | ¿La solicitaste? El plazo ya cerró, pero el evento aún no ha terminado. |
 | Deleting | Delete “Drone contest”? It is permanent and cannot be undone. | ¿Eliminar «Concurso de drones»? Es definitivo y no se puede deshacer. |
 | Duplicating | This is a copy, not saved yet. Change the dates for the next round. | Es una copia y aún no se ha guardado. Cambia las fechas para la próxima ronda. |
+| A date that has passed, in the form | This date has already passed. Move it to 2028 | Esta fecha ya pasó. Pasarla a 2028 |
+| Applications that close once the Event has started | It closes after the event starts. That can be right, but check both dates. | Cierra después de que empiece el evento. Puede ser correcto, pero revisa las dos fechas. |
+| A date very far away | It is more than a year and a half away. Is 2029 the right year? | Falta más de año y medio. ¿Es 2029 el año correcto? |
+| A possible duplicate, by its link | You already have one with this link: “Drone contest”. See it | Ya tienes una con este enlace: «Concurso de drones». Verla |
+| A possible duplicate, by its title | You already have one with this title and one of these dates. See it | Ya tienes una con este título y alguna de estas fechas. Verla |
 | Nothing close | Nothing closes this week. | Esta semana no cierra nada. |
 | Black Hole | What has passed. | Lo que ya pasó. |
 | Published | Published in the Feed. | Publicado en el Feed. |

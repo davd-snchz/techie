@@ -105,6 +105,7 @@ The Timeline and the names of the Galaxy use this same order.
 - At the tip, an Event has its burst and an opening has a hollow star over a hatched branch. A closing date is only the point.
 - Touching a branch opens it in place, with the Category, the place and the buttons, and underlines the other branch of the same Opportunity. "See details" opens the full details.
 - The branches are grouped under "This week" and then by month. An empty stretch of three weeks or more is written down.
+- What goes after all the others is under a heading of its own, "No rush", at the end. The branch that speaks first has no heading when a grey one comes sooner.
 - One filter: all, pending or applied. There is no scale and no number of Opportunities to choose.
 - The Galaxy has its names as on a wide screen, as many as fit. Touching a Star selects it at once and the panel rises from the bottom; touching the background closes it. One finger turns the Galaxy and selects, two change the zoom. Stars cannot be pulled.
 

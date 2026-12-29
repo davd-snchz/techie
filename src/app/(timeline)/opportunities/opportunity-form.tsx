@@ -17,6 +17,8 @@ import {
   type Problem,
   type Status,
 } from '@/rules/opportunity';
+import type { Comparable } from '@/rules/possible-duplicate';
+import { warningsAbout, type Warning } from '@/rules/warnings';
 import { Button } from '../../ui/button';
 import { Field, LongField, Problem as Notice } from '../../ui/field';
 import { Icon, type IconName } from '../../ui/icons';
@@ -26,6 +28,7 @@ import { Calendar } from './calendar';
 import { DateField } from './date-field';
 import { dateNames, draftIn, fieldsIn, fieldsOf, unfinished } from './draft';
 import styles from './opportunity-form.module.css';
+import { useWarningWords } from './warning-words';
 
 type FieldName = Exclude<Problem['field'], 'dates' | DateName> | 'place';
 type Answer = { written: FormData; problems: Problem[] } | { written: FormData; failed: true };
@@ -45,11 +48,13 @@ type Props = {
   timeZone: string;
   /** The options of every zone that a time can be in. */
   timeZones: React.ReactNode;
+  /** What the person already has, if this is going to be one more, to say if it seems to be there. */
+  others?: Comparable[];
   intro?: string;
   button?: 'add' | 'save';
 };
 
-export function OpportunityForm({ save, filledWith, status = 'pending', now, timeZone, timeZones, intro, button = 'add' }: Props) {
+export function OpportunityForm({ save, filledWith, status = 'pending', now, timeZone, timeZones, others, intro, button = 'add' }: Props) {
   const t = useTranslations('OpportunityForm');
   const names = useTranslations('Opportunity');
   const id = useId();
@@ -92,6 +97,21 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
     if (wasEmpty && next && !fieldOf(form.current, next)?.value) setPicking(next);
   }
 
+  /** Moves some dates to other days, and goes to the one that the warning was about. */
+  function move(days: Partial<Record<DateName, string>>, about: DateName) {
+    if (!form.current) return;
+    for (const [name, day] of Object.entries(days)) {
+      const field = fieldOf(form.current, name as DateName);
+      if (field) field.value = day;
+    }
+    read(form.current);
+    fieldOf(form.current, about)?.focus();
+  }
+
+  const inWords = useWarningWords(draft, move);
+  const warnings = warningsAbout({ ...draft, status }, { others, now, timeZone });
+  const warningsOf = (name: Warning['field']) => warnings.filter(({ field }) => field === name).map(inWords);
+
   const field = (name: FieldName) => {
     const problem = problems.find((one) => one.field === name);
     return {
@@ -107,6 +127,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
       start={start}
       written={(name === 'opens' || name === 'closes' ? draft.applicationWindow?.[name] : draft.event?.[name]) ?? null}
       problems={problems.filter(({ field }) => field === name)}
+      warnings={warningsOf(name)}
       timeZone={timeZone}
       timeZones={timeZones}
       onFocus={() => setPicking(name)}
@@ -128,7 +149,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
       onChange={(event) => read(event.currentTarget)}
     >
       {intro && <p>{intro}</p>}
-      <Field {...field('title')} autoComplete="off" autoFocus />
+      <Field {...field('title')} warnings={warningsOf('title')} autoComplete="off" autoFocus />
       <div className={styles.dates} role="group" aria-describedby={datesMissing ? `${id}-dates` : `${id}-enough`}>
         {datesMissing ? (
           <Notice id={`${id}-dates`}>{t('problems.dates-missing')}</Notice>
@@ -162,7 +183,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
           {t('moreDetails')}
         </summary>
         <div className={styles.facts}>
-          <Field {...field('link')} type="url" autoComplete="off" placeholder="https://" />
+          <Field {...field('link')} warnings={warningsOf('link')} type="url" autoComplete="off" placeholder="https://" />
           {options('category', categories.map((value) => ({ value, words: names(`categories.${value}`), icon: value })))}
           {options('mode', modes.map((value) => ({ value, words: names(`modes.${value}`) })))}
           <Field {...field('place')} autoComplete="off" />
