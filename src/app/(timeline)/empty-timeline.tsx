@@ -1,10 +1,11 @@
 import { useTranslations } from 'next-intl';
+import { connectedAisPath } from '../settings/connected-ais/path';
 import { ButtonLink } from '../ui/button-link';
 import { Icon } from '../ui/icons';
 import { star } from './branch-shape';
 import styles from './empty-timeline.module.css';
 
-/** Only the line and now, because nothing is ahead. The ways out to the Feed and to an AI come here when they exist. */
+/** Only the line and now, because nothing is ahead. The way out to the Feed comes here when it exists. */
 export function EmptyTimeline({ today, hasPassed }: { today: React.ReactNode; hasPassed: boolean }) {
   const t = useTranslations('Timeline');
   const words = hasPassed ? 'allPassed' : 'nothing';
@@ -21,6 +22,9 @@ export function EmptyTimeline({ today, hasPassed }: { today: React.ReactNode; ha
       <ButtonLink main href="/opportunities/new" scroll={false}>
         <Icon name="add" />
         {t('add')}
+      </ButtonLink>
+      <ButtonLink quiet href={connectedAisPath}>
+        {t('connectAi')}
       </ButtonLink>
     </div>
   );

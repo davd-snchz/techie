@@ -39,7 +39,8 @@
       "title": "No hay nada por delante.",
       "add": "Lo que había aquí ya pasó. Añade lo que venga ahora."
     },
-    "add": "Añadir"
+    "add": "Añadir",
+    "connectAi": "Conectar tu IA"
   },
   "SignIn": {
     "title": "Entrar",

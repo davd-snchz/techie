@@ -87,12 +87,12 @@ test('a person says no, and the program is told', async ({ page, request }) => {
   ai.stop();
 });
 
-test('a person learns how to connect an AI, sees it and cuts it at once', async ({ page, request, context, baseURL }) => {
+test('from an empty Timeline, a person learns how to connect an AI, sees it and cuts it at once', async ({ page, request, context, baseURL }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const copied = () => page.evaluate(() => navigator.clipboard.readText());
   await page.goto('/sign-in');
   await signUp(page, address('learns'), 'Learns to connect');
-  await page.goto('/settings/connected-ais');
+  await page.getByRole('link', { name: 'Connect your AI' }).click();
   await expect(page).toHaveURL('/settings/connected-ais');
   await expect(page.getByText('No AI is connected.')).toBeVisible();
 

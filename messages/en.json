@@ -39,7 +39,8 @@
       "title": "Nothing ahead.",
       "add": "What was here has passed. Add what comes next."
     },
-    "add": "Add"
+    "add": "Add",
+    "connectAi": "Connect your AI"
   },
   "SignIn": {
     "title": "Sign in",
