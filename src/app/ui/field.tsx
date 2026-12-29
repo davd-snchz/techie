@@ -57,9 +57,10 @@ function Frame({ id, label, note, problem, warnings, children }: Words & { id: s
           {warnings.map(({ words, help }, index) => (
             <div key={words} className={styles.warning}>
               <Icon name="date" />
-              <p>
-                <span id={`${id}-warning-${index}`}>{words}</span> {help}
-              </p>
+              <div>
+                <p id={`${id}-warning-${index}`}>{words}</p>
+                {help}
+              </div>
             </div>
           ))}
         </div>

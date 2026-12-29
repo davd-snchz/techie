@@ -77,12 +77,12 @@
   flex: none;
 }
 
-.warning p {
+.warning div {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-/* What helps with a warning is a whole line high, to be touched. */
+/* What helps is under the words, and high enough to be touched. */
 .warning a,
 .warning button {
   display: inline-flex;
