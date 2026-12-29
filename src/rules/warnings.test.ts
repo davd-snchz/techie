@@ -100,3 +100,40 @@ test('a possible duplicate is said where they are the same, after the dates and 
 });
 
 const datesOnly = (closes: string) => ({ applicationWindow: { opens: null, closes: { date: closes } }, event: null });
+
+test('a date with a time has passed at its moment, wherever the person is', () => {
+  const closing = (time: string, timeZone: string) =>
+    codes({ applicationWindow: { opens: null, closes: { date: '2027-03-06', time, timeZone } }, event: null });
+  expect(closing('15:00', 'America/New_York')).toEqual(['closes: date-passed']);
+  expect(closing('15:01', 'America/New_York')).toEqual([]);
+});
+
+test('an Event that starts at an hour and has no end lasts that whole day', () => {
+  const starting = (date: string) => codes({ applicationWindow: null, event: { starts: { date, time: '09:00', timeZone: madrid }, ends: null } });
+  expect(starting('2027-03-06')).toEqual([]);
+  expect(starting('2027-03-05')).toEqual(['starts: date-passed']);
+});
+
+test('on the same day, only two times can tell that a window closes after the Event starts', () => {
+  const day = '2027-04-01';
+  const on = (closes: string | null, starts: string | null) => {
+    const at = (time: string | null) => (time ? { date: day, time, timeZone: madrid } : { date: day });
+    return codes({ applicationWindow: { opens: null, closes: at(closes) }, event: { starts: at(starts), ends: null } });
+  };
+  expect(on('10:00', '09:00')).toEqual(['closes: closes-after-start']);
+  expect(on('09:00', '09:00')).toEqual([]);
+  expect(on(null, '09:00')).toEqual([]);
+  expect(on('10:00', null)).toEqual([]);
+});
+
+test('what moves is the day as it was written, and the opening of the same day goes with it', () => {
+  const closes = { date: '2026-04-10', time: '23:59', timeZone: 'Etc/GMT+12' };
+  const about = warningsAbout(draft({}, { applicationWindow: { opens: { date: '2026-04-10' }, closes: { ...closes, time: '14:00' } } }), { now, timeZone: madrid });
+  expect(about).toEqual([{ field: 'closes', code: 'date-passed', moved: { opens: '2027-04-10', closes: '2027-04-10' } }]);
+  expect(warningsAbout(draft({}, { applicationWindow: { opens: null, closes } }), { now, timeZone: madrid })).toEqual([
+    { field: 'closes', code: 'date-passed', moved: { closes: '2027-04-10' } },
+  ]);
+});
+
+const codes = (dates: Pick<OpportunityDraft, 'applicationWindow' | 'event'>) =>
+  warningsAbout({ title: '', ...dates }, { now, timeZone: madrid }).map(({ field, code }) => `${field}: ${code}`);
