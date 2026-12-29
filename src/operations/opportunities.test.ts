@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
-import { createOpportunity, openOpportunity } from './opportunities';
+import { createOpportunity, openOpportunity, updateOpportunity } from './opportunities';
+import type { Database } from '@/database/client';
+import type { OpportunityDraft } from '@/rules/opportunity';
 import type { Person } from './sign-in';
 
 const now = new Date('2027-03-06T20:00:00Z');
@@ -21,6 +23,15 @@ async function techieWith<const Names extends string[]>(...names: Names) {
   }
   return { database: auth.database, people: people as { [Index in keyof Names]: Person } };
 }
+
+/** The id of a new Opportunity, which has to be right. */
+async function created(database: Database, person: Person, given: OpportunityDraft = draft) {
+  const result = await createOpportunity(database, person, given, now);
+  if (result.is !== 'created') throw new Error('It was not created');
+  return result.id;
+}
+
+const later = new Date('2027-05-01T10:00:00Z');
 
 test('a person creates an Opportunity, which starts as pending, and opens it', async () => {
   const { database, people: [ada] } = await techieWith('Ada');
@@ -70,4 +81,72 @@ test("someone else's Opportunity does not exist, like one that never did", async
   expect(await openOpportunity(database, eve, created.id)).toBeNull();
   expect(await openOpportunity(database, ada, 'never-existed')).toBeNull();
   expect(await openOpportunity(database, ada, created.id)).not.toBeNull();
+});
+
+test('what is changed is saved, what is not sent stays, and the answer has the previous and the new', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const id = await created(database, ada);
+  const before = await openOpportunity(database, ada, id);
+
+  // Everything in it has passed by then.
+  const applicationWindow = { opens: null, closes: { date: '2027-06-20' } };
+  const updated = await updateOpportunity(database, ada, id, { applicationWindow, title: undefined }, later);
+
+  const after = { ...before, applicationWindow };
+  expect(updated).toEqual({ is: 'updated', before, after });
+  expect(await openOpportunity(database, ada, id)).toEqual(after);
+
+  await updateOpportunity(database, ada, id, { title: 'Beca Boreal', event: null }, later);
+  expect(await openOpportunity(database, ada, id)).toEqual({ ...after, title: 'Beca Boreal', event: null });
+});
+
+test('the Status changes in any direction, and nothing else does', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const id = await created(database, ada);
+  const before = await openOpportunity(database, ada, id);
+
+  for (const status of ['applied', 'discarded', 'pending', 'discarded', 'applied', 'pending'] as const) {
+    expect(await updateOpportunity(database, ada, id, { status }, later)).toMatchObject({ is: 'updated', after: { status } });
+    expect(await openOpportunity(database, ada, id)).toEqual({ ...before, status });
+  }
+});
+
+test('a change that would leave it wrong saves nothing', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const id = await created(database, ada);
+  const before = await openOpportunity(database, ada, id);
+
+  const wrong = { title: ' ', applicationWindow: null, event: null, status: 'applied' } as const;
+  expect(await updateOpportunity(database, ada, id, wrong, later)).toEqual({
+    is: 'wrong',
+    problems: [
+      { field: 'title', code: 'title-missing' },
+      { field: 'dates', code: 'dates-missing' },
+    ],
+  });
+  expect(await openOpportunity(database, ada, id)).toEqual(before);
+});
+
+test('two changes at once, to different things, are both kept', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const id = await created(database, ada);
+
+  await Promise.all([
+    updateOpportunity(database, ada, id, { status: 'applied' }, later),
+    updateOpportunity(database, ada, id, { title: 'Beca Boreal' }, later),
+    updateOpportunity(database, ada, id, { event: null }, later),
+  ]);
+  expect(await openOpportunity(database, ada, id)).toMatchObject({ status: 'applied', title: 'Beca Boreal', event: null });
+});
+
+test("nobody changes someone else's Opportunity, which is said not to exist", async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const id = await created(database, ada);
+  const before = await openOpportunity(database, ada, id);
+
+  for (const changes of [{ title: 'Mine' }, { status: 'discarded' }, { title: '' }] as const) {
+    expect(await updateOpportunity(database, eve, id, changes, later)).toEqual({ is: 'not-found' });
+    expect(await updateOpportunity(database, eve, 'never-existed', changes, later)).toEqual({ is: 'not-found' });
+  }
+  expect(await openOpportunity(database, ada, id)).toEqual(before);
 });
