@@ -27,6 +27,7 @@ export async function continueWithGoogle(form: FormData): Promise<void> {
   if (!appAuth().offersGoogle) redirect(step('email', next));
   const { address, cookies } = await startGoogle(appAuth(), { next, headers: await headers() });
   await keepSession(cookies);
+  await keep('next', next);
   redirect(address);
 }
 
@@ -128,6 +129,7 @@ async function open({ cookies, known }: { cookies: string[]; known: string }, fo
   await forget('onlyAccounts');
   await forget('held');
   await forget('google');
+  await forget('next');
   redirect(returnPath(form.get('next')));
 }
 
