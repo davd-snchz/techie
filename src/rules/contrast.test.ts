@@ -3,13 +3,14 @@ import tokens from '../../brand/tokens.json' with { type: 'json' };
 import { contrast, faded } from './contrast';
 
 const { paper, ink, muted, edge, 'muted-on-ink': mutedOnInk, 'edge-on-ink': edgeOnInk } = tokens.color;
-const [black, white] = ['#000000', '#FFFFFF'] as const;
+const grey = (level: number) => `#${level.toString(16).padStart(2, '0').repeat(3)}`;
+const [black, white] = [grey(0), grey(255)];
 
 test.each([
   [black, white, 21],
   [white, white, 1],
   // The lightest grey that still passes on white, as WCAG explains it.
-  ['#767676', white, 4.54],
+  [grey(0x76), white, 4.54],
 ])('%s on %s has a contrast of %d', (one, other, expected) => {
   expect(contrast(one, other)).toBeCloseTo(expected, 2);
   expect(contrast(other, one)).toBeCloseTo(expected, 2);
@@ -29,5 +30,5 @@ test.each([
 });
 
 test('what is already too quiet stays as it is', () => {
-  expect(faded('#EEEEEE', white, 3)).toBe('#eeeeee');
+  expect(faded(grey(0xee), white, 3)).toBe(grey(0xee));
 });

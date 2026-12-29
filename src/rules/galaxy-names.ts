@@ -12,6 +12,8 @@ type Around = {
   screen: Box;
   /** What a name does not cover. Only the first one does, if it has no other place. */
   stars: readonly Box[];
+  /** What a name is not over either, piece by piece. It bothers the first one less than a Star. */
+  lines?: readonly Box[];
   /** Where nothing is ever written, if it can be avoided: the Black Hole and the buttons. */
   closed: readonly Box[];
   /** The side that each name had. */
@@ -22,13 +24,13 @@ type Around = {
  * Where each name is written, next to its Star. They come in the order of who speaks first, and a name that does not
  * fit is left out, except the first: it is always written, at the edge if its Star is out of the screen.
  */
-export function placeNames(names: readonly Name[], { screen, stars, closed, before }: Around): (PlacedName | null)[] {
-  const taken = [...closed, ...stars];
+export function placeNames(names: readonly Name[], { screen, stars, lines = [], closed, before }: Around): (PlacedName | null)[] {
+  const taken = [...closed, ...stars, ...lines];
   return names.map((name, index) => {
     const last = before[index];
     const options = [...(last ? [last] : []), ...sides].map((side) => ({ side, box: boxAt(side, name) }));
     const free = options.find(({ box }) => isInside(box, screen) && !taken.some((other) => overlap(box, other)));
-    const placed = free ?? (index === 0 ? squeezed(options, screen, closed, stars) : null);
+    const placed = free ?? (index === 0 ? squeezed(options, screen, [...closed, itsStar(name)], stars) : null);
     if (placed) taken.push(placed.box);
     return placed;
   });
@@ -39,6 +41,9 @@ export const overlap = (one: Box, other: Box): boolean =>
 
 export const isInside = (box: Box, screen: Box): boolean =>
   box.left >= screen.left && box.right <= screen.right && box.top >= screen.top && box.bottom <= screen.bottom;
+
+/** What a Star takes, which its own name never covers. */
+const itsStar = ({ x, y, gap }: Name): Box => ({ left: x - gap / 2, top: y - gap / 2, right: x + gap / 2, bottom: y + gap / 2 });
 
 /** Inside the screen, over nothing closed if it can be, and over as few Stars as it can. */
 function squeezed(options: PlacedName[], screen: Box, closed: readonly Box[], stars: readonly Box[]): PlacedName {

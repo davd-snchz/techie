@@ -15,8 +15,6 @@ export function faded(colour: string, ground: string, least: number): string {
 }
 
 /** Between two colours: 0 is the first one, and 1 the second. */
-export const blend = (one: string, other: string, part: number): string => write(mix(read(one), read(other), part));
-
 const mix = (one: Colour, other: Colour, part: number) => one.map((level, index) => Math.round(level + (other[index]! - level) * part)) as Colour;
 
 function between(one: Colour, other: Colour): number {
