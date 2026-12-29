@@ -1,0 +1,22 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { addressHeader } from '@/app/address-header';
+import { appAuth } from '@/auth/app';
+import { renewSession } from '@/operations/sign-in';
+
+/**
+ * Runs before each page. It tells the page its own address, and renews the session: a page cannot write
+ * cookies, so if it renewed the session itself the browser would still forget it 30 days after signing in.
+ */
+export async function proxy(request: NextRequest) {
+  const headers = new Headers(request.headers);
+  headers.set(addressHeader, request.nextUrl.pathname + request.nextUrl.search);
+  const response = NextResponse.next({ request: { headers } });
+
+  // An action may be signing out or in, and writes its own cookies.
+  if (request.method === 'GET' && request.cookies.size > 0) {
+    for (const cookie of await renewSession(appAuth(), request.headers)) response.headers.append('Set-Cookie', cookie);
+  }
+  return response;
+}
+
+export const config = { matcher: '/((?!_next/|health$|favicon.ico$).*)' };
