@@ -1,8 +1,10 @@
-import { convert, dateSoFar } from './exact-date';
-import { isWebAddress, oneLine, type OpportunityContent, type OpportunityDraft, type Status } from './opportunity';
+import { compareDates, dateSoFar } from './exact-date';
+import { isWebAddress, oneLine, type DraftDate, type ExactDate, type OpportunityContent, type OpportunityDraft, type Status } from './opportunity';
 
 /** What has to be known of an Opportunity to tell whether another one repeats it. */
 export type Comparable = Pick<OpportunityContent, 'title' | 'link' | 'applicationWindow' | 'event'> & { id: string; status: Status };
+
+type Dates = Pick<OpportunityDraft, 'applicationWindow' | 'event'>;
 
 /** The Opportunity that seems to be the same, and what gives it away. */
 export type PossibleDuplicate = { same: 'link' | 'title'; other: Comparable };
@@ -17,23 +19,26 @@ export function possibleDuplicate(draft: OpportunityDraft, others: Comparable[],
   if (sameLink) return { same: 'link', other: sameLink };
 
   const title = comparableTitle(draft.title);
-  const days = daysOf(draft, timeZone);
   const sameTitle =
-    title && others.find((other) => comparableTitle(other.title) === title && daysOf(other, timeZone).some((day) => days.includes(day)));
+    title && others.find((other) => comparableTitle(other.title) === title && dateInCommon(draft, other, timeZone));
   return sameTitle ? { same: 'title', other: sameTitle } : null;
 }
 
 const comparableTitle = (written: string) => oneLine(written)?.toLowerCase();
 
 /**
- * Each date with its name, because the day one closes is not the day another one starts. A date with the time of
- * another zone has two days, the one there and the one of the person, and whoever wrote the other one may have
- * read any of them.
+ * Whether two dates are the same one. A date with the time of another zone also has the day that it says there,
+ * which is the one that whoever wrote the other may have read.
  */
-function daysOf({ applicationWindow, event }: Pick<OpportunityDraft, 'applicationWindow' | 'event'>, timeZone: string): string[] {
-  return Object.entries({ ...applicationWindow, ...event }).flatMap(([name, given]) => {
-    const date = dateSoFar(given, timeZone);
-    return date ? [`${name} ${date.date}`, `${name} ${convert(date, timeZone).day}`] : [];
+const sameDate = (one: ExactDate, other: ExactDate, timeZone: string) =>
+  compareDates(one, other, timeZone) === 0 || one.date === other.date;
+
+/** Each date is compared with the one of its name, because the day one closes is not the day another one starts. */
+function dateInCommon(draft: Dates, other: Dates, timeZone: string): boolean {
+  const others: Partial<Record<string, DraftDate | null>> = { ...other.applicationWindow, ...other.event };
+  return Object.entries({ ...draft.applicationWindow, ...draft.event }).some(([name, given]) => {
+    const [one, another] = [dateSoFar(given, timeZone), dateSoFar(others[name], timeZone)];
+    return !!one && !!another && sameDate(one, another, timeZone);
   });
 }
 
