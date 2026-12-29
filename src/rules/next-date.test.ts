@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { asksIfApplied, datesOf, eventAhead, standing } from './next-date';
+import { asksIfApplied, datesOf, datesWritten, eventAhead, standing } from './next-date';
 import type { ExactDate, Status } from './opportunity';
 
 const madrid = 'Europe/Madrid';
@@ -310,4 +310,13 @@ test('an Event that starts on a day and ends at an hour of it is over at that ho
 
   expect(eventAhead(dated, new Date('2027-03-10T12:59:00Z'), madrid)).toBe(true);
   expect(eventAhead(dated, new Date('2027-03-10T13:00:00Z'), madrid)).toBe(false);
+});
+
+test('of something half written, a date whose time is not finished is still a day', () => {
+  const closes = (time: string) => ({ status: 'pending' as const, applicationWindow: { opens: { date: '' }, closes: { date: '2027-03-20', time, timeZone: aoe } }, event: null });
+  const written = (time: string) =>
+    datesWritten(closes(time), new Date('2027-03-06T20:00:00Z'), madrid).map((date) => [date.name, date.day, date.time]);
+
+  expect(written('')).toEqual([['closes', '2027-03-20', null]]);
+  expect(written('23:59')).toEqual([['closes', '2027-03-21', '12:59']]);
 });
