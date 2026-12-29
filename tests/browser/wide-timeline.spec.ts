@@ -165,7 +165,7 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
   });
 
   await test.step('a long title and a long place change neither the size of the panel nor what is around them', async () => {
-    const long = 'International Summer School on Autonomous Robotics, Energy Systems and Responsible Artificial Intelligence for Students';
+    const long = 'International Autumn School on Autonomous Robotics, Energy Systems and Responsible Artificial Intelligence for Students';
     await add(page, long, { Closes: '2027-03-07' }, { closesAt: '17:00', link: 'https://www.example.com/long', category: 'Course', place: 'The Main Building of the Polytechnic University, third floor, room 3.14, Barcelona' });
     await page.keyboard.press('Escape');
     await expect(panel).toContainText('Closes tomorrow');
@@ -186,6 +186,11 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
   });
 
   await test.step('with reduced motion nothing grows, and the line jumps to its place', async () => {
+    const date = main.getByText('20 Mar', { exact: true });
+    const today = main.getByRole('button', { name: 'Back to today' });
+    await today.click();
+    await expect(today).toBeHidden();
+    const { x } = await boxOf(date);
     const moving = () => page.evaluate(() => document.getAnimations().length);
     await spike('Summer school').focus();
     expect(await moving()).toBeGreaterThan(0);
@@ -194,8 +199,8 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await expect(panel).toContainText('Open data day');
     expect(await moving()).toBe(0);
     await spike('Summer school').focus();
-    await main.getByRole('button', { name: 'Back to today' }).click();
-    expect(await main.getByRole('list', { name: 'Opportunities' }).evaluate((list) => list.closest('div')!.parentElement!.scrollLeft)).toBe(0);
+    await today.click();
+    expect((await boxOf(date)).x).toBe(x);
   });
 
   await test.step('a narrow window turns it into the Timeline of a phone', async () => {
