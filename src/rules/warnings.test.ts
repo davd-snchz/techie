@@ -93,7 +93,7 @@ test('what is half written or wrong is not judged', () => {
 });
 
 test('a possible duplicate is said where they are the same, after the dates and with the other one', () => {
-  const other = { id: 'aurora', title: 'Beca Aurora', status: 'discarded', link: 'https://example.com/aurora', ...datesOnly('2027-03-01') } as const;
+  const other = { id: 'aurora', title: 'Beca Aurora', status: 'discarded', textFromFeed: false, link: 'https://example.com/aurora', ...datesOnly('2027-03-01') } as const;
   const about = (more: Partial<OpportunityDraft>) => warningsAbout(draft({ closes: '2027-03-01' }, more), { others: [other], now, timeZone: madrid });
 
   expect(about({ link: 'https://example.com/aurora' })).toEqual([

@@ -202,7 +202,9 @@ export async function comparableOpportunities(
     .from(opportunity)
     .where(and(eq(opportunity.userId, person.id), except ? ne(opportunity.id, except) : undefined))
     .orderBy(desc(opportunity.createdAt), opportunity.id);
-  return rows.map(fromRow).map(({ id, title, status, link, applicationWindow, event }) => ({ id, title, status, link, applicationWindow, event }));
+  return rows
+    .map(fromRow)
+    .map(({ id, title, status, link, applicationWindow, event, textFromFeed }) => ({ id, title, status, link, applicationWindow, event, textFromFeed }));
 }
 
 const ownedBy = (person: Person, id: string) => and(eq(opportunity.id, id), eq(opportunity.userId, person.id));
