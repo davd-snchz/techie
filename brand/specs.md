@@ -1,6 +1,6 @@
 # Specs
 
-> Status: draft v0.8. How to use the brand, in the same sections as the my-space-base brand
+> Status: draft v0.9. How to use the brand, in the same sections as the my-space-base brand
 > page. Values live in `tokens.json`; when a number here and a token differ, the token wins.
 
 ## 01 Mark
@@ -67,26 +67,24 @@ one point is red: the date that comes next.
 - The table says how an Opportunity looks when it speaks. At rest, in the Timeline it is only a spike on its next date: Applications go up and Events go down, and the closer the date, the longer the spike. Red, hatched and hollow keep their meaning.
 - Images out of the product, where nobody can point at a spike, draw the blades with their names instead.
 - At rest, each Opportunity in the Galaxy is only the Star of its next date. Its blade, its thread and the rest of its Stars appear when it is selected.
-- The Galaxy is a disc in space, seen at a slant. What is near looks a little larger.
-- Behind it there are only the four golden curves, as hairlines, and the words "7, 30 and 90 days". The Black Hole is empty and has one thin ring.
+- The Galaxy is a disc in space, wider than the screen, seen at a slant of about 66 degrees from above, and about 49 on a phone. What is near looks a little larger.
+- Behind it there are only the four golden curves, as hairlines, each with the name of its Arm, and the distances that fit, such as "7 days". These words give way to the names of the Stars. The Black Hole is empty and has one thin ring.
 - Speed lines are for posts and empty states. Never behind the Timeline, the Galaxy or text to read.
 
-The scale, layout and interaction of the Timeline were tried in its
-[prototype](https://github.com/davd-snchz/techie/issues/10). Those of the Galaxy belong to
-[its own](https://github.com/davd-snchz/techie/issues/11).
+The scale, layout and interaction were tried in the prototypes of the
+[Timeline](https://github.com/davd-snchz/techie/issues/10) and the
+[Galaxy](https://github.com/davd-snchz/techie/issues/11).
 
 ### Only one speaks
 
-This is the rule of the Galaxy, and of the Timeline on a wide screen. On a phone, every branch of the Timeline has its words.
+This is the rule of the Timeline on a wide screen. On a phone, every branch of the Timeline has its words, and in the Galaxy the next eight have their names. In every view, only one has the very large count.
 
-- An Opportunity that is not selected is only a shape: no name, no number, no date. The scale is always written.
+- In the Timeline, an Opportunity that is not selected is only a shape: no name, no number, no date. The scale is always written.
 - The panel speaks about one Opportunity: the count, the name, the date, the Category and the place. It keeps its size. Its name and a button both open the full details.
 - **Timeline**: with nothing selected, the panel is about the one that speaks first. It only changes when the person points at, focuses or selects another spike, never on its own. Its spike grows, and the blade or burst of its next date appears at the tip, with no box behind it. The panel has no box either: it stands on the background.
-- **Galaxy**: the panel only exists while a Star is selected, so the shape stays clean. Before that, a small snippet floats next to one Star: the name, the count with its verb and the exact date, with no buttons and no very large count.
-- With nothing selected, the snippet is a preview that moves to the next Star every five seconds, in the order below. Previous, Pause and Next are in a small bar outside the disc. With the preview off, the bar goes too and no text is left over the Stars.
-- With a mouse, the spike or the Star under the pointer speaks too, without selecting it: in the panel of the Timeline, in the snippet of the Galaxy. The keyboard focus does the same. There is never more than one snippet: the preview waits, and goes on when the pointer leaves.
-- That change is not the turning of the Galaxy. The Galaxy turns on its own, always, and a new preview never moves a Star.
-- When one is selected in the Galaxy, the panel appears, the preview stops and the other Stars fade. The pointer can still bring up the snippet of another one, to compare. Letting go removes the panel and starts the preview again from the first one.
+- **Galaxy**: up to eight Stars, the first ones in the order below, have their name and their count with its verb written next to them. A name that does not fit is left out. The first one is always written, even over another Star. There is no preview that changes on its own.
+- With a mouse, the spike or the Star under the pointer speaks too, without selecting it: in the panel of the Timeline, and in the Galaxy in a small snippet with the name, the count with its verb and the exact date. The keyboard focus does the same. There is never more than one snippet.
+- The panel of the Galaxy only exists while a Star is selected. The other Stars and names fade, and the disc makes room for it. The pointer can still bring up the snippet of another one, to compare. Letting go removes the panel.
 
 ### Who speaks first
 
@@ -95,7 +93,7 @@ The one whose Next Date has the least time left. Two kinds go after all the othe
 - What is applied to and has only an Application Window. It stays in sight, hollow and with its check, until it closes.
 - An Event under way, from the day after it starts. It says "Under way, ends in 3 days".
 
-The Timeline and the preview of the Galaxy use this same order.
+The Timeline and the names of the Galaxy use this same order.
 
 ### On a phone
 
@@ -106,7 +104,7 @@ The Timeline and the preview of the Galaxy use this same order.
 - Touching a branch opens it in place, with the Category, the place and the buttons, and underlines the other branch of the same Opportunity. "See details" opens the full details.
 - The branches are grouped under "This week" and then by month. An empty stretch of three weeks or more is written down.
 - One filter: all, pending or applied. There is no scale and no number of Opportunities to choose.
-- In the Galaxy the snippet of the preview floats as on a wide screen. Touching a Star selects it at once and the panel rises from the bottom; touching the background closes it. A finger only turns the Galaxy and selects: Stars cannot be pulled.
+- The Galaxy has its names as on a wide screen, as many as fit. Touching a Star selects it at once and the panel rises from the bottom; touching the background closes it. One finger turns the Galaxy and selects, two change the zoom. Stars cannot be pulled.
 
 ### The Timeline answers
 
@@ -119,12 +117,17 @@ The Timeline and the preview of the Galaxy use this same order.
 
 ### The Galaxy answers
 
-`npm run galaxy` in `templates/` writes a page to play with. It is the reference for everything here.
+`npm run galaxy` in `templates/` writes a page to play with. It is the reference for turning, pulling and colliding. The rest was tried in the prototype.
 
+- **Distance**: nearly true to time. The days left, divided by the days that fit, to the power of 0.75.
+- **Zoom** chooses how much time fits: Week, Month or Year, or anything between them with the wheel, two fingers or the buttons. It moves the Stars along their curves; it does not enlarge the drawing. It always opens in Week.
+- **Arms**: each Opportunity is on the Arm of its Category. A Star that would touch another one moves outwards along the curve, a little. Its place is never exact to the day; its words are.
+- **Select**: its blade, the rest of its Stars and the thread between them appear. The thread follows the curve, however much it winds, and is never a straight line. If a date does not fit, the Galaxy moves away until all of them do, and comes back on letting go, unless the person has changed the zoom meanwhile.
+- **Black Hole**: pointing at it says how many have passed. A click opens the list of what has passed. Marking one as applied there, when its Event is still ahead, brings its Star back out.
 - **Turn**: dragging the background turns the Galaxy and changes its slant.
 - **Pull**, with a mouse: a Star can be pulled from its place. A thread ties it to that place, gets thinner as it stretches and has a longest length. On letting go, the Star springs back. Its date never changes.
 - **Collide**: a Star that is pulled pushes the others aside. If it goes fast it hits them, gently. Each one goes back on its own thread, with one soft bounce at most.
-- **Options**, for the person to play with: all the Opportunities or only the next 30 or 8, 2, 4 or 10 minutes per turn, lines, and the change of preview. The first time: all, 2 minutes, with lines and with preview.
+- **Options**, for the person to play with: all the Opportunities or only the next 30 or 8, 2, 4 or 10 minutes per turn, and lines. The first time: all, 2 minutes and with lines.
 
 ## 06 Interface
 
@@ -147,7 +150,7 @@ writes a page with all of them, by day and at night, wide and on a phone.
 
 `templates/` still draws some things as they were in v0.6. Where they differ, this file wins:
 
-- The panel of the Galaxy at rest, instead of the snippet.
+- The Galaxy as it was before its prototype: logarithmic distance, less slant, a preview with its bar, a panel at rest, and no names, Arms or Week, Month and Year.
 - The white or black switch in the Timeline and the Galaxy, and "Auto" in Settings.
 - Something applied to that has only an Application Window, in order with the rest instead of after them.
 - An Event under way goes last from the day it starts, instead of the day after.
@@ -174,6 +177,5 @@ Rendered by `templates/`. Platform sizes change: check them again on the day you
 ## Motion
 
 - The Galaxy turns once every two minutes. While a Star is selected, pulled or under the pointer it slows down to a seventh, without stopping.
-- The swallow plays once when a date passes: the star stretches towards the Black Hole and falls in.
-- The preview of the Galaxy changes with a short fade. Pause stops it.
-- With reduced motion everything is still, the preview stays on the first one, and nothing is lost: shape and size already say it.
+- The swallow plays once when an Opportunity passes: the star follows its curve, stretches towards the Black Hole and falls in. What passed while the person was away is swallowed when they come back to the Galaxy, once.
+- With reduced motion everything is still, a swallowed Star simply disappears, and nothing is lost: shape and size already say it.
