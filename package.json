@@ -8,7 +8,10 @@
     "node": ">=26 <27"
   },
   "scripts": {
-    "test:rules": "vitest run --project rules"
+    "test:rules": "vitest run --project rules",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate.ts",
+    "test:operations": "vitest run --project operations"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "6.0.1",
