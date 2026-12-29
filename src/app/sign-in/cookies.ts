@@ -35,6 +35,11 @@ export async function forget(kept: Kept): Promise<void> {
   (await cookies()).set(name(kept), '', { ...options(), maxAge: 0 });
 }
 
+/** Leaves the browser as if it had never signed in. */
+export async function forgetAll(): Promise<void> {
+  for (const kept of Object.keys(lasts) as Kept[]) await forget(kept);
+}
+
 /** The secret of this browser. It is made the first time it asks for a code. */
 export async function browserSecret(): Promise<string> {
   const secret = (await read('browser')) || randomBytes(32).toString('base64url');

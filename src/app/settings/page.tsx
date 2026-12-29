@@ -12,6 +12,7 @@ import { chooseDayOrNight } from './actions';
 import { NameForm } from './name-form';
 import styles from './page.module.css';
 import { TimeZoneForm } from './time-zone-form';
+import { YourData } from './your-data';
 
 export default async function SettingsPage() {
   return <Settings person={await personOrSignIn()} />;
@@ -52,6 +53,7 @@ function Settings({ person }: { person: Person }) {
           <Button>{t('signOut')}</Button>
         </div>
       </form>
+      <YourData />
     </Shell>
   );
 }

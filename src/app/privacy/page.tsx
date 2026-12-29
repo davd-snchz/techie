@@ -1,0 +1,54 @@
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { connection } from 'next/server';
+import { Shell } from '../shell';
+import { controller } from './controller';
+import styles from './page.module.css';
+
+export default async function PrivacyPage() {
+  // `next build` does not know who runs Techie.
+  await connection();
+  return <Privacy {...controller()} />;
+}
+
+/** It only says what is true today: whatever changes what is kept, or who sees it, changes this page too. */
+function Privacy({ name, email }: { name: string; email: string }) {
+  const t = useTranslations('Privacy');
+  return (
+    <Shell slim>
+      <h1>{t('title')}</h1>
+      <p className={styles.controller}>{t.rich('controller', { name, email: () => <a href={`mailto:${email}`}>{email}</a> })}</p>
+      <section className={styles.part}>
+        <h2>{t('kept')}</h2>
+        <ul>
+          <li>{t('account')}</li>
+          <li>{t('settings')}</li>
+          <li>{t('opportunities')}</li>
+          <li>{t('sessions')}</li>
+          <li>{t('codes')}</li>
+        </ul>
+      </section>
+      <section className={styles.part}>
+        <h2>{t('seen')}</h2>
+        <p>{t('onlyYou')}</p>
+        <dl>
+          <dt>Cloudflare</dt>
+          <dd>{t('cloudflare')}</dd>
+          <dt>Resend</dt>
+          <dd>{t('resend')}</dd>
+          <dt>Backblaze</dt>
+          <dd>{t('backblaze')}</dd>
+        </dl>
+      </section>
+      <section className={styles.part}>
+        <h2>{t('cookies')}</h2>
+        <p>{t('onlyNeeded')}</p>
+      </section>
+      <section className={styles.part}>
+        <h2>{t('leaving')}</h2>
+        <p>{t.rich('inSettings', { settings: (words) => <Link href="/settings">{words}</Link> })}</p>
+        <p>{t('deleting')}</p>
+      </section>
+    </Shell>
+  );
+}

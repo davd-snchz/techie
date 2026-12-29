@@ -26,6 +26,8 @@ services:
       SMTP_URL: ${SMTP_URL:?is missing in .env}
       MAIL_FROM: ${MAIL_FROM:?is missing in .env}
       ALERT_EMAIL: ${ALERT_EMAIL:?is missing in .env}
+      CONTROLLER_NAME: ${CONTROLLER_NAME:?is missing in .env}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:?is missing in .env}
       VISITOR_IP_HEADER: ${VISITOR_IP_HEADER:-CF-Connecting-IP}
       TRUSTED_PROXY: ${TRUSTED_PROXY:-tunnel}
       # The limits of the emailed codes. Empty means the usual one.
