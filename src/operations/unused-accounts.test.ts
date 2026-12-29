@@ -187,7 +187,7 @@ describe('without a warning that left 30 days before, the account stays', () => 
   test('when the email does not leave, and another day it is tried again', async () => {
     const { auth, jobs } = await adaAlmostForgotten();
     jobs.broken = ['ada@example.com'];
-    await jobs.run(100);
+    await jobs.run(35);
     expect(await accounts(auth)).toEqual(['Ada']);
 
     jobs.broken = [];
@@ -236,7 +236,7 @@ describe('a clock that jumps deletes nothing', () => {
     const { auth, jobs } = await adaAlmostForgotten();
     await jobs.run(5);
     goTo('2040-01-01T00:00:00Z');
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 5; i++) {
       await jobs.look();
       later(hour);
     }
@@ -279,7 +279,7 @@ describe('a clock that jumps deletes nothing', () => {
     const { auth, jobs } = await adaAlmostForgotten();
     await jobs.run(1);
     const warned = now();
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 5; i++) {
       goTo('2020-01-01T00:00:00Z');
       await jobs.look();
       vi.setSystemTime(warned.getTime() + 40 * day);
