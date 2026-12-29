@@ -3,6 +3,8 @@ import { createServer } from 'node:http';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { signUp } from './account';
+import { pretendGoogle } from './google-page';
+import { visitorAt } from './known-proxy';
 
 /** A program on this device that wants to connect, as Claude Code does: it signs up and waits at a port. */
 async function program(request: APIRequestContext, name: string) {
@@ -73,6 +75,38 @@ test('a person without a session connects a program of their device, and it read
   expect(JSON.parse((found.content as { text: string }[])[0]!.text)).toMatchObject({ today: '2027-03-06', total: 0 });
   await client.close();
   ai.stop();
+});
+
+test.describe('a new person who reads Spanish', () => {
+  test.use({ locale: 'es-ES', ...visitorAt('198.51.100.48') });
+
+  test('creates their account with Google and goes on with the connection, however long Google takes', async ({ page, context, request }) => {
+    const ai = await program(request, 'Claude Code');
+    const email = 'ada.connects@gmail.com';
+    await pretendGoogle(page, { sub: '100000000000000000048', email, email_verified: true, name: 'Augusta', picture: '' });
+    await page.goto(ai.address);
+    const google = page.getByRole('button', { name: 'Continuar con Google' });
+    await google.click();
+    await page.getByRole('link', { name: 'Cancel' }).click();
+    await google.click();
+    await expect(page.getByRole('link', { name: 'Accept' })).toBeVisible();
+    // After 10 minutes, the browser forgets what waited for Google.
+    await context.clearCookies({ name: /oauth_state/ });
+    await page.getByRole('link', { name: 'Accept' }).click();
+    await expect(page.getByText('No ha funcionado con Google.')).toBeVisible();
+    await google.click();
+    await page.getByRole('link', { name: 'Accept' }).click();
+
+    await page.getByLabel('Nombre público').fill('Conecta con Google');
+    await page.getByLabel('Tengo 14 años o más').check();
+    await page.getByRole('button', { name: 'Crear mi cuenta' }).click();
+    await expect(page.getByRole('heading', { name: 'Conectar una IA a Techie' })).toBeVisible();
+    await expect(page.getByText('Dice que es Claude Code')).toContainText(`Conecta con Google, ${email}`);
+    await page.getByRole('button', { name: 'Conectar' }).click();
+    await expect(page.getByText('You can go back to your AI.')).toBeVisible();
+    expect((await ai.access()).refresh_token).toBeTruthy();
+    ai.stop();
+  });
 });
 
 test('a person says no, and the program is told', async ({ page, request }) => {
