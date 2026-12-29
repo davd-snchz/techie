@@ -7,12 +7,13 @@ import type { Branch } from '@/rules/branches';
 import { perDay, plant } from '@/rules/spikes';
 import { TimeLeft } from '../ui/time-left';
 import { Applied, exactDate, Facts, Ways, type Shown } from './opportunity-words';
+import { PassedLink } from './passed/link';
 import { SpikeLine } from './spike-line';
 import type { ViewProps } from './timeline';
 import styles from './wide-timeline.module.css';
 
 /** The Timeline of a wide screen: quiet spikes on a line that runs through time, and a panel about one of them. */
-export function WideTimeline({ limbs, today, choice, none }: ViewProps) {
+export function WideTimeline({ limbs, today, hasPassed, choice, none }: ViewProps) {
   const [pointed, setPointed] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -33,7 +34,10 @@ export function WideTimeline({ limbs, today, choice, none }: ViewProps) {
   return (
     <div className={styles.view}>
       {spoken ? <Panel opportunity={spoken.opportunity} branch={spoken.branch} /> : <p className={`${styles.panel} ${styles.none}`}>{none}</p>}
-      <div className={styles.options}>{choice}</div>
+      <div className={styles.options}>
+        {choice}
+        {hasPassed && <PassedLink />}
+      </div>
       <SpikeLine
         spikes={spikes}
         spoken={spoken}
