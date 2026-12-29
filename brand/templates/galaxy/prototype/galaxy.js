@@ -262,9 +262,17 @@ const touching = () => { const l = stars.filter((s) => atRest(s) && !out(s)).map
 const spot = (e) => { const b = canvas.getBoundingClientRect(); return { x: e.clientX - b.left - w / 2 - cx, y: e.clientY - b.top - h / 2 - cy }; };
 const inHole = (p) => Math.hypot(p.x, p.y) < Math.max(24, HOLE * unit * zoom);
 const under = (x, y, near, calm) => { let best = null, least = near; for (const s of stars) { if (!seen(s) || out(s) || (calm && Math.hypot(s.vx, s.vy) > 40)) continue; const p = place(s), d = Math.hypot(p.x - x, p.y - y) - s.size * bulk() * 0.3; if (d < least) { least = d; best = s; } } return best; };
-const scale = (by) => { if (V.span) spanTo = Math.max(6, Math.min(420, spanTo / by ** 1.6)); else { zoomTo = Math.max(1, Math.min(4, zoomTo * by)); } spans(); clearTimeout(scale.t); scale.t = setTimeout(arrange, 350); };
+const scale = (by) => { back = null; if (V.span) spanTo = Math.max(6, Math.min(420, spanTo / by ** 1.6)); else { zoomTo = Math.max(1, Math.min(4, zoomTo * by)); } spans(); clearTimeout(scale.t); scale.t = setTimeout(arrange, 350); };
 const spans = () => document.querySelectorAll('[data-span]').forEach((b) => b.classList.toggle('on', Math.abs(Math.log(b.dataset.span / spanTo)) < 0.3));
-const select = (s) => { fixed = s && (fixed?.o.id === s.o.id ? null : stars.find((x) => x.next && x.o.id === s.o.id)); if (!fixed) { preview = 0; since = 0; } shown = undefined; talk(); };
+// Selecting moves away just enough for all its dates to fit; letting go comes back, unless the person has changed the zoom meanwhile.
+let back = null;
+const frameIt = () => {
+  if (!V.span) return;
+  if (back) { spanTo = back; back = null; }
+  if (fixed) { const need = Math.max(...stars.filter((s) => s.o.id === fixed.o.id).map((s) => s.n)) * (phone.matches ? 1.9 : 1.08); if (need > spanTo) { back = spanTo; spanTo = Math.min(phone.matches ? 700 : 420, need); } }
+  spans();
+};
+const select = (s) => { fixed = s && (fixed?.o.id === s.o.id ? null : stars.find((x) => x.next && x.o.id === s.o.id)); if (!fixed) { preview = 0; since = 0; } shown = undefined; frameIt(); talk(); };
 const fingers = new Map(); let pinch = 0;
 canvas.addEventListener('pointerdown', (e) => {
   const p = spot(e), star = under(p.x, p.y, e.pointerType === 'mouse' ? 24 : 30); canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e);
@@ -300,7 +308,7 @@ keys.addEventListener('click', (e) => { const id = e.target.dataset.k; if (id ==
 
 // Controls ------------------------------------------------------------
 document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => scale(+b.dataset.zoom)));
-document.querySelectorAll('[data-span]').forEach((b) => b.addEventListener('click', () => { spanTo = +b.dataset.span; spans(); }));
+document.querySelectorAll('[data-span]').forEach((b) => b.addEventListener('click', () => { back = null; spanTo = +b.dataset.span; spans(); }));
 $('spans').hidden = !V.span; spans();
 $('centre').addEventListener('click', () => { zoomTo = 1; tilt = phone.matches ? V.phoneTilt : V.tilt; if (V.span) spanTo = V.span; spans(); setTimeout(arrange, 350); });
 $('options').addEventListener('click', () => $('choices').showModal());

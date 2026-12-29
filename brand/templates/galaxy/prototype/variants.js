@@ -8,5 +8,5 @@ const VARIANTS = {
   // Three rings of the same importance: this week, this month, this year.
   B: { name: 'Mapa', tilt: 0, phoneTilt: 0, roll: 0, radius: between([[0, FIRST], [7, 215], [30, 345], [365, EDGE]]), marks: [7, 30, 365], rings: true, all: true, arm: (o, i) => i % 4 },
   // The distance is almost true to time, and the zoom says how much time fits.
-  C: { name: 'Inmersión', tilt: 0.9, phoneTilt: 0.65, roll: 0, span: 9, radius: (n, span) => FIRST + (EDGE - FIRST - 40) * (n / span) ** 0.75, marks: [1, 3, 7, 14, 30, 90, 180, 365], names: 8, arm: (o) => GROUPS.findIndex(([, list]) => list.includes(o.category)), groups: true },
+  C: { name: 'Inmersión', tilt: 1.15, phoneTilt: 0.85, roll: 0, span: 9, radius: (n, span) => FIRST + (EDGE - FIRST - 40) * (n / span) ** 0.75, marks: [1, 3, 7, 14, 30, 90, 180, 365], names: 8, arm: (o) => GROUPS.findIndex(([, list]) => list.includes(o.category)), groups: true },
 };

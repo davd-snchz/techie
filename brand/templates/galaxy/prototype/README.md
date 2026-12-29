@@ -2,6 +2,8 @@
 
 Question: how should the Galaxy look and behave? ([Galaxy prototype](https://github.com/davd-snchz/techie/issues/11))
 
+`?variant=C`, the default, is the chosen one, with the thread along the curve.
+
 Three variants on one page, switchable with `?variant=` or the bar at the bottom, each with seven sets of invented data (`?data=`):
 
 - **A, Disc**: the brand's Galaxy. Slanted, logarithmic distance, one Star per Opportunity at rest, each on the arm with most room.
