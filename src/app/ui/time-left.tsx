@@ -6,15 +6,16 @@ import styles from './time-left.module.css';
 /** The very large count, always with its verb. There is only one in each view. */
 export function TimeLeft({ standing }: { standing: Standing }) {
   const t = useTranslations('Opportunity');
-  const language = useLocale();
 
   switch (standing.is) {
     case 'discarded':
       return <p className={styles.passed}>{t('discarded')}</p>;
-    case 'passed': {
-      const { name, day } = standing.last;
-      return <p className={styles.passed}>{t(name === 'closes' ? 'closedOn' : 'endedOn', { day: shortDay(day, language) })}</p>;
-    }
+    case 'passed':
+      return (
+        <p className={styles.passed}>
+          <PassedInWords last={standing.last} />
+        </p>
+      );
     case 'ahead': {
       const { urgent } = standing.next;
       return (
@@ -24,6 +25,12 @@ export function TimeLeft({ standing }: { standing: Standing }) {
       );
     }
   }
+}
+
+/** When something passed, with its verb: `Closed on 6 Mar`. The whole date is written nearby. */
+export function PassedInWords({ last: { name, day } }: { last: DateSeen }) {
+  const t = useTranslations('Opportunity');
+  return t(name === 'closes' ? 'closedOn' : 'endedOn', { day: shortDay(day, useLocale()) });
 }
 
 type Look = (text: React.ReactNode) => React.ReactNode;

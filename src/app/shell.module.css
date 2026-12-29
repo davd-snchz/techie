@@ -61,6 +61,8 @@
   width: 100%;
   max-width: calc(440px + 2 * var(--space-6));
   margin-inline: auto;
+  /* An address may be longer than a phone. */
+  overflow-wrap: anywhere;
 }
 
 .slim h1 {

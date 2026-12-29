@@ -1,7 +1,9 @@
 import { isAPIError } from 'better-auth/api';
+import { and, eq } from 'drizzle-orm';
 import { codeTries, type Auth } from '@/auth/auth';
 import { accountNotFinished, openHeldAccount, sealHeldAccount } from '@/auth/held-account';
 import { isQueryFailed } from '@/database/query-failed';
+import { session, user } from '@/database/schema';
 import type { DayOrNight } from '@/rules/day-or-night';
 import { emailAddress } from '@/rules/email';
 import type { Language } from '@/rules/language';
@@ -9,8 +11,8 @@ import { publicName } from '@/rules/public-name';
 import { timeZoneOrUtc } from '@/rules/time-zone';
 import { solvedChallenge } from './code-challenge';
 import { addressPass, knownBrowser, takeCodeRequest, type Asked, type Refused } from './code-limits';
-import { forgetAlert } from './email-quota';
-import { linkGoogle, provedGoogle } from './google';
+import { sendAlert, type AlertMail } from './email-quota';
+import { joinGoogle, provedGoogle } from './google';
 import { noteUse } from './unused-accounts';
 
 export type Person = {
@@ -37,13 +39,9 @@ export type EnteredCode =
   | { is: 'over' };
 
 /** What the edge does for `askForCode`. */
-export type CodeMail = {
+export type CodeMail = AlertMail & {
   /** `pass` goes in a link. The browser that opens it can ask for codes even if strangers have used up theirs. */
   sendCode: (email: string, content: { code: string; pass: string }) => Promise<void>;
-  /** Tells David that this percentage of the emails of the day has been sent. */
-  almostOut: (percentage: number) => Promise<void>;
-  /** Runs something once the browser has its answer. */
-  afterAnswering: (run: () => Promise<void>) => void;
 };
 
 /** `sent-if-account`: today only those with an account get a code, and there is no saying whether one has left. */
@@ -68,16 +66,7 @@ export async function askForCode(
   if (typeof taken === 'string') return taken;
   const { onlyAccounts, leaves, alert } = taken;
 
-  if (alert) {
-    mail.afterAnswering(async () => {
-      try {
-        await mail.almostOut(alert.percentage);
-      } catch (error) {
-        await forgetAlert(auth, alert);
-        throw error;
-      }
-    });
-  }
+  sendAlert(auth, alert, mail);
 
   const code = await auth.withCodesOf(
     asked.browser,
@@ -112,8 +101,9 @@ export async function enterCode(
         headers: given.headers,
         returnHeaders: true,
       });
+      if (!(await stillOpens(auth, email, response))) return { is: 'over' };
       const googleSub = await provedGoogle(auth, { ...given, email });
-      if (googleSub) await linkGoogle(auth, { userId: response.user.id, googleSub, now: given.now });
+      if (googleSub) await joinGoogle(auth, { email, googleSub, now: given.now });
       return { is: 'signed-in', cookies: headers.getSetCookie(), known: knownBrowser(auth, email, given.browser) };
     } catch (error) {
       switch (errorCode(error)) {
@@ -132,6 +122,16 @@ export async function enterCode(
       }
     }
   });
+}
+
+/**
+ * Whether the account still has this email. If it was changing while the code was tried, this session began after
+ * the change closed the others, so it is closed too.
+ */
+async function stillOpens({ database }: Auth, email: string, opened: { token: string; user: { id: string } }): Promise<boolean> {
+  if ((await database.$count(user, and(eq(user.id, opened.user.id), eq(user.email, email)))) > 0) return true;
+  await database.delete(session).where(eq(session.token, opened.token));
+  return false;
 }
 
 /** Better Auth keeps a code as `<hash>:<failed tries>`, and says the same whether it was wrong or not there. */
@@ -197,11 +197,17 @@ export async function createAccount(auth: Auth, given: NewAccount): Promise<Crea
 }
 
 /** Who is asking, by the cookies of their browser. */
-export async function personAsking({ better }: Auth, headers: Headers): Promise<Person | null> {
+export async function personAsking(auth: Auth, headers: Headers): Promise<Person | null> {
+  return (await sessionAsking(auth, headers))?.person ?? null;
+}
+
+/** Who is asking, and with which of their sessions. */
+export async function sessionAsking({ better }: Auth, headers: Headers): Promise<{ person: Person; sessionId: string } | null> {
   const signedIn = await better.api.getSession({ headers, query: { disableRefresh: true } });
   if (!signedIn) return null;
   const { id, name, email, language, timeZone, dayOrNight, declinedTimeZones } = signedIn.user as typeof signedIn.user & Person;
-  return { id, publicName: name, email, language, timeZone, dayOrNight, declinedTimeZones };
+  const person = { id, publicName: name, email, language, timeZone, dayOrNight, declinedTimeZones };
+  return { person, sessionId: signedIn.session.id };
 }
 
 /** Counts a visit as a use of the session and of the account. Gives the cookies that the browser must keep, or forget. */
