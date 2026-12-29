@@ -7,6 +7,7 @@ import { surfaceOf } from '@/rules/day-or-night';
 import './fonts.css';
 import './globals.css';
 import { currentPerson } from './person';
+import { TimeZoneOffer } from './time-zone-offer';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('FirstPage');
@@ -23,6 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <NextIntlClientProvider>
+          {person && <TimeZoneOffer timeZone={person.timeZone} declinedTimeZones={person.declinedTimeZones} />}
           {children}
         </NextIntlClientProvider>
       </body>

@@ -72,6 +72,12 @@
     },
     "signOut": "Sign out"
   },
+  "TimeZoneOffer": {
+    "label": "Time zone",
+    "other": "Your dates are on {account} time. This device is on {device} time.",
+    "use": "Use {device} time",
+    "keep": "Keep {account} time"
+  },
   "CodeEmail": {
     "subject": "{code} is your Techie code",
     "text": "{code}\n\nType it in the browser where you asked for it. It works for 10 minutes, once.\n\nIf you did not ask for it, you can ignore this email.\n"
