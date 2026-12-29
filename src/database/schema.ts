@@ -1,6 +1,6 @@
 // The tables of Techie. After a change here, `npm run db:generate` writes the migration to review.
-import { sql } from 'drizzle-orm';
-import { boolean, check, date, index, integer, jsonb, pgTable, text, time, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { sql, type SQL } from 'drizzle-orm';
+import { boolean, check, customType, date, index, integer, jsonb, pgTable, text, time, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { dayOrNightChoices } from '../rules/day-or-night.ts';
 import { languages } from '../rules/language.ts';
 import { categories, modes, statuses } from '../rules/opportunity.ts';
@@ -380,6 +380,21 @@ export const opportunity = pgTable(
   ],
 );
 
+const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
+
+/**
+ * What the Feed is searched and filtered by, for a single index: each word of the title, the place and the
+ * description, without accents or capitals, and the Category and the mode with a sign that no word has. Postgres
+ * keeps it, whoever writes the Post. `lookingFor`, in `src/operations/feed-search.ts`, asks for it.
+ */
+const searchable = (table: Content) => {
+  const written = sql`${table.title} || ' ' || coalesce(${table.place}, '') || ' ' || coalesce(${table.description}, '')`;
+  const withoutAccents = sql`regexp_replace(normalize(${written}, NFKD), '[\\u0300-\\u036f]', '', 'g')`;
+  // Only words are left, so Postgres does not take any of it for an address, a file or a label.
+  const words = sql`regexp_replace(${withoutAccents}, '[^[:alnum:]]+' collate "pg_c_utf8", ' ', 'g')`;
+  return sql`to_tsvector('simple', ${words}) || array_to_tsvector(array_remove(array['#' || ${table.category}, '@' || ${table.mode}], null))`;
+};
+
 /**
  * A copy of an Opportunity that its person has published in the Feed. It never has its Status. Whether it has
  * Passed depends on who looks, so it is not kept here.
@@ -396,6 +411,7 @@ export const post = pgTable(
     ...content(),
     /** What `comparableLink` makes of the link, to find the Posts that have the same one. */
     comparableLink: text('comparable_link'),
+    searchable: tsvector('searchable').generatedAlwaysAs((): SQL => searchable(post)),
     publishedAt: moment('published_at').notNull(),
   },
   (table) => [
@@ -404,6 +420,9 @@ export const post = pgTable(
     index('post_published_at').on(table.publishedAt, table.id),
     // A link can be too long for the usual kind of index.
     index('post_comparable_link').using('hash', table.comparableLink),
+    index('post_searchable').using('gin', table.searchable),
+    // For when almost everything has passed.
+    index('post_last_day').on(lastDayOf(table)),
     ...contentChecks('post', table),
   ],
 );
