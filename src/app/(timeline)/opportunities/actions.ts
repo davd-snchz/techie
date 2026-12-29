@@ -4,8 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { notFound, redirect } from 'next/navigation';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
-import { createOpportunity, duplicateOpportunity, updateOpportunity } from '@/operations/opportunities';
-import type { Problem } from '@/rules/opportunity';
+import { createOpportunity, deleteOpportunity, duplicateOpportunity, updateOpportunity } from '@/operations/opportunities';
+import { isStatus, type Problem, type Status } from '@/rules/opportunity';
 import { personOrSignIn } from '../../person';
 import { draftIn } from './draft';
 
@@ -31,4 +31,21 @@ export async function addDuplicate(id: string, form: FormData): Promise<Problem[
   if (created.is === 'not-found') notFound();
   if (created.is === 'wrong') return created.problems;
   redirect(`/opportunities/${created.id}`);
+}
+
+/** Changes the Status of an Opportunity, and says which one it had. */
+export async function changeStatus(form: FormData): Promise<{ id: string; status: Status; previous: Status } | null> {
+  const [id, status] = [String(form.get('id')), form.get('status')];
+  if (!isStatus(status)) return null;
+  const updated = await updateOpportunity(appDatabase(), await personOrSignIn(), id, { status }, now());
+  // If it no longer exists, drawing its page again says so.
+  revalidatePath('/', 'layout');
+  return updated.is === 'updated' ? { id, status, previous: updated.before.status } : null;
+}
+
+/** Deletes an Opportunity for good, once the person has said yes. */
+export async function removeOpportunity(form: FormData): Promise<void> {
+  await deleteOpportunity(appDatabase(), await personOrSignIn(), String(form.get('id')));
+  revalidatePath('/', 'layout');
+  redirect('/');
 }

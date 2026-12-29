@@ -71,6 +71,8 @@
       "Pacific": "Pacífico",
       "other": "Otras"
     },
+    "opportunities": "Tus Oportunidades",
+    "discarded": "Descartadas",
     "signOut": "Cerrar sesión"
   },
   "TimeZoneOffer": {
@@ -100,7 +102,33 @@
       "ends": "{days, plural, =0 {En curso, termina <word>hoy</word>} =1 {En curso, termina <word>mañana</word>} other {En curso, termina en <number>#</number> días}}"
     },
     "closedOn": "Cerró el {day}",
-    "endedOn": "Terminó el {day}"
+    "endedOn": "Terminó el {day}",
+    "discarded": "Descartada",
+    "didYouApply": "¿La solicitaste?",
+    "comesBack": "El plazo ya cerró, pero el evento aún no ha terminado.",
+    "iApplied": "La solicité",
+    "edit": "Editar",
+    "more": "Más",
+    "duplicate": "Duplicar",
+    "delete": "Eliminar",
+    "deleteThis": "¿Eliminar «{title}»?",
+    "permanent": "Es definitivo y no se puede deshacer.",
+    "cancel": "Cancelar",
+    "notDeleted": "No se ha eliminado. Prueba otra vez."
+  },
+  "Status": {
+    "label": "Estado",
+    "pending": "Pendiente",
+    "applied": "Solicitada",
+    "discarded": "Descartada",
+    "changed": {
+      "pending": "Vuelve a estar pendiente.",
+      "applied": "Solicitada.",
+      "appliedWithEvent": "Solicitada. El evento sigue a la vista.",
+      "discarded": "Descartada. Puedes recuperarla desde Ajustes."
+    },
+    "undo": "Deshacer",
+    "notSaved": "No se ha guardado. Prueba otra vez."
   },
   "OpportunityForm": {
     "new": "Añadir una Oportunidad",
@@ -129,5 +157,12 @@
       "start-missing": "Falta el día en que empieza.",
       "ends-before-starting": "Termina antes de empezar. Revisa las dos fechas."
     }
+  },
+  "Discarded": {
+    "title": "Descartadas",
+    "back": "Ajustes",
+    "none": "No hay nada descartado.",
+    "recover": "Recuperar",
+    "recovered": "«{title}» vuelve a estar pendiente."
   }
 }

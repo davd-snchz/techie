@@ -1,0 +1,85 @@
+.menu {
+  position-area: block-start span-inline-start;
+  width: 240px;
+  margin: 0 0 var(--space-2);
+  border: var(--border-outline) solid var(--role-text);
+  padding: 0;
+  background: var(--role-panel);
+  color: var(--role-text);
+}
+
+/* Where the browser cannot place it beside its button, it stays in the centre. */
+@supports not (position-area: block-start) {
+  .menu {
+    margin: auto;
+  }
+}
+
+.menu > * {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  text-align: start;
+  text-decoration: none;
+}
+
+.menu > * + * {
+  border-top: var(--border-hairline) solid var(--role-border);
+}
+
+.menu > :hover {
+  background: var(--role-text);
+  color: var(--role-panel);
+}
+
+.menu > :focus-visible {
+  outline-offset: -5px;
+}
+
+.question {
+  width: min(440px, calc(100vw - 2 * var(--space-4)));
+  margin: auto;
+  border: var(--border-outline) solid var(--role-text);
+  padding: var(--space-6);
+  background: var(--role-panel);
+  color: var(--role-text);
+}
+
+.question[open] {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.question::backdrop {
+  background: var(--role-text);
+  opacity: 0.62;
+}
+
+/* As in the layer, the shade is dark at night too. */
+:global([data-surface='night']) .question::backdrop {
+  background: var(--role-bg);
+}
+
+.question h3 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-body-l);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (width <= 640px) {
+  .question {
+    padding: var(--space-4);
+  }
+}

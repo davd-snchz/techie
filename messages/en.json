@@ -71,6 +71,8 @@
       "Pacific": "Pacific",
       "other": "Other"
     },
+    "opportunities": "Your Opportunities",
+    "discarded": "Discarded",
     "signOut": "Sign out"
   },
   "TimeZoneOffer": {
@@ -100,7 +102,33 @@
       "ends": "{days, plural, =0 {Under way, ends <word>today</word>} =1 {Under way, ends <word>tomorrow</word>} other {Under way, ends in <number>#</number> days}}"
     },
     "closedOn": "Closed on {day}",
-    "endedOn": "Ended on {day}"
+    "endedOn": "Ended on {day}",
+    "discarded": "Discarded",
+    "didYouApply": "Did you apply?",
+    "comesBack": "Applications have closed, but the event is not over.",
+    "iApplied": "I applied",
+    "edit": "Edit",
+    "more": "More",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "deleteThis": "Delete “{title}”?",
+    "permanent": "It is permanent and cannot be undone.",
+    "cancel": "Cancel",
+    "notDeleted": "That didn't get deleted. Try again."
+  },
+  "Status": {
+    "label": "Status",
+    "pending": "Pending",
+    "applied": "Applied",
+    "discarded": "Discarded",
+    "changed": {
+      "pending": "Pending again.",
+      "applied": "Applied.",
+      "appliedWithEvent": "Applied. We'll keep the event in sight.",
+      "discarded": "Discarded. You can recover it from Settings."
+    },
+    "undo": "Undo",
+    "notSaved": "That didn't save. Try again."
   },
   "OpportunityForm": {
     "new": "Add an Opportunity",
@@ -129,5 +157,12 @@
       "start-missing": "Add the day it starts.",
       "ends-before-starting": "It ends before it starts. Check both dates."
     }
+  },
+  "Discarded": {
+    "title": "Discarded",
+    "back": "Settings",
+    "none": "Nothing is discarded.",
+    "recover": "Recover",
+    "recovered": "“{title}” is pending again."
   }
 }
