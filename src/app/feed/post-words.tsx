@@ -6,15 +6,17 @@ import { BranchShape } from '../(timeline)/branch-shape';
 import { Icon } from '../ui/icons';
 import { WebLink } from '../ui/web-link';
 import styles from './post-words.module.css';
-import { usePublishedOn, type Viewer } from './viewer';
+import { useDayOf, type Viewer } from './viewer';
 
-/** Its author, by their Public Name, and the day it was published. */
+/** Its author, by their Public Name, the day it was published and, if it was, the last one it was edited. */
 export function Byline({ post, viewer }: { post: Post; viewer: Viewer | null }) {
-  const publishedOn = usePublishedOn();
+  const t = useTranslations('Post');
+  const dayOf = useDayOf();
   return (
     <p className={styles.byline}>
       {post.author}
-      {viewer && ` · ${publishedOn(post, viewer)}`}
+      {viewer && ` · ${dayOf(post.publishedAt, viewer)}`}
+      {viewer && post.editedAt && ` · ${t('editedOn', { day: dayOf(post.editedAt, viewer) })}`}
     </p>
   );
 }

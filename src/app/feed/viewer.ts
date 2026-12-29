@@ -16,9 +16,8 @@ export function useViewer(now: Date, accountTimeZone: string | null): Viewer | n
 
 export const standingFor = (post: Post, viewer: Viewer) => standingOfPost(post, viewer.now, viewer.timeZone);
 
-/** The day that a Post was published. */
-export function usePublishedOn() {
+/** The day that something was done to a Post, such as publishing it. */
+export function useDayOf() {
   const language = useLocale();
-  return ({ publishedAt }: Post, { now, timeZone }: Viewer) =>
-    dayOver(calendarDay(publishedAt, timeZone), calendarDay(now, timeZone), language);
+  return (moment: Date, { now, timeZone }: Viewer) => dayOver(calendarDay(moment, timeZone), calendarDay(now, timeZone), language);
 }

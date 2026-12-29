@@ -55,3 +55,10 @@
 .devices li > div {
   flex: 1 1 200px;
 }
+
+/* A wide screen has it in the Feed, beside "Publish". */
+@media (width > 640px) {
+  .onPhone {
+    display: none;
+  }
+}

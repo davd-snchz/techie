@@ -4,6 +4,7 @@ import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import type { Database } from '@/database/client';
 import { forgetUnusedConnections } from '@/operations/disconnect';
+import { forgetDeletedPosts } from '@/operations/feed';
 import { startDay } from '@/operations/running-days';
 import { unusedAccounts } from './unused-accounts';
 
@@ -14,6 +15,7 @@ const daily: Record<string, (database: Database, now: Date) => Promise<string>> 
     const { connections, programs } = await forgetUnusedConnections(database, now);
     return `${connections} connections of AIs and ${programs} programs deleted`;
   },
+  'deleted Posts': async (database, now) => `${await forgetDeletedPosts(database, now)} forgotten`,
 };
 
 const minute = 60 * 1000;

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
@@ -24,12 +25,13 @@ export async function FeedView({ published }: { published?: string | string[] | 
 function Feed({ person, page, now, isNew }: { person: Person | null; page: FeedPage; now: Date; isNew: boolean }) {
   const t = useTranslations('Feed');
   const isEmpty = page.posts.length === 0;
+  const nothing = <Nothing hasAccount={!!person} />;
   return (
     <Shell at="feed">
       <main className={styles.feed}>
         <header className={styles.header}>
           <h1>{t('title')}</h1>
-          {!isEmpty && <Publish />}
+          {!isEmpty && <Publish hasAccount={!!person} />}
         </header>
         {isNew && (
           <p role="status" className={styles.notice}>
@@ -37,23 +39,31 @@ function Feed({ person, page, now, isNew }: { person: Person | null; page: FeedP
             {t('published')}
           </p>
         )}
-        {isEmpty ? <Nothing /> : <PostList first={page} now={now} timeZone={person?.timeZone ?? null} nothing={<Nothing />} />}
+        {isEmpty ? nothing : <PostList first={page} now={now} timeZone={person?.timeZone ?? null} nothing={nothing} />}
       </main>
     </Shell>
   );
 }
 
-function Publish() {
+/** With an account, what they have published is beside it. On a phone that is in Settings. */
+function Publish({ hasAccount }: { hasAccount: boolean }) {
   const t = useTranslations('Feed');
   return (
-    <ButtonLink main href="/feed/publish" scroll={false}>
-      <Icon name="feed" />
-      {t('publish')}
-    </ButtonLink>
+    <div className={styles.publish}>
+      {hasAccount && (
+        <Link href="/feed/mine" className={styles.mine}>
+          {t('mine')}
+        </Link>
+      )}
+      <ButtonLink main href="/feed/publish" scroll={false}>
+        <Icon name="feed" />
+        {t('publish')}
+      </ButtonLink>
+    </div>
   );
 }
 
-function Nothing() {
+function Nothing({ hasAccount }: { hasAccount: boolean }) {
   const t = useTranslations('Feed');
   return (
     <div className={styles.nothing}>
@@ -63,7 +73,7 @@ function Nothing() {
       </svg>
       <h2>{t('nothing')}</h2>
       <p>{t('foundSomething')}</p>
-      <Publish />
+      <Publish hasAccount={hasAccount} />
     </div>
   );
 }
