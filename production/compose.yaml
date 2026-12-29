@@ -41,6 +41,9 @@ services:
       ONLY_ACCOUNTS_AT_PERCENT: ${ONLY_ACCOUNTS_AT_PERCENT:-}
       ALMOST_OUT_AT_PERCENT: ${ALMOST_OUT_AT_PERCENT:-}
       CODE_WORK: ${CODE_WORK:-}
+      # The limits of the Connected AIs. Empty means the usual one.
+      AI_CALLS_PER_MINUTE: ${AI_CALLS_PER_MINUTE:-}
+      AI_REGISTRATIONS_PER_VISITOR_HOUR: ${AI_REGISTRATIONS_PER_VISITOR_HOUR:-}
     # Only this computer reaches it here. Visitors come in through whatever stands in front, such as `tunnel`.
     ports:
       - 127.0.0.1:${APP_PORT:-3220}:3000
