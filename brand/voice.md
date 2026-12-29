@@ -31,6 +31,7 @@ is feminine in Spanish: "la Timeline".
 | Timeline | Timeline | Timeline |
 | Galaxy | Galaxy | Galaxia |
 | Star | Star | Estrella |
+| Arms of the Galaxy | Study, Work, Compete, Meet | Estudiar, Trabajar, Competir, Conocer |
 | Black Hole | Black Hole | Agujero negro |
 | Feed | Feed | Feed |
 | Post | Post | Publicación |
