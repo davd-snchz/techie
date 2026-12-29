@@ -5,12 +5,14 @@ import type { Connection } from '@/operations/connections';
 import { createFromAi } from '@/operations/create-from-ai';
 import { findOpportunities } from '@/operations/find-opportunities';
 import { openOpportunity } from '@/operations/opportunities';
+import { updateFromAi } from '@/operations/update-from-ai';
 import { isCalendarDay } from '@/rules/day';
-import { categories, statuses } from '@/rules/opportunity';
-import { draftOf, writtenOpportunity } from './opportunity-fields';
-import { alreadySaid, tooManyCreated, toolProblem, toolWarning } from './opportunity-problems';
+import { categories, statuses, type Problem } from '@/rules/opportunity';
+import type { Warning } from '@/rules/warnings';
+import { changesOf, draftOf, writtenChanges, writtenOpportunity } from './opportunity-fields';
+import { alreadySaid, notFound, tooManyCreated, toolProblem, toolWarning } from './opportunity-problems';
 import { readable } from './reading';
-import { failure, foundResult, opportunityResult, result } from './results';
+import { changedResult, failure, foundResult, opportunityResult, result, type ToolProblem } from './results';
 
 /** What an AI reads about Techie before any tool. */
 export const instructions = `Techie keeps the Opportunities of one person: things to apply to or attend, such as \
@@ -23,8 +25,22 @@ When you talk about an Opportunity, give its "url", which opens it in Techie.`;
 
 const day = z.string().refine(isCalendarDay, 'It must be a day that exists, such as 2027-03-15');
 
+const aboutDates = `Dates must be the ones of the source:
+- If the day or the month is missing, ask the person. Never guess it.
+- If the year is missing, take the next time that date comes round, and say so.
+- If a weekday does not match its date, ask the person.
+- Never make up a time: if the source gives none, leave "time" out.
+- With a time, use the source's time zone if it is clear. If not, leave "time_zone" out to use the person's. Say which one you used.`;
+
 /** Who is asking and when. */
 export type Asking = Connection & { auth: Auth; now: Date };
+
+type Allowing = { allow_duplicate?: boolean | null | undefined; allow_passed?: boolean | null | undefined };
+
+const judged = (written: Allowing, misshapen: ToolProblem[]) => ({
+  complete: misshapen.length === 0,
+  allowed: { duplicate: written.allow_duplicate === true, passed: written.allow_passed === true },
+});
 
 export function addTools(server: McpServer, { auth, person, ai, now }: Asking): void {
   const { database, publicUrl } = auth;
@@ -37,6 +53,18 @@ export function addTools(server: McpServer, { auth, person, ai, now }: Asking): 
       const wait = auth.aiCalls(person.id, now);
       return wait === null ? run(given) : failure({ code: 'too_many_calls', what_to_do: `Wait ${wait} seconds and call again.` });
     };
+
+  /** All that prevents saving what an AI has written. */
+  const refusal = (misshapen: ToolProblem[], { problems, doubts }: { problems: Problem[]; doubts: Warning[] }) => {
+    const wrong = problems.map(toolProblem).filter((problem) => !alreadySaid(problem, misshapen));
+    return failure(...misshapen, ...wrong, ...doubts.map((doubt) => toolWarning(doubt, publicUrl)));
+  };
+
+  /** What was saved and looks odd. A date that has passed was allowed, so the AI already knows. */
+  const odd = (all: Warning[]) => {
+    const warnings = all.filter(({ code }) => code !== 'date-passed').map((warning) => toolWarning(warning, publicUrl));
+    return warnings.length > 0 && { warnings };
+  };
 
   server.registerTool(
     'find_opportunities',
@@ -76,7 +104,7 @@ the person's.`,
     counted(async ({ id }) => {
       const found = await openOpportunity(database, person, id);
       if (found) return result(opportunityResult(found, seen));
-      return failure({ code: 'not_found', field: 'id', what_to_do: 'Use find_opportunities to get the id of one that exists.' });
+      return failure(notFound);
     }),
   );
 
@@ -87,12 +115,7 @@ the person's.`,
       description: `Adds one Opportunity to the person's Timeline: a title, and an application window, an event or both. \
 Call it once for each. A new round of applications is another Opportunity; the stages of an event go in its description.
 
-Dates must be the ones of the source:
-- If the day or the month is missing, ask the person. Never guess it.
-- If the year is missing, take the next time that date comes round, and say so.
-- If a weekday does not match its date, ask the person.
-- Never make up a time: if the source gives none, leave "time" out.
-- With a time, use the source's time zone if it is clear. If not, leave "time_zone" out to use the person's. Say which one you used.
+${aboutDates}
 
 Keep the title as in the source. Write the description in the person's language. Leave "status" out unless the person \
 asks for one.
@@ -103,17 +126,41 @@ tell the person, and repeat with "allow_duplicate" or "allow_passed" only if the
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     counted(async ({ written, misshapen }) => {
-      const allowed = { duplicate: written.allow_duplicate === true, passed: written.allow_passed === true };
-      const given = { draft: draftOf(written), complete: misshapen.length === 0, allowed };
+      const given = { draft: draftOf(written), ...judged(written, misshapen) };
       const perDay = auth.aiCreationsPerDay;
       const created = await createFromAi(database, person, { ai, perDay }, given, now);
       if (created.is === 'too-many') return failure(tooManyCreated(perDay, created.from, now));
-      if (created.is === 'refused') {
-        const wrong = created.problems.map(toolProblem).filter((problem) => !alreadySaid(problem, misshapen));
-        return failure(...misshapen, ...wrong, ...created.doubts.map((doubt) => toolWarning(doubt, publicUrl)));
-      }
-      const warnings = created.warnings.filter(({ code }) => code !== 'date-passed').map((warning) => toolWarning(warning, publicUrl));
-      return result({ ...opportunityResult(created.opportunity, seen), ...(warnings.length > 0 && { warnings }) });
+      if (created.is === 'refused') return refusal(misshapen, created);
+      return result({ ...opportunityResult(created.opportunity, seen), ...odd(created.warnings) });
+    }),
+  );
+
+  server.registerTool(
+    'update_opportunity',
+    {
+      title: 'Change an Opportunity',
+      description: `Changes one Opportunity of the person, its Status included, and overwrites what it had. Send only what \
+the person asks to change: what is not sent stays as it is. null removes an optional field, or the whole application \
+window or event as long as the other one remains. A date that is sent replaces the one it had, with its time.
+
+Change "status" only when the person asks for it.
+
+${aboutDates}
+
+The answer is the Opportunity as it is now, and "previous" has what has changed as it was before. Tell the person both, \
+so that they can ask to undo it: sending the previous values, those of "text" as fields of their own, takes it back.
+
+If the answer has "errors", nothing was changed. A possible duplicate or a date that has passed is refused the first \
+time: tell the person, and repeat with "allow_duplicate" or "allow_passed" only if they want it.`,
+      inputSchema: readable(writtenChanges, { nullRemoves: true }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    counted(async ({ written, misshapen }) => {
+      const given = { changes: changesOf(written), ...judged(written, misshapen) };
+      const updated = await updateFromAi(database, person, written.id ?? '', given, now);
+      if (updated.is === 'not-found') return failure(...misshapen, ...(alreadySaid(notFound, misshapen) ? [] : [notFound]));
+      if (updated.is === 'refused') return refusal(misshapen, updated);
+      return result({ ...changedResult(updated, seen), ...odd(updated.warnings) });
     }),
   );
 }

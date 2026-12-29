@@ -23,6 +23,13 @@ export function tooManyCreated(perDay: number, from: Date, now: Date): ToolProbl
   };
 }
 
+/** The same for the one of someone else as for one that does not exist. */
+export const notFound: ToolProblem = {
+  code: 'not_found',
+  field: 'id',
+  what_to_do: 'Use find_opportunities to get the id of one that exists.',
+};
+
 /** What an AI calls a field of the rules. */
 export function fieldOf(field: Problem['field']): string {
   switch (field) {
@@ -48,7 +55,7 @@ const partOfDate: Partial<Record<Problem['code'], string>> = {
 const whatToDo: Record<Problem['code'], string> = {
   'title-missing': 'Send the title as the source writes it.',
   'title-too-long': `Shorten it to ${titleLength} characters at most.`,
-  'dates-missing': 'Send "application_window", "event" or both. If the source gives no date, ask the person.',
+  'dates-missing': 'It needs "application_window", "event" or both. If the source gives no date, ask the person.',
   'not-a-date': 'Send a day that exists, as 2027-03-15. If the source does not make it clear, ask the person.',
   'not-a-time': 'Send it from 00:00 to 23:59, as 09:05. If the source gives none, leave it out.',
   'not-a-time-zone': 'Send a name such as Europe/Madrid, not an offset, or Etc/GMT+12 for Anywhere on Earth. Without it, it is the zone of the person.',
