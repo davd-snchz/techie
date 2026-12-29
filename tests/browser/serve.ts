@@ -4,7 +4,7 @@ import { testNow } from './now.ts';
 
 /** Serves the built app over a Postgres of its own, with its clock stopped at `testNow`. */
 const postgres = await startPostgres();
-const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start'], {
+const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', 'localhost'], {
   stdio: 'inherit',
   env: { ...process.env, DATABASE_URL: postgres.url, TECHIE_NOW: testNow },
 });
