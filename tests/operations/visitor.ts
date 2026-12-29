@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { createAuth, type Auth } from '@/auth/auth';
+import { finishGoogle, startGoogle } from '@/operations/google';
 import { askForCode, createAccount, enterCode, personAsking, renewSession, signOut } from '@/operations/sign-in';
+import { acceptAtGoogle, googleClient, type GoogleAccount } from '../google';
 import { createTestDatabase } from './database';
 
 export async function createTestAuth(): Promise<Auth> {
@@ -8,7 +10,8 @@ export async function createTestAuth(): Promise<Auth> {
 }
 
 export function authOver(database: Auth['database']): Auth {
-  return createAuth({ database, secret: 'only-for-the-tests-and-long-enough', publicUrl: 'https://techie.example' });
+  const secret = 'only-for-the-tests-and-long-enough';
+  return createAuth({ database, secret, publicUrl: 'https://techie.example', google: googleClient });
 }
 
 /** A browser that keeps what Techie gives it, as the pages do with cookies. */
@@ -17,6 +20,7 @@ export class Visitor {
   readonly received: { email: string; code: string }[] = [];
   private known: string | undefined;
   private held: string | undefined;
+  private google: string | undefined;
   private cookies = new Map<string, string>();
 
   readonly auth: Auth;
@@ -38,10 +42,34 @@ export class Visitor {
   }
 
   async enterCode(email: string, code: string, auth = this.auth) {
-    const result = await enterCode(auth, { email, code, browser: this.browser, headers: this.headers, now: new Date() });
+    const { browser, google, headers } = this;
+    const result = await enterCode(auth, { email, code, browser, google, headers, now: new Date() });
     if (result.is === 'signed-in') this.keep(result);
     if (result.is === 'new') this.held = result.held;
     return result;
+  }
+
+  /** Presses the button of Google. Gives the address of Google where it leads. */
+  async pressGoogle(next = '/'): Promise<string> {
+    const { address, cookies } = await startGoogle(this.auth, { next, headers: this.headers });
+    this.keepCookies(cookies);
+    return address;
+  }
+
+  /** Comes back from Google, at the address where it sends the browser. */
+  async comeBack(address: string) {
+    const answer = Object.fromEntries(new URL(address).searchParams);
+    const result = await finishGoogle(this.auth, { answer, browser: this.browser, headers: this.headers, now: new Date() });
+    this.keepCookies(result.cookies);
+    if (result.is === 'signed-in') this.keep(result);
+    if (result.is === 'new') this.held = result.held;
+    if (result.is === 'not-vouched') this.google = result.google;
+    return result;
+  }
+
+  /** Presses the button, accepts at Google and comes back. */
+  async useGoogle(account: GoogleAccount, { next }: { next?: string } = {}) {
+    return this.comeBack(acceptAtGoogle(await this.pressGoogle(next), account));
   }
 
   async createAccount(details: Partial<Parameters<typeof createAccount>[1]> = {}) {

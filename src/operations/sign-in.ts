@@ -8,11 +8,12 @@ import type { Language } from '@/rules/language';
 import { publicName } from '@/rules/public-name';
 import { timeZoneOrUtc } from '@/rules/time-zone';
 import { knownBrowser, takeCodeRequest } from './code-limits';
+import { linkGoogle, provedGoogle } from './google';
 
 export type Person = { id: string; publicName: string; email: string; language: Language; timeZone: string };
 
 /** What the browser keeps: the `Set-Cookie` headers of the session, and the proof for `askForCode`. */
-type SignedIn = { is: 'signed-in'; cookies: string[]; known: string };
+export type SignedIn = { is: 'signed-in'; cookies: string[]; known: string };
 
 export type EnteredCode =
   | SignedIn
@@ -44,26 +45,34 @@ export async function askForCode(
   return 'sent';
 }
 
-/** Tries a code. With an account it opens a session. */
+/**
+ * Tries a code. With an account it opens a session. `google` is what `finishGoogle` gave when Google did not
+ * vouch for an email: a code for that same email links the Google account.
+ */
 export async function enterCode(
   auth: Auth,
-  given: { email: string; code: string; browser: string; headers: Headers; now: Date },
+  given: { email: string; code: string; browser: string; google: string | undefined; headers: Headers; now: Date },
 ): Promise<EnteredCode> {
   const email = emailAddress(given.email);
   if (!email) return { is: 'over' };
 
   return withCodesOf(given.browser, async () => {
     try {
-      const { headers } = await auth.better.api.signInEmailOTP({
+      const { response, headers } = await auth.better.api.signInEmailOTP({
         body: { email, otp: given.code.replace(/\s/g, '') },
         headers: given.headers,
         returnHeaders: true,
       });
+      const googleSub = await provedGoogle(auth, { ...given, email });
+      if (googleSub) await linkGoogle(auth, { userId: response.user.id, googleSub, now: given.now });
       return { is: 'signed-in', cookies: headers.getSetCookie(), known: knownBrowser(auth, email, given.browser) };
     } catch (error) {
       switch (errorCode(error)) {
         case accountNotFinished:
-          return { is: 'new', held: await sealHeldAccount(auth, { email }, given.now) };
+          return {
+            is: 'new',
+            held: await sealHeldAccount(auth, { email, googleSub: await provedGoogle(auth, { ...given, email }) }, given.now),
+          };
         case 'INVALID_OTP':
           return await triesLeft(auth, email);
         case 'OTP_EXPIRED':
@@ -101,7 +110,7 @@ export type AccountProblems = { publicName?: 'length' | 'taken'; age?: 'missing'
 export type CreatedAccount =
   | SignedIn
   | { is: 'incomplete'; problems: AccountProblems }
-  /** The email was proved too long ago, or already has an account: signing in starts again. */
+  /** It was proved too long ago, or the email or the Google account already has an account: signing in starts again. */
   | { is: 'not-proved' };
 
 /** Creates the account of a new person, who has already proved their email, and opens a session. */
@@ -130,6 +139,7 @@ export async function createAccount(auth: Auth, given: NewAccount): Promise<Crea
       case 'user_public_name_unique':
         return { is: 'incomplete', problems: { publicName: 'taken' } };
       case 'user_email_unique':
+      case 'account_provider_unique':
         return { is: 'not-proved' };
       default:
         throw error;

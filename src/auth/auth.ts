@@ -4,6 +4,7 @@ import { emailOTP } from 'better-auth/plugins';
 import type { Database } from '@/database/client';
 import * as schema from '@/database/schema';
 import { codeKey } from './code-key';
+import { googleProvider, googleSignIn, type GoogleClient } from './google';
 import { heldAccounts, refuseAccountsNotFinished } from './held-account';
 import { keyedHash } from './keyed-hash';
 
@@ -20,10 +21,12 @@ export type AuthSettings = {
   secret: string;
   /** The address people open, such as `https://techie.example`. With `https`, cookies never travel without it. */
   publicUrl: string;
+  /** Who Techie is for Google. Without it, Techie does not offer to sign in with Google. */
+  google?: GoogleClient | undefined;
 };
 
 /** Better Auth as Techie uses it, with what the operations of signing in need beside it. */
-export function createAuth({ database, secret, publicUrl }: AuthSettings) {
+export function createAuth({ database, secret, publicUrl, google }: AuthSettings) {
   const hash = keyedHash(secret);
 
   const better = betterAuth({
@@ -49,6 +52,9 @@ export function createAuth({ database, secret, publicUrl }: AuthSettings) {
         overrides: { 'sign-in-otp-': { hash: async (identifier) => hash('code for', codeKey(), identifier) } },
       },
     },
+    socialProviders: google ? { google: googleProvider(google) } : {},
+    // What waits for the answer of Google travels sealed in the browser, not in a table.
+    account: { storeStateStrategy: 'cookie' },
     // Until issue #28 says which header can be trusted.
     advanced: { ipAddress: { disableIpTracking: true } },
     plugins: [
@@ -61,10 +67,11 @@ export function createAuth({ database, secret, publicUrl }: AuthSettings) {
         sendVerificationOTP: () => Promise.reject(new Error('Codes are asked for with `askForCode`')),
       }),
       heldAccounts(),
+      googleSignIn(),
     ],
   });
 
-  return { database, hash, better };
+  return { database, hash, better, offersGoogle: google !== undefined };
 }
 
 export type Auth = ReturnType<typeof createAuth>;
