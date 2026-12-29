@@ -5,23 +5,28 @@ import { plain } from './search';
 export const searchModes = modes.filter((mode) => mode !== 'both');
 export type SearchMode = Exclude<Mode, 'both'>;
 
-/** What someone looks for in the Feed. With nothing in it, it is the whole Feed. */
+export const orders = ['newest', 'most-voted'] as const;
+export type Order = (typeof orders)[number];
+
+/** What someone looks for in the Feed, and in which order. With nothing but the order, it is the whole Feed. */
 export type FeedSearch = {
+  order: Order;
   text: string;
   category: Category | null;
   mode: SearchMode | null;
 };
 
-export const wholeFeed: FeedSearch = { text: '', category: null, mode: null };
+export const wholeFeed: FeedSearch = { order: 'newest', text: '', category: null, mode: null };
 
 export const searchLength = 100;
 /** Each word is work for the database, and anyone can ask for them. */
 const mostWords = 8;
 
 /** Reads it from an address or from a browser, where anyone writes anything. What is not right is not there. */
-export function readFeedSearch({ text, category, mode }: { [Part in keyof FeedSearch]?: unknown }): FeedSearch {
+export function readFeedSearch({ order, text, category, mode }: { [Part in keyof FeedSearch]?: unknown }): FeedSearch {
   const written = typeof text === 'string' ? text.trim().replace(/\s+/g, ' ').slice(0, searchLength).trim() : '';
   return {
+    order: orders.find((one) => one === order) ?? 'newest',
     text: wordsIn(written).length > 0 ? written : '',
     category: categories.find((one) => one === category) ?? null,
     mode: searchModes.find((one) => one === mode) ?? null,
@@ -31,9 +36,16 @@ export function readFeedSearch({ text, category, mode }: { [Part in keyof FeedSe
 /** The other way round: where the Feed is with this search. */
 export function addressOfFeed(search: FeedSearch): string {
   const asked = new URLSearchParams();
+  if (search.order !== 'newest') asked.set('order', search.order);
   for (const part of ['text', 'category', 'mode'] as const) if (search[part]) asked.set(part, search[part]);
   return asked.size > 0 ? `/feed?${asked}` : '/feed';
 }
+
+/** The whole Feed in the same order. */
+export const cleared = ({ order }: FeedSearch): FeedSearch => ({ ...wholeFeed, order });
+
+/** Whether there is a search, and not only an order. */
+export const looksForSomething = ({ text, category, mode }: FeedSearch) => !!(text || category || mode);
 
 /** The words of a search. A Post has to have, for each of them, one that begins like it, or that letter alone. */
 export function wordsIn(text: string): string[] {
