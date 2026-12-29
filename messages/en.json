@@ -1,14 +1,18 @@
 {
   "FirstPage": {
     "purpose": "Scholarships, hackathons, internships, jobs: every date in one place.",
-    "today": "Today, {day}",
-    "add": "Add"
+    "today": "Today, {day}"
   },
   "LanguageSwitch": {
     "label": "Language"
   },
   "Header": {
-    "signIn": "Sign in",
+    "signIn": "Sign in"
+  },
+  "Navigation": {
+    "label": "Main",
+    "timeline": "Timeline",
+    "add": "Add",
     "settings": "Settings"
   },
   "SignIn": {

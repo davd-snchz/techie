@@ -1,14 +1,18 @@
 {
   "FirstPage": {
     "purpose": "Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio.",
-    "today": "Hoy, {day}",
-    "add": "Añadir"
+    "today": "Hoy, {day}"
   },
   "LanguageSwitch": {
     "label": "Idioma"
   },
   "Header": {
-    "signIn": "Entrar",
+    "signIn": "Entrar"
+  },
+  "Navigation": {
+    "label": "Principal",
+    "timeline": "Timeline",
+    "add": "Añadir",
     "settings": "Ajustes"
   },
   "SignIn": {
