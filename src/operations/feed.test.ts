@@ -2,10 +2,10 @@ import { expect, test } from 'vitest';
 import { techieWith } from '../../tests/operations/people';
 import type { Database } from '@/database/client';
 import type { OpportunityDraft } from '@/rules/opportunity';
-import { openPost, postOf, publishNew, publishOpportunity, type Published } from './feed';
+import { feedPage, openPost, postOf, postWithLink, publishable, publishNew, publishOpportunity, type FeedAsked, type Published } from './feed';
 import { createOpportunity, deleteOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
 import { deleteAccount } from './personal-data';
-import { changeSettings } from './settings';
+import { changePublicName } from './settings';
 import type { Person } from './sign-in';
 
 const now = new Date('2027-03-06T20:00:00Z');
@@ -129,4 +129,141 @@ test('one that is created to publish it is saved in the Timeline too, and both o
   const wrong = await publishNew(database, ada, { ...draft, ...closing('2027-03-05'), title: 'Late' }, now, limits);
   expect(wrong).toEqual({ is: 'wrong', problems: [{ field: 'closes', code: 'has-passed' }] });
   expect(await timelineOpportunities(database, ada)).toHaveLength(1);
+});
+
+/** The titles of the Feed, page by page, for someone in a zone. */
+async function pagesOf(database: Database, asked: Partial<FeedAsked> = {}) {
+  const pages: string[][] = [];
+  let after: FeedAsked['after'];
+  for (let more = true; more; ) {
+    const page = await feedPage(database, { person: null, timeZone: 'Europe/Madrid', now, ...asked, after });
+    pages.push(page.posts.map(({ title }) => title));
+    after = page.posts.at(-1);
+    more = page.more;
+  }
+  return pages;
+}
+
+test('the Feed has the newest first, twenty at a time, and what is published meanwhile neither repeats nor hides one', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  expect(await pagesOf(database)).toEqual([[]]);
+
+  const titles = Array.from({ length: 45 }, (_, index) => `Post ${index}`);
+  // Several at the same moment, as a program could do.
+  for (const [index, title] of titles.entries()) await posted(database, ada, { title }, later(Math.floor(index / 3)));
+  const pages = await pagesOf(database);
+  expect(pages.map((page) => page.length)).toEqual([20, 20, 5]);
+  expect(pages.flat().toSorted()).toEqual(titles.toSorted());
+  expect(new Set(pages.flat().slice(0, 3))).toEqual(new Set(['Post 42', 'Post 43', 'Post 44']));
+
+  const first = await feedPage(database, { person: null, timeZone: 'Europe/Madrid', now });
+  await posted(database, ada, { title: 'Newer' }, later(50));
+  const second = await feedPage(database, { person: null, timeZone: 'Europe/Madrid', now, after: first.posts.at(-1)! });
+  expect(second.posts.map(({ title }) => title)).toEqual(pages[1]);
+});
+
+test('with exactly twenty there are no more', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  for (let index = 0; index < 20; index += 1) await posted(database, ada);
+  expect((await pagesOf(database)).map((page) => page.length)).toEqual([20]);
+});
+
+test('a Post leaves the Feed when it passes for whoever looks, and its address still has it', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const yesterday = new Date('2027-03-05T10:00:00Z');
+  const event = { starts: day('2027-04-01'), ends: null };
+  const passed = await posted(database, ada, { title: 'Closed yesterday', ...closing('2027-03-05'), event }, yesterday);
+  await posted(database, ada, { title: 'Closes today', ...closing('2027-03-06') }, yesterday);
+  await posted(database, ada, { title: 'Under way', applicationWindow: null, event: { starts: day('2027-03-05'), ends: day('2027-03-08') } }, yesterday);
+  const timed = { date: '2027-03-06', time: '14:00', timeZone: 'America/New_York' };
+  await posted(database, ada, { title: 'Closed an hour ago', applicationWindow: { opens: null, closes: timed }, event: null }, yesterday);
+
+  const seenFrom = async (timeZone: string) => (await pagesOf(database, { timeZone })).flat().toSorted();
+  expect(await seenFrom('Europe/Madrid')).toEqual(['Closes today', 'Under way']);
+  expect(await seenFrom('Pacific/Auckland')).toEqual(['Under way']);
+  expect(await seenFrom('America/New_York')).toEqual(['Closes today', 'Under way']);
+  // 09:00 of 6 March in Madrid is still 5 March anywhere on Earth.
+  expect((await pagesOf(database, { timeZone: 'Etc/GMT+12', now: new Date('2027-03-06T08:00:00Z') })).flat()).toHaveLength(4);
+  expect(await openPost(database, null, passed)).toMatchObject({ title: 'Closed yesterday' });
+});
+
+test('without knowing the zone, the Feed gives what may have passed too, and twenty that have not anywhere', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  for (let index = 0; index < 21; index += 1) await posted(database, ada, { title: 'Ahead', ...closing('2027-05-01') }, later(-2));
+  await posted(database, ada, { title: 'Today', ...closing('2027-03-06') }, later(-1));
+  await posted(database, ada, { title: 'Yesterday', ...closing('2027-03-05') }, later(-30));
+
+  const page = await feedPage(database, { person: null, timeZone: null, now });
+  expect(page.posts.map(({ title }) => title)).toEqual(['Today', ...Array<string>(20).fill('Ahead')]);
+  expect(page.more).toBe(true);
+});
+
+test('nothing private leaves with the Feed or with a Post', async () => {
+  const { auth, database, visitors: [adaVisits], people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const id = await created(database, ada);
+  const postId = idOf(await publishOpportunity(database, ada, id, draft, now, limits));
+  await updateOpportunity(database, ada, id, { status: 'discarded' }, now);
+
+  for (const person of [null, eve]) {
+    const { posts } = await feedPage(database, { person, timeZone: 'Europe/Madrid', now });
+    const given = [...posts, await openPost(database, person, postId), await postWithLink(database, person, draft.link, now)];
+    expect(given).toHaveLength(3);
+    for (const one of given) {
+      expect(Object.keys(one!).toSorted()).toEqual(
+        ['applicationWindow', 'author', 'category', 'description', 'event', 'id', 'link', 'mine', 'mode', 'place', 'publishedAt', 'title'],
+      );
+      expect(one).toMatchObject({ author: 'Ada', mine: false });
+    }
+    for (const secret of [ada.id, id, ada.email, 'discarded']) expect(JSON.stringify(given)).not.toContain(secret);
+  }
+
+  expect(await changePublicName(auth, adaVisits.headers, 'Lovelace', now)).toBe('changed');
+  expect(await openPost(database, null, postId)).toMatchObject({ author: 'Lovelace' });
+});
+
+test('the same link in a Post that is still ahead is found, however it is written', async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const find = async (link: string | null, person: Person = eve) => (await postWithLink(database, person, link, now))?.title ?? null;
+  await posted(database, ada, { title: 'Passed', ...closing('2027-03-05') }, new Date('2027-03-01T10:00:00Z'));
+  expect(await find('https://example.com/aurora')).toBeNull();
+
+  await posted(database, ada, { title: 'Ahead' });
+  await posted(database, ada, { title: 'Without a link', link: null });
+  for (const link of ['https://example.com/aurora', ' http://www.example.com/aurora/ ']) expect(await find(link)).toBe('Ahead');
+  // Also for its author, who may have it twice.
+  expect(await find('https://example.com/aurora', ada)).toBe('Ahead');
+  for (const link of ['https://example.com/other', 'not a link', '', null]) expect(await find(link)).toBeNull();
+});
+
+test('a link as long as they can be is published and found', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  // Letters that an address writes with six characters each, and that do not repeat, so nothing makes it shorter.
+  const link = 'https://example.com/' + Array.from({ length: 1980 }, (_, index) => String.fromCodePoint(0x4e00 + ((index * 7919) % 20_000))).join('');
+  const id = await posted(database, ada, { link });
+  expect(await postWithLink(database, ada, link, now)).toMatchObject({ id });
+});
+
+test('what a person can choose to publish is what has not passed, the last one first, with the Post it already has', async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  expect(await publishable(database, ada, now)).toEqual([]);
+  const applied = await created(database, ada, { title: 'Closed', ...closing('2027-03-05'), event: draft.event });
+  await updateOpportunity(database, ada, applied, { status: 'applied' }, now);
+  const published = await created(database, ada, { title: 'Published' });
+  const postId = idOf(await publishOpportunity(database, ada, published, draft, now, limits));
+  await created(database, eve);
+  const last = await createOpportunity(database, ada, { ...draft, title: 'Last' }, later(1));
+
+  const list = await publishable(database, ada, now);
+  expect(list.map(({ title, postId }) => [title, postId])).toEqual([['Last', null], ['Published', postId]]);
+  expect(last).toMatchObject({ id: list[0]!.id });
+});
+
+test('deleting the account removes its Posts from the Feed and from their addresses, and nobody else is touched', async () => {
+  const { auth, database, visitors: [adaVisits], people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const id = await posted(database, ada);
+  await posted(database, eve, { title: 'Of Eve' });
+
+  expect(await deleteAccount(auth, adaVisits.headers, ada.id)).toMatchObject({ is: 'deleted' });
+  expect(await openPost(database, null, id)).toBeNull();
+  expect(await pagesOf(database)).toEqual([['Of Eve']]);
 });

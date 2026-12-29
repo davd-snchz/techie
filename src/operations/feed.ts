@@ -1,13 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, gt } from 'drizzle-orm';
+import { and, desc, eq, gt, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '@/database/client';
-import { opportunity, post, user } from '@/database/schema';
+import { lastDayOf, opportunity, post, user } from '@/database/schema';
+import { calendarDay } from '@/rules/day';
 import type { OpportunityContent, OpportunityDraft, Problem } from '@/rules/opportunity';
 import { comparableLink } from '@/rules/possible-duplicate';
-import { isAhead, readPost } from '@/rules/post';
+import { aheadEverywhere, isAhead, readPost } from '@/rules/post';
+import { anywhereOnEarth } from '@/rules/time-zone';
 import { contentColumns, contentOf } from './content';
 import type { Transaction } from './email-quota';
-import { insertOpportunity } from './opportunities';
+import { insertOpportunity, type Opportunity } from './opportunities';
 import type { Person } from './sign-in';
 
 export type FeedLimits = {
@@ -111,6 +113,83 @@ export async function postOf(database: Database | Transaction, person: Person, o
 export async function openPost(database: Database, person: Person | null, id: string): Promise<Post | null> {
   const [row] = await postsWithAuthor(database).where(eq(post.id, id));
   return row ? fromRow(row, person) : null;
+}
+
+/** How many Posts the Feed gives at a time. */
+export const pageSize = 20;
+
+export type FeedAsked = {
+  person: Person | null;
+  /** The zone of whoever looks, or `null` while it is not known, as when the server draws a page for a visitor. */
+  timeZone: string | null;
+  now: Date;
+  /** The last Post that they already have. */
+  after?: Pick<Post, 'id' | 'publishedAt'> | undefined;
+};
+
+/**
+ * The next Posts of the Feed, the newest first. Without a zone, it gives twenty that have passed nowhere, and
+ * among them those that may have passed for whoever looks, for the browser to decide.
+ */
+export async function feedPage(database: Database, { person, timeZone, now, after }: FeedAsked): Promise<{ posts: Post[]; more: boolean }> {
+  const posts: Post[] = [];
+  let certain = 0;
+  for await (const found of currentPosts(database, person, { now, timeZone: timeZone ?? anywhereOnEarth, after })) {
+    if (certain === pageSize) return { posts, more: true };
+    posts.push(found);
+    if (timeZone || aheadEverywhere(found, now)) certain += 1;
+  }
+  return { posts, more: false };
+}
+
+/** The newest Post still ahead for a person that has the same link as something they are going to publish. */
+export async function postWithLink(database: Database, person: Person | null, link: string | null | undefined, now: Date): Promise<Post | null> {
+  const same = comparableLink(link);
+  if (!same) return null;
+  const timeZone = person?.timeZone ?? anywhereOnEarth;
+  for await (const found of currentPosts(database, person, { now, timeZone, only: eq(post.comparableLink, same) })) return found;
+  return null;
+}
+
+/** An Opportunity that can be published, or that already has a Post. */
+export type Publishable = Opportunity & { postId: string | null };
+
+/** What the person can choose to publish, the last one added first. What has passed is not there. */
+export async function publishable(database: Database, person: Person, now: Date): Promise<Publishable[]> {
+  const rows = await database
+    .select({ opportunity, postId: post.id })
+    .from(opportunity)
+    .leftJoin(post, eq(post.opportunityId, opportunity.id))
+    .where(eq(opportunity.userId, person.id))
+    .orderBy(desc(opportunity.createdAt), opportunity.id);
+  return rows
+    .map(({ opportunity: row, postId }) => ({ ...contentOf(row), id: row.id, status: row.status, postId }))
+    .filter((one) => isAhead(one, now, person.timeZone));
+}
+
+type Current = Pick<FeedAsked, 'now' | 'after'> & { timeZone: string; only?: SQL };
+
+/**
+ * The Posts that have not passed in a zone, the newest first. Postgres leaves out by their last day those that
+ * have passed everywhere, however many there are, and the rule decides about the few of these days.
+ */
+async function* currentPosts(database: Database, person: Person | null, { now, timeZone, after, only }: Current): AsyncGenerator<Post> {
+  const batch = 2 * pageSize;
+  const notOver = sql`${lastDayOf(post)} >= ${calendarDay(now, anywhereOnEarth)}::date`;
+  let last = after;
+  while (true) {
+    const older = last && sql`(${post.publishedAt}, ${post.id}) < (${last.publishedAt.toISOString()}::timestamptz, ${last.id})`;
+    const rows = await postsWithAuthor(database)
+      .where(and(notOver, only, older))
+      .orderBy(desc(post.publishedAt), desc(post.id))
+      .limit(batch);
+    for (const row of rows) {
+      const found = fromRow(row, person);
+      if (isAhead(found, now, timeZone)) yield found;
+    }
+    if (rows.length < batch) return;
+    last = rows.at(-1)!.post;
+  }
 }
 
 const postsWithAuthor = (database: Database) =>
