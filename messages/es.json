@@ -79,6 +79,24 @@
     },
     "signOut": "Cerrar sesión"
   },
+  "YourData": {
+    "title": "Tus datos",
+    "what": "Todo lo que Techie guarda sobre ti, en un archivo JSON. <privacy>Qué guardamos y quién puede verlo</privacy>",
+    "download": "Descargar mis datos",
+    "delete": "Borrar la cuenta"
+  },
+  "DeleteAccount": {
+    "title": "¿Borrar tu cuenta?",
+    "whose": "Es la cuenta de <strong>{publicName}</strong>, {email}.",
+    "what": "Borramos tu correo, tu nombre público, tus ajustes, todas tus Oportunidades y tus sesiones en todos los dispositivos. Es inmediato y para siempre: nadie puede recuperarla.",
+    "delete": "Borrar para siempre",
+    "keep": "Conservar mi cuenta",
+    "again": "Para borrarla tienes que haber entrado en los últimos 10 minutos. Vuelve a entrar y seguirás desde aquí.",
+    "signIn": "Volver a entrar",
+    "deleted": "Tu cuenta ya no existe",
+    "gone": "Hemos borrado todo lo que había en ella.",
+    "start": "Ir a la portada"
+  },
   "Privacy": {
     "title": "Privacidad",
     "controller": "{name} es responsable del tratamiento de tus datos en Techie. Para cualquier cosa sobre ellos, escribe a <email></email>.",
