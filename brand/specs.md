@@ -128,7 +128,7 @@ The Timeline and the names of the Galaxy use this same order.
 - **Distance**: nearly true to time. The days left, divided by the days that fit, to the power of 0.75.
 - **Zoom** chooses how much time fits: Week, Month or Year, or anything between them with the wheel, two fingers or the buttons. It moves the Stars along their curves; it does not enlarge the drawing. It always opens in Week.
 - **Arms**: each Opportunity is on the Arm of its Category. A Star that would touch another one moves outwards along the curve, a little. Its place is never exact to the day; its words are.
-- **Select**: its blade, the rest of its Stars and the thread between them appear. The thread follows the curve, however much it winds, and is never a straight line. If a date does not fit, the Galaxy moves away until all of them do, and comes back on letting go, unless the person has changed the zoom meanwhile.
+- **Select**: its blade, the rest of its Stars and the thread between them appear. An Event of several days is one Star, and the point of its tail is its end. The thread follows the curve, however much it winds, and is never a straight line. If a date does not fit, the Galaxy moves away until all of them do, and comes back on letting go, unless the person has changed the zoom meanwhile.
 - **Black Hole**: pointing at it says how many have passed. A click opens the list of what has passed. Marking one as applied there, when its Event is still ahead, brings its Star back out.
 - **Turn**: dragging the background turns the Galaxy and changes its slant.
 - **Pull**, with a mouse: a Star can be pulled from its place. A thread ties it to that place, gets thinner as it stretches and has a longest length. On letting go, the Star springs back. Its date never changes.
@@ -151,7 +151,7 @@ Tried in [its own prototype](https://github.com/davd-snchz/techie/issues/21).
 ### The details and the form
 
 One layer in the centre, over the view it was opened from. On a phone it fills the screen. Reading and editing look alike: words on the left, a calendar on the right, or below on a phone.
-It is day or night like the view under it, so over the Galaxy it is night by default. Opened from its own address, it is over the Timeline.
+It is day or night like the view under it, so over the Galaxy it is night by default. Opened from its own address, it is over the Timeline, and the address that it has over the Galaxy opens it there.
 
 - **Calendar**: two months, or one on a phone, with arrows. It opens on the month of the Next Date. The days of the Application Window are a grey band, the closing date is a black point, or red if it is urgent, and each day of the Event is a burst. A key says so in words, and the dates are always written too.
 - **Details**: the title, the very large count, every date, the website, the Category, the place, where it came from and the description. At the foot, the Status as three tabs, "Edit" as the main button, and "More" with Duplicate, the Feed button and Delete. The website is a link that shows its domain.
