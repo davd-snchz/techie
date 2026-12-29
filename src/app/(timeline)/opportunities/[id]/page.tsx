@@ -1,19 +1,15 @@
 import { useLocale, useTranslations } from 'next-intl';
-import { notFound } from 'next/navigation';
 import { now } from '@/clock';
-import { appDatabase } from '@/database/app';
-import { openOpportunity, type Opportunity } from '@/operations/opportunities';
+import type { Opportunity } from '@/operations/opportunities';
 import { dayInWords } from '@/rules/day';
 import { datesOf, standing } from '@/rules/next-date';
-import { personOrSignIn } from '../../../person';
 import { Layer } from '../../../ui/layer';
 import { TimeLeft } from '../../../ui/time-left';
+import { opportunityAt } from './opportunity';
 import styles from './page.module.css';
 
 export default async function OpportunityPage({ params }: PageProps<'/opportunities/[id]'>) {
-  const person = await personOrSignIn();
-  const opportunity = await openOpportunity(appDatabase(), person, (await params).id);
-  if (!opportunity) notFound();
+  const { person, opportunity } = await opportunityAt(params);
   return <Details opportunity={opportunity} now={now()} timeZone={person.timeZone} />;
 }
 

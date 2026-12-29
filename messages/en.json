@@ -104,6 +104,9 @@
   },
   "OpportunityForm": {
     "new": "Add an Opportunity",
+    "edit": "Edit",
+    "duplicate": "Duplicate",
+    "notSavedYet": "This is a copy, not saved yet. Change the dates for the next round.",
     "title": "Title",
     "applicationWindow": "Applications, when you can apply",
     "event": "Event, when it takes place",
@@ -114,6 +117,7 @@
     "ends": "Ends",
     "oneDateIsEnough": "The day it closes, or the day it starts, is enough.",
     "add": "Add",
+    "save": "Save",
     "notSaved": "That didn't save. Your text is still here, try again.",
     "problems": {
       "title-missing": "Give it a title.",

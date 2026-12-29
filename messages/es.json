@@ -104,6 +104,9 @@
   },
   "OpportunityForm": {
     "new": "Añadir una Oportunidad",
+    "edit": "Editar",
+    "duplicate": "Duplicar",
+    "notSavedYet": "Es una copia y aún no se ha guardado. Cambia las fechas para la próxima ronda.",
     "title": "Título",
     "applicationWindow": "Plazo, cuándo se puede solicitar",
     "event": "Evento, cuándo se celebra",
@@ -114,6 +117,7 @@
     "ends": "Termina",
     "oneDateIsEnough": "Basta con el día en que cierra o el día en que empieza.",
     "add": "Añadir",
+    "save": "Guardar",
     "notSaved": "No se ha guardado. Tu texto sigue aquí, prueba otra vez.",
     "problems": {
       "title-missing": "Ponle un título.",

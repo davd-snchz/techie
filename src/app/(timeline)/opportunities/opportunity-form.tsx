@@ -4,23 +4,32 @@ import { useTranslations } from 'next-intl';
 import { unstable_rethrow } from 'next/navigation';
 import { useActionState, useId, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { readOpportunity, type Problem } from '@/rules/opportunity';
+import { readOpportunity, type OpportunityContent, type Problem } from '@/rules/opportunity';
 import { Button } from '../../ui/button';
 import { Field, Problem as Notice } from '../../ui/field';
-import { addOpportunity } from './actions';
-import { draftIn, unfinished } from './draft';
+import { draftIn, fieldsOf, unfinished } from './draft';
 import styles from './opportunity-form.module.css';
 
 type FieldName = 'title' | 'opens' | 'closes' | 'starts' | 'ends';
 type Answer = { written: FormData; problems: Problem[] } | { written: FormData; failed: true };
 
-export function OpportunityForm() {
+type Props = {
+  /** Saves it and leads elsewhere, or says what prevents it. */
+  save: (form: FormData) => Promise<Problem[]>;
+  /** What is in the form at the start, or nothing. */
+  filledWith?: OpportunityContent;
+  intro?: string;
+  button?: 'add' | 'save';
+};
+
+export function OpportunityForm({ save, filledWith, intro, button = 'add' }: Props) {
   const t = useTranslations('OpportunityForm');
   const id = useId();
-  const [answer, action] = useActionState(save, null);
+  const [answer, action] = useActionState(savingWith(save), null);
   /** What is wrong as the form is now. There is nothing until the person tries to save. */
   const [found, setFound] = useState<Problem[]>();
   const problems = found ?? (answer && 'problems' in answer ? answer.problems : []);
+  const start = filledWith && fieldsOf(filledWith);
   const datesMissing = problems.some(({ field }) => field === 'dates');
 
   function trySaving(event: React.SubmitEvent<HTMLFormElement>) {
@@ -39,7 +48,7 @@ export function OpportunityForm() {
     return {
       name,
       label: t(name),
-      defaultValue: typeof written === 'string' ? written : undefined,
+      defaultValue: typeof written === 'string' ? written : start?.[name],
       problem: problem && t(`problems.${problem.code}`),
     };
   };
@@ -53,6 +62,7 @@ export function OpportunityForm() {
       onSubmit={trySaving}
       onChange={(event) => found && setFound(problemsIn(event.currentTarget))}
     >
+      {intro && <p>{intro}</p>}
       <Field {...field('title')} autoComplete="off" autoFocus />
       <div className={styles.dates} role="group" aria-describedby={datesMissing ? `${id}-dates` : `${id}-enough`}>
         {datesMissing ? (
@@ -81,20 +91,22 @@ export function OpportunityForm() {
           </Notice>
         ))}
         {answer && 'failed' in answer && problems.length === 0 && <Notice>{t('notSaved')}</Notice>}
-        <Button main>{t('add')}</Button>
+        <Button main>{t(button)}</Button>
       </div>
     </form>
   );
 }
 
 /** Whatever goes wrong on the way, what was written stays in the form. */
-async function save(_: Answer | null, written: FormData): Promise<Answer> {
-  try {
-    return { written, problems: await addOpportunity(written) };
-  } catch (error) {
-    unstable_rethrow(error);
-    return { written, failed: true };
-  }
+function savingWith(save: Props['save']) {
+  return async (_: Answer | null, written: FormData): Promise<Answer> => {
+    try {
+      return { written, problems: await save(written) };
+    } catch (error) {
+      unstable_rethrow(error);
+      return { written, failed: true };
+    }
+  };
 }
 
 function problemsIn(element: HTMLFormElement): Problem[] {
