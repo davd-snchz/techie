@@ -7,7 +7,7 @@ import { Field } from '../ui/field';
 import { sendCode } from './actions';
 import styles from './form.module.css';
 
-export function EmailForm({ next }: { next: string }) {
+export function EmailForm({ next, email }: { next: string; email?: string | undefined }) {
   const t = useTranslations('SignIn');
   const [answer, action] = useActionState(sendCode, null);
 
@@ -20,7 +20,7 @@ export function EmailForm({ next }: { next: string }) {
         type="email"
         autoComplete="email"
         placeholder={t('example')}
-        defaultValue={answer?.email}
+        defaultValue={answer?.email ?? email}
         note={t('noPassword')}
         problem={answer ? t(answer.problem) : undefined}
       />

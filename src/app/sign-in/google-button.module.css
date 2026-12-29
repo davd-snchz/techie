@@ -1,0 +1,41 @@
+@font-face {
+  font-family: 'Google Sans';
+  src: url('@fontsource/google-sans/files/google-sans-latin-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+/* The light theme of Google's rules, with its own margins: 12, 10 and 12. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  border: var(--border-hairline) solid var(--google-button-stroke);
+  border-radius: var(--google-button-radius);
+  padding: 0 12px;
+  background: var(--google-button-fill);
+  color: var(--google-button-text);
+  font: 500 14px/20px var(--google-button-font);
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.or {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+}
+
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  border-top: var(--border-hairline) solid var(--role-border);
+}

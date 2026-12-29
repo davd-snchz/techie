@@ -25,6 +25,8 @@ services:
       AUTH_SECRET: ${AUTH_SECRET:?is missing in .env}
       SMTP_URL: ${SMTP_URL:?is missing in .env}
       MAIL_FROM: ${MAIL_FROM:?is missing in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     # Only this computer reaches it here. Visitors come in through whatever stands in front, such as `tunnel`.
     ports:
       - 127.0.0.1:${APP_PORT:-3220}:3000

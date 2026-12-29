@@ -71,5 +71,6 @@ test.describe('a new person who reads Spanish', () => {
 
 test('signing in never leads out of Techie', async ({ page }) => {
   await page.goto('/sign-in?next=https://evil.example/');
-  await expect(page.locator('input[name=next]')).toHaveValue('/');
+  for (const next of await page.locator('input[name=next]').all()) await expect(next).toHaveValue('/');
+  await expect(page.locator('input[name=next]')).toHaveCount(2);
 });

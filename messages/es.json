@@ -12,6 +12,10 @@
   },
   "SignIn": {
     "title": "Entrar",
+    "google": "Continuar con Google",
+    "googleFailed": "No ha funcionado con Google. Prueba otra vez o usa un código.",
+    "googleNeedsCode": "Google no puede confirmar que este correo siga siendo tuyo. Solo esta primera vez, le enviamos un código.",
+    "or": "o",
     "email": "Correo",
     "example": "tu@ejemplo.com",
     "noPassword": "Te enviamos un código. Sin contraseña.",

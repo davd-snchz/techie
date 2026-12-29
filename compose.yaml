@@ -10,6 +10,9 @@ x-techie: &techie
     MAIL_FROM: Techie <techie@example.com>
     PUBLIC_URL: http://localhost:${APP_PORT:-3210}
     AUTH_SECRET: only-for-development-and-known-by-everyone
+    # Only to try Google, from `.env`. Without them Techie does not offer it.
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
 
 services:
   app:

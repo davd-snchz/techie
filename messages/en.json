@@ -12,6 +12,10 @@
   },
   "SignIn": {
     "title": "Sign in",
+    "google": "Continue with Google",
+    "googleFailed": "That did not work with Google. Try again, or use a code.",
+    "googleNeedsCode": "Google cannot confirm that this email is still yours. Only this first time, we send it a code.",
+    "or": "or",
     "email": "Email",
     "example": "you@example.com",
     "noPassword": "We send you a code. No password.",
