@@ -107,7 +107,7 @@
     "title": "Privacidad",
     "controller": "{name} es responsable del tratamiento de tus datos en Techie. Para cualquier cosa sobre ellos, escribe a <email></email>.",
     "kept": "Qué guardamos",
-    "account": "Tu correo, para enviarte códigos, y tu nombre público.",
+    "account": "Tu correo, para enviarte códigos y avisarte si cambia, y tu nombre público.",
     "google": "Si entras con Google, el número que identifica tu cuenta de Google. No pedimos tu nombre ni tu foto. Google sabe que entras en Techie.",
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
     "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas.",
@@ -131,8 +131,27 @@
     "keep": "Seguir con la de {account}"
   },
   "CodeEmail": {
-    "subject": "{code} es tu código de Techie",
-    "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, puedes ignorar este correo.\n\nSi Techie dice que se han pedido demasiados códigos, abre este enlace en el navegador en el que quieres entrar y pide otro:\n{link}\n"
+    "tooMany": "Si Techie dice que se han pedido demasiados códigos, abre este enlace en ese mismo navegador y pide otro:\n{link}",
+    "sign-in": {
+      "subject": "{code} es tu código de Techie",
+      "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, puedes ignorar este correo."
+    },
+    "change-email": {
+      "subject": "{code} es tu código para cambiar tu correo de Techie",
+      "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste, para cambiar el correo de tu cuenta. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, alguien ha entrado en tu cuenta. Sin este código no puede quedársela: no se lo des a nadie y cierra en Ajustes la sesión de los dispositivos que no reconozcas:\n{settings}"
+    },
+    "link-google": {
+      "subject": "{code} es tu código para vincular Google a Techie",
+      "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste, para vincular una cuenta de Google a la tuya. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, alguien ha entrado en tu cuenta. Sin este código no puede quedársela: no se lo des a nadie y cierra en Ajustes la sesión de los dispositivos que no reconozcas:\n{settings}"
+    },
+    "new-email": {
+      "subject": "{code} es tu código para usar este correo en Techie",
+      "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste, para que esta dirección sea el correo de tu cuenta. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, puedes ignorar este correo, y no le des el código a nadie."
+    }
+  },
+  "EmailChangedEmail": {
+    "subject": "El correo de tu cuenta de Techie ha cambiado",
+    "text": "{publicName}, esta dirección ya no abre tu cuenta de Techie. Hemos cerrado la sesión en tus otros dispositivos.\n\nSi lo has hecho tú, no tienes que hacer nada más.\n\nSi no has sido tú, {google, select, true {entra con Google, vuelve a cambiar el correo y cierra la sesión en los dispositivos que no reconozcas:\n{settings}} other {es probable que otra persona pueda leer los correos de esta dirección, así que cambia su contraseña. No podemos recuperar la cuenta a mano.}}\n"
   },
   "Layer": {
     "close": "Cerrar"
