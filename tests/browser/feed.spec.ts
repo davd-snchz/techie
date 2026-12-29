@@ -365,10 +365,10 @@ test('an author keeps their Posts right: they edit one, bring it back once it ha
       await expect(main(visitor).getByText('Evening course')).toHaveCount(0);
       await visitor.goto(`${address}/edit`);
       await expect(visitor).toHaveURL(/\/sign-in\?next=/);
-      await signUp(visitor, 'mallory@example.com', 'Mallory');
+      await signUp(visitor, 'olive@example.com', 'Olive');
       await expect(visitor).toHaveURL(address);
       await expect(main(visitor).getByRole('link', { name: 'Edit' })).toHaveCount(0);
-    });
+    }, visitorAt('198.51.100.62'));
   });
 
   await test.step('it is among theirs, and a corrected date brings it back', async () => {
