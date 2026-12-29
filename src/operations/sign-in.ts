@@ -1,8 +1,8 @@
 import { APIError } from 'better-auth/api';
-import { DatabaseError } from 'pg';
 import { codeTries, type Auth } from '@/auth/auth';
 import { withCodesOf } from '@/auth/code-key';
 import { accountNotFinished, openHeldAccount, sealHeldAccount } from '@/auth/held-account';
+import { isQueryFailed } from '@/database/query-failed';
 import { emailAddress } from '@/rules/email';
 import type { Language } from '@/rules/language';
 import { publicName } from '@/rules/public-name';
@@ -161,6 +161,6 @@ const errorCode = (error: unknown) => (error instanceof APIError ? error.body?.c
 /** The unique index of the database that refused something, if that is what happened. */
 function alreadyUsed(error: unknown): string | undefined {
   for (let cause = error; cause instanceof Error; cause = cause.cause) {
-    if (cause instanceof DatabaseError && cause.code === '23505') return cause.constraint;
+    if (isQueryFailed(cause) && cause.code === '23505') return cause.constraint;
   }
 }
