@@ -8,7 +8,7 @@ import type { Person } from '@/operations/sign-in';
 import { isCalendarDay } from '@/rules/day';
 import { categories, statuses } from '@/rules/opportunity';
 import { draftOf, writtenOpportunity } from './opportunity-fields';
-import { alreadySaid, toolProblem } from './opportunity-problems';
+import { alreadySaid, toolProblem, toolWarning } from './opportunity-problems';
 import { readable } from './reading';
 import { failure, foundResult, opportunityResult, result } from './results';
 
@@ -95,14 +95,22 @@ Dates must be the ones of the source:
 - With a time, use the source's time zone if it is clear. If not, leave "time_zone" out to use the person's. Say which one you used.
 
 Keep the title as in the source. Write the description in the person's language. Leave "status" out unless the person \
-asks for one.`,
+asks for one.
+
+If the answer has "errors", nothing was saved. A possible duplicate or a date that has passed is refused the first time: \
+tell the person, and repeat with "allow_duplicate" or "allow_passed" only if they want it.`,
       inputSchema: readable(writtenOpportunity),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     counted(async ({ written, misshapen }) => {
-      const created = await createFromAi(database, person, { draft: draftOf(written), complete: misshapen.length === 0 }, now);
-      if (created.is === 'created') return result(opportunityResult(created.opportunity, seen));
-      return failure(...misshapen, ...created.problems.map(toolProblem).filter((problem) => !alreadySaid(problem, misshapen)));
+      const allowed = { duplicate: written.allow_duplicate === true, passed: written.allow_passed === true };
+      const created = await createFromAi(database, person, { draft: draftOf(written), complete: misshapen.length === 0, allowed }, now);
+      if (created.is === 'refused') {
+        const wrong = created.problems.map(toolProblem).filter((problem) => !alreadySaid(problem, misshapen));
+        return failure(...misshapen, ...wrong, ...created.doubts.map((doubt) => toolWarning(doubt, publicUrl)));
+      }
+      const warnings = created.warnings.filter(({ code }) => code !== 'date-passed').map((warning) => toolWarning(warning, publicUrl));
+      return result({ ...opportunityResult(created.opportunity, seen), ...(warnings.length > 0 && { warnings }) });
     }),
   );
 }

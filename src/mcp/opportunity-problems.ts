@@ -1,9 +1,17 @@
 import { categories, descriptionLength, modes, titleLength, type Problem } from '@/rules/opportunity';
-import type { ToolProblem } from './results';
+import type { Warning } from '@/rules/warnings';
+import { opportunityMentioned, type ToolProblem } from './results';
 
 /** What prevents saving, for whoever has to put it right without seeing any form. */
 export function toolProblem({ field, code }: Problem): ToolProblem {
   return { code: code.replaceAll('-', '_'), field: fieldOf(field) + (partOfDate[code] ?? ''), what_to_do: whatToDo[code] };
+}
+
+/** What looks odd: a doubt, which prevents saving until it is allowed, or only something to tell the person. */
+export function toolWarning(warning: Warning, publicUrl: string): ToolProblem {
+  const { field, code } = warning;
+  const said = { code: code.replaceAll('-', '_'), field: fieldOf(field), what_to_do: whatToSay[code] };
+  return code === 'possible-duplicate' ? { ...said, opportunity: opportunityMentioned(warning.other, publicUrl) } : said;
 }
 
 /** What an AI calls a field of the rules. */
@@ -43,6 +51,15 @@ const whatToDo: Record<Problem['code'], string> = {
   'not-a-category': `Send one of: ${categories.join(', ')}. If none fits, leave it out.`,
   'not-a-mode': `Send one of: ${modes.join(', ')}. If the source does not say it, leave it out.`,
   'description-too-long': `Shorten it to ${descriptionLength} characters at most.`,
+};
+
+const whatToSay: Record<Warning['code'], string> = {
+  'date-passed':
+    'Nothing was saved: this date has already passed. Read its year again and tell the person. If they want it as it is, repeat with "allow_passed": true.',
+  'possible-duplicate':
+    'Nothing was saved: the person already has "opportunity", which has the same link, or the same title and a date. Tell them. If they want both, repeat with "allow_duplicate": true.',
+  'closes-after-start': 'Saved, but applications close after the event starts. Check both dates in the source, and tell the person.',
+  'far-away': 'Saved, but it is more than a year and a half away. Check the year in the source, and tell the person.',
 };
 
 /** Whether the AI already knows of it: a field with another shape was read as if it were not there. */

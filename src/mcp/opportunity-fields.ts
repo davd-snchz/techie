@@ -27,15 +27,16 @@ export const writtenOpportunity = described(['title'], {
   place: z.string().optional(),
   category: z.string().meta({ enum: [...categories] }).optional(),
   status: z.enum(statuses).optional().describe('Without it, pending. Only when the person says that they have applied or do not want it'),
+  allow_duplicate: z.boolean().optional().describe('Only after the error possible_duplicate, if the person wants both'),
+  allow_passed: z.boolean().optional().describe('Only after the error date_passed, if the person says that the date is right'),
 });
 
 /** The same, as the rules read it. */
 export function draftOf(written: z.output<typeof writtenOpportunity>): OpportunityDraft & { status?: Status | undefined } {
-  const { application_window: applicationWindow, event, title = '', status, ...rest } = written;
+  const { application_window: applicationWindow, event, title = '', ...rest } = written;
   return {
     ...rest,
     title,
-    status,
     applicationWindow: applicationWindow ? { opens: dateOf(applicationWindow.opens), closes: dateOf(applicationWindow.closes) } : null,
     event: event ? { starts: dateOf(event.starts), ends: dateOf(event.ends) } : null,
   };

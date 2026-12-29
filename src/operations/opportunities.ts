@@ -135,7 +135,7 @@ export async function discardedOpportunities(database: Database, person: Person)
  * Timeline. The latest goes first. `except` is the original of a duplicate, which is no surprise.
  */
 export async function comparableOpportunities(
-  database: Database,
+  database: Pick<Database, 'select'>,
   person: Person,
   { except }: { except?: string } = {},
 ): Promise<Comparable[]> {

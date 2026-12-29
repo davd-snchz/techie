@@ -294,6 +294,77 @@ describe('create_opportunity', () => {
     const { answer } = await ai.use('create_opportunity', { title: 'Grant', application_window: window, event: null, link: null, category: null, status: null });
     expect(answer).toMatchObject({ status: 'pending', application_window: { opens: null, closes: { date: '2027-03-20' } }, event: null });
   });
+
+  const window = (closing: string) => ({ application_window: { closes: { date: closing } } });
+
+  test('saves nothing if it could be a duplicate, says of which one, and saves it when told that it is not', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const link = await has('Beca Aurora', { ...closes('2027-03-20'), link: 'https://example.org/grant' }, 'discarded');
+    const again = { title: 'Aurora grant', ...window('2027-04-20'), link: 'http://www.example.org/grant/' };
+
+    const refused = await ai.use('create_opportunity', again);
+    expect(refused.failed).toBe(true);
+    expect(refused.answer.errors).toEqual([
+      {
+        code: 'possible_duplicate',
+        field: 'link',
+        what_to_do: expect.stringContaining('"allow_duplicate": true'),
+        opportunity: { id: link, url: `https://techie.example/opportunities/${link}`, status: 'discarded', text: { title: 'Beca Aurora' } },
+      },
+    ]);
+    const sameTitle = await ai.use('create_opportunity', { title: 'beca aurora', ...window('2027-03-20') });
+    expect(sameTitle.answer.errors).toMatchObject([{ code: 'possible_duplicate', field: 'title' }]);
+    expect((await ai.use('find_opportunities')).answer.total).toBe(0);
+
+    expect((await ai.use('create_opportunity', { ...again, allow_passed: true })).failed).toBe(true);
+    expect((await ai.use('create_opportunity', { ...again, allow_duplicate: true })).failed).toBe(false);
+    expect(titles(await ai.use('find_opportunities'))).toEqual(['Aurora grant']);
+  });
+
+  test('saves nothing if a date has passed, and saves it when told that it is right', async () => {
+    const { ai } = await someone(await start(), 'Ada');
+    const old = { title: 'Grant', ...window('2026-03-20'), event: { starts: { date: '2026-05-01' }, ends: { date: '2026-05-02' } } };
+
+    const refused = await ai.use('create_opportunity', old);
+    expect(refused.failed).toBe(true);
+    const passed = { code: 'date_passed', what_to_do: expect.stringContaining('"allow_passed": true') };
+    expect(refused.answer.errors).toEqual([
+      { ...passed, field: 'application_window.closes' },
+      { ...passed, field: 'event.ends' },
+    ]);
+    expect((await ai.use('find_opportunities', { include_passed: true })).answer.total).toBe(0);
+
+    expect((await ai.use('create_opportunity', { ...old, allow_duplicate: true })).failed).toBe(true);
+    expect(await ai.use('create_opportunity', { ...old, allow_passed: true })).toMatchObject({ failed: false, answer: { passed: true } });
+    // Once applied, it is expected that the window has closed.
+    const applied = { title: 'Applied', ...window('2027-03-01'), event: { starts: { date: '2027-05-01' } }, status: 'applied' };
+    expect((await ai.use('create_opportunity', applied)).failed).toBe(false);
+  });
+
+  test('says what it doubts together with what is wrong', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    await has('Grant', closes('2026-03-20'));
+    const { answer } = await ai.use('create_opportunity', { title: 'Grant', ...window('2026-03-20'), link: 'example.org', notes: 'x' });
+    expect(answer.errors.map(({ code }: { code: string }) => code)).toEqual(['unknown_field', 'not_a_link', 'date_passed', 'possible_duplicate']);
+  });
+
+  test('saves what is only odd, and says it', async () => {
+    const { ai } = await someone(await start(), 'Ada');
+    const odd = { title: 'Fair', ...window('2027-05-02'), event: { starts: { date: '2027-05-01' }, ends: { date: '2029-05-03' } } };
+    const { failed, answer } = await ai.use('create_opportunity', odd);
+    expect(failed).toBe(false);
+    expect(answer.warnings).toEqual([
+      { code: 'closes_after_start', field: 'application_window.closes', what_to_do: expect.any(String) },
+      { code: 'far_away', field: 'event.ends', what_to_do: expect.any(String) },
+    ]);
+  });
+
+  test('saves only one of two that are the same and arrive at once', async () => {
+    const { ai } = await someone(await start(), 'Ada');
+    const all = await Promise.all(Array.from({ length: 8 }, () => ai.use('create_opportunity', { title: 'Grant', ...window('2027-03-20') })));
+    expect(all.filter(({ failed }) => !failed)).toHaveLength(1);
+    expect((await ai.use('find_opportunities')).answer.total).toBe(1);
+  });
 });
 
 test('the AI of one person cannot reach what is of another', async () => {
