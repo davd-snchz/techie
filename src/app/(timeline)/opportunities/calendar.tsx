@@ -5,14 +5,12 @@ import { useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { dayLater, marksOn, monthLater, monthOf, sameDayLater, weeksOf, type Mark } from '@/rules/calendar';
 import { fullDay, monthInWords, weekdays } from '@/rules/day';
-import type { DateName, DateSeen } from '@/rules/next-date';
+import { dateNames, type DateName, type DateSeen } from '@/rules/next-date';
 import choiceStyles from '../../ui/choice.module.css';
 import { Icon } from '../../ui/icons';
 import unseen from '../../ui/unseen.module.css';
 import styles from './calendar.module.css';
 import { usePhone } from './use-phone';
-
-const dateNames: DateName[] = ['opens', 'closes', 'starts', 'ends'];
 
 type Props = {
   dates: DateSeen[];

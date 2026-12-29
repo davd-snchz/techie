@@ -1,11 +1,9 @@
 import { hasTime } from '@/rules/exact-date';
-import type { DateName } from '@/rules/next-date';
+import { dateNames, type DateName } from '@/rules/next-date';
 import type { DraftDate, ExactDate, OpportunityContent, OpportunityDraft } from '@/rules/opportunity';
 
 /** What a field is given when it has something in it that is not a whole date, or a whole time. */
 export const unfinished = 'unfinished';
-
-export const dateNames = ['opens', 'closes', 'starts', 'ends'] as const satisfies DateName[];
 
 /** What each field says, or nothing if it is not there. */
 export type Fields = (name: string) => string | undefined;

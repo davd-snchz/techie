@@ -6,7 +6,7 @@ import { useActionState, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { monthOf, monthToOpen } from '@/rules/calendar';
 import { calendarDay } from '@/rules/day';
-import { datesWritten, type DateName, type DateSeen } from '@/rules/next-date';
+import { dateNames, datesWritten, type DateName, type DateSeen } from '@/rules/next-date';
 import {
   categories,
   descriptionLength,
@@ -26,7 +26,7 @@ import { Options } from '../../ui/options';
 import beside from './beside-calendar.module.css';
 import { Calendar } from './calendar';
 import { DateField } from './date-field';
-import { dateNames, draftIn, fieldsIn, fieldsOf, unfinished } from './draft';
+import { draftIn, fieldsIn, fieldsOf, unfinished } from './draft';
 import styles from './opportunity-form.module.css';
 import { useWarningWords } from './warning-words';
 

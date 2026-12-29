@@ -2,7 +2,9 @@ import { calendarDay, daysBetween, endOfDay } from './day';
 import { convert, dateSoFar, hasTime, momentOf, type Converted } from './exact-date';
 import type { DraftDate, ExactDate, OpportunityDates, OpportunityDraft, Status } from './opportunity';
 
-export type DateName = 'opens' | 'closes' | 'starts' | 'ends';
+/** In the order in which they come. */
+export const dateNames = ['opens', 'closes', 'starts', 'ends'] as const;
+export type DateName = (typeof dateNames)[number];
 
 /** A date of an Opportunity, as it is for one person at one moment. */
 export type DateSeen = Converted & {

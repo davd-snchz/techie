@@ -1,4 +1,4 @@
-import { datesOf, type DateName, type DateSeen } from './next-date';
+import { dateNames, datesOf, type DateName, type DateSeen } from './next-date';
 import type { OpportunityDates, Status } from './opportunity';
 import type { Ahead } from './who-speaks-first';
 
@@ -16,8 +16,6 @@ export type Branch = {
 /** An Opportunity with its branches. */
 export type Limb<Dated> = Ahead<Dated> & { branches: Branch[] };
 
-const inTime: DateName[] = ['opens', 'closes', 'starts', 'ends'];
-
 /** One branch for each date still ahead: first the Next Date, and then what comes after it in the Opportunity. */
 export function branchesOf(
   { opportunity, next }: Pick<Ahead<OpportunityDates & { status: Status }>, 'opportunity' | 'next'>,
@@ -30,7 +28,7 @@ export function branchesOf(
   const lasts = !!starts && !!ends && ends.day !== starts.day;
 
   const others = dates.filter(
-    ({ name, passed }) => !passed && inTime.indexOf(name) > inTime.indexOf(next.name) && (name !== 'ends' || lasts),
+    ({ name, passed }) => !passed && dateNames.indexOf(name) > dateNames.indexOf(next.name) && (name !== 'ends' || lasts),
   );
   return [next, ...others].map((date) => ({
     date,
