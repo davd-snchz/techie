@@ -86,3 +86,17 @@ test('what is half written or wrong is not judged', () => {
   expect(say({ opens: '2027-03-01' })).toEqual([]);
   expect(say({ closes: '2027-02-30', starts: 'unfinished' })).toEqual([]);
 });
+
+test('a possible duplicate is said where they are the same, after the dates and with the other one', () => {
+  const other = { id: 'aurora', title: 'Beca Aurora', status: 'discarded', link: 'https://example.com/aurora', ...datesOnly('2027-03-01') } as const;
+  const about = (more: Partial<OpportunityDraft>) => warningsAbout(draft({ closes: '2027-03-01' }, more), { others: [other], now, timeZone: madrid });
+
+  expect(about({ link: 'https://example.com/aurora' })).toEqual([
+    { field: 'closes', code: 'date-passed', moved: { closes: '2028-03-01' } },
+    { field: 'link', code: 'possible-duplicate', other },
+  ]);
+  expect(about({ title: 'Beca Aurora' })).toMatchObject([{ code: 'date-passed' }, { field: 'title', code: 'possible-duplicate', other }]);
+  expect(about({ title: 'Beca Boreal' })).toHaveLength(1);
+});
+
+const datesOnly = (closes: string) => ({ applicationWindow: { opens: null, closes: { date: closes } }, event: null });

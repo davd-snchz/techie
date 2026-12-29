@@ -2,21 +2,29 @@ import { sameDayLater } from './calendar';
 import { calendarDay } from './day';
 import { datesWritten, type DateName, type DateSeen } from './next-date';
 import type { OpportunityDraft, Status } from './opportunity';
+import { possibleDuplicate, type Comparable } from './possible-duplicate';
 
 /** Something that looks odd, and may be right. It never prevents saving. */
 export type Warning =
   /** `moved` is the day of each date to change, so that this one is ahead again. */
   | { field: DateName; code: 'date-passed'; moved: Partial<Record<DateName, string>> }
   | { field: 'closes'; code: 'closes-after-start' }
-  | { field: DateName; code: 'far-away' };
+  | { field: DateName; code: 'far-away' }
+  /** `field` is what both have the same. */
+  | { field: 'link' | 'title'; code: 'possible-duplicate'; other: Comparable };
 
-type Given = { now: Date; timeZone: string };
+type Given = {
+  /** What the person already has, if this is going to enter their Timeline. Without it no duplicate is looked for. */
+  others?: Comparable[];
+  now: Date;
+  timeZone: string;
+};
 type Draft = OpportunityDraft & { status?: Status };
 
 const farAwayMonths = 18;
 
 /** All that looks odd in what a person or their AI has written so far, even if it is not finished. */
-export function warningsAbout(draft: Draft, { now, timeZone }: Given): Warning[] {
+export function warningsAbout(draft: Draft, { others = [], now, timeZone }: Given): Warning[] {
   const dates = seen(draft, now, timeZone);
   const { opens, closes, starts, ends } = dates;
   const warnings: Warning[] = [];
@@ -33,6 +41,9 @@ export function warningsAbout(draft: Draft, { now, timeZone }: Given): Warning[]
     const far = part.find((date) => date && date.day > near);
     if (far) warnings.push({ field: far.name, code: 'far-away' });
   }
+
+  const twin = possibleDuplicate(draft, others, timeZone);
+  if (twin) warnings.push({ field: twin.same, code: 'possible-duplicate', other: twin.other });
   return warnings;
 }
 
