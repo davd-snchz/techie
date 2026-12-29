@@ -89,7 +89,7 @@ test.describe('a person who reads English', () => {
 
   test('picks the dates on the calendar and adds everything else', async ({ page }) => {
     await page.goto('/opportunities/new');
-    await signUp(page, 'mary@example.com', 'Mary');
+    await signUp(page, 'joan@example.com', 'Joan');
     const layer = page.getByRole('dialog', { name: 'Add an Opportunity' });
     const calendar = layer.getByRole('group', { name: 'Calendar' });
     const month = (name: string) => calendar.getByRole('grid', { name });
@@ -165,6 +165,20 @@ test.describe('a person who reads English', () => {
     await expect(details.getByRole('definition').filter({ hasText: /^(Conference or talk|In person|Sala Verdi, Madrid)$/ })).toHaveCount(3);
     await expect(details.getByText('<b>a laptop</b> https://example.org')).toBeVisible();
     await expect(details.getByRole('table', { name: 'March 2027' }).getByRole('cell', { name: '20 applications close' })).toBeVisible();
+
+    await test.step('editing opens with everything in sight, and saving loses nothing', async () => {
+      await details.getByRole('link', { name: 'Edit' }).click();
+      const form = page.getByRole('dialog', { name: 'Edit' });
+      await expect(form.getByRole('grid', { name: 'March 2027' })).toBeVisible();
+      await expect(form.getByRole('button', { name: 'Saturday 20 March 2027, applications close' })).toBeVisible();
+      await expect(form.getByLabel('Conference or talk')).toBeChecked();
+      await form.getByLabel('Place').fill('Sala Grande, Madrid');
+      await form.getByRole('button', { name: 'Save' }).click();
+      await expect(details.getByText('Sala Grande, Madrid')).toBeVisible();
+      await expect(details.getByRole('link', { name: 'www.example.com' })).toBeVisible();
+      await expect(details.getByRole('definition').filter({ hasText: /^(Conference or talk|In person)$/ })).toHaveCount(2);
+      await expect(details.getByText('<b>a laptop</b> https://example.org')).toBeVisible();
+    });
 
     await test.step('on a phone there is one month, that of the Next Date', async () => {
       await page.setViewportSize({ width: 390, height: 844 });

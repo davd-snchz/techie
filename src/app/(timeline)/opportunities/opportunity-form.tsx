@@ -4,18 +4,26 @@ import { useTranslations } from 'next-intl';
 import { unstable_rethrow } from 'next/navigation';
 import { useActionState, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { monthOf } from '@/rules/calendar';
+import { monthOf, monthToOpen } from '@/rules/calendar';
 import { calendarDay } from '@/rules/day';
 import { datesWritten, type DateName } from '@/rules/next-date';
-import { categories, descriptionLength, modes, readOpportunity, type OpportunityDraft, type Problem } from '@/rules/opportunity';
+import {
+  categories,
+  descriptionLength,
+  modes,
+  readOpportunity,
+  type OpportunityContent,
+  type OpportunityDraft,
+  type Problem,
+  type Status,
+} from '@/rules/opportunity';
 import { Button } from '../../ui/button';
 import { Field, LongField, Problem as Notice } from '../../ui/field';
-import { Icon, type IconName } from '../../ui/symbol';
+import { Icon, type IconName } from '../../ui/icons';
 import { Options } from '../../ui/options';
-import { addOpportunity } from './actions';
 import beside from './beside-calendar.module.css';
 import { Calendar } from './calendar';
-import { draftIn, unfinished } from './draft';
+import { draftIn, fieldsOf, unfinished } from './draft';
 import styles from './opportunity-form.module.css';
 
 type FieldName = Exclude<Problem['field'], 'dates'> | 'place';
@@ -24,19 +32,33 @@ type Answer = { written: FormData; problems: Problem[] } | { written: FormData; 
 /** Each date that is picked leads to the one that ends its part, if it is still empty. */
 const nextToPick: Partial<Record<DateName, DateName>> = { opens: 'closes', starts: 'ends' };
 
-/** `now` and the time zone of the person are for the calendar, which draws their dates. */
-export function OpportunityForm({ now, timeZone }: { now: Date; timeZone: string }) {
+type Props = {
+  /** Saves it and leads elsewhere, or says what prevents it. */
+  save: (form: FormData) => Promise<Problem[]>;
+  /** What is in the form at the start, or nothing. */
+  filledWith?: OpportunityContent;
+  /** The Status it has or will have, which the calendar needs to know what is Urgent. */
+  status?: Status;
+  /** The moment and the time zone of the person, for the calendar. */
+  now: Date;
+  timeZone: string;
+  intro?: string;
+  button?: 'add' | 'save';
+};
+
+export function OpportunityForm({ save, filledWith, status = 'pending', now, timeZone, intro, button = 'add' }: Props) {
   const t = useTranslations('OpportunityForm');
   const names = useTranslations('Opportunity');
   const id = useId();
-  const [answer, action] = useActionState(save, null);
+  const [answer, action] = useActionState(savingWith(save), null);
   /** What is wrong as the form is now. There is nothing until the person tries to save. */
   const [found, setFound] = useState<Problem[]>();
   const problems = found ?? (answer && 'problems' in answer ? answer.problems : []);
+  const start = filledWith && fieldsOf(filledWith);
   const form = useRef<HTMLFormElement>(null);
   /** What the calendar draws. The fields keep what was written. */
-  const [draft, setDraft] = useState<OpportunityDraft>(() => draftIn(new FormData()));
-  const [picking, setPicking] = useState<DateName>('closes');
+  const [draft, setDraft] = useState<OpportunityDraft>(() => filledWith ?? draftIn(new FormData()));
+  const [picking, setPicking] = useState<DateName>(filledWith && !filledWith.applicationWindow ? 'starts' : 'closes');
   const today = calendarDay(now, timeZone);
   const datesMissing = problems.some(({ field }) => field === 'dates');
 
@@ -73,7 +95,7 @@ export function OpportunityForm({ now, timeZone }: { now: Date; timeZone: string
     return {
       name,
       label: t(name),
-      defaultValue: typeof written === 'string' ? written : undefined,
+      defaultValue: typeof written === 'string' ? written : start?.[name],
       problem: problem && t(`problems.${problem.code}`),
     };
   };
@@ -92,6 +114,7 @@ export function OpportunityForm({ now, timeZone }: { now: Date; timeZone: string
       onSubmit={trySaving}
       onChange={(event) => read(event.currentTarget)}
     >
+      {intro && <p>{intro}</p>}
       <Field {...field('title')} autoComplete="off" autoFocus />
       <div className={styles.dates} role="group" aria-describedby={datesMissing ? `${id}-dates` : `${id}-enough`}>
         {datesMissing ? (
@@ -114,13 +137,13 @@ export function OpportunityForm({ now, timeZone }: { now: Date; timeZone: string
       </div>
       <div className={beside.calendar}>
         <Calendar
-          dates={datesWritten({ ...draft, status: 'pending' }, now, timeZone)}
+          dates={datesWritten({ ...draft, status }, now, timeZone)}
           today={today}
-          opensOn={monthOf(today)}
+          opensOn={filledWith ? monthToOpen({ ...filledWith, status }, now, timeZone) : monthOf(today)}
           picking={{ name: picking, onChoose: setPicking, onPick: pick }}
         />
       </div>
-      <details className={styles.more}>
+      <details className={styles.more} open={!!filledWith}>
         <summary>
           <Icon name="next" />
           {t('moreDetails')}
@@ -141,20 +164,22 @@ export function OpportunityForm({ now, timeZone }: { now: Date; timeZone: string
           </Notice>
         ))}
         {answer && 'failed' in answer && problems.length === 0 && <Notice>{t('notSaved')}</Notice>}
-        <Button main>{t('add')}</Button>
+        <Button main>{t(button)}</Button>
       </div>
     </form>
   );
 }
 
 /** Whatever goes wrong on the way, what was written stays in the form. */
-async function save(_: Answer | null, written: FormData): Promise<Answer> {
-  try {
-    return { written, problems: await addOpportunity(written) };
-  } catch (error) {
-    unstable_rethrow(error);
-    return { written, failed: true };
-  }
+function savingWith(save: Props['save']) {
+  return async (_: Answer | null, written: FormData): Promise<Answer> => {
+    try {
+      return { written, problems: await save(written) };
+    } catch (error) {
+      unstable_rethrow(error);
+      return { written, failed: true };
+    }
+  };
 }
 
 function problemsIn(element: HTMLFormElement): Problem[] {

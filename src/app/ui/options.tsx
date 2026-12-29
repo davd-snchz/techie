@@ -1,4 +1,4 @@
-import { Icon, type IconName } from './symbol';
+import { Icon, type IconName } from './icons';
 import styles from './options.module.css';
 
 type Props = {

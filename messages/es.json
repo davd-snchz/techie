@@ -77,6 +77,8 @@
       "Pacific": "Pacífico",
       "other": "Otras"
     },
+    "opportunities": "Tus Oportunidades",
+    "discarded": "Descartadas",
     "signOut": "Cerrar sesión"
   },
   "YourData": {
@@ -163,10 +165,39 @@
       "in-person": "Presencial",
       "online": "En línea",
       "both": "Ambas"
-    }
+    },
+    "discarded": "Descartada",
+    "didYouApply": "¿La solicitaste?",
+    "comesBack": "El plazo ya cerró, pero el evento aún no ha terminado.",
+    "iApplied": "La solicité",
+    "edit": "Editar",
+    "more": "Más",
+    "duplicate": "Duplicar",
+    "delete": "Eliminar",
+    "deleteThis": "¿Eliminar «{title}»?",
+    "permanent": "Es definitivo y no se puede deshacer.",
+    "cancel": "Cancelar",
+    "notDeleted": "No se ha eliminado. Prueba otra vez."
+  },
+  "Status": {
+    "label": "Estado",
+    "pending": "Pendiente",
+    "applied": "Solicitada",
+    "discarded": "Descartada",
+    "changed": {
+      "pending": "Vuelve a estar pendiente.",
+      "applied": "Solicitada.",
+      "appliedWithEvent": "Solicitada. El evento sigue a la vista.",
+      "discarded": "Descartada. Puedes recuperarla desde Ajustes."
+    },
+    "undo": "Deshacer",
+    "notSaved": "No se ha guardado. Prueba otra vez."
   },
   "OpportunityForm": {
     "new": "Añadir una Oportunidad",
+    "edit": "Editar",
+    "duplicate": "Duplicar",
+    "notSavedYet": "Es una copia y aún no se ha guardado. Cambia las fechas para la próxima ronda.",
     "title": "Título",
     "applicationWindow": "Plazo, cuándo se puede solicitar",
     "event": "Evento, cuándo se celebra",
@@ -185,6 +216,7 @@
     "notSet": "Sin indicar",
     "upTo": "Hasta {characters, number} caracteres.",
     "add": "Añadir",
+    "save": "Guardar",
     "notSaved": "No se ha guardado. Tu texto sigue aquí, prueba otra vez.",
     "problems": {
       "title-missing": "Ponle un título.",
@@ -231,6 +263,13 @@
       "starts": "primer día del evento",
       "ends": "último día del evento"
     }
+  },
+  "Discarded": {
+    "title": "Descartadas",
+    "back": "Ajustes",
+    "none": "No hay nada descartado.",
+    "recover": "Recuperar",
+    "recovered": "«{title}» vuelve a estar pendiente."
   },
   "AlmostOutEmail": {
     "subject": "Techie ha enviado el {percentage} % de los correos del día",

@@ -6,14 +6,21 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef } from 'react';
 import styles from './layer.module.css';
 
-type Props = { title: string; under: string; wide?: boolean; children: React.ReactNode };
+type Props = {
+  title: string;
+  under: string;
+  wide?: boolean;
+  /** What can be done with it, always in sight. */
+  foot?: React.ReactNode;
+  children: React.ReactNode;
+};
 
 /**
  * What is read or written over a view, without leaving it. On a phone it fills the screen. Its page has an
  * address of its own, and closing it leads to `under`, the address of the view. `wide` leaves room for
  * a calendar beside the words.
  */
-export function Layer({ title, under, wide = false, children }: Props) {
+export function Layer({ title, under, wide = false, foot, children }: Props) {
   const t = useTranslations('Layer');
   const router = useRouter();
   const id = useId();
@@ -37,6 +44,8 @@ export function Layer({ title, under, wide = false, children }: Props) {
       className={`${styles.layer} ${wide ? styles.wide : ''}`}
       aria-labelledby={id}
       onCancel={(event) => {
+        // React also tells it about a question asked over the layer, which closes alone.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         router.push(under);
       }}
@@ -50,6 +59,7 @@ export function Layer({ title, under, wide = false, children }: Props) {
         </Link>
       </header>
       <div className={styles.content}>{children}</div>
+      {foot && <footer className={styles.foot}>{foot}</footer>}
     </dialog>
   );
 }

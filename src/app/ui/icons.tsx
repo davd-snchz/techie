@@ -1,7 +1,9 @@
 import type { Category } from '@/rules/opportunity';
-import styles from './symbol.module.css';
 
-/** The icons of the brand, from `brand/templates/ui/icons.mjs`. Next.js keeps the name `icon.tsx` for itself. */
+/**
+ * The icons of the brand, on a grid of 24. Their paths are those of `brand/templates/ui/icons.mjs`. The file is
+ * not `icon.tsx`, which Next.js would take for the icon of the site.
+ */
 const paths = {
   open: 'M9 3H21V15L18.2 12.2L18 8.2L5 21L3 19L15.8 6L11.8 5.8Z',
   previous: 'M17 2V22L4 12Z',
@@ -14,14 +16,21 @@ const paths = {
   talk: 'M2 3H22V16H12L6 22V16H2ZM6 7V9H18V7ZM6 11V13H14V11Z',
   meetup: 'M7 3L11 7.5L7 12L3 7.5ZM17 3L21 7.5L17 12L13 7.5ZM1 21L4 13L7 15L10 13L12 18L14 13L17 15L20 13L23 21Z',
   other: 'M12 1L23 12L12 23L1 12ZM12 5L5 12L12 19L19 12Z',
+  date: 'M6 1H8.5V4H15.5V1H18V4H22V22H2V4H6ZM4.2 9V19.8H19.8V9Z',
+  duplicate:
+    'M2 2H15V6H22V22H8V17H2ZM4.2 4.2V14.8H8V6H12.8V4.2ZM13.9 9.5V12.9H10.5V15.1H13.9V18.5H16.1V15.1H19.5V12.9H16.1V9.5Z',
+  edit: 'M16.5 2L22 7.5L8 21.5L2 22L2.5 16ZM16.5 5.2L14.6 7.1L16.9 9.4L18.8 7.5Z',
+  more: 'M12 1.5L14.6 4.5L12 7.5L9.4 4.5ZM12 9L14.6 12L12 15L9.4 12ZM12 16.5L14.6 19.5L12 22.5L9.4 19.5Z',
+  remove: 'M8.5 2H15.5L16.5 5H22V7.5H20L18.5 22H5.5L4 7.5H2V5H7.5ZM8.5 9L9.3 19H11L10.6 9ZM13.4 9L13 19H14.7L15.5 9Z',
+  restore: 'M2 3L4.5 7.5A9.5 9.5 0 1 1 3 15.5L5.6 14.6A6.8 6.8 0 1 0 6.6 9.5L10.5 11.5L1.5 13Z',
 } satisfies Record<Category, string> & Record<string, string>;
 
 export type IconName = keyof typeof paths;
 
-/** It is never read aloud: whatever has only an icon needs a name of its own. */
+/** Always beside its words: a screen reader does not name it. */
 export function Icon({ name }: { name: IconName }) {
   return (
-    <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentcolor" aria-hidden="true">
       <path fillRule="evenodd" d={paths[name]} />
     </svg>
   );

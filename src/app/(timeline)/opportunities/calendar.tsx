@@ -7,7 +7,7 @@ import { dayLater, marksOn, monthLater, monthOf, sameDayLater, weeksOf, type Mar
 import { fullDay, monthInWords, weekdays } from '@/rules/day';
 import type { DateName, DateSeen } from '@/rules/next-date';
 import choiceStyles from '../../ui/choice.module.css';
-import { Icon } from '../../ui/symbol';
+import { Icon } from '../../ui/icons';
 import styles from './calendar.module.css';
 import { usePhone } from './use-phone';
 

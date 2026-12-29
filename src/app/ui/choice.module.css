@@ -42,6 +42,6 @@
 
 @media (width < 480px) {
   .option {
-    padding: 0 var(--space-4);
+    padding: 0 min(2.6vw, var(--space-4));
   }
 }

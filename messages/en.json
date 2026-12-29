@@ -77,6 +77,8 @@
       "Pacific": "Pacific",
       "other": "Other"
     },
+    "opportunities": "Your Opportunities",
+    "discarded": "Discarded",
     "signOut": "Sign out"
   },
   "YourData": {
@@ -163,10 +165,39 @@
       "in-person": "In person",
       "online": "Online",
       "both": "Both"
-    }
+    },
+    "discarded": "Discarded",
+    "didYouApply": "Did you apply?",
+    "comesBack": "Applications have closed, but the event is not over.",
+    "iApplied": "I applied",
+    "edit": "Edit",
+    "more": "More",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "deleteThis": "Delete “{title}”?",
+    "permanent": "It is permanent and cannot be undone.",
+    "cancel": "Cancel",
+    "notDeleted": "That didn't get deleted. Try again."
+  },
+  "Status": {
+    "label": "Status",
+    "pending": "Pending",
+    "applied": "Applied",
+    "discarded": "Discarded",
+    "changed": {
+      "pending": "Pending again.",
+      "applied": "Applied.",
+      "appliedWithEvent": "Applied. We'll keep the event in sight.",
+      "discarded": "Discarded. You can recover it from Settings."
+    },
+    "undo": "Undo",
+    "notSaved": "That didn't save. Try again."
   },
   "OpportunityForm": {
     "new": "Add an Opportunity",
+    "edit": "Edit",
+    "duplicate": "Duplicate",
+    "notSavedYet": "This is a copy, not saved yet. Change the dates for the next round.",
     "title": "Title",
     "applicationWindow": "Applications, when you can apply",
     "event": "Event, when it takes place",
@@ -185,6 +216,7 @@
     "notSet": "Not set",
     "upTo": "Up to {characters, number} characters.",
     "add": "Add",
+    "save": "Save",
     "notSaved": "That didn't save. Your text is still here, try again.",
     "problems": {
       "title-missing": "Give it a title.",
@@ -231,6 +263,13 @@
       "starts": "first day of the event",
       "ends": "last day of the event"
     }
+  },
+  "Discarded": {
+    "title": "Discarded",
+    "back": "Settings",
+    "none": "Nothing is discarded.",
+    "recover": "Recover",
+    "recovered": "“{title}” is pending again."
   },
   "AlmostOutEmail": {
     "subject": "Techie has sent {percentage}% of the emails of the day",

@@ -2,6 +2,7 @@ import { isCalendarDay } from './day.ts';
 
 export const statuses = ['pending', 'applied', 'discarded'] as const;
 export type Status = (typeof statuses)[number];
+export const isStatus = (value: unknown): value is Status => statuses.some((status) => status === value);
 
 export const categories = ['scholarship', 'internship', 'job', 'hackathon', 'course', 'talk', 'meetup', 'other'] as const;
 export type Category = (typeof categories)[number];

@@ -8,6 +8,7 @@ import { Shell } from '../shell';
 import { leave } from '../sign-in/actions';
 import { Button } from '../ui/button';
 import { Choice } from '../ui/choice';
+import { ButtonLink } from '../ui/button-link';
 import { chooseDayOrNight } from './actions';
 import { NameForm } from './name-form';
 import styles from './page.module.css';
@@ -48,6 +49,12 @@ function Settings({ person }: { person: Person }) {
       <TimeZoneForm timeZone={person.timeZone}>
         <TimeZoneOptions current={person.timeZone} />
       </TimeZoneForm>
+      <section className={styles.setting}>
+        <h2>{t('opportunities')}</h2>
+        <div>
+          <ButtonLink href="/settings/discarded">{t('discarded')}</ButtonLink>
+        </div>
+      </section>
       <form action={leave} className={styles.setting}>
         <div>
           <Button>{t('signOut')}</Button>
