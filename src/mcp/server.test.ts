@@ -359,7 +359,9 @@ describe('create_opportunity', () => {
 
     expect((await ai.use('create_opportunity', { ...old, allow_duplicate: true })).failed).toBe(true);
     expect(await ai.use('create_opportunity', { ...old, allow_passed: true })).toMatchObject({ failed: false, answer: { passed: true } });
-    // Once applied, it is expected that the window has closed.
+    // Once applied, it is expected that the window has closed, but only the Event says that the year is right.
+    const misread = { title: 'Misread', ...window('2026-03-01'), status: 'applied' };
+    expect((await ai.use('create_opportunity', misread)).answer.errors).toEqual([{ ...passed, field: 'application_window.closes' }]);
     const applied = { title: 'Applied', ...window('2027-03-01'), event: { starts: { date: '2027-05-01' } }, status: 'applied' };
     expect((await ai.use('create_opportunity', applied)).failed).toBe(false);
   });
