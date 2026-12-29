@@ -52,6 +52,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 | `src/auth/` | Better Auth as Techie sets it up. The edges only pass it to the operations |
 | `src/mail/` | The emails that leave, over SMTP |
 | `src/proxy.ts` | Runs before each page: renews the session |
+| `src/server.ts` | Serves the built app, and says which IP each visitor has. `next dev` does not use it |
 | `src/clock.ts` | The only place that asks what time it is, for the edges. `TECHIE_NOW` stops it at a moment |
 | `src/database/`, `migrations/` | The tables, and the reviewed SQL that creates them |
 | `src/i18n/`, `messages/` | The languages, and the words of each one |
@@ -66,4 +67,6 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **Next Date, Urgent and Passed** come from `standing()` and `datesOf()`, in `src/rules/next-date.ts`. They are never stored.
 - **A date** is a whole day or has a time with its time zone, as `ExactDate` in `src/rules/opportunity.ts` says. `convert()` and `momentOf()`, in `src/rules/exact-date.ts`, say what it is for a person. "Anywhere on Earth" is kept as `Etc/GMT+12`.
 - **An operation test** starts with `await createTestDatabase()`: an empty, migrated database that no other test sees. A `Visitor`, in `tests/operations/visitor.ts`, signs in and keeps cookies like a browser.
+- **An email** that leaves counts in the ones of the day: see `src/operations/email-quota.ts`.
+- **The IP of a visitor** is in the header `visitorIpHeader`, of `src/rules/visitor-ip.ts`. No other header can be believed.
 - **In a browser test** the server's clock is stopped at `testNow`, in `tests/browser/now.ts`. `signUp`, in `tests/browser/account.ts`, creates an account.

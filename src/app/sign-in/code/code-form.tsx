@@ -6,13 +6,14 @@ import { useActionState } from 'react';
 import { Button } from '../../ui/button';
 import { Field, Problem } from '../../ui/field';
 import { sendCodeAgain, tryCode, type CodeAnswer } from '../actions';
+import { doWork } from '../do-work';
 import styles from '../form.module.css';
 
 export function CodeForm({ next, back }: { next: string; back: string }) {
   const t = useTranslations('Code');
   const sending = useTranslations('SignIn');
   const [tried, tryIt] = useActionState(tryCode, null);
-  const [sent, sendAgain] = useActionState(sendCodeAgain, null);
+  const [sent, sendAgain] = useActionState(async () => sendCodeAgain(await doWork()), null);
 
   return (
     <>
@@ -34,7 +35,8 @@ export function CodeForm({ next, back }: { next: string; back: string }) {
           <Link href={back}>{t('otherEmail')}</Link>
         </div>
         {sent === 'sent' && <p role="status">{t('sentAgain')}</p>}
-        {sent && sent !== 'sent' && <Problem>{sending(sent)}</Problem>}
+        {sent === 'sent-if-account' && <p role="status">{t('sentAgainIfAccount')}</p>}
+        {sent && sent !== 'sent' && sent !== 'sent-if-account' && <Problem>{sending(sent)}</Problem>}
       </form>
     </>
   );

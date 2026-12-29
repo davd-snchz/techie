@@ -18,8 +18,11 @@
     "noPassword": "Te enviamos un código. Sin contraseña.",
     "send": "Enviar código",
     "not-an-email": "Eso no es un correo. Tiene que ser como tu@ejemplo.com.",
-    "too-many": "Demasiados códigos hoy para este correo. Prueba mañana, o desde un navegador en el que ya hayas entrado.",
-    "not-sent": "No hemos podido enviar el código. Prueba otra vez en un momento."
+    "too-many": "Se han pedido demasiados códigos. Abre en este navegador el enlace de cualquier correo con un código y pide otro, o prueba más tarde.",
+    "not-sent": "No hemos podido enviar el código. Prueba otra vez en un momento.",
+    "wait": "Has pedido un código hace menos de un minuto. Espera un poco para pedir otro.",
+    "few-left": "Hoy solo podemos enviar unos pocos códigos más. Si tienes cuenta, abre en este navegador el enlace de cualquier correo con un código y pide otro. Si es tu primera vez, continúa con Google o vuelve mañana.",
+    "none-left": "Hoy no podemos enviar más códigos. Continúa con Google o vuelve mañana."
   },
   "Code": {
     "title": "Escribe el código",
@@ -30,7 +33,10 @@
     "over": "Ese código ya no vale. Pide otro.",
     "sendAgain": "Enviar otro código",
     "sentAgain": "Hemos enviado otro código. El anterior ya no vale.",
-    "otherEmail": "Usar otro correo"
+    "otherEmail": "Usar otro correo",
+    "sentIfAccount": "Si <strong>{email}</strong> tiene cuenta, le hemos enviado un código. Vale durante 10 minutos, en este navegador.",
+    "newToday": "¿Es tu primera vez? Hoy no podemos enviarte un código. Continúa con Google o vuelve mañana.",
+    "sentAgainIfAccount": "Si ese correo tiene cuenta, le hemos enviado otro código. El anterior ya no vale."
   },
   "NewAccount": {
     "title": "¿Cómo te llamamos?",
@@ -81,7 +87,7 @@
   },
   "CodeEmail": {
     "subject": "{code} es tu código de Techie",
-    "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, puedes ignorar este correo.\n"
+    "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, puedes ignorar este correo.\n\nSi Techie dice que se han pedido demasiados códigos, abre este enlace en el navegador en el que quieres entrar y pide otro:\n{link}\n"
   },
   "Layer": {
     "close": "Cerrar"
@@ -136,5 +142,9 @@
       "start-missing": "Falta el día en que empieza.",
       "ends-before-starting": "Termina antes de empezar. Revisa las dos fechas."
     }
+  },
+  "AlmostOutEmail": {
+    "subject": "Techie ha enviado el {percentage} % de los correos del día",
+    "text": "En las últimas 24 horas Techie ha enviado el {percentage} % de los correos que acepta su servidor.\n\nLos que quedan son para quien ya ha entrado antes desde ese navegador, o abre el enlace de un correo con un código. Quien no tenga cuenta podrá crearla mañana.\n\nSi esto no es normal, puede que un bot esté pidiendo códigos.\n"
   }
 }

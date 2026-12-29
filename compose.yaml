@@ -8,6 +8,7 @@ x-techie: &techie
     DATABASE_URL: postgres://techie:techie@db:5432/techie
     SMTP_URL: smtp://mail:1025
     MAIL_FROM: Techie <techie@example.com>
+    ALERT_EMAIL: david@example.com
     PUBLIC_URL: http://localhost:${APP_PORT:-3210}
     AUTH_SECRET: only-for-development-and-known-by-everyone
 

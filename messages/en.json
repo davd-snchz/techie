@@ -18,8 +18,11 @@
     "noPassword": "We send you a code. No password.",
     "send": "Send code",
     "not-an-email": "That is not an email address. It looks like you@example.com.",
-    "too-many": "Too many codes for this email today. Try again tomorrow, or from a browser where you have signed in before.",
-    "not-sent": "We could not send the code. Try again in a moment."
+    "too-many": "Too many codes have been asked for. Open in this browser the link of any email with a code and ask again, or try later.",
+    "not-sent": "We could not send the code. Try again in a moment.",
+    "wait": "You asked for a code less than a minute ago. Wait a little to ask for another.",
+    "few-left": "Techie can only send a few more codes today. If you have an account, open in this browser the link of any email with a code and ask again. If you are new, continue with Google or come back tomorrow.",
+    "none-left": "Techie cannot send more codes today. Continue with Google or come back tomorrow."
   },
   "Code": {
     "title": "Enter the code",
@@ -30,7 +33,10 @@
     "over": "That code no longer works. Send a new one.",
     "sendAgain": "Send a new code",
     "sentAgain": "We sent a new code. The previous one no longer works.",
-    "otherEmail": "Use another email"
+    "otherEmail": "Use another email",
+    "sentIfAccount": "If <strong>{email}</strong> has an account, we have sent it a code. It works for 10 minutes, in this browser.",
+    "newToday": "New here? We cannot send you a code today. Continue with Google or come back tomorrow.",
+    "sentAgainIfAccount": "If that email has an account, we have sent it another code. The previous one no longer works."
   },
   "NewAccount": {
     "title": "What should we call you?",
@@ -81,7 +87,7 @@
   },
   "CodeEmail": {
     "subject": "{code} is your Techie code",
-    "text": "{code}\n\nType it in the browser where you asked for it. It works for 10 minutes, once.\n\nIf you did not ask for it, you can ignore this email.\n"
+    "text": "{code}\n\nType it in the browser where you asked for it. It works for 10 minutes, once.\n\nIf you did not ask for it, you can ignore this email.\n\nIf Techie says that too many codes were asked for, open this link in the browser where you want to sign in, and ask again:\n{link}\n"
   },
   "Layer": {
     "close": "Close"
@@ -136,5 +142,9 @@
       "start-missing": "Add the day it starts.",
       "ends-before-starting": "It ends before it starts. Check both dates."
     }
+  },
+  "AlmostOutEmail": {
+    "subject": "Techie has sent {percentage}% of the emails of the day",
+    "text": "In the last 24 hours Techie has sent {percentage}% of the emails that its server accepts.\n\nThe ones left are for people who have already signed in from that browser, or who open the link of an email with a code. New people can sign up tomorrow.\n\nIf this is not normal, a bot may be asking for codes.\n"
   }
 }

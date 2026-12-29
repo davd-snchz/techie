@@ -26,4 +26,4 @@ COPY messages ./messages
 COPY brand/tokens.json ./brand/tokens.json
 COPY migrations ./migrations
 COPY --from=build --chown=node:node /app/.next ./.next
-CMD ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0"]
+CMD ["node", "src/server.ts", "--hostname", "0.0.0.0"]
