@@ -11,7 +11,7 @@ export function useTimelineOptions(kept: string | undefined): [TimelineOptions, 
   // Coming back from another view, what the server sent may be older than what was chosen.
   const now = useSyncExternalStore(
     subscribe,
-    () => chosen ?? written(optionsFrom(readCookie())),
+    () => chosen ?? written(optionsFrom(readCookie(kept))),
     () => written(optionsFrom(kept)),
   );
   const options = useMemo(() => optionsFrom(now), [now]);
@@ -35,12 +35,12 @@ function subscribe(changed: () => void) {
 
 const aYear = 60 * 60 * 24 * 365;
 
-function readCookie(): string | undefined {
+/** Some browsers do not even let it be read. Then what the server was given is all there is. */
+function readCookie(kept: string | undefined): string | undefined {
   try {
     return document.cookie.match(new RegExp(`(?:^|; )${optionsCookie}=([^;]*)`))?.[1];
   } catch {
-    // Some browsers do not even let it be read.
-    return undefined;
+    return kept;
   }
 }
 
