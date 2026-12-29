@@ -1,11 +1,24 @@
-import { calendarDay, clockTime, endOfDay, momentAt } from './day.ts';
-import type { ExactDate, TimedDate } from './opportunity.ts';
+import { calendarDay, clockTime, endOfDay, isCalendarDay, momentAt } from './day.ts';
+import type { DraftDate, ExactDate, TimedDate } from './opportunity.ts';
 import { timeZone as knownZone } from './time-zone.ts';
 
 export const hasTime = (date: ExactDate): date is TimedDate => 'time' in date;
 
 /** Whether it is a time of a clock, as `09:05`. */
-export const isTime = (written: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(written);
+const isTime = (written: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(written);
+
+export type DateProblem = 'not-a-date' | 'not-a-time' | 'not-a-time-zone';
+
+/** Reads a date that a person, who is in a time zone, or their AI has written, or says everything wrong with it. */
+export function readDate({ date, time, timeZone: written }: DraftDate, timeZone: string): ExactDate | DateProblem[] {
+  const problems: DateProblem[] = isCalendarDay(date) ? [] : ['not-a-date'];
+  if (time === undefined) return problems.length > 0 ? problems : { date };
+
+  const zone = knownZone(written ?? timeZone);
+  if (!isTime(time)) problems.push('not-a-time');
+  if (!zone) return [...problems, 'not-a-time-zone'];
+  return problems.length > 0 ? problems : { date, time, timeZone: zone };
+}
 
 /** A date in the zone of a person. */
 export type Converted = {

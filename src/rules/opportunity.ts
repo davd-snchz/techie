@@ -1,6 +1,5 @@
-import { isCalendarDay, momentAt } from './day.ts';
-import { hasTime, isTime, momentOf } from './exact-date.ts';
-import { timeZone as knownZone } from './time-zone.ts';
+import { momentAt } from './day.ts';
+import { hasTime, momentOf, readDate, type DateProblem } from './exact-date.ts';
 
 export const statuses = ['pending', 'applied', 'discarded'] as const;
 export type Status = (typeof statuses)[number];
@@ -40,9 +39,7 @@ export type Problem = {
     | 'title-missing'
     | 'title-too-long'
     | 'dates-missing'
-    | 'not-a-date'
-    | 'not-a-time'
-    | 'not-a-time-zone'
+    | DateProblem
     | 'closing-missing'
     | 'closes-before-opening'
     | 'start-missing'
@@ -63,27 +60,22 @@ export function readOpportunity(draft: OpportunityDraft, timeZone: string): Read
   const { applicationWindow, event } = draft;
   if (!applicationWindow && !event) say('dates', 'dates-missing');
 
-  const readDate = (field: Problem['field'], given: DraftDate | null | undefined, missing?: Problem['code']): ExactDate | null => {
+  const read = (field: Problem['field'], given: DraftDate | null | undefined, missing?: Problem['code']): ExactDate | null => {
     if (!given) {
       if (missing) say(field, missing);
       return null;
     }
-    const { date, time, timeZone: zone = timeZone } = given;
-    const isDay = isCalendarDay(date);
-    if (!isDay) say(field, 'not-a-date');
-    if (time === undefined) return isDay ? { date } : null;
-
-    const known = knownZone(zone);
-    if (!isTime(time)) say(field, 'not-a-time');
-    if (!known) say(field, 'not-a-time-zone');
-    return isDay && isTime(time) && known ? { date, time, timeZone: known } : null;
+    const date = readDate(given, timeZone);
+    if (!Array.isArray(date)) return date;
+    for (const problem of date) say(field, problem);
+    return null;
   };
 
-  const opens = readDate('opens', applicationWindow?.opens);
-  const closes = readDate('closes', applicationWindow?.closes, applicationWindow ? 'closing-missing' : undefined);
+  const opens = read('opens', applicationWindow?.opens);
+  const closes = read('closes', applicationWindow?.closes, applicationWindow ? 'closing-missing' : undefined);
   if (backwards(opens, closes, timeZone)) say('closes', 'closes-before-opening');
-  const starts = readDate('starts', event?.starts, event ? 'start-missing' : undefined);
-  const ends = readDate('ends', event?.ends);
+  const starts = read('starts', event?.starts, event ? 'start-missing' : undefined);
+  const ends = read('ends', event?.ends);
   if (backwards(starts, ends, timeZone)) say('ends', 'ends-before-starting');
 
   if (problems.length > 0) return { is: 'wrong', problems };
