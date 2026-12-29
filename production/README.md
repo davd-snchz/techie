@@ -17,6 +17,7 @@ It downloads the version, applies its migrations, starts it and waits until `/he
 | The new version does not answer within a minute | The previous one starts again, over the database already migrated |
 | Techie answers but the tunnel does not connect | The new version stays, and the command ends with an error |
 
+- A version may ask for something new in `.env`. If it is missing, Compose says its name and nothing changes: write it as [`.env.example`](.env.example) says, and deploy again.
 - Every migration must work with the version before it. Actions checks it against the version just before, so do not skip a version that carries a migration.
 - There is no backup before a migration yet: it arrives with [#68](https://github.com/davd-snchz/techie/issues/68).
 - To go back by hand, deploy the earlier commit. The migrations are not undone.
@@ -27,10 +28,19 @@ It downloads the version, applies its migrations, starts it and waits until `/he
 2. Clone the repo into a folder only for production, apart from any copy used to develop, and enter `production/`.
 3. Write the secrets: `cp .env.example .env`, `chmod 600 .env`, and fill it in as it says.
 4. Let Docker download the images, which are private: create a [classic token](https://github.com/settings/tokens) with only `read:packages`, and give it to `docker login ghcr.io --username davd-snchz`.
-5. Prepare the way in, below.
+5. Prepare the email and the way in, below.
 6. Deploy a version, and open <https://techie.davdsanchz.es/health>. It must say `{"healthy":true}`.
 
 This installs an empty Techie. Bringing the data back from a backup arrives with #68.
+
+### The email
+
+Nobody can sign in without the codes that Techie sends. It uses any SMTP server, and today that is [Resend](https://resend.com), with 100 emails a day:
+
+1. In Resend, add a subdomain only for this, and create the DNS records it asks for.
+2. Create an API key that can only send, from that subdomain.
+3. In `.env`, write `SMTP_URL=smtps://resend:<API key>@smtp.resend.com:465`, and in `MAIL_FROM` an address of the subdomain.
+4. After deploying, sign in and see that the code arrives. If it does not, `docker compose logs app` says why.
 
 ### The way in
 
