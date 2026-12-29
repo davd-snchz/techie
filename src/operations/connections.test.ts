@@ -6,7 +6,8 @@ import { oauthClient, oauthConsent, user } from '@/database/schema';
 import { visitorIpHeader } from '@/rules/visitor-ip';
 import { Ai, answers, claude, connect, follow, open, question, readClaude } from '../../tests/operations/ai';
 import { authOver, createTestAuth, Visitor } from '../../tests/operations/visitor';
-import { answerConnection, askedConnection, disconnect, forgetUnusedConnections } from './connections';
+import { answerConnection, askedConnection } from './connections';
+import { disconnect, forgetUnusedConnections } from './disconnect';
 import { deleteAccount } from './personal-data';
 
 const techie = 'https://techie.example';
@@ -448,7 +449,7 @@ describe('cleaning up', () => {
 
     vi.advanceTimersByTime(day);
     for (const time of [1, 2]) {
-      await forgetUnusedConnections(auth.database, clock());
+      expect(await forgetUnusedConnections(auth.database, clock())).toEqual({ connections: 0, programs: time === 1 ? 1 : 0 });
       expect(await programs(auth), `time ${time}`).toEqual(['Claude']);
     }
     await ai.renews();
@@ -460,7 +461,7 @@ describe('cleaning up', () => {
     const visitor = await ada(auth);
     const ai = await connect(visitor, new Ai(auth));
     vi.advanceTimersByTime(90 * day);
-    await forgetUnusedConnections(auth.database, clock());
+    expect(await forgetUnusedConnections(auth.database, clock())).toEqual({ connections: 1, programs: 1 });
     expect(await auth.database.$count(oauthConsent)).toBe(0);
     expect(await programs(auth)).toEqual([]);
     expect((await ai.renews()).status).toBe(400);

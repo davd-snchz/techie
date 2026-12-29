@@ -2,6 +2,7 @@ import { cimd, type CimdOptions } from '@better-auth/cimd';
 import { fetchClientMetadataResource } from '@better-auth/cimd/node';
 import { mcp } from '@better-auth/mcp';
 import { jwt } from 'better-auth/plugins';
+import { connectionDays } from '@/rules/connection';
 import { signInPath } from '@/rules/return-path';
 
 const hour = 60 * 60;
@@ -16,9 +17,6 @@ export const renewScope = 'offline_access';
 export const connectPath = '/connect';
 /** Where they are told that it cannot even be asked. */
 export const failedPath = `${connectPath}/failed`;
-
-/** How many days a connection lasts since the last time the AI used it. */
-export const connectionDays = 90;
 
 /** Part of the address that each Connected AI keeps. It can never change. */
 export const mcpAddress = (publicUrl: string) => `${publicUrl}/mcp`;

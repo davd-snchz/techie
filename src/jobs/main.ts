@@ -3,12 +3,17 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import type { Database } from '@/database/client';
+import { forgetUnusedConnections } from '@/operations/disconnect';
 import { startDay } from '@/operations/running-days';
 import { unusedAccounts } from './unused-accounts';
 
 /** What Techie does by itself once a day. Each one is given the moment and says in a line what it has done, without naming anyone. */
 const daily: Record<string, (database: Database, now: Date) => Promise<string>> = {
   'unused accounts': unusedAccounts,
+  'unused connections': async (database, now) => {
+    const { connections, programs } = await forgetUnusedConnections(database, now);
+    return `${connections} connections of AIs and ${programs} programs deleted`;
+  },
 };
 
 const minute = 60 * 1000;

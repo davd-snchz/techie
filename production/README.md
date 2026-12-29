@@ -87,3 +87,5 @@ After a restart of the computer everything that was running comes back by itself
 Once a day `jobs` deletes the accounts that nobody has used for 24 months, after an email that leaves at least 30 days before. An account stays if its email did not leave, or if Techie has not been running on 30 days since then, so a computer that was off, or whose clock jumps, deletes nothing.
 
 An email has left when the mail server takes it. If the address does not exist, `jobs` is not told. At most `WARNINGS_PER_DAY` leave in a day, and none when it would leave new people without codes.
+
+It also deletes the connections of AIs that nobody has used for 90 days, the programs that nobody has connected in a month, and expired access.
