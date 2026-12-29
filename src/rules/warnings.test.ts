@@ -61,6 +61,11 @@ test('a date that has passed comes with the next year it is still ahead', () => 
   expect(moved({ starts: '2026-03-06' })).toEqual([{ starts: '2027-03-06' }]);
 });
 
+test('29 February moves to the last day of a shorter February', () => {
+  const about = warningsAbout(draft({ closes: '2028-02-29' }), { now: new Date('2028-03-06T20:00:00Z'), timeZone: madrid });
+  expect(about).toEqual([{ field: 'closes', code: 'date-passed', moved: { closes: '2029-02-28' } }]);
+});
+
 test('the date that begins the part moves with it, unless they are in the wrong order', () => {
   expect(moved({ opens: '2025-12-20', closes: '2026-04-10' })).toEqual([{ opens: '2026-12-20', closes: '2027-04-10' }]);
   expect(moved({ starts: '2026-04-10', ends: '2026-04-12' })).toEqual([{ starts: '2027-04-10', ends: '2027-04-12' }]);
