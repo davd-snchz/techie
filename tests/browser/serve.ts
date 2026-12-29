@@ -20,6 +20,8 @@ const app = spawn(process.execPath, ['--import', './tests/browser/pretend-google
     GOOGLE_CLIENT_SECRET: googleClient.clientSecret,
     MAIL_FROM: 'Techie <techie@example.com>',
     ALERT_EMAIL: 'david@example.com',
+    CONTROLLER_NAME: 'David',
+    CONTACT_EMAIL: 'privacy@example.com',
     VISITOR_IP_HEADER: 'X-Test-Visitor',
     TRUSTED_PROXY: knownProxy,
     // The clock is stopped, so a minute never passes. The limits of an IP are the usual ones.

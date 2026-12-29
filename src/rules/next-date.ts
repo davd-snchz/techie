@@ -49,6 +49,17 @@ export function standing(opportunity: Dated, now: Date, timeZone: string): Stand
   return { is: 'ahead', next };
 }
 
+/** Whether something in its Event is still to come: its start or its end. */
+export function eventAhead(opportunity: OpportunityDates, now: Date, timeZone: string): boolean {
+  return eventDates(opportunity, now, timeZone).some((date) => !date.passed);
+}
+
+/** Whether to ask "Did you apply?": the Application Window has closed, but applying would bring its Event back. */
+export function asksIfApplied(opportunity: Dated, now: Date, timeZone: string): boolean {
+  if (opportunity.status !== 'pending') return false;
+  return standing(opportunity, now, timeZone).is === 'passed' && eventAhead(opportunity, now, timeZone);
+}
+
 function windowDates({ status, applicationWindow }: Dated, now: Date, timeZone: string): DateSeen[] {
   if (!applicationWindow) return [];
   const closes = seen('closes', applicationWindow.closes, now, timeZone);
@@ -56,7 +67,7 @@ function windowDates({ status, applicationWindow }: Dated, now: Date, timeZone: 
   return [...optional('opens', applicationWindow.opens, now, timeZone), { ...closes, urgent }];
 }
 
-function eventDates({ event }: Dated, now: Date, timeZone: string): DateSeen[] {
+function eventDates({ event }: OpportunityDates, now: Date, timeZone: string): DateSeen[] {
   if (!event) return [];
   return [seen('starts', event.starts, now, timeZone), ...optional('ends', event.ends, now, timeZone)];
 }

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { datesOf, standing } from './next-date';
+import { asksIfApplied, datesOf, eventAhead, standing } from './next-date';
 import type { Status } from './opportunity';
 
 const madrid = 'Europe/Madrid';
@@ -163,4 +163,35 @@ test('every date is there in order, each with its own days left', () => {
     ['starts', '2027-04-01', 17, false],
     ['ends', '2027-04-03', 19, false],
   ]);
+});
+
+test.each<[string, Status, Days, [day: string, asked: boolean][]]>([
+  [
+    'pending, once its window has closed and until its Event ends',
+    'pending',
+    both,
+    [
+      ['2027-03-20', false],
+      ['2027-03-21', true],
+      ['2027-04-02', true],
+      ['2027-04-04', false],
+    ],
+  ],
+  ['a window that closes after the Event is over', 'pending', { closes: '2027-04-05', starts: '2027-04-01' }, [['2027-04-03', false], ['2027-04-06', false]]],
+  ['only a window', 'pending', window, [['2027-03-21', false]]],
+  ['only an Event', 'pending', event, [['2027-03-21', false], ['2027-04-04', false]]],
+  ['already applied', 'applied', both, [['2027-03-21', false]]],
+  ['discarded', 'discarded', both, [['2027-03-21', false]]],
+])('"Did you apply?" is asked while it could still matter: %s', (_, status, days, story) => {
+  const asked = (day: string) => asksIfApplied(opportunity(status, days), new Date(`${day}T12:00:00Z`), madrid);
+  expect(story.map(([day]) => [day, asked(day)])).toEqual(story);
+});
+
+test('an Event is ahead until it ends, whatever the Status', () => {
+  const ahead = (days: Days, day: string) => eventAhead(opportunity('discarded', days), new Date(`${day}T12:00:00Z`), madrid);
+
+  expect(ahead(both, '2027-03-08')).toBe(true);
+  expect(ahead(both, '2027-04-03')).toBe(true);
+  expect(ahead(both, '2027-04-04')).toBe(false);
+  expect(ahead(window, '2027-03-08')).toBe(false);
 });

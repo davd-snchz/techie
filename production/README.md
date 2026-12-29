@@ -28,7 +28,7 @@ It downloads the version, applies its migrations, starts it and waits until `/he
 2. Clone the repo into a folder only for production, apart from any copy used to develop, and enter `production/`.
 3. Write the secrets: `cp .env.example .env`, `chmod 600 .env`, and fill it in as it says.
 4. Let Docker download the images, which are private: create a [classic token](https://github.com/settings/tokens) with only `read:packages`, and give it to `docker login ghcr.io --username davd-snchz`.
-5. Prepare the email, Google if wanted, and the way in, below.
+5. Prepare the email, Google if wanted, who answers for the data and the way in, below.
 6. Deploy a version, and open <https://techie.davdsanchz.es/health>. It must say `{"healthy":true}`.
 
 This installs an empty Techie. Bringing the data back from a backup arrives with #68.
@@ -52,6 +52,10 @@ Optional: without it people sign in with codes, and no button of Google is shown
 3. In the consent screen, choose **External**, ask only for `openid` and `email`, and publish it. While it is in testing, only the accounts in its list can enter.
 4. In `.env`, write `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and deploy.
 5. Sign in with Google and see that it asks for a Public Name, or enters if the account exists. If it does not, `docker compose logs app` says why.
+
+### Who answers for the data
+
+The privacy page names who is responsible for the data of people and where to write to them. In `.env`, write `CONTROLLER_NAME` and `CONTACT_EMAIL`, an address of Techie and not of a person. Resend only sends, so that address needs a mailbox, or a service that forwards it to one. Write to it once and see that it arrives.
 
 ### The way in
 
