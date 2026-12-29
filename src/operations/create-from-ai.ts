@@ -16,7 +16,7 @@ export type Allowed = { duplicate: boolean; passed: boolean };
 export const doubtsIn = (warnings: Warning[], allowed: Allowed) =>
   warnings.filter(({ code }) => code === 'possible-duplicate' || (code === 'date-passed' && !allowed.passed));
 
-/** What the AIs of a person save waits, or several at once would not see each other: neither to count them nor to compare them. */
+/** The AIs of a person save one at a time. At once, they would not see each other: neither to count them nor to compare them. */
 export async function oneAiAtATime(transaction: Transaction, person: Person): Promise<void> {
   await transaction.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`created by the AIs of ${person.id}`}, 0))`);
 }

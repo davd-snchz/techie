@@ -458,7 +458,8 @@ describe('update_opportunity', () => {
 
   test('tells an AI which fields it needs, and which ones null removes', async () => {
     const { ai } = await someone(await start(), 'Ada');
-    const { inputSchema } = (await ai.tools()).find(({ name }) => name === 'update_opportunity')!;
+    const { inputSchema, description } = (await ai.tools()).find(({ name }) => name === 'update_opportunity')!;
+    expect(description).toContain('Change "status" only when the person asks for it.');
     const removable = (field: unknown) => JSON.stringify(field).includes('"null"');
     expect(inputSchema).toMatchObject({ required: ['id'], additionalProperties: false });
     const removed = ['application_window', 'event', 'description', 'link', 'mode', 'place', 'category'];
