@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { inGroups, type Group, type Limb } from '@/rules/branches';
 import { dayInWords, monthOver } from '@/rules/day';
+import type { Language } from '@/rules/language';
+import type { DateSeen } from '@/rules/next-date';
 import type { OpportunityFacts, Status } from '@/rules/opportunity';
 import { ButtonLink } from '../ui/button-link';
 import { Choice } from '../ui/choice';
@@ -83,6 +85,9 @@ export function Timeline({ limbs, today, todayInWords }: { limbs: Limb<Shown>[];
   );
 }
 
+/** `Sat 6 Mar 2027`, with its time if it has one, both as they are for the person. */
+const exactDate = ({ day, time }: DateSeen, language: Language) => dayInWords(day, language) + (time ? `, ${time}` : '');
+
 const keyOf = ({ opportunity, date }: Placed) => `${opportunity.id} ${date.name}`;
 
 type FirstProps = { branch: Placed; isAnotherDate: boolean; touch: () => void };
@@ -101,7 +106,7 @@ function First({ branch, isAnotherDate, touch }: FirstProps) {
           {opportunity.title}
         </Link>
       </p>
-      <p className={styles.date}>{dayInWords(date.day, language)}</p>
+      <p className={styles.date}>{exactDate(date, language)}</p>
       <About opportunity={opportunity} first />
     </div>
   );
@@ -128,7 +133,7 @@ function OneBranch({ branch, isOpen, isAnotherDate, toggle }: BranchProps) {
             <Applied status={opportunity.status} />
             <TimeLeftInWords date={date} notBegun={!isNext && !begun} />
           </span>{' '}
-          <span className={styles.name}>{opportunity.title}</span> <span className={styles.date}>{dayInWords(date.day, language)}</span>
+          <span className={styles.name}>{opportunity.title}</span> <span className={styles.date}>{exactDate(date, language)}</span>
         </span>
       </button>
       {isOpen && (

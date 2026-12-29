@@ -8,11 +8,13 @@ const red = rgb(tokens.color.edge.$value);
 test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 
 /** Adds an Opportunity from the bar and goes back to the Timeline. */
-async function add(page: Page, title: string, dates: Partial<Record<'Opens' | 'Closes' | 'Starts' | 'Ends', string>>, facts?: { link: string; category: string; place: string }) {
+async function add(page: Page, title: string, dates: Partial<Record<'Opens' | 'Closes' | 'Starts' | 'Ends', string>>, facts?: { closesAt: string; link: string; category: string; place: string }) {
   await page.getByRole('link', { name: 'Add' }).last().click();
   await page.getByLabel('Title').fill(title);
   for (const [field, day] of Object.entries(dates)) await page.getByLabel(field, { exact: true }).fill(day);
   if (facts) {
+    await page.getByRole('button', { name: 'Add time (Closes)' }).click();
+    await page.getByLabel('Time', { exact: true }).fill(facts.closesAt);
     await page.getByText('More details').click();
     await page.getByLabel('Link').fill(facts.link);
     await page.getByLabel(facts.category).check();
@@ -38,7 +40,7 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
     await expect(bar.getByRole('link', { name: 'Timeline' })).toHaveAttribute('aria-current', 'page');
   });
 
-  await add(page, 'Summer school', { Closes: '2027-05-10' }, { link: 'https://www.example.com/summer', category: 'Course', place: 'Turin' });
+  await add(page, 'Summer school', { Closes: '2027-05-10' }, { closesAt: '17:00', link: 'https://www.example.com/summer', category: 'Course', place: 'Turin' });
   await add(page, 'Hack the North', { Closes: '2027-03-10', Starts: '2027-04-10', Ends: '2027-04-12' });
 
   await test.step('what is saved is there at once, the one with the least time left first', async () => {
@@ -54,7 +56,7 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
   await test.step('touching a branch opens it in place, and its details open over the Timeline', async () => {
     const summer = branch('Summer school');
     await expect(summer).toContainText('65 days left');
-    await expect(summer).toContainText('Mon 10 May 2027');
+    await expect(summer).toContainText('Mon 10 May 2027, 17:00');
     await expect(summer).toHaveAttribute('aria-expanded', 'false');
     await summer.tap();
     await expect(summer).toHaveAttribute('aria-expanded', 'true');
@@ -102,6 +104,7 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
     await show.getByRole('button', { name: 'Applied' }).tap();
     await expect(main.getByText('Hack the North')).toHaveCount(0);
     await expect(main.getByRole('listitem').first()).toContainText('Summer school');
+    await expect(main.getByRole('listitem').first()).toContainText('Mon 10 May 2027, 17:00');
     await show.getByRole('button', { name: 'Pending' }).tap();
     await expect(main.getByText('Hack the North')).toHaveCount(3);
     await expect(main.getByText('Summer school')).toHaveCount(0);
