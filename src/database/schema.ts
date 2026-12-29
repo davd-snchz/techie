@@ -144,7 +144,7 @@ export const sentEmail = pgTable(
   'sent_email',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-    kind: text('kind', { enum: ['code', 'almost-out'] }).notNull(),
+    kind: text('kind', { enum: ['code', 'almost-out', 'email-changed'] }).notNull(),
     sentAt: moment('sent_at').notNull(),
   },
   (table) => [index('sent_email_sent_at').on(table.sentAt)],

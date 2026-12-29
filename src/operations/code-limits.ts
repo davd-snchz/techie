@@ -1,9 +1,9 @@
 import { constantTimeEqual } from 'better-auth/crypto';
 import { getIP } from 'better-auth/api';
-import { and, eq, gt, lte, sql } from 'drizzle-orm';
+import { and, eq, gt, lte } from 'drizzle-orm';
 import type { Auth } from '@/auth/auth';
 import { codeRequest, user } from '@/database/schema';
-import { countEmail, emailsSent, type Alert, type Transaction } from './email-quota';
+import { countEmail, emailsSent, oneEmailAtATime, type Alert, type Transaction } from './email-quota';
 
 const minute = 60 * 1000;
 const hour = 60 * minute;
@@ -81,8 +81,7 @@ export async function takeCodeRequest(auth: Auth, asked: Asked): Promise<Taken |
   ];
 
   return auth.database.transaction(async (transaction) => {
-    // One at a time, or several at once would all see room for one more.
-    await transaction.execute(sql`select pg_advisory_xact_lock(hashtextextended('emails', 0))`);
+    await oneEmailAtATime(transaction);
     await transaction.delete(codeRequest).where(lte(codeRequest.askedAt, new Date(now.getTime() - day)));
 
     let refused: Refused | null = null;

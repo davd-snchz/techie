@@ -1,4 +1,4 @@
-import { eq, lte } from 'drizzle-orm';
+import { eq, lte, sql } from 'drizzle-orm';
 import type { Auth } from '@/auth/auth';
 import type { Database } from '@/database/client';
 import { sentEmail } from '@/database/schema';
@@ -6,6 +6,11 @@ import { sentEmail } from '@/database/schema';
 const day = 24 * 60 * 60 * 1000;
 
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+/** Whoever is going to send an email waits here for its turn, or several at once would all see room for one more. */
+export async function oneEmailAtATime(transaction: Transaction): Promise<void> {
+  await transaction.execute(sql`select pg_advisory_xact_lock(hashtextextended('emails', 0))`);
+}
 
 /** How many emails have left in the last 24 hours. The caller holds a lock, so no other leaves meanwhile. */
 export async function emailsSent(transaction: Transaction, now: Date): Promise<number> {
@@ -17,8 +22,13 @@ export async function emailsSent(transaction: Transaction, now: Date): Promise<n
 export type Alert = { id: number; percentage: number };
 
 /** Counts one email more. If they are running out and David has not been told in a day, it gives the alert to send. */
-export async function countEmail(transaction: Transaction, { codes }: Auth, now: Date): Promise<Alert | null> {
-  await transaction.insert(sentEmail).values({ kind: 'code', sentAt: now });
+export async function countEmail(
+  transaction: Transaction,
+  { codes }: Auth,
+  now: Date,
+  kind: 'code' | 'email-changed' = 'code',
+): Promise<Alert | null> {
+  await transaction.insert(sentEmail).values({ kind, sentAt: now });
 
   const sent = await emailsSent(transaction, now);
   const percentage = Math.floor((sent * 100) / codes.emailsPerDay);
@@ -28,7 +38,23 @@ export async function countEmail(transaction: Transaction, { codes }: Auth, now:
   return { id: alert!.id, percentage };
 }
 
-/** An alert that did not leave, so the next email tries again. */
-export async function forgetAlert({ database }: Auth, { id }: Alert): Promise<void> {
-  await database.delete(sentEmail).where(eq(sentEmail.id, id));
+/** What the edge does for whoever sends an email. */
+export type AlertMail = {
+  /** Tells David that this percentage of the emails of the day has been sent. */
+  almostOut: (percentage: number) => Promise<void>;
+  /** Runs something once the browser has its answer. */
+  afterAnswering: (run: () => Promise<void>) => void;
+};
+
+/** Sends the alert, if there is one, once the browser has its answer. If it does not leave, the next email tries again. */
+export function sendAlert({ database }: Auth, alert: Alert | null, mail: AlertMail): void {
+  if (!alert) return;
+  mail.afterAnswering(async () => {
+    try {
+      await mail.almostOut(alert.percentage);
+    } catch (error) {
+      await database.delete(sentEmail).where(eq(sentEmail.id, alert.id));
+      throw error;
+    }
+  });
 }

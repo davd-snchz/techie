@@ -9,7 +9,7 @@ import { publicName } from '@/rules/public-name';
 import { timeZoneOrUtc } from '@/rules/time-zone';
 import { solvedChallenge } from './code-challenge';
 import { addressPass, knownBrowser, takeCodeRequest, type Asked, type Refused } from './code-limits';
-import { forgetAlert } from './email-quota';
+import { sendAlert, type AlertMail } from './email-quota';
 import { linkGoogle, provedGoogle } from './google';
 
 export type Person = {
@@ -36,13 +36,9 @@ export type EnteredCode =
   | { is: 'over' };
 
 /** What the edge does for `askForCode`. */
-export type CodeMail = {
+export type CodeMail = AlertMail & {
   /** `pass` goes in a link. The browser that opens it can ask for codes even if strangers have used up theirs. */
   sendCode: (email: string, content: { code: string; pass: string }) => Promise<void>;
-  /** Tells David that this percentage of the emails of the day has been sent. */
-  almostOut: (percentage: number) => Promise<void>;
-  /** Runs something once the browser has its answer. */
-  afterAnswering: (run: () => Promise<void>) => void;
 };
 
 /** `sent-if-account`: today only those with an account get a code, and there is no saying whether one has left. */
@@ -67,16 +63,7 @@ export async function askForCode(
   if (typeof taken === 'string') return taken;
   const { onlyAccounts, leaves, alert } = taken;
 
-  if (alert) {
-    mail.afterAnswering(async () => {
-      try {
-        await mail.almostOut(alert.percentage);
-      } catch (error) {
-        await forgetAlert(auth, alert);
-        throw error;
-      }
-    });
-  }
+  sendAlert(auth, alert, mail);
 
   const code = await auth.withCodesOf(
     asked.browser,
