@@ -1,6 +1,9 @@
 import { standing, type Standing } from './next-date';
 import { readOpportunity, type OpportunityDates, type OpportunityDraft, type ReadOpportunity } from './opportunity';
 
+/** How many Posts the Feed gives at a time. */
+export const pageSize = 20;
+
 /** The first zone where a day ends. What has not passed there has passed nowhere. */
 const firstZone = 'Etc/GMT-14';
 

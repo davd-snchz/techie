@@ -1,11 +1,11 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUIDv7 } from 'node:crypto';
 import { and, desc, eq, gt, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '@/database/client';
 import { lastDayOf, opportunity, post, user } from '@/database/schema';
 import { calendarDay } from '@/rules/day';
 import type { OpportunityContent, OpportunityDraft, Problem } from '@/rules/opportunity';
 import { comparableLink } from '@/rules/possible-duplicate';
-import { aheadEverywhere, isAhead, readPost } from '@/rules/post';
+import { aheadEverywhere, isAhead, pageSize, readPost } from '@/rules/post';
 import { anywhereOnEarth } from '@/rules/time-zone';
 import { contentColumns, contentOf } from './content';
 import type { Transaction } from './email-quota';
@@ -94,7 +94,8 @@ async function reasonNotToPublish(transaction: Transaction, person: Person, now:
 }
 
 async function insertPost(transaction: Transaction, person: Person, opportunityId: string, content: OpportunityContent, now: Date): Promise<Published> {
-  const id = randomUUID();
+  // Of two Posts of the same moment, the one that was written later is the newest.
+  const id = randomUUIDv7();
   const kept = { ...contentColumns(content), comparableLink: comparableLink(content.link) };
   await transaction.insert(post).values({ ...kept, id, userId: person.id, opportunityId, publishedAt: now });
   return { is: 'published', id };
@@ -115,9 +116,6 @@ export async function openPost(database: Database, person: Person | null, id: st
   return row ? fromRow(row, person) : null;
 }
 
-/** How many Posts the Feed gives at a time. */
-export const pageSize = 20;
-
 export type FeedAsked = {
   person: Person | null;
   /** The zone of whoever looks, or `null` while it is not known, as when the server draws a page for a visitor. */
@@ -127,11 +125,14 @@ export type FeedAsked = {
   after?: Pick<Post, 'id' | 'publishedAt'> | undefined;
 };
 
+/** Some Posts of the Feed, and whether there are others after them. */
+export type FeedPage = { posts: Post[]; more: boolean };
+
 /**
  * The next Posts of the Feed, the newest first. Without a zone, it gives twenty that have passed nowhere, and
  * among them those that may have passed for whoever looks, for the browser to decide.
  */
-export async function feedPage(database: Database, { person, timeZone, now, after }: FeedAsked): Promise<{ posts: Post[]; more: boolean }> {
+export async function feedPage(database: Database, { person, timeZone, now, after }: FeedAsked): Promise<FeedPage> {
   const posts: Post[] = [];
   let certain = 0;
   for await (const found of currentPosts(database, person, { now, timeZone: timeZone ?? anywhereOnEarth, after })) {

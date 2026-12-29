@@ -153,8 +153,7 @@ test('the Feed has the newest first, twenty at a time, and what is published mea
   for (const [index, title] of titles.entries()) await posted(database, ada, { title }, later(Math.floor(index / 3)));
   const pages = await pagesOf(database);
   expect(pages.map((page) => page.length)).toEqual([20, 20, 5]);
-  expect(pages.flat().toSorted()).toEqual(titles.toSorted());
-  expect(new Set(pages.flat().slice(0, 3))).toEqual(new Set(['Post 42', 'Post 43', 'Post 44']));
+  expect(pages.flat()).toEqual(titles.toReversed());
 
   const first = await feedPage(database, { person: null, timeZone: 'Europe/Madrid', now });
   await posted(database, ada, { title: 'Newer' }, later(50));
