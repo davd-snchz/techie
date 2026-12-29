@@ -29,7 +29,7 @@ The date an **Opportunity** is placed and counted by: the closest one still ahea
 _Avoid_: Deadline
 
 **Urgent**:
-Said of a closing date a week or less away, in a pending **Opportunity**. An opening or an **Event** is never urgent, however close.
+Said of a closing date a week or less away, in a pending **Opportunity**. An opening or an **Event** is never urgent, however close. A **Post** counts as pending, unless the person's own copy is applied or discarded.
 _Avoid_: Using "urgent" for anything that is only near
 
 **Passed**:
