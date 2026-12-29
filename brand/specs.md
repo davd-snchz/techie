@@ -114,7 +114,7 @@ The Timeline and the names of the Galaxy use this same order.
 
 - **Bend**, with a mouse: a spike can be taken by its tip and bent sideways, like grass. Its base stays on its date, it bends its neighbours, and its blade hides meanwhile. On letting go, all of them come back with one soft sway.
 - **Move**: dragging anywhere else moves the line through time. A button says how many are further on, and another one goes back to today.
-- **Options**: all the Opportunities or only the next 30 or 8, and days, weeks or months. It always opens in weeks: the scale never changes on its own, however full the week is.
+- **Options**: all, pending or applied; all the Opportunities or only the next 30 or 8; and days, weeks or months. It always opens in weeks: the scale never changes on its own, however full the week is.
 - **What has passed**: a quiet link opens the same list as the Black Hole, on a phone too. Marking one as applied there, when its Event is still ahead, brings it back.
 - **Days** is for a full week: each day has its weekday and date, and the spikes of one day stand apart, so that each can be pointed at. In weeks and months they stand close together.
 
