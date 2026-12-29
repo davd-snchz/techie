@@ -57,3 +57,8 @@ function offset(moment: number, timeZone: string): number {
   const clock = Date.parse(`${year}-${month}-${day}T${hour}:${minute}:${second}Z`);
   return clock - Math.floor(moment / 1000) * 1000;
 }
+
+/** How many days of the calendar there are from one to another. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00Z`) - Date.parse(`${from}T00:00Z`)) / aDay);
+}
