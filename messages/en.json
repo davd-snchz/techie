@@ -204,12 +204,14 @@
     "ends": "Ends",
     "left": {
       "opens": "{days, plural, =0 {Opens <word>today</word>} =1 {Opens <word>tomorrow</word>} other {Opens in <number>#</number> days}}",
-      "closes": "{days, plural, =0 {Closes <word>today</word> 23:59} =1 {Closes <word>tomorrow</word>} other {<number>#</number> days left}}",
+      "closes": "{days, plural, =0 {Closes <word>today</word> {time}} =1 {Closes <word>tomorrow</word>} other {<number>#</number> days left}}",
       "starts": "{days, plural, =0 {Starts <word>today</word>} =1 {Starts <word>tomorrow</word>} other {Starts in <number>#</number> days}}",
       "ends": "{days, plural, =0 {Under way, ends <word>today</word>} =1 {Under way, ends <word>tomorrow</word>} other {Under way, ends in <number>#</number> days}}"
     },
     "closedOn": "Closed on {day}",
     "endedOn": "Ended on {day}",
+    "source": "{day}, {time} in {place}",
+    "sourceAnywhere": "{day}, {time} anywhere on Earth",
     "website": "Website",
     "category": "Category",
     "mode": "Mode",
@@ -269,6 +271,13 @@
     "closes": "Closes",
     "starts": "Starts",
     "ends": "Ends",
+    "time": "Time",
+    "timeOf": "{date}: time",
+    "timeZone": "Time zone",
+    "anywhereOnEarth": "Anywhere on Earth (AoE)",
+    "addTime": "Add time",
+    "removeTime": "Remove time",
+    "forYou": "For you: {day}, {time}",
     "oneDateIsEnough": "The day it closes, or the day it starts, is enough.",
     "moreDetails": "More details",
     "link": "Link",
@@ -286,6 +295,8 @@
       "title-too-long": "The title can have up to 120 characters.",
       "dates-missing": "Add when applications close, when the event starts, or both.",
       "not-a-date": "This date is not complete, or does not exist.",
+      "not-a-time": "This time is not complete. Finish it, or remove it.",
+      "not-a-time-zone": "That time zone does not exist. Choose another one.",
       "closing-missing": "Add the day it closes.",
       "closes-before-opening": "It closes before it opens. Check both dates.",
       "start-missing": "Add the day it starts.",
@@ -294,6 +305,17 @@
       "not-a-category": "Choose a Category from the list.",
       "not-a-mode": "Choose a mode from the list.",
       "description-too-long": "The description can have up to 2,000 characters."
+    },
+    "warnings": {
+      "date-passed": "This date has already passed.",
+      "closes-after-start": "It closes after the event starts. That can be right, but check both dates.",
+      "far-away": "It is more than a year and a half away. Is {year} the right year?",
+      "same-link": "{status, select, discarded {You already have one with this link, and it is discarded: “{title}”.} other {You already have one with this link: “{title}”.}}",
+      "same-title": "{status, select, discarded {You already have one with this title and one of these dates, and it is discarded.} other {You already have one with this title and one of these dates.}}",
+      "moveIt": "Move it to {year}",
+      "moveBoth": "{years, plural, =1 {Move both dates to the next year} other {Move both dates # years on}}",
+      "see": "See it",
+      "seeApart": "See it, in another tab"
     }
   },
   "Calendar": {

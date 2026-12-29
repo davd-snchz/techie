@@ -2,8 +2,10 @@ import { useLocale, useTranslations } from 'next-intl';
 import { now } from '@/clock';
 import type { Opportunity } from '@/operations/opportunities';
 import { monthToOpen } from '@/rules/calendar';
-import { calendarDay, dayInWords } from '@/rules/day';
+import { calendarDay, dayInWords, shortDay } from '@/rules/day';
 import { asksIfApplied, datesOf, eventAhead, standing } from '@/rules/next-date';
+import type { TimedDate } from '@/rules/opportunity';
+import { anywhereOnEarth, placeOf } from '@/rules/time-zone';
 import { Button } from '../../../ui/button';
 import { ButtonLink } from '../../../ui/button-link';
 import { Icon } from '../../../ui/icons';
@@ -59,10 +61,16 @@ function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now
             </div>
           )}
           <dl className={styles.list}>
-            {dates.map(({ name, day, urgent }) => (
+            {dates.map(({ name, day, time, source, urgent }) => (
               <div key={name}>
                 <dt>{t(name)}</dt>
-                <dd className={`${styles.date} ${urgent ? styles.urgent : ''}`}>{dayInWords(day, language)}</dd>
+                <dd className={styles.date}>
+                  <span className={urgent ? styles.urgent : undefined}>
+                    {dayInWords(day, language)}
+                    {time && `, ${time}`}
+                  </span>{' '}
+                  {source && <Source date={source} />}
+                </dd>
               </div>
             ))}
           </dl>
@@ -102,5 +110,16 @@ function Fact({ name, children }: { name: string; children: React.ReactNode }) {
       <dt>{name}</dt>
       <dd className={styles.fact}>{children}</dd>
     </div>
+  );
+}
+
+/** The date as whoever announced it wrote it. */
+function Source({ date: { date, time, timeZone } }: { date: TimedDate }) {
+  const t = useTranslations('Opportunity');
+  const day = shortDay(date, useLocale());
+  return (
+    <span className={styles.source}>
+      {timeZone === anywhereOnEarth ? t('sourceAnywhere', { day, time }) : t('source', { day, time, place: placeOf(timeZone) })}
+    </span>
   );
 }

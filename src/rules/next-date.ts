@@ -1,15 +1,14 @@
-import { calendarDay, daysBetween, isCalendarDay, momentAt } from './day';
-import type { ExactDate, OpportunityDates, OpportunityDraft, Status } from './opportunity';
+import { calendarDay, daysBetween, endOfDay } from './day';
+import { convert, dateSoFar, hasTime, momentOf, type Converted } from './exact-date';
+import type { DraftDate, ExactDate, OpportunityDates, OpportunityDraft, Status } from './opportunity';
 
 export type DateName = 'opens' | 'closes' | 'starts' | 'ends';
 
 /** A date of an Opportunity, as it is for one person at one moment. */
-export type DateSeen = {
+export type DateSeen = Converted & {
   name: DateName;
   /** When it is over. */
   moment: Date;
-  /** The day it falls on for the person. */
-  day: string;
   /** In days of the calendar: 0 is today. */
   daysLeft: number;
   passed: boolean;
@@ -21,7 +20,13 @@ export type DateSeen = {
 export type Standing = { is: 'ahead'; next: DateSeen } | { is: 'passed'; last: DateSeen } | { is: 'discarded' };
 
 type Dated = OpportunityDates & { status: Status };
-type HalfDated = Pick<OpportunityDraft, 'applicationWindow' | 'event'> & { status: Status };
+type HalfWritten = Pick<OpportunityDraft, 'applicationWindow' | 'event'> & { status: Status };
+/** With any of its dates missing. */
+type HalfDated = {
+  status: Status;
+  applicationWindow: { opens: ExactDate | null; closes: ExactDate | null } | null;
+  event: { starts: ExactDate | null; ends: ExactDate | null } | null;
+};
 
 const urgentDays = 7;
 
@@ -31,8 +36,8 @@ export function datesOf(opportunity: Dated, now: Date, timeZone: string): DateSe
 }
 
 /** The dates that are already right in something half written, where any of them may be missing. */
-export function datesWritten({ status, applicationWindow, event }: HalfDated, now: Date, timeZone: string): DateSeen[] {
-  const right = (date: ExactDate | null) => (date && isCalendarDay(date.date) ? date : null);
+export function datesWritten({ status, applicationWindow, event }: HalfWritten, now: Date, timeZone: string): DateSeen[] {
+  const right = (given: DraftDate | null) => dateSoFar(given, timeZone);
   const written: HalfDated = {
     status,
     applicationWindow: applicationWindow && { opens: right(applicationWindow.opens), closes: right(applicationWindow.closes) },
@@ -50,20 +55,22 @@ export function standing(opportunity: Dated, now: Date, timeZone: string): Stand
   if (status === 'discarded') return { is: 'discarded' };
 
   const byWindow = applicationWindow && (status === 'pending' || !event);
-  const dates = (byWindow ? windowDates : eventDates)(opportunity, now, timeZone);
+  const dates = (byWindow ? windowDates : eventSpan)(opportunity, now, timeZone);
   const last = dates.at(-1);
   if (!last) throw new Error('An Opportunity has at least one date');
+  if (last.passed) return { is: 'passed', last };
 
-  const next = dates.find((date) => !date.passed);
-  if (!next) return { is: 'passed', last };
-  // On the one day that a window opens and closes, the closing is what there is to be in time for.
-  if (last.name === 'closes' && next.daysLeft === 0 && next.moment.getTime() === last.moment.getTime()) return { is: 'ahead', next: last };
+  const next = dates.find((date) => !date.passed) ?? last;
+  // On the one day that a window opens and closes, the closing is what there is to be in time for. An opening
+  // without a time lasts that whole day, even if the closing has one and comes sooner.
+  if (last.name === 'closes' && last.daysLeft === 0 && next.moment >= last.moment) return { is: 'ahead', next: last };
   return { is: 'ahead', next };
 }
 
-/** Whether something in its Event is still to come: its start or its end. */
+/** Whether its Event is not over yet. */
 export function eventAhead(opportunity: OpportunityDates, now: Date, timeZone: string): boolean {
-  return eventDates(opportunity, now, timeZone).some((date) => !date.passed);
+  const last = eventSpan(opportunity, now, timeZone).at(-1);
+  return !!last && !last.passed;
 }
 
 /** Whether to ask "Did you apply?": the Application Window has closed, but applying would bring its Event back. */
@@ -86,10 +93,21 @@ function eventDates({ event }: Pick<HalfDated, 'event'>, now: Date, timeZone: st
   return [...optional('starts', event.starts, now, timeZone), ...optional('ends', event.ends, now, timeZone)];
 }
 
+/**
+ * What an Event counts by. With no end it lasts that one day, where it takes place: if it starts at an hour, it
+ * is under way from then until the day ends, even though nobody wrote it.
+ */
+function eventSpan(opportunity: OpportunityDates, now: Date, timeZone: string): DateSeen[] {
+  const { event } = opportunity;
+  const dates = eventDates(opportunity, now, timeZone);
+  if (!event || event.ends || !hasTime(event.starts)) return dates;
+  return [...dates, seen('ends', { ...event.starts, time: endOfDay }, now, timeZone)];
+}
+
 const optional = (name: DateName, date: ExactDate | null, now: Date, timeZone: string) => (date ? [seen(name, date, now, timeZone)] : []);
 
-function seen(name: DateName, { date }: ExactDate, now: Date, timeZone: string): DateSeen {
-  const moment = momentAt(date, '23:59', timeZone);
-  const day = calendarDay(moment, timeZone);
-  return { name, moment, day, daysLeft: daysBetween(calendarDay(now, timeZone), day), passed: now >= moment, urgent: false };
+function seen(name: DateName, date: ExactDate, now: Date, timeZone: string): DateSeen {
+  const moment = momentOf(date, timeZone);
+  const converted = convert(date, timeZone);
+  return { ...converted, name, moment, daysLeft: daysBetween(calendarDay(now, timeZone), converted.day), passed: now >= moment, urgent: false };
 }
