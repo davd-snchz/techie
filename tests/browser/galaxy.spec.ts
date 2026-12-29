@@ -54,7 +54,7 @@ async function atRest(page: Page) {
 }
 
 test('a person sees their Opportunities around the Black Hole and chooses how much time fits', async ({ page }) => {
-  await start(page, 'vera@example.com', 'Vera');
+  await start(page, 'rubin@example.com', 'Rubin');
   const main = page.getByRole('main');
   const period = page.getByRole('group', { name: 'How much time fits' });
   const pressed = period.locator('[aria-pressed="true"]');
@@ -147,7 +147,7 @@ test.describe('on a phone, with less motion', () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3, contextOptions: { reducedMotion: 'reduce' } });
 
   test('two fingers change how much fits, at once, and what is far away is still said', async ({ page }) => {
-    await start(page, 'katherine@example.com', 'Katherine');
+    await start(page, 'nancy@example.com', 'Nancy');
     await add(page, 'Winter school', { Opens: '2027-10-01', Closes: '2027-12-01' });
     await openGalaxy(page);
     await atRest(page);
@@ -175,9 +175,9 @@ test.describe('on a phone, with less motion', () => {
 });
 
 test('with more than 200, the first 200 are drawn and a line leads to the Timeline', async ({ page }) => {
-  await start(page, 'annie@example.com', 'Annie');
+  await start(page, 'cecilia@example.com', 'Cecilia');
   await giveMany(
-    'annie@example.com',
+    'cecilia@example.com',
     Array.from({ length: 203 }, (_, index) => ({
       title: `Grant ${index + 1}`,
       applicationWindow: { opens: null, closes: { date: `2027-04-${String(1 + (index % 30)).padStart(2, '0')}` } },
