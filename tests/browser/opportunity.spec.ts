@@ -121,6 +121,14 @@ test.describe('a person who reads English', () => {
     await zone.selectOption({ label: 'Anywhere on Earth (AoE)' });
     await expect(closing.getByText('For you: Sun 7 Mar 2027, 12:59')).toBeVisible();
 
+    await test.step('the calendar of the form marks the day that is pressed, which is that of the source', async () => {
+      await layer.getByRole('button', { name: 'Monday 8 March 2027' }).click();
+      await expect(layer.getByRole('button', { name: 'Monday 8 March 2027, applications close' })).toBeVisible();
+      await expect(closing.getByText('For you: Tue 9 Mar 2027, 12:59')).toBeVisible();
+      await layer.getByRole('button', { name: 'Saturday 6 March 2027' }).click();
+      await expect(closing.getByText('For you: Sun 7 Mar 2027, 12:59')).toBeVisible();
+    });
+
     await test.step('if it cannot be saved, the time and its zone are still there', async () => {
       await page.route('**/opportunities/new', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
       await add.click();
@@ -134,6 +142,8 @@ test.describe('a person who reads English', () => {
     const details = page.getByRole('dialog', { name: 'Details' });
     await expect(details.getByText('Closes tomorrow')).toBeVisible();
     await expect(details.getByRole('definition')).toHaveText(['Sun 7 Mar 2027, 12:59 6 Mar, 23:59 anywhere on Earth']);
+    // The one of the details marks the day it is for the person.
+    await expect(details.getByRole('cell', { name: '7 applications close' })).toBeVisible();
 
     await test.step('editing it keeps the time and its zone', async () => {
       await details.getByRole('link', { name: 'Edit' }).click();
