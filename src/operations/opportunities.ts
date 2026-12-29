@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '@/database/client';
 import { opportunity } from '@/database/schema';
-import { readOpportunity, type OpportunityContent, type OpportunityDraft, type Problem, type Status } from '@/rules/opportunity';
+import { hasTime } from '@/rules/exact-date';
+import { readOpportunity, type ExactDate, type OpportunityContent, type OpportunityDraft, type Problem, type Status } from '@/rules/opportunity';
 import type { Person } from './sign-in';
 
 export type Opportunity = OpportunityContent & { id: string; status: Status };
@@ -35,22 +36,46 @@ export async function openOpportunity(database: Database, person: Person, id: st
 }
 
 function columns({ title, applicationWindow, event }: OpportunityContent) {
+  const opens = dateColumns(applicationWindow?.opens);
+  const closes = dateColumns(applicationWindow?.closes);
+  const starts = dateColumns(event?.starts);
+  const ends = dateColumns(event?.ends);
   return {
     title,
-    opensOn: applicationWindow?.opens?.date ?? null,
-    closesOn: applicationWindow?.closes.date ?? null,
-    startsOn: event?.starts.date ?? null,
-    endsOn: event?.ends?.date ?? null,
+    opensOn: opens.on,
+    opensTime: opens.time,
+    opensTimeZone: opens.timeZone,
+    closesOn: closes.on,
+    closesTime: closes.time,
+    closesTimeZone: closes.timeZone,
+    startsOn: starts.on,
+    startsTime: starts.time,
+    startsTimeZone: starts.timeZone,
+    endsOn: ends.on,
+    endsTime: ends.time,
+    endsTimeZone: ends.timeZone,
   };
 }
 
-function fromRow({ id, title, status, opensOn, closesOn, startsOn, endsOn }: typeof opportunity.$inferSelect): Opportunity {
-  const optional = (date: string | null) => (date ? { date } : null);
+function dateColumns(date: ExactDate | null | undefined) {
+  if (!date) return { on: null, time: null, timeZone: null };
+  return hasTime(date) ? { on: date.date, time: date.time, timeZone: date.timeZone } : { on: date.date, time: null, timeZone: null };
+}
+
+function fromRow({ id, title, status, ...row }: typeof opportunity.$inferSelect): Opportunity {
+  const closes = fromColumns(row.closesOn, row.closesTime, row.closesTimeZone);
+  const starts = fromColumns(row.startsOn, row.startsTime, row.startsTimeZone);
   return {
     id,
     title,
     status,
-    applicationWindow: closesOn ? { opens: optional(opensOn), closes: { date: closesOn } } : null,
-    event: startsOn ? { starts: { date: startsOn }, ends: optional(endsOn) } : null,
+    applicationWindow: closes && { opens: fromColumns(row.opensOn, row.opensTime, row.opensTimeZone), closes },
+    event: starts && { starts, ends: fromColumns(row.endsOn, row.endsTime, row.endsTimeZone) },
   };
+}
+
+function fromColumns(date: string | null, time: string | null, timeZone: string | null): ExactDate | null {
+  if (!date) return null;
+  // Postgres also gives the seconds, which nobody has written.
+  return time && timeZone ? { date, time: time.slice(0, 5), timeZone } : { date };
 }

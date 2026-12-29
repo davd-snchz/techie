@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
+import { datesOf } from '@/rules/next-date';
 import { createOpportunity, openOpportunity } from './opportunities';
+import { changeSettings } from './settings';
 import type { Person } from './sign-in';
 
 const now = new Date('2027-03-06T20:00:00Z');
@@ -48,6 +50,32 @@ test('a part that was not given is not there', async () => {
     const { applicationWindow, event } = given;
     expect(await openOpportunity(database, ada, created.id)).toMatchObject({ applicationWindow, event });
   }
+});
+
+test('a time is kept with its zone, and no date moves by changing the one of the account', async () => {
+  const auth = await createTestAuth();
+  const visitor = new Visitor(auth);
+  await visitor.signIn('ada@example.com');
+  const ada = (await visitor.person())!;
+  const event = { starts: { date: '2027-04-01', time: '09:00' }, ends: { date: '2027-04-03', time: '14:30', timeZone: 'Asia/Tokyo' } };
+  const applicationWindow = { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20', time: '23:59', timeZone: 'Etc/GMT+12' } };
+
+  const created = await createOpportunity(auth.database, ada, { title: 'Beca Aurora', applicationWindow, event }, now);
+  if (created.is !== 'created') throw new Error('It was not created');
+  // Without a zone, a time is in the one that the account had when it was written.
+  const kept = { applicationWindow, event: { ...event, starts: { ...event.starts, timeZone: 'Europe/Madrid' } } };
+  expect(await openOpportunity(auth.database, ada, created.id)).toMatchObject(kept);
+
+  expect(await changeSettings(auth, visitor.headers, { timeZone: 'America/New_York' }, now)).toBe('changed');
+  const moved = (await visitor.person())!;
+  const opened = (await openOpportunity(auth.database, moved, created.id))!;
+  expect(opened).toMatchObject(kept);
+  expect(datesOf(opened, now, moved.timeZone).map(({ name, day, time }) => [name, day, time])).toEqual([
+    ['opens', '2027-03-10', null],
+    ['closes', '2027-03-21', '07:59'],
+    ['starts', '2027-04-01', '03:00'],
+    ['ends', '2027-04-03', '01:30'],
+  ]);
 });
 
 test('what is wrong is not saved, and every reason is given', async () => {
