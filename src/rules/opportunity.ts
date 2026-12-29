@@ -5,8 +5,15 @@ export type Status = (typeof statuses)[number];
 
 export const titleLength = 120;
 
-/** A calendar day, such as `2027-03-06`. Without a time, it ends at 23:59 in the zone of the person. */
-export type ExactDate = { date: string };
+/** A calendar day, such as `2027-03-06`, that ends at 23:59 in the zone of the person. */
+export type WholeDay = { date: string };
+
+/** A moment, as the clocks of a time zone say it: `14:00` on a day in `America/New_York`. */
+export type TimedDate = { date: string; time: string; timeZone: string };
+
+export type ExactDate = WholeDay | TimedDate;
+
+export const hasTime = (date: ExactDate): date is TimedDate => 'time' in date;
 
 export type OpportunityDates = {
   applicationWindow: { opens: ExactDate | null; closes: ExactDate } | null;

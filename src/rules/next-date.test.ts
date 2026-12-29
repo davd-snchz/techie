@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { datesOf, standing } from './next-date';
-import type { Status } from './opportunity';
+import type { ExactDate, Status } from './opportunity';
 
 const madrid = 'Europe/Madrid';
 const both = { opens: '2027-03-10', closes: '2027-03-20', starts: '2027-04-01', ends: '2027-04-03' };
@@ -163,4 +163,105 @@ test('every date is there in order, each with its own days left', () => {
     ['starts', '2027-04-01', 17, false],
     ['ends', '2027-04-03', 19, false],
   ]);
+});
+
+const aoe = 'Etc/GMT+12';
+const at = (date: string, time: string, timeZone: string) => ({ date, time, timeZone });
+const closing = (closes: ExactDate, opens: ExactDate | null = null, status: Status = 'pending') => ({ status, applicationWindow: { opens, closes }, event: null });
+const taking = (starts: ExactDate, ends: ExactDate | null = null) => ({ status: 'pending' as const, applicationWindow: null, event: { starts, ends } });
+
+/** `name day time` of each date, with a `*` if it is urgent, as a person in that zone sees them. */
+const seenFrom = (timeZone: string, dated: Parameters<typeof datesOf>[0], now = '2027-03-06T20:00:00Z') =>
+  datesOf(dated, new Date(now), timeZone).map(({ name, day, time, urgent }) => `${name} ${day} ${time}${urgent ? ' *' : ''}`);
+
+test.each([
+  ['Anywhere on Earth is the last place where a day ends', at('2027-03-20', '23:59', aoe), '2027-03-21', '12:59'],
+  ['a night in New York is already the next day', at('2027-03-10', '20:00', 'America/New_York'), '2027-03-11', '02:00'],
+  ['a morning in Tokyo is still the day before', at('2027-03-10', '07:30', 'Asia/Tokyo'), '2027-03-09', '23:30'],
+  ['New Year comes first to Auckland', at('2028-01-01', '09:00', 'Pacific/Auckland'), '2027-12-31', '21:00'],
+  // From 14 to 28 March, New York has changed its clocks and Madrid has not.
+  ['two weeks a year New York is only five hours away', at('2027-03-20', '18:00', 'America/New_York'), '2027-03-20', '23:00'],
+  ['and then six again', at('2027-03-29', '18:00', 'America/New_York'), '2027-03-30', '00:00'],
+  ['when the clocks go back, a time that comes round twice is the second one', at('2027-11-07', '01:30', 'America/New_York'), '2027-11-07', '07:30'],
+])('with a time, a date is converted to the zone of the person: %s', (_, date, day, time) => {
+  const [closes] = datesOf(closing(date), new Date('2027-03-06T20:00:00Z'), madrid);
+
+  expect(closes).toMatchObject({ day, time, source: date });
+});
+
+test('what is already in the zone of the person has nothing to be converted from', () => {
+  const now = new Date('2027-03-06T20:00:00Z');
+
+  expect(datesOf(closing(at('2027-03-20', '14:00', madrid)), now, madrid)).toMatchObject([{ day: '2027-03-20', time: '14:00', source: null }]);
+  expect(datesOf(closing({ date: '2027-03-20' }), now, madrid)).toMatchObject([{ day: '2027-03-20', time: null, source: null }]);
+  // One zone with two names.
+  expect(datesOf(closing(at('2027-03-20', '14:00', 'Asia/Kolkata')), now, 'Asia/Calcutta')).toMatchObject([{ time: '14:00', source: null }]);
+});
+
+test('another zone moves the dates without a time, and leaves the moment of the others as it was', () => {
+  const dated = closing(at('2027-03-20', '23:59', aoe), { date: '2027-03-10' });
+  const moments = (timeZone: string) => datesOf(dated, new Date('2027-03-06T20:00:00Z'), timeZone).map(({ moment }) => moment.toISOString());
+
+  expect(moments(madrid)).toEqual(['2027-03-10T22:59:00.000Z', '2027-03-21T11:59:00.000Z']);
+  expect(moments('America/New_York')).toEqual(['2027-03-11T04:59:00.000Z', '2027-03-21T11:59:00.000Z']);
+  expect(seenFrom('America/New_York', dated)).toEqual(['opens 2027-03-10 null', 'closes 2027-03-21 07:59']);
+});
+
+const next = (dated: Parameters<typeof standing>[0], now: string, timeZone = madrid) => {
+  const stands = standing(dated, new Date(now), timeZone);
+  if (stands.is === 'ahead') return `${stands.next.name} in ${stands.next.daysLeft}`;
+  return stands.is === 'passed' ? `passed: ${stands.last.name}` : stands.is;
+};
+
+test('a date with a time passes at that moment, wherever the person is', () => {
+  const dated = closing(at('2027-03-20', '23:59', aoe));
+
+  for (const timeZone of [madrid, 'America/New_York', 'Pacific/Kiritimati']) {
+    expect(next(dated, '2027-03-21T11:58:59Z', timeZone)).toBe('closes in 0');
+    expect(next(dated, '2027-03-21T11:59:00Z', timeZone)).toBe('passed: closes');
+  }
+});
+
+test('the days left, and a week before being urgent, are counted to the day it is for the person', () => {
+  const dated = closing(at('2027-03-20', '23:59', aoe));
+
+  expect(next(dated, '2027-03-20T12:00:00Z')).toBe('closes in 1');
+  expect(seenFrom(madrid, dated, '2027-03-13T22:59:59Z')).toEqual(['closes 2027-03-21 12:59']);
+  expect(seenFrom(madrid, dated, '2027-03-13T23:00:00Z')).toEqual(['closes 2027-03-21 12:59 *']);
+  expect(seenFrom(madrid, dated, '2027-03-21T11:59:00Z')).toEqual(['closes 2027-03-21 12:59']);
+});
+
+test('a window that opens and closes on one day is open from its hour of opening', () => {
+  const dated = closing(at('2027-03-10', '18:00', madrid), at('2027-03-10', '09:00', madrid));
+
+  expect(next(dated, '2027-03-10T07:59:00Z')).toBe('opens in 0');
+  expect(next(dated, '2027-03-10T08:00:00Z')).toBe('closes in 0');
+  expect(next(dated, '2027-03-10T17:00:00Z')).toBe('passed: closes');
+});
+
+test('an opening without a time does not outlast a closing with one', () => {
+  const dated = closing(at('2027-03-10', '14:00', madrid), { date: '2027-03-10' });
+
+  expect(next(dated, '2027-03-09T12:00:00Z')).toBe('opens in 1');
+  expect(next(dated, '2027-03-10T12:59:00Z')).toBe('closes in 0');
+  expect(next(dated, '2027-03-10T13:00:00Z')).toBe('passed: closes');
+});
+
+test('an Event that starts at an hour and has no end is under way until that day ends where it takes place', () => {
+  const dated = taking(at('2027-03-10', '14:00', 'America/New_York'));
+
+  expect(next(dated, '2027-03-10T18:59:00Z')).toBe('starts in 0');
+  expect(next(dated, '2027-03-10T19:00:00Z')).toBe('ends in 1');
+  expect(next(dated, '2027-03-11T04:58:59Z')).toBe('ends in 0');
+  expect(next(dated, '2027-03-11T04:59:00Z')).toBe('passed: ends');
+  // Nobody wrote an end, so it is not one of its dates.
+  expect(seenFrom(madrid, dated)).toEqual(['starts 2027-03-10 20:00']);
+});
+
+test('an Event with both hours is under way between them', () => {
+  const dated = taking(at('2027-03-10', '10:00', madrid), at('2027-03-10', '14:00', madrid));
+
+  expect(next(dated, '2027-03-10T08:59:00Z')).toBe('starts in 0');
+  expect(next(dated, '2027-03-10T09:00:00Z')).toBe('ends in 0');
+  expect(next(dated, '2027-03-10T13:00:00Z')).toBe('passed: ends');
 });
