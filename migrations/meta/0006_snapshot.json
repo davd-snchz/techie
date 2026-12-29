@@ -1,5 +1,5 @@
 {
-  "id": "6d42b620-3f51-41a8-bde8-63155eecc8ac",
+  "id": "cd642c76-8262-4bdb-b21e-9bbf236ad8aa",
   "prevId": "cc766ea8-10e1-43a9-bf76-18ab0b355abf",
   "version": "7",
   "dialect": "postgresql",
@@ -259,9 +259,33 @@
           "primaryKey": false,
           "notNull": false
         },
+        "opens_time": {
+          "name": "opens_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "opens_time_zone": {
+          "name": "opens_time_zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "closes_on": {
           "name": "closes_on",
           "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closes_time": {
+          "name": "closes_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closes_time_zone": {
+          "name": "closes_time_zone",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -271,9 +295,33 @@
           "primaryKey": false,
           "notNull": false
         },
+        "starts_time": {
+          "name": "starts_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "starts_time_zone": {
+          "name": "starts_time_zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "ends_on": {
           "name": "ends_on",
           "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ends_time": {
+          "name": "ends_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ends_time_zone": {
+          "name": "ends_time_zone",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -367,43 +415,22 @@
         "opportunity_event_starts": {
           "name": "opportunity_event_starts",
           "value": "\"opportunity\".\"ends_on\" is null or \"opportunity\".\"starts_on\" is not null"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.running_days": {
-      "name": "running_days",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "default": 1
         },
-        "days": {
-          "name": "days",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
+        "opportunity_opens_time": {
+          "name": "opportunity_opens_time",
+          "value": "num_nonnulls(\"opportunity\".\"opens_time\", \"opportunity\".\"opens_time_zone\") = 0 or num_nonnulls(\"opportunity\".\"opens_on\", \"opportunity\".\"opens_time\", \"opportunity\".\"opens_time_zone\") = 3"
         },
-        "counted_at": {
-          "name": "counted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "running_days_one_row": {
-          "name": "running_days_one_row",
-          "value": "\"running_days\".\"id\" = 1"
+        "opportunity_closes_time": {
+          "name": "opportunity_closes_time",
+          "value": "num_nonnulls(\"opportunity\".\"closes_time\", \"opportunity\".\"closes_time_zone\") = 0 or num_nonnulls(\"opportunity\".\"closes_on\", \"opportunity\".\"closes_time\", \"opportunity\".\"closes_time_zone\") = 3"
+        },
+        "opportunity_starts_time": {
+          "name": "opportunity_starts_time",
+          "value": "num_nonnulls(\"opportunity\".\"starts_time\", \"opportunity\".\"starts_time_zone\") = 0 or num_nonnulls(\"opportunity\".\"starts_on\", \"opportunity\".\"starts_time\", \"opportunity\".\"starts_time_zone\") = 3"
+        },
+        "opportunity_ends_time": {
+          "name": "opportunity_ends_time",
+          "value": "num_nonnulls(\"opportunity\".\"ends_time\", \"opportunity\".\"ends_time_zone\") = 0 or num_nonnulls(\"opportunity\".\"ends_on\", \"opportunity\".\"ends_time\", \"opportunity\".\"ends_time_zone\") = 3"
         }
       },
       "isRLSEnabled": false
@@ -624,25 +651,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'"
-        },
-        "last_used_at": {
-          "name": "last_used_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "warned_at": {
-          "name": "warned_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "warned_on_day": {
-          "name": "warned_on_day",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",

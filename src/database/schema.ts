@@ -1,6 +1,6 @@
 // The tables of Techie. After a change here, `npm run db:generate` writes the migration to review.
 import { sql } from 'drizzle-orm';
-import { boolean, check, date, index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, check, date, index, integer, pgTable, text, time, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { dayOrNightChoices } from '../rules/day-or-night.ts';
 import { languages } from '../rules/language.ts';
 import { categories, modes, statuses } from '../rules/opportunity.ts';
@@ -125,10 +125,18 @@ export const opportunity = pgTable(
     status: text('status', { enum: statuses }).notNull(),
     // The Application Window.
     opensOn: date('opens_on'),
+    opensTime: time('opens_time'),
+    opensTimeZone: text('opens_time_zone'),
     closesOn: date('closes_on'),
+    closesTime: time('closes_time'),
+    closesTimeZone: text('closes_time_zone'),
     // The Event.
     startsOn: date('starts_on'),
+    startsTime: time('starts_time'),
+    startsTimeZone: text('starts_time_zone'),
     endsOn: date('ends_on'),
+    endsTime: time('ends_time'),
+    endsTimeZone: text('ends_time_zone'),
     link: text('link'),
     category: text('category', { enum: categories }),
     mode: text('mode', { enum: modes }),
@@ -142,6 +150,11 @@ export const opportunity = pgTable(
     check('opportunity_has_a_part', sql`${table.closesOn} is not null or ${table.startsOn} is not null`),
     check('opportunity_window_closes', sql`${table.opensOn} is null or ${table.closesOn} is not null`),
     check('opportunity_event_starts', sql`${table.endsOn} is null or ${table.startsOn} is not null`),
+    // A date has a time and its zone, or neither.
+    check('opportunity_opens_time', sql`num_nonnulls(${table.opensTime}, ${table.opensTimeZone}) = 0 or num_nonnulls(${table.opensOn}, ${table.opensTime}, ${table.opensTimeZone}) = 3`),
+    check('opportunity_closes_time', sql`num_nonnulls(${table.closesTime}, ${table.closesTimeZone}) = 0 or num_nonnulls(${table.closesOn}, ${table.closesTime}, ${table.closesTimeZone}) = 3`),
+    check('opportunity_starts_time', sql`num_nonnulls(${table.startsTime}, ${table.startsTimeZone}) = 0 or num_nonnulls(${table.startsOn}, ${table.startsTime}, ${table.startsTimeZone}) = 3`),
+    check('opportunity_ends_time', sql`num_nonnulls(${table.endsTime}, ${table.endsTimeZone}) = 0 or num_nonnulls(${table.endsOn}, ${table.endsTime}, ${table.endsTimeZone}) = 3`),
   ],
 );
 
