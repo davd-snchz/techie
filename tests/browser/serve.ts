@@ -17,6 +17,8 @@ const app = spawn(process.execPath, ['src/server.ts', '--hostname', '127.0.0.1']
     SMTP_URL: mail.url,
     MAIL_FROM: 'Techie <techie@example.com>',
     ALERT_EMAIL: 'david@example.com',
+    CONTROLLER_NAME: 'David',
+    CONTACT_EMAIL: 'privacy@example.com',
     VISITOR_IP_HEADER: 'X-Test-Visitor',
     TRUSTED_PROXY: knownProxy,
     // The clock is stopped, so a minute never passes. The limits of an IP are the usual ones.
