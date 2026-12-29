@@ -19,6 +19,30 @@ export function accessTarget(redirectUri: string): AccessTarget | null {
   return { is: 'program', address: host ? `${protocol}//${host}` : protocol };
 }
 
+export type AccessPlaces = {
+  /** The domains of the sites that can receive it. */
+  sites: string[];
+  /** Whether a program on a device can. */
+  onDevice: boolean;
+  /** The domain where the AI describes itself, if it is not one of those. */
+  describedAt: string | null;
+};
+
+/**
+ * Where the access of a Connected AI can be. An AI chooses its name but not this, so it is what tells it from another
+ * with the same name: it says every address that it gave and, if it describes itself at one, where it can change them.
+ */
+export function whereAccessGoes(clientId: string, redirectUris: string[]): AccessPlaces {
+  const targets = redirectUris.map(accessTarget).filter((target) => target !== null);
+  const sites = [...new Set(targets.flatMap((target) => (target.is === 'site' ? [target.domain] : [])))];
+  const described = accessTarget(clientId);
+  return {
+    sites,
+    onDevice: targets.some((target) => target.is === 'program'),
+    describedAt: described?.is === 'site' && !sites.includes(described.domain) ? described.domain : null,
+  };
+}
+
 const isThisDevice = (hostname: string) => /^(localhost|.+\.localhost|127(\.\d+){3}|\[::1\])$/.test(hostname);
 
 const nameLength = 60;

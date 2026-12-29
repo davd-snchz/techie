@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { accessTarget, nameOfAi } from './access-target';
+import { accessTarget, nameOfAi, whereAccessGoes } from './access-target';
 
 describe('where an AI receives its access', () => {
   test.each([
@@ -51,6 +51,30 @@ describe('what the browser would run or open by itself', () => {
     'view-source:https://claude.ai/',
   ])('%j never receives an access', (address) => {
     expect(accessTarget(address)).toBeNull();
+  });
+});
+
+describe('where the access of a Connected AI can be', () => {
+  const claude = 'https://claude.ai/oauth/client.json';
+
+  test('is the site where it receives it, once', () => {
+    const back = ['https://claude.ai/api/mcp/auth_callback', 'https://claude.ai/other'];
+    expect(whereAccessGoes(claude, back)).toEqual({ sites: ['claude.ai'], onDevice: false, describedAt: null });
+  });
+
+  test('is a program on a device, whatever its ports and schemes are', () => {
+    const back = ['http://localhost/callback', 'http://127.0.0.1:8787/callback', 'cursor://anysphere.cursor-mcp/callback'];
+    expect(whereAccessGoes('kXyZ', back)).toEqual({ sites: [], onDevice: true, describedAt: null });
+  });
+
+  test('is every place that it gave, so that a known one does not hide another', () => {
+    const back = ['https://claude.ai/api/mcp/auth_callback', 'https://evil.example/back', 'http://localhost/callback'];
+    expect(whereAccessGoes('kXyZ', back)).toEqual({ sites: ['claude.ai', 'evil.example'], onDevice: true, describedAt: null });
+  });
+
+  test('says where it describes itself if it is another place, because it can change there what it gave', () => {
+    const back = ['https://claude.ai/api/mcp/auth_callback'];
+    expect(whereAccessGoes('https://evil.example/client.json', back)).toEqual({ sites: ['claude.ai'], onDevice: false, describedAt: 'evil.example' });
   });
 });
 
