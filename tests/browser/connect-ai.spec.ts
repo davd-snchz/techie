@@ -85,13 +85,13 @@ test('a person without a session connects a program of their device, and it adds
   await expect(details.getByRole('heading', { name: 'Beca Aurora' })).toBeVisible();
   await expect(details.getByRole('definition').filter({ hasText: 'Claude Code' })).toHaveText('Claude Code, Sat 6 Mar 2027');
   await expect(details.getByText('Added by')).toBeVisible();
-  await expect(details.getByText('Last AI edit')).toBeHidden();
+  await expect(details.getByText('Edited by')).toBeHidden();
 
   await client.callTool({ name: 'update_opportunity', arguments: { id, title: 'Beca Boreal', status: 'applied' } });
   await client.close();
   await page.reload();
   await expect(details.getByRole('heading', { name: 'Beca Boreal' })).toBeVisible();
-  await expect(details.locator('dl > div').filter({ hasText: 'Last AI edit' })).toContainText('Claude Code, Sat 6 Mar 2027');
+  await expect(details.locator('dl > div').filter({ hasText: 'Edited by' })).toContainText('Claude Code, Sat 6 Mar 2027');
   ai.stop();
 });
 

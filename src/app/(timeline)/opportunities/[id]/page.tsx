@@ -98,7 +98,7 @@ function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now
                 </Fact>
               )}
               {editedByAi && (
-                <Fact name={t('editedByAi')}>
+                <Fact name={t('editedBy')}>
                   <ByAi {...editedByAi} timeZone={timeZone} />
                 </Fact>
               )}
