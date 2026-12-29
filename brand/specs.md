@@ -1,6 +1,6 @@
 # Specs
 
-> Status: draft v0.9. How to use the brand, in the same sections as the my-space-base brand
+> Status: draft v0.10. How to use the brand, in the same sections as the my-space-base brand
 > page. Values live in `tokens.json`; when a number here and a token differ, the token wins.
 
 ## 01 Mark
@@ -73,7 +73,8 @@ one point is red: the date that comes next.
 
 The scale, layout and interaction were tried in the prototypes of the
 [Timeline](https://github.com/davd-snchz/techie/issues/10) and the
-[Galaxy](https://github.com/davd-snchz/techie/issues/11).
+[Galaxy](https://github.com/davd-snchz/techie/issues/11), and the details and the form in
+[their own](https://github.com/davd-snchz/techie/issues/18).
 
 ### Only one speaks
 
@@ -129,6 +130,17 @@ The Timeline and the names of the Galaxy use this same order.
 - **Collide**: a Star that is pulled pushes the others aside. If it goes fast it hits them, gently. Each one goes back on its own thread, with one soft bounce at most.
 - **Options**, for the person to play with: all the Opportunities or only the next 30 or 8, 2, 4 or 10 minutes per turn, and lines. The first time: all, 2 minutes and with lines.
 
+### The details and the form
+
+One layer in the centre, over the view it was opened from. On a phone it fills the screen. Reading and editing look alike: words on the left, a calendar on the right, or below on a phone.
+
+- **Calendar**: two months, or one on a phone, with arrows. It opens on the month of the Next Date. The days of the Application Window are a grey band, the closing date is a black point, or red if it is urgent, and each day of the Event is a burst. A key says so in words, and the dates are always written too.
+- **Details**: the title, the very large count, every date, the website, the Category, the place, where it came from and the description. At the foot, the Status as three tabs, "Edit" as the main button, and "More" with Duplicate, the Feed button and Delete. The website is a link that shows its domain.
+- **Form**: first the title and four dates: Opens, Closes, Starts, Ends. Closes is chosen at the beginning. A date is picked on the calendar, which is always in sight, or typed. Its time is added only if wanted, and the time zone appears with it.
+- The link, the Category, the mode, the place and the description are under "More details", folded when adding from nothing.
+- **Preview of a Post**: publishing and adding from the Feed use the same form, filled in and with "More details" open. A line at the top says that it will be public, or that it is the person's own copy.
+- **Warnings** are written next to what they are about, with a calendar icon, and never prevent saving. **Errors** have the look of any field error. On trying to save, what is missing is also written above the button, and the form moves to the first one.
+
 ## 06 Interface
 
 The elements and views are drawn as real HTML in [`templates/ui/`](templates/ui/). `npm run ui`
@@ -156,6 +168,7 @@ writes a page with all of them, by day and at night, wide and on a phone.
 - An Event under way goes last from the day it starts, instead of the day after.
 - The Timeline on a phone, with nameless spikes and a panel, instead of branches with words.
 - The Timeline on a wide screen without the scale of days, and with the spikes of the Events crossing the dates written under the line. Those dates must stay clear.
+- The details and the form as two pages, instead of one layer with a calendar.
 
 ## 07 Voice
 
