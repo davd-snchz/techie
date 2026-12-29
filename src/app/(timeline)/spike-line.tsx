@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { isTip } from '@/rules/bend';
 import { dayInWords, shortDay, weekdayAndDay } from '@/rules/day';
 import { datesWritten, furtherOn, nowAt, slant, speaking, spikeAt, type Ruler, type Spike } from '@/rules/spikes';
 import { Button } from '../ui/button';
@@ -9,6 +10,7 @@ import { star } from './branch-shape';
 import { Applied, exactDate, type Shown } from './opportunity-words';
 import styles from './spike-line.module.css';
 import { SpeakingSpike, SpikesAtRest } from './spike-shape';
+import { useBend } from './use-bend';
 
 /** What the one that speaks needs beyond the end of its spike. */
 const aroundTheTip = 30;
@@ -40,17 +42,20 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
   const t = useTranslations('Timeline');
   const buttons = useRef<HTMLOListElement>(null);
   const [stop, setStop] = useState<string | null>(null);
-  const { drag, dragging } = useDrag(scroller);
+  const { drag, dragging } = useDrag(scroller, useBend(scroller, spikes, spoken));
 
   const has = (id: string | null) => spikes.some(({ opportunity }) => opportunity.id === id);
   const stopAt = has(stop) ? stop : (selected ?? spikes[0])?.opportunity.id;
 
+  /** The spike that is pointed at, and whether it is by its tip. */
   const under = ({ clientX, clientY, currentTarget }: React.MouseEvent) => {
     const { left, top } = currentTarget.getBoundingClientRect();
     const y = clientY - top;
     if (y > base.up && y < base.down) return null;
     const side = y <= base.up ? 'up' : 'down';
-    return spikeAt({ side, x: clientX - left, away: Math.abs(y - base[side]) }, spikes, spoken)?.opportunity.id ?? null;
+    const away = Math.abs(y - base[side]);
+    const spike = spikeAt({ side, x: clientX - left, away }, spikes, spoken);
+    return spike ? { spike, id: spike.opportunity.id, byTip: isTip(spike, away) } : null;
   };
 
   const press = (id: string | null) => {
@@ -72,9 +77,14 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
         <div
           className={`${styles.world} ${dragging ? styles.dragging : ''}`}
           style={{ width: Math.max(0, ...everyone.map(({ x }) => x)) + afterTheLast, height, cursor: dragging ? undefined : 'grab' }}
-          onPointerDown={drag.start}
+          onPointerDown={(event) => {
+            const pointed = under(event);
+            const tip = pointed?.byTip && event.pointerType === 'mouse' ? pointed : null;
+            if (tip) point(tip.id);
+            drag.start(event, tip?.spike);
+          }}
           onPointerMove={(event) => {
-            if (!drag.move(event) && event.pointerType === 'mouse') point(under(event));
+            if (!drag.move(event) && event.pointerType === 'mouse') point(under(event)?.id ?? null);
           }}
           onPointerUp={drag.end}
           onPointerCancel={drag.end}
@@ -83,7 +93,7 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
             // A keyboard or a screen reader presses the button itself; a pointer, whatever is nearest.
             const button = (event.target as Element).closest<HTMLElement>('[data-id]');
             if (button) press(button.dataset.id!);
-            else if (!drag.moved()) press(under(event));
+            else if (!drag.moved()) press(under(event)?.id ?? null);
           }}
         >
           <Drawing spikes={spikes} everyone={everyone} today={today} ruler={ruler} />
@@ -249,32 +259,39 @@ function Ends({ scroller, spikes }: { scroller: React.RefObject<HTMLDivElement |
   );
 }
 
-/** With a mouse, the line is moved by hand. A finger already scrolls it. */
-function useDrag(scroller: React.RefObject<HTMLDivElement | null>) {
+/** With a mouse, a spike is bent by its tip, and the line is moved from anywhere else. A finger already scrolls it. */
+function useDrag(scroller: React.RefObject<HTMLDivElement | null>, bend: ReturnType<typeof useBend>) {
   const [dragging, setDragging] = useState(false);
-  const held = useRef<{ from: number; at: number } | null>(null);
+  const held = useRef<{ from: number; at: number; tipOf: Spike<Shown> | undefined } | null>(null);
   const hasMoved = useRef(false);
 
   const drag = {
-    start: ({ pointerType, button, clientX }: React.PointerEvent) => {
+    start: ({ pointerType, button, clientX }: React.PointerEvent, tipOf: Spike<Shown> | undefined) => {
       hasMoved.current = false;
-      if (pointerType === 'mouse' && button === 0) held.current = { from: clientX, at: scroller.current!.scrollLeft };
+      if (pointerType === 'mouse' && button === 0) held.current = { from: clientX, at: scroller.current!.scrollLeft, tipOf };
     },
-    /** Whether the pointer is moving the line. */
+    /** Whether the pointer is moving something. */
     move: ({ clientX, currentTarget, pointerId, buttons }: React.PointerEvent) => {
-      if (!held.current || buttons === 0) return false;
-      const moved = clientX - held.current.from;
+      if (!held.current) return false;
+      if (buttons === 0) {
+        drag.end();
+        return false;
+      }
+      const { from, at, tipOf } = held.current;
+      const moved = clientX - from;
       if (!hasMoved.current && Math.abs(moved) > 5) {
         hasMoved.current = true;
         // It goes on even if the pointer leaves the line.
         currentTarget.setPointerCapture(pointerId);
         setDragging(true);
       }
-      if (hasMoved.current) scroller.current?.scrollTo({ left: held.current.at - moved, behavior: 'instant' });
+      if (hasMoved.current && tipOf) bend.pull(tipOf, moved);
+      else if (hasMoved.current) scroller.current?.scrollTo({ left: at - moved, behavior: 'instant' });
       return true;
     },
     end: () => {
       held.current = null;
+      bend.letGo();
       setDragging(false);
     },
     /** Whether what has just ended was a drag, and not a click. */
