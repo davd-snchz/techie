@@ -360,7 +360,7 @@ export const sentEmail = pgTable(
   'sent_email',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-    kind: text('kind', { enum: ['code', 'almost-out', 'unused-account'] }).notNull(),
+    kind: text('kind', { enum: ['code', 'almost-out', 'email-changed', 'unused-account'] }).notNull(),
     sentAt: moment('sent_at').notNull(),
   },
   (table) => [index('sent_email_sent_at').on(table.sentAt)],
