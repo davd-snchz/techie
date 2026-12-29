@@ -273,6 +273,9 @@
     "category": "Categoría",
     "mode": "Modalidad",
     "place": "Lugar",
+    "addedBy": "La añadió",
+    "ai": "{name}, {day}",
+    "unnamedAi": "Una IA sin nombre, {day}",
     "categories": {
       "scholarship": "Beca",
       "internship": "Prácticas",

@@ -273,6 +273,9 @@
     "category": "Category",
     "mode": "Mode",
     "place": "Place",
+    "addedBy": "Added by",
+    "ai": "{name}, {day}",
+    "unnamedAi": "An AI with no name, {day}",
     "categories": {
       "scholarship": "Scholarship",
       "internship": "Internship",

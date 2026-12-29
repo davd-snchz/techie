@@ -120,6 +120,8 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 | Where the access goes | The access is sent to **claude.ai**. | El acceso se envía a **claude.ai**. |
 | A program on the device | Techie cannot check which program it is. Connect only if you have just started it yourself. | Techie no puede comprobar qué programa es. Conéctalo solo si acabas de abrirlo tú. |
 | Buttons | Connect, Cancel | Conectar, Cancelar |
+| In the details of an Opportunity that it added | Added by: Claude, Sat 6 Mar 2027 | La añadió: Claude, sáb 6 mar 2027 |
+| The same, if it gives no name | Added by: An AI with no name, Sat 6 Mar 2027 | La añadió: Una IA sin nombre, sáb 6 mar 2027 |
 
 - The name is what the AI says of itself, so the line begins with "It says". No logo is shown.
 

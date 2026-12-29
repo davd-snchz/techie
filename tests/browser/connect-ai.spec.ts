@@ -47,7 +47,7 @@ async function program(request: APIRequestContext, name: string) {
 const address = (name: string) => `${name}-${randomBytes(4).toString('hex')}@example.com`;
 const connect = (page: Page) => page.getByRole('button', { name: 'Connect' });
 
-test('a person without a session connects a program of their device, and it reads their Opportunities', async ({ page, request, baseURL }) => {
+test('a person without a session connects a program of their device, and it adds an Opportunity', async ({ page, request, baseURL }) => {
   const ai = await program(request, 'Claude Code');
   const email = address('connects');
   await page.goto(ai.address);
@@ -71,7 +71,16 @@ test('a person without a session connects a program of their device, and it read
   await client.connect(new StreamableHTTPClientTransport(new URL('/mcp', baseURL), { requestInit: { headers: { authorization: `Bearer ${access.access_token}` } } }));
   const found = await client.callTool({ name: 'find_opportunities', arguments: {} });
   expect(JSON.parse((found.content as { text: string }[])[0]!.text)).toMatchObject({ today: '2027-03-06', total: 0 });
+  const written = { title: 'Beca Aurora', application_window: { closes: { date: '2027-03-20' } } };
+  const added = await client.callTool({ name: 'create_opportunity', arguments: written });
   await client.close();
+
+  // The address that the AI gives to the person.
+  await page.goto((JSON.parse((added.content as { text: string }[])[0]!.text) as { url: string }).url);
+  const details = page.getByRole('dialog', { name: 'Details' });
+  await expect(details.getByRole('heading', { name: 'Beca Aurora' })).toBeVisible();
+  await expect(details.getByRole('definition').filter({ hasText: 'Claude Code' })).toHaveText('Claude Code, Sat 6 Mar 2027');
+  await expect(details.getByText('Added by')).toBeVisible();
   ai.stop();
 });
 
