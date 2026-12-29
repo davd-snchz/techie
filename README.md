@@ -64,5 +64,6 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **What a person chose** in Settings comes with `currentPerson()`. Their `timeZone` is the only one for their dates; the one of the browser is only for whoever has no account. `surfaceOf(person.dayOrNight, 'night')` says how a view that is its own by night is drawn.
 - **An Opportunity** opens in a `Layer`, `src/app/ui/layer.tsx`, at its own address. The pages in `src/app/(timeline)/` share the view under it, which is their layout.
 - **Next Date, Urgent and Passed** come from `standing()` and `datesOf()`, in `src/rules/next-date.ts`. They are never stored.
+- **A date** is a whole day or has a time with its time zone, as `ExactDate` in `src/rules/opportunity.ts` says. `convert()` and `momentOf()`, in `src/rules/exact-date.ts`, say what it is for a person. "Anywhere on Earth" is kept as `Etc/GMT+12`.
 - **An operation test** starts with `await createTestDatabase()`: an empty, migrated database that no other test sees. A `Visitor`, in `tests/operations/visitor.ts`, signs in and keeps cookies like a browser.
 - **In a browser test** the server's clock is stopped at `testNow`, in `tests/browser/now.ts`. `signUp`, in `tests/browser/account.ts`, creates an account.
