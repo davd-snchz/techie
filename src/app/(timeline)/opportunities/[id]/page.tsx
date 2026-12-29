@@ -27,7 +27,7 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
 function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now: Date; timeZone: string }) {
   const t = useTranslations('Opportunity');
   const language = useLocale();
-  const { link, category, mode, place, description, addedByAi } = opportunity;
+  const { link, category, mode, place, description, addedByAi, editedByAi } = opportunity;
   const dates = datesOf(opportunity, now, timeZone);
 
   const foot = (
@@ -74,7 +74,7 @@ function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now
               </div>
             ))}
           </dl>
-          {(link || category || mode || place || addedByAi) && (
+          {(link || category || mode || place || addedByAi || editedByAi) && (
             <dl className={styles.list}>
               {link && (
                 <Fact name={t('website')}>
@@ -94,10 +94,12 @@ function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now
               {place && <Fact name={t('place')}>{place}</Fact>}
               {addedByAi && (
                 <Fact name={t('addedBy')}>
-                  {t(addedByAi.name ? 'ai' : 'unnamedAi', {
-                    name: addedByAi.name ?? '',
-                    day: dayInWords(calendarDay(addedByAi.at, timeZone), language),
-                  })}
+                  <ByAi {...addedByAi} timeZone={timeZone} />
+                </Fact>
+              )}
+              {editedByAi && (
+                <Fact name={t('editedByAi')}>
+                  <ByAi {...editedByAi} timeZone={timeZone} />
                 </Fact>
               )}
             </dl>
@@ -119,6 +121,13 @@ function Fact({ name, children }: { name: string; children: React.ReactNode }) {
       <dd className={styles.fact}>{children}</dd>
     </div>
   );
+}
+
+/** Which Connected AI did something, and what day it was for the person. */
+function ByAi({ name, at, timeZone }: { name: string | null; at: Date; timeZone: string }) {
+  const t = useTranslations('Opportunity');
+  const day = dayInWords(calendarDay(at, timeZone), useLocale());
+  return t(name ? 'ai' : 'unnamedAi', { name: name ?? '', day });
 }
 
 /** The date as whoever announced it wrote it. */

@@ -51,7 +51,7 @@ async function program(request: APIRequestContext, name: string) {
 const address = (name: string) => `${name}-${randomBytes(4).toString('hex')}@example.com`;
 const connect = (page: Page) => page.getByRole('button', { name: 'Connect' });
 
-test('a person without a session connects a program of their device, and it adds an Opportunity', async ({ page, request, baseURL }) => {
+test('a person without a session connects a program of their device, and it adds an Opportunity and changes it', async ({ page, request, baseURL }) => {
   const ai = await program(request, 'Claude Code');
   const email = address('connects');
   await page.goto(ai.address);
@@ -77,14 +77,21 @@ test('a person without a session connects a program of their device, and it adds
   expect(JSON.parse((found.content as { text: string }[])[0]!.text)).toMatchObject({ today: '2027-03-06', total: 0 });
   const written = { title: 'Beca Aurora', application_window: { closes: { date: '2027-03-20' } } };
   const added = await client.callTool({ name: 'create_opportunity', arguments: written });
-  await client.close();
+  const { id, url } = JSON.parse((added.content as { text: string }[])[0]!.text) as { id: string; url: string };
 
   // The address that the AI gives to the person.
-  await page.goto((JSON.parse((added.content as { text: string }[])[0]!.text) as { url: string }).url);
+  await page.goto(url);
   const details = page.getByRole('dialog', { name: 'Details' });
   await expect(details.getByRole('heading', { name: 'Beca Aurora' })).toBeVisible();
   await expect(details.getByRole('definition').filter({ hasText: 'Claude Code' })).toHaveText('Claude Code, Sat 6 Mar 2027');
   await expect(details.getByText('Added by')).toBeVisible();
+  await expect(details.getByText('Last AI edit')).toBeHidden();
+
+  await client.callTool({ name: 'update_opportunity', arguments: { id, title: 'Beca Boreal', status: 'applied' } });
+  await client.close();
+  await page.reload();
+  await expect(details.getByRole('heading', { name: 'Beca Boreal' })).toBeVisible();
+  await expect(details.locator('dl > div').filter({ hasText: 'Last AI edit' })).toContainText('Claude Code, Sat 6 Mar 2027');
   ai.stop();
 });
 

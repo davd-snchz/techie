@@ -335,6 +335,7 @@
     "mode": "Modalidad",
     "place": "Lugar",
     "addedBy": "La añadió",
+    "editedByAi": "Última edición de una IA",
     "ai": "{name}, {day}",
     "unnamedAi": "Una IA sin nombre, {day}",
     "categories": {

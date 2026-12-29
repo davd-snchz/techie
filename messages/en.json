@@ -335,6 +335,7 @@
     "mode": "Mode",
     "place": "Place",
     "addedBy": "Added by",
+    "editedByAi": "Last AI edit",
     "ai": "{name}, {day}",
     "unnamedAi": "An AI with no name, {day}",
     "categories": {
