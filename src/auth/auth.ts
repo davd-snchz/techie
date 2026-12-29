@@ -3,7 +3,9 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { emailOTP } from 'better-auth/plugins';
 import type { Database } from '@/database/client';
 import * as schema from '@/database/schema';
-import { codeKey } from './code-key';
+import { visitorIpHeader } from '@/rules/visitor-ip';
+import { codeKey, codeOfNobody } from './code-key';
+import { codeSettings, type CodeSettings } from './code-settings';
 import { heldAccounts, refuseAccountsNotFinished } from './held-account';
 import { keyedHash } from './keyed-hash';
 
@@ -20,10 +22,13 @@ export type AuthSettings = {
   secret: string;
   /** The address people open, such as `https://techie.example`. With `https`, cookies never travel without it. */
   publicUrl: string;
+  /** The limits of the emailed codes, where they are not the usual ones. */
+  codes?: Partial<CodeSettings>;
 };
 
+
 /** Better Auth as Techie uses it, with what the operations of signing in need beside it. */
-export function createAuth({ database, secret, publicUrl }: AuthSettings) {
+export function createAuth({ database, secret, publicUrl, codes }: AuthSettings) {
   const hash = keyedHash(secret);
 
   const better = betterAuth({
@@ -49,13 +54,13 @@ export function createAuth({ database, secret, publicUrl }: AuthSettings) {
         overrides: { 'sign-in-otp-': { hash: async (identifier) => hash('code for', codeKey(), identifier) } },
       },
     },
-    // Until issue #28 says which header can be trusted.
-    advanced: { ipAddress: { disableIpTracking: true } },
+    advanced: { ipAddress: { ipAddressHeaders: [visitorIpHeader] } },
     plugins: [
       emailOTP({
         otpLength: 6,
         expiresIn: 10 * minute,
         allowedAttempts: codeTries,
+        generateOTP: codeOfNobody,
         // A plain hash of six digits is undone by trying the million of them.
         storeOTP: { hash: async (code) => hash('code', code) },
         sendVerificationOTP: () => Promise.reject(new Error('Codes are asked for with `askForCode`')),
@@ -64,7 +69,7 @@ export function createAuth({ database, secret, publicUrl }: AuthSettings) {
     ],
   });
 
-  return { database, hash, better };
+  return { database, hash, better, codes: { ...codeSettings, ...codes } };
 }
 
 export type Auth = ReturnType<typeof createAuth>;
