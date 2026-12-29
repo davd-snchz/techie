@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, ne } from 'drizzle-orm';
 import type { Database } from '@/database/client';
 import { opportunity } from '@/database/schema';
 import { readOpportunity, type OpportunityContent, type OpportunityDraft, type Problem, type Status } from '@/rules/opportunity';
@@ -91,6 +91,16 @@ export async function openOpportunity(database: Database, person: Person, id: st
     .from(opportunity)
     .where(ownedBy(person, id));
   return row ? fromRow(row) : null;
+}
+
+/** What the person keeps in their Timeline, pending or applied, also once it has passed. The oldest one first. */
+export async function timelineOpportunities(database: Database, person: Person): Promise<Opportunity[]> {
+  const rows = await database
+    .select()
+    .from(opportunity)
+    .where(and(eq(opportunity.userId, person.id), ne(opportunity.status, 'discarded')))
+    .orderBy(opportunity.createdAt, opportunity.id);
+  return rows.map(fromRow);
 }
 
 /** What the person has discarded, the last one changed first. It is in no other list. */
