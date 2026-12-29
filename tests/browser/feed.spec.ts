@@ -268,7 +268,8 @@ test('the Feed gives twenty at a time, is as long as it was on coming back, and 
   await expect(form.getByText('You have already published 24 Posts in the last 24 hours')).toBeVisible();
   await expect(form.getByLabel('Title')).toHaveValue('One too many');
   await page.goto('/');
-  await expect(main(page).getByText('Course 24')).toBeVisible();
+  // All of them were added at the same moment, so any can be the one whose name is also drawn on the line.
+  await expect(main(page).getByText('Course 24').first()).toBeVisible();
   await expect(main(page).getByText('One too many')).toHaveCount(0);
 
   await asVisitor(browser, async (visitor) => {
