@@ -54,12 +54,32 @@
   fill: currentcolor;
 }
 
+/* The star takes the place of its icon. */
+.button[aria-busy='true'] svg:not(:first-child) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button[aria-busy='true'] svg {
+    animation: turn var(--motion-loading) steps(8) infinite;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 .button:disabled {
-  color: var(--role-text-muted);
   cursor: default;
 }
 
-.button:disabled::before {
+.button:disabled:not([aria-busy='true']) {
+  color: var(--role-text-muted);
+}
+
+.button:disabled:not([aria-busy='true'])::before {
   border: var(--border-outline) dashed var(--role-text-muted);
   background: none;
 }
