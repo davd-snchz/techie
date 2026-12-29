@@ -5,7 +5,6 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { appAuth } from '@/auth/app';
 import { now } from '@/clock';
-import { NotSent } from '@/mail/app';
 import { codeChallenge } from '@/operations/code-challenge';
 import { startGoogle } from '@/operations/google-trip';
 import {
@@ -18,7 +17,7 @@ import {
 } from '@/operations/sign-in';
 import { returnPath } from '@/rules/return-path';
 import { browserSecret, forget, keep, keepSession, read } from './cookies';
-import { afterAnswering, almostOut, emailCode } from './emails';
+import { afterAnswering, almostOut, emailCode, orNotSent } from './emails';
 import { step } from './steps';
 
 /** Leads to Google, which sends the person back to `/api/auth/callback/google`. */
@@ -61,15 +60,10 @@ async function send(email: string, work: string): Promise<Sent | SendProblem> {
   const browser = await browserSecret();
   const [known, pass] = [await read('known'), await read('pass')];
   const asked = { email, browser, known, pass, work, headers: await headers(), now: now() };
-  try {
-    const answer = await askForCode(appAuth(), asked, { sendCode: emailCode('sign-in'), almostOut, afterAnswering });
-    if (answer === 'sent') await forget('onlyAccounts');
-    if (answer === 'sent-if-account') await keep('onlyAccounts', 'yes');
-    return answer === 'no-work' ? 'not-sent' : answer;
-  } catch (error) {
-    if (error instanceof NotSent) return 'not-sent';
-    throw error;
-  }
+  const answer = await orNotSent(() => askForCode(appAuth(), asked, { sendCode: emailCode('sign-in'), almostOut, afterAnswering }));
+  if (answer === 'sent') await forget('onlyAccounts');
+  if (answer === 'sent-if-account') await keep('onlyAccounts', 'yes');
+  return answer;
 }
 
 export type CodeAnswer = { triesLeft: number } | 'over';
