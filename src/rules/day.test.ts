@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { calendarDay, dayInWords, momentAt } from './day';
+import { calendarDay, dayInWords, momentAt, shortDay } from './day';
 
 test('the calendar day depends on the time zone of the person', () => {
   const now = new Date('2027-03-06T23:30:00Z');
@@ -11,6 +11,8 @@ test('the calendar day depends on the time zone of the person', () => {
 test('a day is written as the voice asks, in each language', () => {
   expect(dayInWords('2027-03-06', 'en')).toBe('Sat 6 Mar 2027');
   expect(dayInWords('2027-03-06', 'es')).toBe('sáb 6 mar 2027');
+  expect(shortDay('2027-03-06', 'en')).toBe('6 Mar');
+  expect(shortDay('2027-03-06', 'es')).toBe('6 mar');
 });
 
 test.each([

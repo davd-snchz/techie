@@ -23,6 +23,12 @@ export function dayInWords(calendarDay: string, language: Language): string {
   return `${weekday} ${day} ${month} ${year}`;
 }
 
+/** A calendar day where the whole date is written nearby: `6 Mar`, `6 mar`. */
+export function shortDay(calendarDay: string, language: Language): string {
+  const { day, month } = dateParts(language, new Date(`${calendarDay}T00:00:00Z`), { timeZone: 'UTC', day: 'numeric', month: 'short' });
+  return `${day} ${month}`;
+}
+
 function dateParts(language: string, moment: Date, options: Intl.DateTimeFormatOptions) {
   const parts = new Intl.DateTimeFormat(language, options).formatToParts(moment);
   return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
