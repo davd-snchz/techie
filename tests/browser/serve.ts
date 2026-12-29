@@ -1,11 +1,12 @@
 import { spawn } from 'node:child_process';
 import { GenericContainer, Wait } from 'testcontainers';
 import { startPostgres } from '../postgres.ts';
+import { knownProxy } from './known-proxy.ts';
 import { testNow } from './now.ts';
 
 /** Serves the built app over a Postgres and a mail server of its own, with its clock stopped at `testNow`. */
 const [postgres, mail] = await Promise.all([startPostgres(), startMail(Number(process.env.MAIL_TEST_PORT))]);
-const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', 'localhost'], {
+const app = spawn(process.execPath, ['src/server.ts', '--hostname', '127.0.0.1'], {
   stdio: 'inherit',
   env: {
     ...process.env,
@@ -15,6 +16,16 @@ const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start',
     PUBLIC_URL: `http://localhost:${process.env.PORT}`,
     SMTP_URL: mail.url,
     MAIL_FROM: 'Techie <techie@example.com>',
+    ALERT_EMAIL: 'david@example.com',
+    CONTROLLER_NAME: 'David',
+    CONTACT_EMAIL: 'privacy@example.com',
+    VISITOR_IP_HEADER: 'X-Test-Visitor',
+    TRUSTED_PROXY: knownProxy,
+    // The clock is stopped, so a minute never passes. The limits of an IP are the usual ones.
+    CODES_PER_MINUTE: '10',
+    CODES_PER_HOUR: '30',
+    CODES_PER_DAY: '30',
+    EMAILS_PER_DAY: '1000',
   },
 });
 

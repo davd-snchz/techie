@@ -28,7 +28,7 @@ It downloads the version, applies its migrations, starts it and waits until `/he
 2. Clone the repo into a folder only for production, apart from any copy used to develop, and enter `production/`.
 3. Write the secrets: `cp .env.example .env`, `chmod 600 .env`, and fill it in as it says.
 4. Let Docker download the images, which are private: create a [classic token](https://github.com/settings/tokens) with only `read:packages`, and give it to `docker login ghcr.io --username davd-snchz`.
-5. Prepare the email and the way in, below.
+5. Prepare the email, who answers for the data and the way in, below.
 6. Deploy a version, and open <https://techie.davdsanchz.es/health>. It must say `{"healthy":true}`.
 
 This installs an empty Techie. Bringing the data back from a backup arrives with #68.
@@ -40,7 +40,12 @@ Nobody can sign in without the codes that Techie sends. It uses any SMTP server,
 1. In Resend, add a subdomain only for this, and create the DNS records it asks for.
 2. Create an API key that can only send, from that subdomain.
 3. In `.env`, write `SMTP_URL=smtps://resend:<API key>@smtp.resend.com:465`, and in `MAIL_FROM` an address of the subdomain.
-4. After deploying, sign in and see that the code arrives. If it does not, `docker compose logs app` says why.
+4. In `.env`, write in `ALERT_EMAIL` where to be told, at most once a day, that the emails are running out. With another number of emails a day, change `EMAILS_PER_DAY` too.
+5. After deploying, sign in and see that the code arrives. If it does not, `docker compose logs app` says why.
+
+### Who answers for the data
+
+The privacy page names who is responsible for the data of people and where to write to them. In `.env`, write `CONTROLLER_NAME` and `CONTACT_EMAIL`, an address of Techie and not of a person. Resend only sends, so that address needs a mailbox, or a service that forwards it to one. Write to it once and see that it arrives.
 
 ### The way in
 
@@ -48,6 +53,8 @@ Techie does not know what stands in front of it. The address `https://techie.dav
 
 - **Cloudflare Tunnel.** In the Cloudflare dashboard, create a tunnel for Techie alone and give it the public hostname `techie.davdsanchz.es` with the service `http://app:3000`. That also creates the DNS record. Put its token in `.env` as `TUNNEL_TOKEN`, with `COMPOSE_PROFILES=tunnel`, and deploy.
 - **Anything else**, such as Caddy on the same computer: leave both lines out of `.env`, and send the visits to `127.0.0.1:3220`.
+
+Techie limits the codes that each visitor asks for, so it must know their IP, and it only believes the header `VISITOR_IP_HEADER` when it comes from `TRUSTED_PROXY`. The tunnel needs nothing. Anything else needs both lines in `.env`: Caddy on the same computer writes `X-Forwarded-For`, and arrives from the address that `docker network inspect techie-production_entrance` calls `Gateway`. If they are wrong, all visitors share the limit of one.
 
 ## Look after it
 

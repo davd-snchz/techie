@@ -25,6 +25,20 @@ services:
       AUTH_SECRET: ${AUTH_SECRET:?is missing in .env}
       SMTP_URL: ${SMTP_URL:?is missing in .env}
       MAIL_FROM: ${MAIL_FROM:?is missing in .env}
+      ALERT_EMAIL: ${ALERT_EMAIL:?is missing in .env}
+      CONTROLLER_NAME: ${CONTROLLER_NAME:?is missing in .env}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:?is missing in .env}
+      VISITOR_IP_HEADER: ${VISITOR_IP_HEADER:-CF-Connecting-IP}
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-tunnel}
+      # The limits of the emailed codes. Empty means the usual one.
+      CODES_PER_MINUTE: ${CODES_PER_MINUTE:-}
+      CODES_PER_HOUR: ${CODES_PER_HOUR:-}
+      CODES_PER_DAY: ${CODES_PER_DAY:-}
+      CODES_PER_VISITOR_HOUR: ${CODES_PER_VISITOR_HOUR:-}
+      EMAILS_PER_DAY: ${EMAILS_PER_DAY:-}
+      ONLY_ACCOUNTS_AT_PERCENT: ${ONLY_ACCOUNTS_AT_PERCENT:-}
+      ALMOST_OUT_AT_PERCENT: ${ALMOST_OUT_AT_PERCENT:-}
+      CODE_WORK: ${CODE_WORK:-}
     # Only this computer reaches it here. Visitors come in through whatever stands in front, such as `tunnel`.
     ports:
       - 127.0.0.1:${APP_PORT:-3220}:3000
@@ -57,6 +71,8 @@ services:
     user: postgres
     mem_limit: 512m
     shm_size: 128m
+    # Its errors repeat the row that failed, emails included, unless they are brief.
+    command: [postgres, -c, log_error_verbosity=terse]
     stop_grace_period: 1m
     environment:
       POSTGRES_USER: techie

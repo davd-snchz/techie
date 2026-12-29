@@ -19,7 +19,7 @@ describe('signing up', () => {
     const ada = new Visitor(await createTestAuth());
 
     expect(await ada.askForCode(' Ada@example.com')).toBe('sent');
-    expect(ada.received).toEqual([{ email, code: expect.stringMatching(/^\d{6}$/) }]);
+    expect(ada.received).toEqual([{ email, code: expect.stringMatching(/^\d{6}$/), pass: expect.any(String) }]);
     expect(await ada.enterCode(email, ada.code)).toMatchObject({ is: 'new' });
     expect(await ada.person()).toBeNull();
 
@@ -200,11 +200,14 @@ describe('codes', () => {
     const ada = new Visitor(auth);
     await ada.askForCode(email);
 
-    const { rows } = await auth.database.$client.query('select v::text as stored from verification v union all select r::text from code_request r');
-    expect(rows).toHaveLength(2);
+    const { rows } = await auth.database.$client.query(
+      'select v::text as stored from verification v union all select r::text from code_request r union all select s::text from sent_email s',
+    );
+    expect(rows.length).toBeGreaterThanOrEqual(3);
     for (const { stored } of rows) {
       expect(stored).not.toContain(ada.code);
       expect(stored).not.toContain('ada');
+      expect(stored).not.toContain(ada.ip);
     }
   });
 });
@@ -246,33 +249,6 @@ describe('a stranger who knows the email', () => {
     const results = await Promise.all(Array.from({ length: 20 }, () => ada.enterCode(email, ada.code)));
     expect(results.filter(({ is }) => is === 'signed-in')).toHaveLength(1);
   });
-
-  test('cannot go on guessing from new browsers: an email gets 20 codes a day from them', async () => {
-    const auth = await createTestAuth();
-    await new Visitor(auth).signIn(email);
-
-    const askedAtOnce = await Promise.all(Array.from({ length: 30 }, () => new Visitor(auth).askForCode(email)));
-    expect(askedAtOnce.filter((answer) => answer === 'sent')).toHaveLength(19);
-    expect(askedAtOnce.filter((answer) => answer === 'too-many')).toHaveLength(11);
-    expect(await new Visitor(auth).askForCode('other@example.com')).toBe('sent');
-
-    later(day);
-    expect(await new Visitor(auth).askForCode(email)).toBe('sent');
-  });
-
-  test('cannot lock a person out of the browsers where they have signed in before', async () => {
-    const auth = await createTestAuth();
-    const ada = new Visitor(auth);
-    await ada.signIn(email);
-    await ada.signOut();
-    for (let i = 0; i < 20; i++) await new Visitor(auth).askForCode(email);
-
-    expect(await ada.askForCode(email)).toBe('sent');
-    expect(await ada.enterCode(email, ada.code)).toMatchObject({ is: 'signed-in' });
-    // Having signed in as Ada says nothing about anyone else.
-    for (let i = 0; i < 20; i++) await new Visitor(auth).askForCode('other@example.com');
-    expect(await ada.askForCode('other@example.com')).toBe('too-many');
-  });
 });
 
 describe('sessions', () => {
@@ -308,6 +284,15 @@ describe('sessions', () => {
     await ada.signOut();
     expect(await ada.person()).toBeNull();
     expect(await thief.person()).toBeNull();
+  });
+
+  test('a session says the IP it was opened from', async () => {
+    const auth = await createTestAuth();
+    const ada = new Visitor(auth, '203.0.113.7');
+    await ada.signIn(email);
+
+    const opened = await auth.better.api.getSession({ headers: ada.headers });
+    expect(opened?.session.ipAddress).toBe('203.0.113.7');
   });
 
   test('each browser has its own session', async () => {
