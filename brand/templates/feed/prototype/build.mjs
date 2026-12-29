@@ -11,7 +11,7 @@ const lang = 'es', k = kit({ lang });
 const read = (file) => fs.readFileSync(path.join(import.meta.dirname, file), 'utf8');
 const short = (n) => date(n, lang, { weekday: false });
 const data = (o) => ({
-  id: o.id, title: o.es, desc: o.desc, link: o.link, votes: o.votes, ago: o.ago, by: o.by, mine: !!o.mine, copied: !!o.copied, voted: !!o.voted, category: o.category, mode: o.mode, place: o.place?.es ?? '',
+  id: o.id, title: o.es, desc: o.desc, link: o.link, votes: o.votes, ago: o.ago, by: o.by, mine: !!o.mine, copied: !!o.copied, settled: !!o.settled, voted: !!o.voted, category: o.category, mode: o.mode, place: o.place?.es ?? '',
   passed: situation(o) === 'passed', left: nextDay(o), posted: short(-o.ago), edited: o.edited === undefined ? '' : short(-o.edited),
   when: k.when(o), shape: k.shape(o, 200), long: k.shape(o, 320), count: k.count(o), xl: k.count(o, true), facts: k.category(o) + k.place(o),
   dates: [o.window && ['Plazo', `${short(o.window[0])} – ${short(o.window[1])}`], o.event && ['Evento', eventDates(o.event, lang)]].filter(Boolean),

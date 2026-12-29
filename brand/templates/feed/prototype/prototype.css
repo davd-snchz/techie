@@ -4,6 +4,7 @@ body{background:var(--line);padding-bottom:48px}
 .phone .screen{width:390px}
 .colourless{--urgent:var(--role-day-text)}
 .colourless .screen,.colourless dialog{--urgent:var(--role-day-text)}
+.calm{--urgent:var(--role-day-text)}
 .top button.nav{color:var(--text)}
 .bar{position:sticky;bottom:48px}
 .title{text-align:left;font:inherit;font-stretch:inherit;letter-spacing:inherit;overflow-wrap:anywhere}
@@ -85,6 +86,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
   .speak{padding:var(--space-3) 0 var(--space-6)}
   .speak .count.xl b{font-size:72px}.speak .count.xl.word b{font-size:48px}
   .speak>div>.h2{display:none}
+  .cut{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
   .orders button{font-size:25px}.orders{gap:0 var(--space-6)}
   .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--space-4)*-1);padding-inline:var(--space-4);scrollbar-width:none}
   .chip,.pick{flex:none}

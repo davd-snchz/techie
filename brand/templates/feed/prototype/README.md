@@ -2,6 +2,8 @@
 
 Question: how should the Feed look and behave, wide and on a phone? ([Feed prototype](https://github.com/davd-snchz/techie/issues/19))
 
+`#variant=E`, the default, is the chosen mix: A on a wide screen and B on a phone.
+
 Three variants on one page, switchable with the bar at the bottom or the left and right arrows:
 
 - **A, List**: the brand's drawing. One column, each Post with its shape, its facts and its button.

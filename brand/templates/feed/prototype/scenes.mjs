@@ -15,7 +15,7 @@ const posts = [
   ['idiomas', 'Beca de idiomas', 'scholarship', { w: [-9, 0] }, '', 'online', 56, 4, 'Lucía R.', { voted: true, desc: 'Cubre la matrícula de un curso intensivo.' }],
   ['intercambio', 'Intercambio internacional para estudiantes de último curso de ingeniería con estancia en empresa y curso de idioma', 'scholarship', { w: [30, 214] }, 'Turín', 'in-person', 128, 6, 'Oficina de movilidad', { edited: 2, desc: 'Un curso completo fuera, con una estancia de tres meses en una empresa de la zona.\nCubre el viaje, el alojamiento y el curso de italiano.\nHay que enviar el expediente, una carta de motivación y dos referencias.' }],
   ['python', 'Encuentro de Python', 'meetup', { e: [9, 9] }, 'Málaga', 'in-person', 7, 7, 'hugo.p', { desc: 'Dos charlas cortas y después un rato para conocerse.' }],
-  ['datos', 'Curso de datos en línea', 'course', { w: [-10, 2], e: [-1, 18] }, '', 'online', 15, 8, 'nuria_m', { desc: 'Ya ha empezado, pero se puede entrar hasta que cierre el plazo.' }],
+  ['datos', 'Curso de datos en línea', 'course', { w: [-10, 2], e: [-1, 18] }, '', 'online', 15, 8, 'nuria_m', { copied: true, settled: true, desc: 'Ya ha empezado, pero se puede entrar hasta que cierre el plazo.' }],
   ['master', 'Máster en robótica', 'course', { w: [20, 88] }, 'Málaga', 'in-person', 30, 11, 'Irene Torres', { desc: 'Un año, con prácticas en laboratorio.' }],
   ['maraton', 'Maratón de código', 'hackathon', { e: [-1, 1] }, '', 'online', 5, 12, 'nuria_m', { desc: 'Se puede entrar en cualquier momento.' }],
 ].map(make);

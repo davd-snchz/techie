@@ -1,12 +1,12 @@
 // PROTOTYPE. State lives in memory. Every change redraws the screen.
-const NAMES = { A: 'Lista', B: 'Índice', C: 'Carteles' }, PAGE = 20;
+const NAMES = { E: 'Elegida', A: 'Lista', B: 'Índice', C: 'Carteles' }, PAGE = 20;
 const $ = (s, root = document) => root.querySelector(s);
 const screen = $('.screen'), sheet = $('#sheet');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const icon = (n) => ICONS[n];
 const hash = new URLSearchParams(location.hash.slice(1));
-const S = { v: NAMES[hash.get('variant')] ? hash.get('variant') : 'A', data: SCENES[hash.get('data')] ? hash.get('data') : 'normal', session: 'in', phone: hash.has('phone'), red: true, view: 'feed', id: null, sort: 'new', cat: '', mode: '', q: '', shown: PAGE, open: null, menu: null };
+const S = { v: NAMES[hash.get('variant')] ? hash.get('variant') : 'E', data: SCENES[hash.get('data')] ? hash.get('data') : 'normal', session: 'in', phone: hash.has('phone'), red: true, view: 'feed', id: null, sort: 'new', cat: '', mode: '', q: '', shown: PAGE, open: null, menu: null };
 let posts, own, order;
 const load = () => { posts = structuredClone(SCENES[S.data]); own = structuredClone(OWN); };
 const find = (id) => posts.find((p) => p.id === id);
@@ -60,17 +60,17 @@ const shown = () => order.slice(0, S.shown).map(find);
 // A. List: the brand's drawing ----------------------------------------
 const VariantA = {
   head: () => `<div class="row far"><h1 class="h1">Feed</h1><div class="row">${mineLink()}${publish()}</div></div><div class="stack">${search()}<div class="row far"><div class="row" style="gap:4px">${selects()}</div>${tabs()}</div></div>`,
-  list: () => `<ul>${shown().map((p) => `<li class="post">${vote(p)}<div class="stack" style="gap:6px">${title(p)}${p.when}${p.shape}<div class="row" style="gap:4px 16px">${p.facts}${link(p)}</div>${byline(p)}</div><div class="do row">${add(p)}${more(p)}</div></li>`).join('')}</ul>`,
+  list: () => `<ul>${shown().map((p) => `<li class="post ${calm(p)}">${vote(p)}<div class="stack" style="gap:6px">${title(p)}${p.when}${p.shape}<div class="row" style="gap:4px 16px">${p.facts}${link(p)}</div>${byline(p)}</div><div class="do row">${add(p)}${more(p)}</div></li>`).join('')}</ul>`,
   cls: 'narrow',
 };
 
 // B. Index: thin rows, only one speaks --------------------------------
-const speak = (p) => `<article class="speak">${p.xl}<div class="stack tight">${title(p, 'h2')}${byline(p)}</div>${dates(p)}<div class="row" style="gap:4px 16px">${p.facts}${link(p)}</div><p class="text">${esc(p.desc)}</p>${row(add(p, 'main', 'Añadir a mi Timeline'), p.link ? btn('Abrir web', 'web', { id: p.id, glyph: 'open' }) : '')}<div class="row">${vote(p, true)}${more(p)}</div></article>`;
+const speak = (p) => `<article class="speak ${calm(p)}">${p.xl}<div class="stack tight">${title(p, 'h2')}${byline(p)}</div>${dates(p)}<div class="row" style="gap:4px 16px">${p.facts}${link(p)}</div><p class="text cut">${esc(p.desc)}</p>${p.desc.length > 160 ? `<button type="button" class="under phone-only" style="justify-self:start" data-act="post" data-id="${p.id}">Leer entera</button>` : ''}${row(add(p, 'main', 'Añadir a mi Timeline'), p.link ? btn('Abrir web', 'web', { id: p.id, glyph: 'open' }) : '')}<div class="row">${vote(p, true)}${more(p)}</div></article>`;
 const VariantB = {
   head: () => `<div class="row far"><h1 class="h1">Feed</h1><div class="row">${mineLink()}${publish()}</div></div><div class="strip">${tabs()}${search()}<div class="row" style="gap:4px">${selects()}</div></div>`,
   list: () => {
     const on = find(S.open) ?? (S.phone || innerWidth <= 700 ? null : find(order[0]));
-    return `<div class="index"><ul>${shown().map((p) => `<li class="${p === on ? 'on' : ''}"><button type="button" class="line" data-act="speak" data-id="${p.id}" aria-expanded="${p === on}"><span class="n">${icon('vote')}${p.votes.toLocaleString('es')}</span><span><b class="h3">${esc(p.title)}</b>${p.when}</span>${p.copied ? icon('applied') : ''}</button>${p === on ? `<div class="phone-only">${speak(p)}</div>` : ''}</li>`).join('')}</ul><aside class="wide-only">${on ? speak(on) : ''}</aside></div>`;
+    return `<div class="index"><ul>${shown().map((p) => `<li class="${p === on ? 'on' : ''} ${calm(p)}"><button type="button" class="line" data-act="speak" data-id="${p.id}" aria-expanded="${p === on}"><span class="n">${icon('vote')}${p.votes.toLocaleString('es')}</span><span><b class="h3">${esc(p.title)}</b>${p.when}</span>${p.copied ? icon('applied') : ''}</button>${p === on ? `<div class="phone-only">${speak(p)}</div>` : ''}</li>`).join('')}</ul><aside class="wide-only">${on ? speak(on) : ''}</aside></div>`;
   },
   cls: '',
 };
@@ -81,7 +81,14 @@ const VariantC = {
   list: () => `<ul class="posters">${shown().map((p) => `<li><div class="row far top-line">${p.count}${p.shape}</div>${title(p, 'h2')}<div class="stack tight low">${dates(p)}<div class="row" style="gap:4px 16px">${p.facts}${link(p)}</div>${byline(p)}</div><div class="row far foot">${vote(p, true)}<span class="row" style="gap:0">${add(p)}${more(p)}</span></div></li>`).join('')}</ul>`,
   cls: '',
 };
-const V = { A: VariantA, B: VariantB, C: VariantC };
+const narrow = () => S.phone || innerWidth <= 700;
+/** The chosen one: the list on a wide screen, the index on a phone. */
+const chosen = () => (narrow() ? VariantB : VariantA);
+const VariantE = { head: () => chosen().head(), list: () => chosen().list(), get cls() { return chosen().cls; } };
+const V = { E: VariantE, A: VariantA, B: VariantB, C: VariantC };
+/** Already applied to or discarded: its closing date asks for nothing, so it is not red. */
+const calm = (p) => (p.settled ? 'calm' : '');
+let was = narrow(); addEventListener('resize', () => { if (was !== narrow()) { was = narrow(); draw(); } });
 
 // Pages ---------------------------------------------------------------
 const back = `<button type="button" class="nav" style="gap:8px" data-act="feed">${icon('back')}Feed</button>`;
@@ -89,7 +96,7 @@ const lost = `<div class="empty" style="padding-block:56px">${lines}<h1 class="h
 const postPage = () => {
   const p = find(S.id);
   if (!p) return lost;
-  return `<div class="narrow stack wide">${back}${p.passed ? notice('date', `Esta publicación ya pasó. No está en el Feed.${p.mine ? ' Si corriges la fecha, volverá.' : ''}`, p.mine ? btn('Editar', 'edit', { id: p.id, glyph: 'edit' }) : '') : ''}
+  return `<div class="narrow stack wide ${calm(p)}">${back}${p.passed ? notice('date', `Esta publicación ya pasó. No está en el Feed.${p.mine ? ' Si corriges la fecha, volverá.' : ''}`, p.mine ? btn('Editar', 'edit', { id: p.id, glyph: 'edit' }) : '') : ''}
   <div class="stack tight"><h1 class="h1">${esc(p.title)}</h1>${byline(p)}</div>${p.passed ? p.when : p.xl}<div>${p.long}${dates(p)}</div>
   ${p.desc ? `<p class="text" style="font-size:18px">${esc(p.desc)}</p>` : ''}<div class="row" style="gap:4px 16px">${p.facts}</div>
   ${p.link ? `<button type="button" class="site" data-act="web" data-id="${p.id}">${icon('open')}<span><b class="h3">${p.link}</b><span class="m">Se abre fuera de Techie</span></span></button>` : `<p class="m row">${icon('unlinked')}No tiene enlace: compruébala antes de fiarte.</p>`}
@@ -221,7 +228,7 @@ document.addEventListener('input', ({ target: t }) => {
 document.addEventListener('change', ({ target: t }) => { if (t.dataset.filter) { S[t.dataset.filter] = t.value; arrange(); draw(); } });
 
 // The bar of the prototype ---------------------------------------------
-const step = (n) => { const all = Object.keys(NAMES); S.v = all[(all.indexOf(S.v) + n + 3) % 3]; if (S.view !== 'feed') S.view = 'feed'; S.menu = null; draw(); scrollTo(0, 0); };
+const step = (n) => { const all = Object.keys(NAMES); S.v = all[(all.indexOf(S.v) + n + all.length) % all.length]; if (S.view !== 'feed') S.view = 'feed'; S.menu = null; draw(); scrollTo(0, 0); };
 document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => step(+b.dataset.step)));
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && S.menu) { S.menu = null; draw(); }
