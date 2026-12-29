@@ -1,7 +1,6 @@
-import { APIError } from 'better-auth/api';
+import { isAPIError } from 'better-auth/api';
 import { DatabaseError } from 'pg';
 import { codeTries, type Auth } from '@/auth/auth';
-import { withCodesOf } from '@/auth/code-key';
 import { accountNotFinished, openHeldAccount, sealHeldAccount } from '@/auth/held-account';
 import { emailAddress } from '@/rules/email';
 import type { Language } from '@/rules/language';
@@ -38,7 +37,7 @@ export async function askForCode(
   if (!email) return 'not-an-email';
   if (!(await takeCodeRequest(auth, { ...asked, email }))) return 'too-many';
 
-  const code = await withCodesOf(asked.browser, () =>
+  const code = await auth.withCodesOf(asked.browser, () =>
     auth.better.api.createVerificationOTP({ body: { email, type: 'sign-in' } }),
   );
   await sendCode(email, code);
@@ -56,7 +55,7 @@ export async function enterCode(
   const email = emailAddress(given.email);
   if (!email) return { is: 'over' };
 
-  return withCodesOf(given.browser, async () => {
+  return auth.withCodesOf(given.browser, async () => {
     try {
       const { response, headers } = await auth.better.api.signInEmailOTP({
         body: { email, otp: given.code.replace(/\s/g, '') },
@@ -166,7 +165,8 @@ export async function signOut({ better }: Auth, headers: Headers): Promise<strin
   return answer.headers.getSetCookie();
 }
 
-const errorCode = (error: unknown) => (error instanceof APIError ? error.body?.code : undefined);
+// Not `instanceof`: the error may come from another copy of the class, for the reason that `codesByBrowser` gives.
+const errorCode = (error: unknown) => (isAPIError(error) ? error.body?.code : undefined);
 
 /** The unique index of the database that refused something, if that is what happened. */
 function alreadyUsed(error: unknown): string | undefined {

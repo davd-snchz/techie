@@ -3,7 +3,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { emailOTP } from 'better-auth/plugins';
 import type { Database } from '@/database/client';
 import * as schema from '@/database/schema';
-import { codeKey } from './code-key';
+import { codesByBrowser } from './code-key';
 import { googleProvider, googleSignIn, type GoogleClient } from './google';
 import { heldAccounts, refuseAccountsNotFinished } from './held-account';
 import { keyedHash } from './keyed-hash';
@@ -28,6 +28,7 @@ export type AuthSettings = {
 /** Better Auth as Techie uses it, with what the operations of signing in need beside it. */
 export function createAuth({ database, secret, publicUrl, google }: AuthSettings) {
   const hash = keyedHash(secret);
+  const { withCodesOf, codeKey } = codesByBrowser();
 
   const better = betterAuth({
     appName: 'Techie',
@@ -71,7 +72,7 @@ export function createAuth({ database, secret, publicUrl, google }: AuthSettings
     ],
   });
 
-  return { database, hash, better, offersGoogle: google !== undefined };
+  return { database, hash, withCodesOf, better, offersGoogle: google !== undefined };
 }
 
 export type Auth = ReturnType<typeof createAuth>;
