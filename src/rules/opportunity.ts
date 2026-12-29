@@ -70,10 +70,63 @@ export type Problem = {
 
 export type ReadOpportunity = { is: 'right'; opportunity: OpportunityContent } | { is: 'wrong'; problems: Problem[] };
 
+/** What is changed. What is left out stays as it was, also a date of a part, and `null` takes a part away. */
+export type OpportunityChanges = Partial<
+  Omit<OpportunityDraft, 'applicationWindow' | 'event'> & {
+    applicationWindow: Partial<NonNullable<OpportunityDraft['applicationWindow']>> | null;
+    event: Partial<NonNullable<OpportunityDraft['event']>> | null;
+  }
+>;
+
 /** Reads what a person, who is in a time zone, or their AI has written. If it cannot be saved, says every reason at once. */
-export function readOpportunity(draft: OpportunityDraft, timeZone: string): ReadOpportunity {
+export const readOpportunity = (draft: OpportunityDraft, timeZone: string): ReadOpportunity => read(draft, timeZone, () => true);
+
+/**
+ * The same for something that was already saved, with its changes on it. Only what they bring is judged: in another
+ * zone of the account, days without a time are other moments, and that must not prevent changing the rest.
+ */
+export function readChanges(
+  before: OpportunityContent,
+  changes: OpportunityChanges,
+  timeZone: string,
+): { draft: OpportunityDraft; read: ReadOpportunity } {
+  const { applicationWindow, event } = changes;
+  const draft = { ...before, ...changes } as OpportunityDraft;
+  if (applicationWindow) draft.applicationWindow = { opens: null, closes: null, ...before.applicationWindow, ...sent(applicationWindow) };
+  if (event) draft.event = { starts: null, ends: null, ...before.event, ...sent(event) };
+
+  const judged = Object.keys(changes) as (keyof OpportunityContent)[];
+  const after = read(draft, timeZone, (field) => partsOf(field).some((part) => judged.includes(part)));
+  if (after.is === 'wrong') return { draft, read: after };
+  const changed = Object.fromEntries(judged.map((key) => [key, after.opportunity[key]]));
+  return { draft, read: { is: 'right', opportunity: { ...before, ...changed } } };
+}
+
+/** Without what is there but undefined, which would otherwise replace what was saved. */
+export function sent<Changes extends object>(changes: Changes): { [Key in keyof Changes]: Exclude<Changes[Key], undefined> } {
+  return Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined)) as ReturnType<typeof sent<Changes>>;
+}
+
+function partsOf(field: Problem['field']): (keyof OpportunityContent)[] {
+  switch (field) {
+    case 'dates':
+      return ['applicationWindow', 'event'];
+    case 'opens':
+    case 'closes':
+      return ['applicationWindow'];
+    case 'starts':
+    case 'ends':
+      return ['event'];
+    default:
+      return [field];
+  }
+}
+
+function read(draft: OpportunityDraft, timeZone: string, isJudged: (field: Problem['field']) => boolean): ReadOpportunity {
   const problems: Problem[] = [];
-  const say = (field: Problem['field'], code: Problem['code']) => void problems.push({ field, code });
+  const say = (field: Problem['field'], code: Problem['code']) => {
+    if (isJudged(field)) problems.push({ field, code });
+  };
 
   const title = oneLine(draft.title);
   if (!title) say('title', 'title-missing');
@@ -82,7 +135,7 @@ export function readOpportunity(draft: OpportunityDraft, timeZone: string): Read
   const { applicationWindow, event } = draft;
   if (!applicationWindow && !event) say('dates', 'dates-missing');
 
-  const read = (field: Problem['field'], given: DraftDate | null | undefined, missing?: Problem['code']): ExactDate | null => {
+  const dateOf = (field: Problem['field'], given: DraftDate | null | undefined, missing?: Problem['code']): ExactDate | null => {
     if (!given) {
       if (missing) say(field, missing);
       return null;
@@ -93,11 +146,11 @@ export function readOpportunity(draft: OpportunityDraft, timeZone: string): Read
     return null;
   };
 
-  const opens = read('opens', applicationWindow?.opens);
-  const closes = read('closes', applicationWindow?.closes, applicationWindow ? 'closing-missing' : undefined);
+  const opens = dateOf('opens', applicationWindow?.opens);
+  const closes = dateOf('closes', applicationWindow?.closes, applicationWindow ? 'closing-missing' : undefined);
   if (backwards(opens, closes, timeZone)) say('closes', 'closes-before-opening');
-  const starts = read('starts', event?.starts, event ? 'start-missing' : undefined);
-  const ends = read('ends', event?.ends);
+  const starts = dateOf('starts', event?.starts, event ? 'start-missing' : undefined);
+  const ends = dateOf('ends', event?.ends);
   if (backwards(starts, ends, timeZone)) say('ends', 'ends-before-starting');
 
   const link = oneLine(draft.link);
