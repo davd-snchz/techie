@@ -57,6 +57,13 @@
       "when": 1798555620162,
       "tag": "0007_unused-accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798555849326,
+      "tag": "0008_connected-ais",
+      "breakpoints": true
     }
   ]
 }

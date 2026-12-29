@@ -24,7 +24,7 @@ function SignIn({ next, google, googleFailed }: { next: string; google: GoogleWa
       {googleFailed && <Problem>{t('googleFailed')}</Problem>}
       {google.offered && (
         <>
-          <GoogleForm next={next} />
+          <GoogleForm sent={{ next }} />
           <p className={styles.or}>{t('or')}</p>
         </>
       )}

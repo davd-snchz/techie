@@ -16,6 +16,19 @@
   clip-path: polygon(0 0, 100% 0, 58% 100%, 42% 100%);
 }
 
+/* What has passed is behind now, so its link is beside it. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.top > a {
+  margin-left: auto;
+}
+
 /* Now is the large star on the line. */
 .now {
   position: relative;

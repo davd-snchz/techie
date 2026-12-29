@@ -37,22 +37,22 @@ export const googleSignIn = () =>
           query: z.object({ state: z.string().optional(), code: z.string().optional(), error: z.string().optional() }),
         },
         async (ctx) => {
-          const { codeVerifier, callbackURL: next } = await parseState(ctx);
+          const { codeVerifier, callbackURL: next, errand } = await parseState(ctx);
           const provider = ctx.context.socialProviders.find(({ id }) => id === google);
           const { code, error } = ctx.query;
-          if (!provider || !code) return ctx.json({ next, person: null, cancelled: error === 'access_denied' });
+          if (!provider || !code) return ctx.json({ next, errand, person: null, cancelled: error === 'access_denied' });
 
           // The token comes from Google itself over https, so its signature says nothing new.
           const redirectURI = `${ctx.context.baseURL}${getOAuthCallbackPath(provider)}`;
           try {
             const tokens = await provider.validateAuthorizationCode({ code, codeVerifier, redirectURI });
             const answer = tokens && (await provider.getUserInfo(tokens));
-            return ctx.json({ next, person: claims.parse(answer?.data), cancelled: false });
+            return ctx.json({ next, errand, person: claims.parse(answer?.data), cancelled: false });
           } catch (error) {
             // The whole error may carry who it was, which never goes to the logs.
             const reason = (error as { error?: unknown } | null)?.error;
             console.error('Google did not say who someone is:', typeof reason === 'string' ? reason : 'unknown');
-            return ctx.json({ next, person: null, cancelled: false });
+            return ctx.json({ next, errand, person: null, cancelled: false });
           }
         },
       ),

@@ -89,6 +89,7 @@ is feminine in Spanish: "la Timeline".
 | A possible duplicate, by its title | You already have one with this title and one of these dates. See it | Ya tienes una con este título y alguna de estas fechas. Verla |
 | Nothing close | Nothing closes this week. | Esta semana no cierra nada. |
 | Black Hole | What has passed. | Lo que ya pasó. |
+| Nothing in the list of what has passed | Nothing has passed. | Todavía no ha pasado nada. |
 | Published | Published in the Feed. | Publicado en el Feed. |
 | Error | That didn't save. Your text is still here, try again. | No se ha guardado. Tu texto sigue aquí, prueba otra vez. |
 
@@ -109,6 +110,19 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 | On a Post, without an account | Techie shows you what's next, and how long you have. | Techie te enseña lo que viene y cuánto te queda. |
 | Empty Timeline, ways out | Look at the Feed, Connect your AI | Mirar el Feed, Conectar tu IA |
 | Settings | What Techie is, Go to your Timeline | Qué es Techie, Ir a tu Timeline |
+
+## Connecting an AI
+
+| Moment | English | Spanish |
+|---|---|---|
+| Who asks | It says it is **Claude**, and it wants to use the account of **Ada**, ada@example.com. | Dice que es **Claude** y quiere usar la cuenta de **Ada**, ada@example.com. |
+| What it can do | See, create and edit your Opportunities. | Ver, crear y editar tus Oportunidades. |
+| What it cannot do | Delete or publish them, see your email or change your account. | Borrarlas ni publicarlas, ver tu correo ni cambiar tu cuenta. |
+| Where the access goes | The access is sent to **claude.ai**. | El acceso se envía a **claude.ai**. |
+| A program on the device | Techie cannot check which program it is. Connect only if you have just started it yourself. | Techie no puede comprobar qué programa es. Conéctalo solo si acabas de abrirlo tú. |
+| Buttons | Connect, Cancel | Conectar, Cancelar |
+
+- The name is what the AI says of itself, so the line begins with "It says". No logo is shown.
 
 ## Formatting
 

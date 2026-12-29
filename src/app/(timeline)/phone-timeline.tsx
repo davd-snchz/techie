@@ -8,13 +8,14 @@ import { monthOver } from '@/rules/day';
 import { TimeLeft, TimeLeftInWords } from '../ui/time-left';
 import { BranchShape, star } from './branch-shape';
 import { Applied, exactDate, Facts, Ways, type Shown } from './opportunity-words';
+import { PassedLink } from './passed/link';
 import styles from './phone-timeline.module.css';
 import type { ViewProps } from './timeline';
 
 type Placed = Group<Shown>['branches'][number];
 
 /** The Timeline of a phone: a line that runs down the left edge, with a branch for each date still ahead. */
-export function PhoneTimeline({ limbs, today, todayInWords, choice, none }: ViewProps) {
+export function PhoneTimeline({ limbs, today, todayInWords, hasPassed, choice, none }: ViewProps) {
   const t = useTranslations('Timeline');
   const language = useLocale();
   /** The branch that the person has touched, which is open. The first one always is. */
@@ -32,12 +33,15 @@ export function PhoneTimeline({ limbs, today, todayInWords, choice, none }: View
     <>
       {choice}
       <div className={styles.line}>
-        <p className={styles.now}>
-          <svg viewBox="0 0 48 48" aria-hidden="true">
-            <path d={star(24, 22, { points: 4, waist: 0.16, minor: 0.5 })} />
-          </svg>
-          {todayInWords}
-        </p>
+        <div className={styles.top}>
+          <p className={styles.now}>
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path d={star(24, 22, { points: 4, waist: 0.16, minor: 0.5 })} />
+            </svg>
+            {todayInWords}
+          </p>
+          {hasPassed && <PassedLink />}
+        </div>
         {all.length === 0 && <p className={styles.none}>{none}</p>}
         {groups.map(({ name, branches }) => (
           <section key={name ?? 'top'} className={styles.group}>

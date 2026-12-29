@@ -92,7 +92,15 @@
     "email": "Correo",
     "saveName": "Guardar nombre",
     "saved": "Guardado.",
-    "recovery": "Nadie puede recuperar una cuenta a mano. Si pierdes este correo, pierdes la cuenta: vincula una segunda forma de entrar.",
+    "recovery": "Nadie puede recuperar una cuenta a mano. {second, select, linked {Si pierdes este correo, aún puedes entrar con Google y cambiarlo.} possible {Si pierdes este correo, pierdes la cuenta: vincula una segunda forma de entrar.} other {Si pierdes este correo, pierdes la cuenta. Si vas a dejar de usarlo, cámbialo antes.}}",
+    "changeEmail": "Cambiar el correo",
+    "emailChanged": "Cambiado. Hemos avisado a tu dirección anterior y cerrado la sesión en tus otros dispositivos.",
+    "google": "Google",
+    "googleLinked": "También puedes entrar con Google.",
+    "googleNotLinked": "Vincula una cuenta de Google y tendrás una segunda forma de entrar. Su dirección puede ser otra.",
+    "linkGoogle": "Vincular una cuenta de Google",
+    "linkAnother": "Vincular otra cuenta",
+    "googleNowLinked": "Vinculada. Desde ahora también abre tu cuenta.",
     "language": "Idioma",
     "dayOrNight": "Día o noche",
     "by-view": "Según la vista",
@@ -117,7 +125,38 @@
     },
     "opportunities": "Tus Oportunidades",
     "discarded": "Descartadas",
-    "signOut": "Cerrar sesión"
+    "devices": "Dispositivos",
+    "device": "{known, select, both {{browser} en {system}} browser {{browser}} system {{system}} other {Dispositivo desconocido}}",
+    "thisDevice": "Este dispositivo",
+    "deviceDates": "Entraste el {signedIn}. Último uso: {lastUsed}.",
+    "signOut": "Cerrar sesión",
+    "signOutDevice": "Cerrar sesión en {device}",
+    "signOutOthers": "Cerrar las demás sesiones"
+  },
+  "WaysIn": {
+    "change-email": "Cambia tu correo",
+    "link-google": "Vincula una cuenta de Google",
+    "first": "Primero, demuestra quién eres. No basta con tener la sesión abierta, porque otra persona podría estar usándola.",
+    "over": "Esa comprobación ya no vale. Demuestra otra vez quién eres.",
+    "sendTo": "Podemos enviar un código a <strong>{email}</strong>, que es tu correo ahora.",
+    "toChange": "Para cambiar el correo de tu cuenta, hemos enviado un código a <strong>{email}</strong>. Vale durante 10 minutos, en este navegador.",
+    "toLink": "Para vincular una cuenta de Google, hemos enviado un código a <strong>{email}</strong>. Vale durante 10 minutos, en este navegador.",
+    "toNew": "Para comprobar que es tuyo, hemos enviado un código a <strong>{email}</strong>. Vale durante 10 minutos, en este navegador.",
+    "newEmail": "Correo nuevo",
+    "newEmailMeans": "Le enviamos un código. Hasta que lo escribas, tu correo sigue siendo {email}.",
+    "send": "Enviar código",
+    "otherWay": "Demostrarlo de otra forma",
+    "same": "Ese ya es tu correo.",
+    "taken": "Esa dirección ya tiene otra cuenta en Techie. Usa otra, o entra en esa cuenta y bórrala antes.",
+    "few-left": "Hoy solo podemos enviar unos pocos códigos más. Abre en este navegador el enlace de cualquier correo con un código enviado a esa dirección y pide otro, o vuelve mañana.",
+    "none-left": "Hoy no podemos enviar más códigos. Vuelve mañana.",
+    "choose": "Ahora elige la cuenta de Google que quieres vincular. Solo guardamos el número que la identifica.",
+    "google": {
+      "failed": "No ha funcionado con Google. Prueba otra vez.",
+      "other-google": "Esa cuenta de Google no está vinculada a esta cuenta. Elige una que lo esté o usa un código.",
+      "of-another": "Esa cuenta de Google ya abre otra cuenta de Techie. Elige otra.",
+      "already-linked": "Esa cuenta de Google ya está vinculada. Elige otra."
+    }
   },
   "YourData": {
     "title": "Tus datos",
@@ -128,7 +167,7 @@
   "DeleteAccount": {
     "title": "¿Borrar tu cuenta?",
     "whose": "Es la cuenta de <strong>{publicName}</strong>, {email}.",
-    "what": "Borramos tu correo, tu nombre público, tus ajustes, todas tus Oportunidades y tus sesiones en todos los dispositivos. Es inmediato y para siempre: nadie puede recuperarla.",
+    "what": "Borramos tu correo, tu nombre público, tus ajustes, todas tus Oportunidades, las conexiones de tus IA y tus sesiones en todos los dispositivos. Es inmediato y para siempre: nadie puede recuperarla.",
     "delete": "Borrar para siempre",
     "keep": "Conservar mi cuenta",
     "again": "Para borrarla tienes que haber entrado en los últimos 10 minutos. Vuelve a entrar y seguirás desde aquí.",
@@ -141,23 +180,45 @@
     "title": "Privacidad",
     "controller": "{name} es responsable del tratamiento de tus datos en Techie. Para cualquier cosa sobre ellos, escribe a <email></email>.",
     "kept": "Qué guardamos",
-    "account": "Tu correo, para enviarte códigos y para avisarte antes de borrar una cuenta que nadie usa. Tu nombre público y cuándo usaste Techie por última vez.",
+    "account": "Tu correo, para enviarte códigos, avisarte si cambia y escribirte antes de borrar una cuenta que nadie usa. Tu nombre público y cuándo usaste Techie por última vez.",
     "google": "Si entras con Google, el número que identifica tu cuenta de Google. No pedimos tu nombre ni tu foto. Google sabe que entras en Techie.",
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
     "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas.",
     "sessions": "Cada sesión que no has cerrado: cuándo empezó, cuándo la usaste por última vez, su navegador y su dirección IP.",
+    "connectedAis": "Cada IA que conectas: su nombre, cuándo la conectaste y cuándo usó Techie por última vez. Durante una hora, la dirección IP desde la que un programa pide conectarse, para limitar cuántos lo hacen.",
     "codes": "Durante un día más o menos, cada código que pides, con tu correo y tu dirección IP. Van cifrados de forma que nadie puede leerlos, y solo sirven para comprobar el código y limitar cuántos se envían.",
     "seen": "Quién puede verlo",
     "onlyYou": "Nadie más que use Techie puede ver nada de esto. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas tres hacen que Techie funcione:",
     "cloudflare": "Lleva lo que viaja entre tu navegador y Techie.",
     "resend": "Envía nuestros correos, así que ve tu dirección y lo que dicen.",
     "backblaze": "Guarda nuestras copias de seguridad, cifradas.",
+    "yourAi": "Si conectas una IA, ve tus Oportunidades y tu zona horaria, y también la empresa que hay detrás. No le decimos tu nombre ni tu correo.",
     "cookies": "Cookies",
     "onlyNeeded": "Solo las que Techie necesita: para mantener tu sesión abierta, enviarte códigos y recordar tu idioma. Ninguna es para anuncios ni para seguirte.",
     "leaving": "Cómo llevártelo o borrarlo",
-    "inSettings": "En <settings>Ajustes</settings> puedes cambiarlo, descargarlo y borrar tu cuenta. La descarga es un archivo JSON con todo, menos las claves que mantienen tu sesión abierta.",
+    "inSettings": "En <settings>Ajustes</settings> puedes cambiarlo, descargarlo y borrar tu cuenta. La descarga es un archivo JSON con todo, menos las claves que mantienen tu sesión abierta y tus IA conectadas.",
     "deleting": "Borrar la cuenta es inmediato y para siempre. Las copias de seguridad la conservan unas 4 semanas, hasta que otras más nuevas las sustituyen.",
     "unused": "También se borra la cuenta que nadie usa durante 24 meses. Te escribimos al menos 30 días antes, y basta con entrar una vez para conservarla."
+  },
+  "Connect": {
+    "title": "Conectar una IA a Techie",
+    "named": "Dice que es <strong>{name}</strong> y quiere usar la cuenta de <strong>{publicName}</strong>, {email}.",
+    "unnamed": "No dice cómo se llama y quiere usar la cuenta de <strong>{publicName}</strong>, {email}.",
+    "can": "Podrá",
+    "canDo": "Ver, crear y editar tus Oportunidades.",
+    "cannot": "No podrá",
+    "cannotDo": "Borrarlas ni publicarlas, ver tu correo ni cambiar tu cuenta.",
+    "toSite": "El acceso se envía a <strong>{domain}</strong>.",
+    "onlySite": "Cualquier IA puede decir cualquier nombre. Conéctala solo si conoces ese sitio y acabas de venir de él.",
+    "toProgram": "El acceso se envía a <strong>un programa de este dispositivo</strong>, en {address}.",
+    "onlyProgram": "Techie no puede comprobar qué programa es. <strong>Conéctalo solo si acabas de abrirlo tú.</strong>",
+    "lasts": "Seguirá conectada hasta que pasen 90 días sin usarla.",
+    "connect": "Conectar",
+    "cancel": "Cancelar",
+    "over": "Esta petición ya no sirve",
+    "overThen": "Ha estado abierta más de una hora, o su dirección no está completa. Vuelve a tu IA y conéctala otra vez.",
+    "failed": "No se puede conectar esta IA",
+    "failedThen": "Lo que ha enviado no es válido, así que no se ha conectado nada. Vuelve a tu IA y prueba otra vez. Si vuelve a pasar, el problema está en cómo se conecta esa IA."
   },
   "TimeZoneOffer": {
     "label": "Zona horaria",
@@ -166,8 +227,27 @@
     "keep": "Seguir con la de {account}"
   },
   "CodeEmail": {
-    "subject": "{code} es tu código de Techie",
-    "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, puedes ignorar este correo.\n\nSi Techie dice que se han pedido demasiados códigos, abre este enlace en el navegador en el que quieres entrar y pide otro:\n{link}\n"
+    "tooMany": "Si Techie dice que se han pedido demasiados códigos, abre este enlace en ese mismo navegador y pide otro:\n{link}",
+    "sign-in": {
+      "subject": "{code} es tu código de Techie",
+      "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, puedes ignorar este correo."
+    },
+    "change-email": {
+      "subject": "{code} es tu código para cambiar tu correo de Techie",
+      "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste, para cambiar el correo de tu cuenta. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, alguien ha entrado en tu cuenta. Sin este código no puede quedársela: no se lo des a nadie y cierra en Ajustes la sesión de los dispositivos que no reconozcas:\n{settings}"
+    },
+    "link-google": {
+      "subject": "{code} es tu código para vincular Google a Techie",
+      "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste, para vincular una cuenta de Google a la tuya. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, alguien ha entrado en tu cuenta. Sin este código no puede quedársela: no se lo des a nadie y cierra en Ajustes la sesión de los dispositivos que no reconozcas:\n{settings}"
+    },
+    "new-email": {
+      "subject": "{code} es tu código para usar este correo en Techie",
+      "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste, para que esta dirección sea el correo de tu cuenta. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, puedes ignorar este correo, y no le des el código a nadie."
+    }
+  },
+  "EmailChangedEmail": {
+    "subject": "El correo de tu cuenta de Techie ha cambiado",
+    "text": "{publicName}, esta dirección ya no abre tu cuenta de Techie. Hemos cerrado la sesión en tus otros dispositivos.\n\nSi lo has hecho tú, no tienes que hacer nada más.\n\nSi no has sido tú, {google, select, true {entra con Google, vuelve a cambiar el correo y cierra la sesión en los dispositivos que no reconozcas:\n{settings}} other {es probable que otra persona pueda leer los correos de esta dirección, así que cambia su contraseña. No podemos recuperar la cuenta a mano.}}\n"
   },
   "Layer": {
     "close": "Cerrar"
@@ -332,10 +412,13 @@
   },
   "Discarded": {
     "title": "Descartadas",
-    "back": "Ajustes",
     "none": "No hay nada descartado.",
     "recover": "Recuperar",
     "recovered": "«{title}» vuelve a estar pendiente."
+  },
+  "Passed": {
+    "title": "Lo que ya pasó",
+    "none": "Todavía no ha pasado nada."
   },
   "UnusedAccountEmail": {
     "subject": "Entra antes del {day} para conservar tu cuenta de Techie",

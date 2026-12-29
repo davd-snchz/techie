@@ -17,6 +17,8 @@ export type ViewProps = {
   limbs: Limb<Shown>[];
   today: string;
   todayInWords: React.ReactNode;
+  /** Whether there is something in the list of what has passed. */
+  hasPassed: boolean;
   /** The filter. */
   choice: React.ReactNode;
   /** What to say when the filter leaves nothing. */
@@ -27,7 +29,7 @@ export type ViewProps = {
  * A person's own Opportunities, in the view that suits their screen. The server cannot know which one, so it sends
  * both and the styles hide one, which goes away as soon as the page answers. That way nothing jumps.
  */
-export function Timeline({ limbs, today, todayInWords }: Pick<ViewProps, 'limbs' | 'today' | 'todayInWords'>) {
+export function Timeline({ limbs, today, todayInWords, hasPassed }: Omit<ViewProps, 'choice' | 'none'>) {
   const t = useTranslations('Timeline');
   const phone = usePhone();
   const [filter, setFilter] = useState<Filter>('all');
@@ -35,6 +37,7 @@ export function Timeline({ limbs, today, todayInWords }: Pick<ViewProps, 'limbs'
     limbs: limbs.filter(({ opportunity }) => filter === 'all' || opportunity.status === filter),
     today,
     todayInWords,
+    hasPassed,
     choice: (
       <Choice
         label={t('show')}

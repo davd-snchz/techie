@@ -14,8 +14,14 @@ const minute = 60_000;
 beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now }));
 afterEach(() => void vi.useRealTimers());
 
-/** The tables that say nothing of anyone. What some hold are hashes that only Techie can make again, for a day at most. */
-const aboutNobody = ['verification', 'codeRequest', 'sentEmail', 'runningDays'];
+/**
+ * The tables that say nothing of anyone. Some hold hashes that only Techie can make again, for a day at most, and
+ * others what is the same for everyone who connects an AI.
+ */
+const aboutNobody = [
+  ...['verification', 'codeRequest', 'sentEmail', 'runningDays'],
+  ...['jwks', 'oauthClient', 'oauthResource', 'oauthClientResource', 'oauthClientAssertion'],
+];
 
 /**
  * An account with something in every table that holds data of people. Whoever adds a table adds a row here:
@@ -38,6 +44,20 @@ async function everythingOf(auth: Auth, name: string): Promise<Visitor> {
     createdAt: now,
     updatedAt: now,
   });
+  const program = { clientId: 'https://claude.example/client.json', redirectUris: [], createdAt: now, updatedAt: now };
+  await auth.database.insert(schema.oauthClient).values({ id: 'claude', ...program }).onConflictDoNothing();
+  const access = { clientId: program.clientId, userId: person.id, scopes: ['opportunities'], createdAt: now };
+  await auth.database.insert(schema.oauthConsent).values({ id: `connection-of-${name}`, ...access, updatedAt: now, lastUsedAt: now });
+  await auth.database.insert(schema.oauthRefreshToken).values({
+    id: `renewal-of-${name}`,
+    ...access,
+    token: `renewal-token-of-${name}`,
+    rotationReplayResponse: `renewal-answer-of-${name}`,
+    expiresAt: now,
+  });
+  await auth.database
+    .insert(schema.oauthAccessToken)
+    .values({ id: `access-of-${name}`, ...access, token: `ai-token-of-${name}`, expiresAt: now });
   const applicationWindow = { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20' } };
   const event = { starts: { date: '2027-04-01' }, ends: { date: '2027-04-03' } };
   await createOpportunity(auth.database, person, { title: `Something of ${name}`, applicationWindow, event }, now);
@@ -51,6 +71,8 @@ const tables = Object.entries<unknown>(schema).filter((entry): entry is [string,
 const secrets: Record<string, string[]> = {
   session: ['token'],
   account: ['accessToken', 'refreshToken', 'idToken', 'password'],
+  oauthRefreshToken: ['token', 'rotationReplayResponse'],
+  oauthAccessToken: ['token'],
 };
 
 type Rows = Record<string, unknown>[];
@@ -75,8 +97,11 @@ async function eveAndAda() {
   return { auth, eve, ada, adaId: (await ada.person())!.id, onlyEve, both };
 }
 
-test('no table that belongs to another one is taken for one about nobody', () => {
-  const belonging = tables.filter(([, table]) => getTableConfig(table).foreignKeys.length > 0).map(([name]) => name);
+test('no table that belongs to one of people is taken for one about nobody', () => {
+  const nameOf = (one: PgTable) => tables.find(([, table]) => table === one)![0];
+  const owners = (table: PgTable) => getTableConfig(table).foreignKeys.map((key) => nameOf(key.reference().foreignTable));
+  const belonging = tables.filter(([, table]) => owners(table).some((name) => !aboutNobody.includes(name))).map(([name]) => name);
+  expect(belonging).toContain('session');
   expect(belonging.filter((name) => aboutNobody.includes(name))).toEqual([]);
 });
 
