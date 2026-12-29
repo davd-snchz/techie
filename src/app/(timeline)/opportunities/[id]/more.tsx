@@ -48,7 +48,7 @@ export function More({ opportunity: { id, title } }: { opportunity: Opportunity 
         {failed && <Problem>{t('notDeleted')}</Problem>}
         <form action={remove} className={styles.answers}>
           <input type="hidden" name="id" value={id} />
-          <Button main>
+          <Button quiet>
             <Icon name="remove" />
             {t('delete')}
           </Button>
