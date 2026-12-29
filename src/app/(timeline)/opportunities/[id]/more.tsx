@@ -8,12 +8,14 @@ import type { Opportunity } from '@/operations/opportunities';
 import { Button } from '../../../ui/button';
 import { Problem } from '../../../ui/field';
 import { Icon } from '../../../ui/icons';
+import { useOver } from '../../../use-over';
 import { removeOpportunity } from '../actions';
 import styles from './more.module.css';
 
 /** What is done to an Opportunity less often: duplicating it and, after asking, deleting it. */
 export function More({ opportunity: { id, title } }: { opportunity: Opportunity }) {
   const t = useTranslations('Opportunity');
+  const over = useOver();
   const htmlId = useId();
   const opener = useRef<HTMLButtonElement>(null);
   const question = useRef<HTMLDialogElement>(null);
@@ -26,7 +28,7 @@ export function More({ opportunity: { id, title } }: { opportunity: Opportunity 
         {t('more')}
       </Button>
       <div id={`${htmlId}-menu`} popover="auto" className={styles.menu}>
-        <Link href={`/opportunities/${id}/duplicate`}>
+        <Link href={over(`/opportunities/${id}/duplicate`)}>
           <Icon name="duplicate" />
           {t('duplicate')}
         </Link>

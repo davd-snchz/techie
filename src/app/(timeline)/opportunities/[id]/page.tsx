@@ -11,6 +11,8 @@ import { ButtonLink } from '../../../ui/button-link';
 import { Icon } from '../../../ui/icons';
 import { Layer } from '../../../ui/layer';
 import { TimeLeft } from '../../../ui/time-left';
+import { over, type View } from '../../../view';
+import { viewAsked } from '../../../view-asked';
 import beside from '../beside-calendar.module.css';
 import { Calendar } from '../calendar';
 import { More } from './more';
@@ -21,10 +23,10 @@ import { StatusTabs } from './status-tabs';
 
 export default async function OpportunityPage({ params }: PageProps<'/opportunities/[id]'>) {
   const { person, opportunity } = await opportunityAt(params);
-  return <Details opportunity={opportunity} now={now()} timeZone={person.timeZone} />;
+  return <Details under={await viewAsked()} opportunity={opportunity} now={now()} timeZone={person.timeZone} />;
 }
 
-function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now: Date; timeZone: string }) {
+function Details({ under, opportunity, now, timeZone }: { under: View; opportunity: Opportunity; now: Date; timeZone: string }) {
   const t = useTranslations('Opportunity');
   const language = useLocale();
   const { link, category, mode, place, description, addedByAi } = opportunity;
@@ -34,7 +36,7 @@ function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now
     <div className={styles.foot}>
       <StatusTabs opportunity={opportunity} eventAhead={eventAhead(opportunity, now, timeZone)} />
       <div className={styles.actions}>
-        <ButtonLink main href={`/opportunities/${opportunity.id}/edit`}>
+        <ButtonLink main href={over(under, `/opportunities/${opportunity.id}/edit`)}>
           <Icon name="edit" />
           {t('edit')}
         </ButtonLink>
@@ -44,7 +46,7 @@ function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now
   );
 
   return (
-    <Layer title={t('details')} under="/" wide foot={foot}>
+    <Layer title={t('details')} under={under} wide foot={foot}>
       <div className={beside.both}>
         <article className={styles.details}>
           <h3 className={styles.title}>{opportunity.title}</h3>

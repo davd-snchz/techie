@@ -7,6 +7,8 @@ import { appDatabase } from '@/database/app';
 import { createOpportunity, deleteOpportunity, duplicateOpportunity, updateOpportunity } from '@/operations/opportunities';
 import { isStatus, type Problem, type Status } from '@/rules/opportunity';
 import { personOrSignIn } from '../../person';
+import { over } from '../../view';
+import { viewAsked } from '../../view-asked';
 import { draftIn } from './draft';
 
 /** Saves the Opportunity and opens it, or says what prevents it. */
@@ -15,7 +17,7 @@ export async function addOpportunity(form: FormData): Promise<Problem[]> {
   if (created.is === 'wrong') return created.problems;
   // The view under the layer stays as it was drawn until it is told to change.
   revalidatePath('/', 'layout');
-  redirect(`/opportunities/${created.id}`);
+  redirect(over(await viewAsked(), `/opportunities/${created.id}`));
 }
 
 /** Saves what the form of an Opportunity says and opens it, or says what prevents it. */
@@ -24,7 +26,7 @@ export async function editOpportunity(id: string, form: FormData): Promise<Probl
   if (updated.is === 'not-found') notFound();
   if (updated.is === 'wrong') return updated.problems;
   revalidatePath('/', 'layout');
-  redirect(`/opportunities/${id}`);
+  redirect(over(await viewAsked(), `/opportunities/${id}`));
 }
 
 /** Saves a copy of an Opportunity, with what its form says, and opens the copy. */
@@ -33,7 +35,7 @@ export async function addDuplicate(id: string, form: FormData): Promise<Problem[
   if (created.is === 'not-found') notFound();
   if (created.is === 'wrong') return created.problems;
   revalidatePath('/', 'layout');
-  redirect(`/opportunities/${created.id}`);
+  redirect(over(await viewAsked(), `/opportunities/${created.id}`));
 }
 
 /** Changes the Status of an Opportunity, and says which one it had. */
@@ -50,5 +52,5 @@ export async function changeStatus(form: FormData): Promise<{ id: string; status
 export async function removeOpportunity(form: FormData): Promise<void> {
   await deleteOpportunity(appDatabase(), await personOrSignIn(), String(form.get('id')));
   revalidatePath('/', 'layout');
-  redirect('/');
+  redirect(await viewAsked());
 }
