@@ -48,7 +48,7 @@ const { week, month, year } = periods;
 
 const star = (arm: Arm, daysLeft: number, reach = 10) => ({ arm, daysLeft, reach });
 
-/** The least that is left between two of them, in what both reach. Below 1, they touch. */
+/** The least that is left between two of them, in what both reach. Below 1 their points cross, and below 0.4 they touch. */
 function closest(stars: ReturnType<typeof star>[], daysThatFit: number) {
   const pushes = movedApart(stars, daysThatFit);
   const spots = stars.map(({ arm, daysLeft }, index) => spotOn(arm, radiusOf(daysLeft, daysThatFit) + pushes[index]!));
@@ -73,17 +73,17 @@ test('of two that would touch, the one that speaks first stays and the other mov
   const [first, second] = movedApart([star('study', 3), star('study', 3)], week);
   expect(first).toBe(0);
   expect(second).toBeGreaterThan(0);
-  expect(closest([star('study', 3), star('study', 3)], week)).toBeGreaterThanOrEqual(1);
+  expect(closest([star('study', 3), star('study', 3)], week)).toBeGreaterThanOrEqual(0.8);
 });
 
 test('a dozen on the same day and the same Arm do not touch', () => {
-  expect(closest(Array.from({ length: 12 }, () => star('compete', 4)), week)).toBeGreaterThanOrEqual(1);
+  expect(closest(Array.from({ length: 12 }, () => star('compete', 4)), week)).toBeGreaterThanOrEqual(0.4);
 });
 
 test('two hundred spread over a year do not touch, in any period, and in a week or a month they hardly move', () => {
   // Every Arm holds fifty, two of them on the same day.
-  const many = Array.from({ length: 200 }, (_, index) => star(arms[index % 4]!, Math.floor(index / 8) * 15, 12));
-  for (const period of [week, month, year]) expect(closest(many, period)).toBeGreaterThanOrEqual(1);
+  const many = Array.from({ length: 200 }, (_, index) => star(arms[index % 4]!, Math.floor(index / 8) * 15, 30));
+  for (const period of [week, month, year]) expect(closest(many, period)).toBeGreaterThanOrEqual(0.4);
   expect(Math.max(...movedApart(many, week))).toBeLessThan(50);
   expect(Math.max(...movedApart(many, month))).toBeLessThan(50);
 });

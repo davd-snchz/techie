@@ -56,17 +56,37 @@ export function spotOn(arm: Arm, radius: number): Spot {
   return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
 }
 
-/** `reach` is how far from its centre a Star would touch another. */
+/** `reach` is how far from its centre the points of a Star go. */
 type Body = { arm: Arm; daysLeft: number; reach: number };
 
+/** With more Opportunities, only the first ones are in the Galaxy. */
+export const mostStars = 200;
+
 const step = 4;
+const aLittle = 48;
 const furthest = 160;
 
 /**
+ * How much of what they reach is kept between two Stars. Their points are thin and only touch when they are closer
+ * than the last one, but with room they do not even cross.
+ */
+const spacings = [0.8, 0.6, 0.4];
+
+/**
  * How much each Star moves outwards along its Arm so as not to touch another. They come in the order of who speaks
- * first, and each one gives way to those before it. If there is no room nearby, it stays where there is most.
+ * first, and each one gives way to those before it. It is heavy: once for each change, and not in every frame.
  */
 export function movedApart(stars: readonly Body[], daysThatFit: number): number[] {
+  let pushes: number[] = [];
+  for (const spacing of spacings) {
+    pushes = pushedBy(spacing, stars, daysThatFit);
+    if (pushes.every((push) => push <= aLittle)) break;
+  }
+  return pushes;
+}
+
+/** If there is no room nearby for one, it stays where there is most. */
+function pushedBy(spacing: number, stars: readonly Body[], daysThatFit: number): number[] {
   const taken: (Spot & { radius: number; reach: number })[] = [];
   return stars.map(({ arm, daysLeft, reach }) => {
     const own = radiusOf(daysLeft, daysThatFit);
@@ -76,7 +96,7 @@ export function movedApart(stars: readonly Body[], daysThatFit: number): number[
       const spot = spotOn(arm, radius);
       let room = 1;
       for (const other of taken) {
-        const need = reach + other.reach;
+        const need = (reach + other.reach) * spacing;
         // Most are too far to touch, and their distance from the centre already says so.
         if (Math.abs(other.radius - radius) < need * room) room = Math.min(room, Math.hypot(other.x - spot.x, other.y - spot.y) / need);
       }

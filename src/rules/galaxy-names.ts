@@ -3,7 +3,7 @@ export type Box = { left: number; top: number; right: number; bottom: number };
 /** The name of a Star with its count: where the Star is on the screen, how far from it to write, and what it takes. */
 export type Name = { x: number; y: number; gap: number; width: number; height: number };
 
-const sides = ['right', 'left', 'below', 'above'] as const;
+const sides = ['right', 'left', 'below', 'above', 'below-right', 'above-right', 'below-left', 'above-left'] as const;
 export type Side = (typeof sides)[number];
 
 export type PlacedName = { side: Side; box: Box };
@@ -28,7 +28,7 @@ export function placeNames(names: readonly Name[], { screen, stars, closed, befo
     const last = before[index];
     const options = [...(last ? [last] : []), ...sides].map((side) => ({ side, box: boxAt(side, name) }));
     const free = options.find(({ box }) => isInside(box, screen) && !taken.some((other) => overlap(box, other)));
-    const placed = free ?? (index === 0 ? squeezed(options, screen, closed) : null);
+    const placed = free ?? (index === 0 ? squeezed(options, screen, closed, stars) : null);
     if (placed) taken.push(placed.box);
     return placed;
   });
@@ -40,19 +40,60 @@ export const overlap = (one: Box, other: Box): boolean =>
 export const isInside = (box: Box, screen: Box): boolean =>
   box.left >= screen.left && box.right <= screen.right && box.top >= screen.top && box.bottom <= screen.bottom;
 
-function squeezed(options: PlacedName[], screen: Box, closed: readonly Box[]): PlacedName {
+/** Inside the screen, over nothing closed if it can be, and over as few Stars as it can. */
+function squeezed(options: PlacedName[], screen: Box, closed: readonly Box[], stars: readonly Box[]): PlacedName {
+  const over = (box: Box, others: readonly Box[]) => others.filter((other) => overlap(box, other));
   const within = options.map(({ side, box }) => ({ side, box: pushedInto(screen, box) }));
-  return within.find(({ box }) => !closed.some((other) => overlap(box, other))) ?? within[0]!;
+  // At an edge, the place of all of them may be closed. Beside what closes it there may be room.
+  const beside = within.flatMap(({ side, box }) => over(box, closed).flatMap((other) => around(box, other).map((place) => ({ side, box: place }))));
+  const open = [within, beside]
+    .map((places) => places.filter(({ box }) => isInside(box, screen) && over(box, closed).length === 0))
+    .find((places) => places.length > 0);
+
+  const covers = ({ box }: PlacedName) => over(box, stars).length;
+  return (open ?? within).reduce((best, place) => (covers(place) < covers(best) ? place : best));
 }
 
 function boxAt(side: Side, { x, y, gap, width, height }: Name): Box {
-  const left = { right: x + gap, left: x - gap - width, below: x - width / 2, above: x - width / 2 }[side];
-  const top = { right: y - height / 2, left: y - height / 2, below: y + gap, above: y - gap - height }[side];
+  // Nothing reaches as far on the corners of a Star.
+  const corner = gap / 2;
+  const left = {
+    right: x + gap,
+    left: x - gap - width,
+    below: x - width / 2,
+    above: x - width / 2,
+    'below-right': x + corner,
+    'above-right': x + corner,
+    'below-left': x - corner - width,
+    'above-left': x - corner - width,
+  }[side];
+  const top = {
+    right: y - height / 2,
+    left: y - height / 2,
+    below: y + gap,
+    above: y - gap - height,
+    'below-right': y + corner,
+    'below-left': y + corner,
+    'above-right': y - corner - height,
+    'above-left': y - corner - height,
+  }[side];
   return { left, top, right: left + width, bottom: top + height };
 }
+
+/** The same box to the left of another, above, to its right and below. */
+function around(box: Box, other: Box): Box[] {
+  return [moved(box, other.left - box.right, 0), moved(box, 0, other.top - box.bottom), moved(box, other.right - box.left, 0), moved(box, 0, other.bottom - box.top)];
+}
+
+const moved = ({ left, top, right, bottom }: Box, across: number, down: number): Box => ({
+  left: left + across,
+  top: top + down,
+  right: right + across,
+  bottom: bottom + down,
+});
 
 function pushedInto(screen: Box, box: Box): Box {
   const across = Math.max(screen.left - box.left, 0) + Math.min(screen.right - box.right, 0);
   const down = Math.max(screen.top - box.top, 0) + Math.min(screen.bottom - box.bottom, 0);
-  return { left: box.left + across, top: box.top + down, right: box.right + across, bottom: box.bottom + down };
+  return moved(box, across, down);
 }
