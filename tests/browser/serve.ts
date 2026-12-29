@@ -29,6 +29,8 @@ const app = spawn(process.execPath, ['--import', './tests/browser/pretend-google
     CODES_PER_HOUR: '30',
     CODES_PER_DAY: '30',
     EMAILS_PER_DAY: '1000',
+    // Enough for the Feed to have more than one page.
+    POSTS_PER_DAY: '24',
   },
 });
 

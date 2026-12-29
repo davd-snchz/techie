@@ -1,0 +1,285 @@
+import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
+import tokens from '../../brand/tokens.json' with { type: 'json' };
+import { signUp } from './account';
+import { rgb } from './colour';
+
+const red = rgb(tokens.color.edge.$value);
+const inMadrid = { locale: 'en-GB', timezoneId: 'Europe/Madrid' };
+const phone = { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true };
+
+test.use(inMadrid);
+// Everyone sees the same Feed, so these go one after another, and no other file publishes.
+test.describe.configure({ mode: 'serial' });
+
+/** Visits a page as someone without an account. */
+async function asVisitor(browser: Browser, visit: (page: Page) => Promise<void>, options: BrowserContextOptions = {}) {
+  const context = await browser.newContext({ ...inMadrid, ...options });
+  await visit(await context.newPage());
+  await context.close();
+}
+
+const main = (page: Page) => page.getByRole('main');
+/** Each Post is there twice, for a wide screen and for a phone, and only one is in sight. */
+const seen = (where: Locator, words: string) => where.getByText(words).filter({ visible: true });
+
+test('before anyone publishes the Feed says so, and it is in the navigation without an account', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('link', { name: 'Feed' }).click();
+  await expect(page).toHaveURL('/feed');
+  await expect(main(page).getByRole('heading', { name: 'Nothing has been published yet' })).toBeVisible();
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Feed']);
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Feed' })).toHaveAttribute('aria-current', 'page');
+
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL('/sign-in?next=%2Ffeed');
+  await page.goto('/feed');
+  await main(page).getByRole('link', { name: 'Publish' }).click();
+  await expect(page).toHaveURL('/sign-in?next=%2Ffeed%2Fpublish');
+});
+
+const sneaky = '<img src=x onerror="document.title=1"> Aurora grant';
+let postAddress = '';
+
+test('a person publishes an Opportunity after changing its preview, and anyone reads the Post and nothing private', async ({ page, browser }) => {
+  await page.goto('/opportunities/new');
+  await signUp(page, 'grace@example.com', 'Grace');
+  await page.getByLabel('Title').fill('Aurora grant, mine');
+  await page.getByLabel('Closes').fill('2027-03-10');
+  await page.getByLabel('Starts').fill('2027-04-10');
+  await page.getByText('More details').click();
+  await page.getByLabel('Link').fill('https://www.example.com/aurora');
+  await page.getByLabel('Description').fill('Read javascript:alert(1) and https://evil.example/<b>now</b>');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  const details = page.getByRole('dialog', { name: 'Details' });
+  await details.getByRole('button', { name: 'Applied' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Applied.' })).toBeVisible();
+  const opportunity = page.url().split('/').at(-1)!;
+
+  await test.step('the preview is the same form, filled in, and says that it will be public', async () => {
+    await details.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('link', { name: 'Publish in the Feed' }).click();
+    const preview = page.getByRole('dialog', { name: 'Publish in the Feed' });
+    await expect(preview.getByText('Anyone will be able to see it, with your Public Name, Grace.')).toBeVisible();
+    await expect(preview.getByLabel('Title')).toHaveValue('Aurora grant, mine');
+    await expect(preview.getByLabel('Link')).toBeVisible();
+
+    await preview.getByLabel('Closes').fill('2027-03-01');
+    await preview.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(preview.getByText('What has passed cannot be published.')).toHaveCount(2);
+    await preview.getByLabel('Closes').fill('2027-03-10');
+    await preview.getByLabel('Title').fill(sneaky);
+    await preview.getByRole('button', { name: 'Publish', exact: true }).click();
+  });
+
+  await test.step('it goes to the Feed, with the new Post first and in red, whatever its author did with theirs', async () => {
+    await expect(page).toHaveURL(/\/feed\?published=/);
+    await expect(page.getByText('Published in the Feed.')).toBeVisible();
+    const first = main(page).getByRole('listitem').first();
+    await expect(first).toContainText(sneaky);
+    await expect(first).toContainText('Grace · 6 Mar');
+    await expect(first).toContainText('Your Post');
+    await expect(first).toContainText('Wed 10 Mar 2027');
+    await expect(seen(first, '4 days left')).toHaveCSS('color', red);
+    await first.getByRole('link', { name: 'Aurora grant' }).click();
+    await expect(page).toHaveURL(/\/feed\/[^/?]+$/);
+    postAddress = page.url();
+    expect(postAddress).not.toContain(opportunity);
+  });
+
+  await test.step('the Opportunity did not change, and now it leads to its Post', async () => {
+    await page.goto(`/opportunities/${opportunity}`);
+    await expect(details.getByRole('heading', { name: 'Aurora grant, mine' })).toBeVisible();
+    await details.getByRole('button', { name: 'More' }).click();
+    await expect(page.getByRole('link', { name: 'Publish in the Feed' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'See your Post' }).click();
+    await expect(page).toHaveURL(postAddress);
+    await page.goto(`/opportunities/${opportunity}/publish`);
+    await expect(page).toHaveURL(postAddress);
+  });
+
+  const { account } = JSON.parse(await (await page.request.get('/settings/download')).text()) as { account: { id: string } };
+  await asVisitor(browser, async (visitor) => {
+    const sent: string[] = [];
+    visitor.on('response', async (response) => {
+      if (/html|x-component|json/.test(response.headers()['content-type'] ?? '')) sent.push(await response.text().catch(() => ''));
+    });
+    await visitor.goto('/feed');
+    const first = main(visitor).getByRole('listitem').first();
+    await expect(seen(first, '4 days left')).toBeVisible();
+    await expect(first).not.toContainText('Your Post');
+    await first.getByRole('link', { name: 'Aurora grant' }).click();
+
+    await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(sneaky);
+    await expect(visitor).toHaveTitle(`${sneaky} · Techie`);
+    await expect(main(visitor).locator('img')).toHaveCount(0);
+    await expect(main(visitor).getByText('Read javascript:alert(1) and https://evil.example/<b>now</b>')).toBeVisible();
+    // Its own link, and the way back to the Feed. None comes from the description.
+    await expect(main(visitor).getByRole('link')).toHaveCount(2);
+    const link = main(visitor).getByRole('link', { name: 'www.example.com' });
+    await expect(link).toHaveAttribute('href', 'https://www.example.com/aurora');
+    await expect(link).toHaveAttribute('rel', 'nofollow ugc noreferrer');
+    await expect(main(visitor).getByText('4 days left')).toHaveCSS('color', red);
+
+    await visitor.goto(postAddress);
+    await visitor.goto('/feed');
+    const all = sent.join('\n');
+    expect(all).toContain('Grace');
+    for (const secret of ['grace@example.com', opportunity, account.id, 'Aurora grant, mine', '"status":"', 'userId', 'opportunityId']) {
+      expect(all.includes(secret), `"${secret}" was sent to a visitor`).toBe(false);
+    }
+  });
+});
+
+test('from the Feed a person chooses an Opportunity or writes one, and is told that a link is already there', async ({ page }) => {
+  await page.goto('/feed/publish');
+  await signUp(page, 'katherine@example.com', 'Katherine');
+  // With nothing to choose, it goes to the form.
+  await expect(page).toHaveURL('/feed/publish/new');
+  const form = page.getByRole('dialog', { name: 'Publish in the Feed' });
+  await expect(form.getByText('It is saved in your Timeline too.')).toBeVisible();
+  await form.getByLabel('Title').fill('Aurora again');
+  await form.getByLabel('Closes').fill('2027-05-10');
+  await form.getByLabel('Link').fill('http://example.com/aurora/');
+  await expect(form.getByText('There is already a Post with this link.')).toHaveCount(2);
+  await expect(form.getByRole('link', { name: 'See “<img' })).toHaveAttribute('href', new URL(postAddress).pathname);
+  await form.getByLabel('Link').fill('');
+  await expect(form.getByText('There is already a Post with this link.')).toHaveCount(0);
+  await form.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page.getByText('Published in the Feed.')).toBeVisible();
+  await expect(main(page).getByRole('listitem').first()).toContainText('No link');
+
+  await page.goto('/opportunities/new');
+  await page.getByLabel('Title').fill('Already over');
+  await page.getByLabel('Closes').fill('2027-03-05');
+  await page.getByLabel('Starts').fill('2027-04-05');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Details' }).getByRole('button', { name: 'More' }).click();
+  await expect(page.getByRole('link', { name: 'Duplicate' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Publish in the Feed' })).toHaveCount(0);
+  await page.goto(`${page.url()}/publish`);
+  await expect(page.getByText('This Opportunity has passed, so it cannot be published.')).toBeVisible();
+
+  await page.goto('/opportunities/new');
+  await page.getByLabel('Title').fill('Closes tonight');
+  await page.getByLabel('Closes').fill('2027-03-06');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Details' })).toBeVisible();
+
+  await page.goto('/feed');
+  await main(page).getByRole('link', { name: 'Publish' }).click();
+  const choice = page.getByRole('dialog', { name: 'What do you want to publish?' });
+  await expect(choice.getByRole('listitem')).toHaveCount(2);
+  await expect(choice.getByRole('listitem').filter({ hasText: 'Aurora again' }).getByRole('link')).toHaveText('See your Post');
+  await choice.getByRole('listitem').filter({ hasText: 'Closes tonight' }).getByRole('link', { name: 'Choose' }).click();
+  await expect(form.getByLabel('Title')).toHaveValue('Closes tonight');
+  await form.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(main(page).getByRole('listitem').first()).toContainText('Closes today 23:59');
+});
+
+test('a Post leaves the Feed by the zone of whoever looks, and its page says that it has passed', async ({ browser }) => {
+  let address = '';
+  await asVisitor(browser, async (visitor) => {
+    await visitor.goto('/feed');
+    await main(visitor).getByRole('link', { name: 'Closes tonight' }).click();
+    await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('Closes tonight');
+    await expect(main(visitor).getByText('Closes today')).toBeVisible();
+    await expect(main(visitor).getByText('This Post has passed.')).toHaveCount(0);
+    await expect(main(visitor).getByText('This Post has no link.')).toBeVisible();
+    address = visitor.url();
+  });
+  await asVisitor(
+    browser,
+    async (visitor) => {
+      await visitor.goto('/feed');
+      await expect(seen(main(visitor), '3 days left')).toBeVisible();
+      await expect(main(visitor).getByRole('listitem')).toHaveCount(2);
+      await expect(main(visitor).getByText('Closes tonight')).toHaveCount(0);
+      await visitor.goto(address);
+      await expect(main(visitor).getByText('This Post has passed. It is no longer in the Feed.')).toBeVisible();
+      await expect(main(visitor).getByText('Closed on 6 Mar')).toBeVisible();
+    },
+    { timezoneId: 'Pacific/Auckland' },
+  );
+});
+
+test('on a phone the Feed is thin rows, and only one is open', async ({ browser }) => {
+  await asVisitor(
+    browser,
+    async (visitor) => {
+      await visitor.goto('/');
+      await visitor.getByRole('navigation').getByRole('link', { name: 'Feed' }).click();
+      const [aurora, again] = ['Aurora grant', 'Aurora again'].map((name) => main(visitor).getByRole('button', { name }));
+      await aurora!.click();
+      await expect(aurora!).toHaveAttribute('aria-expanded', 'true');
+      await expect(seen(main(visitor), 'Wed 10 Mar 2027')).toBeVisible();
+      await expect(main(visitor).getByRole('link', { name: 'Open website' })).toHaveAttribute('rel', 'nofollow ugc noreferrer');
+      await again!.click();
+      await expect(aurora!).toHaveAttribute('aria-expanded', 'false');
+      await expect(main(visitor).getByRole('link', { name: 'Open website' })).toHaveCount(0);
+      await main(visitor).getByRole('link', { name: 'Read it all' }).click();
+      await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('Aurora again');
+      expect(await visitor.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    },
+    phone,
+  );
+});
+
+test('the Feed gives twenty at a time, is as long as it was on coming back, and stops who publishes too much', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await page.goto('/feed/publish/new');
+  await signUp(page, 'dorothy@example.com', 'Dorothy');
+  const form = page.getByRole('dialog', { name: 'Publish in the Feed' });
+  const publish = async (title: string) => {
+    await form.getByLabel('Title').fill(title);
+    await form.getByLabel('Closes').fill('2027-06-10');
+    await form.getByRole('button', { name: 'Publish', exact: true }).click();
+  };
+  for (let number = 1; number <= 24; number += 1) {
+    await publish(`Course ${number}`);
+    await expect(page.getByText('Published in the Feed.')).toBeVisible();
+    await page.goto('/feed/publish/new');
+  }
+  await publish('One too many');
+  await expect(form.getByText('You have already published 24 Posts in the last 24 hours')).toBeVisible();
+  await expect(form.getByLabel('Title')).toHaveValue('One too many');
+  await page.goto('/');
+  await expect(main(page).getByText('Course 24')).toBeVisible();
+  await expect(main(page).getByText('One too many')).toHaveCount(0);
+
+  await asVisitor(browser, async (visitor) => {
+    await visitor.goto('/feed');
+    const items = main(visitor).getByRole('listitem');
+    await expect(items).toHaveCount(20);
+    await main(visitor).getByRole('button', { name: 'Show more' }).click();
+    await expect(items).toHaveCount(27);
+    await expect(items.nth(20)).toBeFocused();
+    await expect(main(visitor).getByRole('button', { name: 'Show more' })).toHaveCount(0);
+    await main(visitor).getByRole('link', { name: 'Aurora grant' }).click();
+    await expect(visitor.getByRole('heading', { level: 1 })).toContainText('Aurora grant');
+    await visitor.goBack();
+    await expect(items).toHaveCount(27);
+  });
+});
+
+test('deleting the account takes its Posts away, and their addresses no longer exist', async ({ page, browser }) => {
+  await page.goto('/feed/publish/new');
+  await signUp(page, 'radia@example.com', 'Radia');
+  const form = page.getByRole('dialog', { name: 'Publish in the Feed' });
+  await form.getByLabel('Title').fill('Soon gone');
+  await form.getByLabel('Starts').fill('2027-06-10');
+  await form.getByRole('button', { name: 'Publish', exact: true }).click();
+  await main(page).getByRole('link', { name: 'Soon gone' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Soon gone');
+  const address = page.url();
+  await page.goto('/settings/delete');
+  await expect(page.getByText('all your Posts')).toBeVisible();
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your account no longer exists');
+
+  await asVisitor(browser, async (visitor) => {
+    expect((await visitor.goto(address))?.status()).toBe(404);
+    await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('This Post does not exist');
+    await visitor.goto('/feed');
+    await expect(main(visitor).getByRole('listitem').first()).toContainText('Course 24');
+  });
+});
