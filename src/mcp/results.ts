@@ -1,0 +1,71 @@
+import type { Found } from '@/operations/find-opportunities';
+import type { Opportunity } from '@/operations/opportunities';
+import type { Person } from '@/operations/sign-in';
+import { calendarDay } from '@/rules/day';
+import { standing, type DateSeen, type Standing } from '@/rules/next-date';
+import type { ExactDate } from '@/rules/opportunity';
+
+/*
+ * What the tools answer. All that someone wrote goes inside `text`, and nothing else does, so that where it came
+ * from can be said beside it once an Opportunity can come from the Feed.
+ */
+
+type Seen = { person: Person; now: Date; publicUrl: string };
+
+export function foundResult({ total, page, pages, opportunities }: Found, seen: Seen) {
+  return {
+    ...day(seen),
+    total,
+    page,
+    pages,
+    opportunities: opportunities.map((one) => ({
+      id: one.id,
+      url: url(one, seen),
+      status: one.status,
+      category: one.category,
+      ...where(one.standing),
+      text: { title: one.title },
+    })),
+  };
+}
+
+/** The dates have the shape in which an AI writes them. */
+export function opportunityResult(one: Opportunity, seen: Seen) {
+  const { applicationWindow, event } = one;
+  return {
+    ...day(seen),
+    id: one.id,
+    url: url(one, seen),
+    status: one.status,
+    category: one.category,
+    mode: one.mode,
+    ...where(standing(one, seen.now, seen.person.timeZone)),
+    application_window: applicationWindow && { opens: date(applicationWindow.opens), closes: date(applicationWindow.closes) },
+    event: event && { starts: date(event.starts), ends: date(event.ends) },
+    text: { title: one.title, place: one.place, link: one.link, description: one.description },
+  };
+}
+
+const day = ({ person, now }: Seen) => ({ today: calendarDay(now, person.timeZone), time_zone: person.timeZone });
+
+const url = ({ id }: Opportunity, { publicUrl }: Seen) => `${publicUrl}/opportunities/${id}`;
+
+const date = (exact: ExactDate | null) => exact && { date: exact.date };
+
+function where(at: Standing) {
+  const seen = ({ name, day, daysLeft }: DateSeen) => ({ what: name, date: day, days_left: daysLeft });
+  switch (at.is) {
+    case 'ahead':
+      return { passed: false, next_date: seen(at.next) };
+    case 'passed':
+      return { passed: true, last_date: seen(at.last) };
+    case 'discarded':
+      return {};
+  }
+}
+
+/** What went wrong, all at once: each with a fixed code, the field if it is about one, and what to do. */
+export type ToolProblem = { code: string; field?: string; what_to_do: string };
+
+export const result = (content: object) => ({ content: [{ type: 'text' as const, text: JSON.stringify(content) }] });
+export const failure = (...errors: ToolProblem[]) => ({ ...result({ errors }), isError: true });

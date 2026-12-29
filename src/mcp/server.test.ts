@@ -1,0 +1,216 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { AiSettings } from '@/auth/ai-settings';
+import { createOpportunity, updateOpportunity } from '@/operations/opportunities';
+import type { OpportunityDraft, Status } from '@/rules/opportunity';
+import { Ai, connect, readClaude } from '../../tests/operations/ai';
+import { createTestAuth, Visitor } from '../../tests/operations/visitor';
+
+// Saturday, already Sunday further east.
+const now = new Date('2027-03-06T20:00:00Z');
+
+// Better Auth and the tokens use the clock of the computer.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now }));
+afterEach(() => void vi.useRealTimers());
+
+const start = (ais: Partial<AiSettings> = {}) => createTestAuth(undefined, { readProgram: readClaude, ais });
+
+async function someone(auth: Visitor['auth'], name: string) {
+  const visitor = new Visitor(auth);
+  await visitor.signIn(`${name.toLowerCase()}@example.com`, name);
+  const person = (await visitor.person())!;
+  const has = async (title: string, rest: Partial<OpportunityDraft>, status: Status = 'pending') => {
+    const created = await createOpportunity(auth.database, person, { title, applicationWindow: null, event: null, ...rest }, now);
+    if (created.is !== 'created') throw new Error(JSON.stringify(created));
+    if (status !== 'pending') await updateOpportunity(auth.database, person, created.id, { status }, now);
+    return created.id;
+  };
+  return { visitor, person, has, ai: await connect(visitor, new Ai(auth)) };
+}
+
+const closes = (date: string) => ({ applicationWindow: { opens: null, closes: { date } } });
+const starts = (date: string) => ({ event: { starts: { date }, ends: null } });
+const titles = ({ answer }: { answer: { opportunities: { text: { title: string } }[] } }) => answer.opportunities.map(({ text }) => text.title);
+
+describe('the tools', () => {
+  test('say that they only read', async () => {
+    const { ai } = await someone(await start(), 'Ada');
+    const tools = await ai.tools();
+    expect(tools.map(({ name }) => name)).toEqual(['find_opportunities', 'get_opportunity']);
+    for (const { annotations } of tools) expect(annotations).toMatchObject({ readOnlyHint: true });
+  });
+
+  test('answer in plain JSON', async () => {
+    const { ai } = await someone(await start(), 'Ada');
+    await ai.use('find_opportunities');
+    expect(ai.answers.filter(({ address }) => address.endsWith('/mcp')).at(-1)).toMatchObject({ status: 200, type: 'application/json' });
+  });
+
+  test('are the same for a client of the older protocol', async () => {
+    const auth = await start();
+    const { visitor, has } = await someone(auth, 'Ada');
+    await has('Grant', closes('2027-03-20'));
+    const older = await connect(visitor, new Ai(auth, { protocol: 'older' }));
+    expect((await older.tools()).map(({ name }) => name)).toEqual(['find_opportunities', 'get_opportunity']);
+    expect(titles(await older.use('find_opportunities'))).toEqual(['Grant']);
+  });
+
+  test.each(['2025-11-25', '2025-06-18', '2025-03-26'])('speak the version %s of the protocol', async (version) => {
+    const { ai } = await someone(await start(), 'Ada');
+    const params = { protocolVersion: version, capabilities: {}, clientInfo: { name: 'an-ai', version: '1' } };
+    const answer = await ai.fetch('https://techie.example/mcp', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${ai.tokens!.access_token}`,
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params }),
+    });
+    const text = (await answer.text()).replace(/^[\s\S]*?data: /, '');
+    expect(JSON.parse(text)).toMatchObject({ result: { protocolVersion: version, serverInfo: { name: 'techie' } } });
+  });
+});
+
+describe('find_opportunities', () => {
+  test('gives what is ahead, pending or applied, by Next Date, with its address in Techie', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const scholarship = await has('Scholarship', { ...closes('2027-03-20'), category: 'scholarship' });
+    await has('Hackathon', starts('2027-03-10'), 'applied');
+    // Applied, so what counts is when it starts.
+    await has('Course', { ...closes('2027-03-08'), ...starts('2027-04-01') }, 'applied');
+    await has('Closed', closes('2027-03-05'));
+    await has('Unwanted', closes('2027-03-09'), 'discarded');
+
+    const { answer } = await ai.use('find_opportunities');
+    expect(titles({ answer })).toEqual(['Hackathon', 'Scholarship', 'Course']);
+    expect(answer).toMatchObject({ today: '2027-03-06', time_zone: 'Europe/Madrid', total: 3, page: 1, pages: 1 });
+    expect(answer.opportunities[1]).toEqual({
+      id: scholarship,
+      url: `https://techie.example/opportunities/${scholarship}`,
+      status: 'pending',
+      category: 'scholarship',
+      passed: false,
+      next_date: { what: 'closes', date: '2027-03-20', days_left: 14 },
+      text: { title: 'Scholarship' },
+    });
+  });
+
+  test('searches by text, Status, Category and dates', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    await has('Beca en Málaga', { ...closes('2027-03-20'), category: 'scholarship' });
+    await has('Drones', { ...starts('2027-04-01'), category: 'hackathon', place: 'Málaga' }, 'applied');
+    await has('Old', { ...closes('2027-02-01'), category: 'job' });
+    await has('Unwanted', { ...closes('2027-02-02'), category: 'job' }, 'discarded');
+    const find = async (search: Record<string, unknown>) => titles(await ai.use('find_opportunities', search));
+
+    expect(await find({ text: 'malaga' })).toEqual(['Beca en Málaga', 'Drones']);
+    expect(await find({ text: 'malaga beca' })).toEqual(['Beca en Málaga']);
+    expect(await find({ status: ['applied'] })).toEqual(['Drones']);
+    expect(await find({ status: ['discarded'] })).toEqual(['Unwanted']);
+    expect(await find({ category: ['hackathon', 'job'] })).toEqual(['Drones']);
+    expect(await find({ from: '2027-03-21' })).toEqual(['Drones']);
+    expect(await find({ to: '2027-03-21' })).toEqual(['Beca en Málaga']);
+    expect(await find({ to: '2027-03-21', include_passed: true })).toEqual(['Beca en Málaga', 'Old']);
+  });
+
+  test('gives 20 at a time', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    for (let day = 1; day <= 21; day++) await has(`Number ${day}`, closes(`2027-04-${String(day).padStart(2, '0')}`));
+
+    const first = await ai.use('find_opportunities');
+    expect(first.answer).toMatchObject({ total: 21, page: 1, pages: 2 });
+    expect(titles(first)).toHaveLength(20);
+    expect(titles(await ai.use('find_opportunities', { page: 2 }))).toEqual(['Number 21']);
+  });
+
+  test('says what is wrong in what it is asked, and does not ignore it', async () => {
+    const { ai } = await someone(await start(), 'Ada');
+    for (const wrong of [{ from: '2027-02-30' }, { status: ['done'] }, { categories: ['job'] }]) {
+      const { failed, text } = await ai.use('find_opportunities', wrong);
+      expect(failed).toBe(true);
+      expect(text).toContain(Object.keys(wrong)[0]);
+    }
+  });
+});
+
+describe('get_opportunity', () => {
+  test('gives one in full, with its address in Techie', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const id = await has('Scholarship', {
+      applicationWindow: { opens: { date: '2027-03-01' }, closes: { date: '2027-03-20' } },
+      event: { starts: { date: '2027-09-01' }, ends: { date: '2028-06-30' } },
+      link: 'https://example.org/grant',
+      category: 'scholarship',
+      mode: 'in-person',
+      place: 'Málaga',
+      description: 'Two years.\nBring the form.',
+    });
+    expect((await ai.use('get_opportunity', { id })).answer).toEqual({
+      today: '2027-03-06',
+      time_zone: 'Europe/Madrid',
+      id,
+      url: `https://techie.example/opportunities/${id}`,
+      status: 'pending',
+      category: 'scholarship',
+      mode: 'in-person',
+      passed: false,
+      next_date: { what: 'closes', date: '2027-03-20', days_left: 14 },
+      application_window: { opens: { date: '2027-03-01' }, closes: { date: '2027-03-20' } },
+      event: { starts: { date: '2027-09-01' }, ends: { date: '2028-06-30' } },
+      text: { title: 'Scholarship', place: 'Málaga', link: 'https://example.org/grant', description: 'Two years.\nBring the form.' },
+    });
+  });
+
+  test('says when it passed, or that there is none', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const id = await has('Old', closes('2027-03-05'));
+    expect((await ai.use('get_opportunity', { id })).answer).toMatchObject({
+      passed: true,
+      last_date: { what: 'closes', date: '2027-03-05', days_left: -1 },
+    });
+
+    const none = await ai.use('get_opportunity', { id: 'nothing' });
+    expect(none.failed).toBe(true);
+    expect(none.answer.errors).toEqual([expect.objectContaining({ code: 'not_found', field: 'id' })]);
+  });
+});
+
+test('the AI of one person cannot reach what is of another', async () => {
+  const auth = await start();
+  const ada = await someone(auth, 'Ada');
+  const eve = await someone(auth, 'Eve');
+  const hers = await ada.has('Of Ada', closes('2027-03-20'));
+  await eve.has('Of Eve', closes('2027-03-21'));
+
+  expect(titles(await eve.ai.use('find_opportunities', { include_passed: true, status: ['pending', 'applied', 'discarded'] }))).toEqual(['Of Eve']);
+  const asked = await eve.ai.use('get_opportunity', { id: hers });
+  // The same as for one that does not exist.
+  expect(asked.text).toBe((await eve.ai.use('get_opportunity', { id: 'nothing' })).text);
+  expect(titles(await ada.ai.use('find_opportunities'))).toEqual(['Of Ada']);
+});
+
+describe('the limit of an account', () => {
+  test('is 60 calls in any minute', async () => {
+    const { ai } = await someone(await start(), 'Ada');
+    for (let call = 0; call < 60; call++) expect((await ai.use('find_opportunities')).failed).toBe(false);
+    const refused = await ai.use('get_opportunity', { id: 'any' });
+    expect(refused.answer.errors).toEqual([{ code: 'too_many_calls', what_to_do: 'Wait 60 seconds and call again.' }]);
+  });
+
+  test('is shared by all its AIs, is of nobody else, can be set, and passes', async () => {
+    const auth = await start({ callsPerMinute: 2 });
+    const ada = await someone(auth, 'Ada');
+    const other = await connect(ada.visitor, new Ai(auth, {}));
+    const eve = await someone(auth, 'Eve');
+
+    expect((await ada.ai.use('find_opportunities')).failed).toBe(false);
+    vi.advanceTimersByTime(20_000);
+    expect((await other.use('find_opportunities')).failed).toBe(false);
+    expect((await ada.ai.use('find_opportunities')).answer.errors[0].what_to_do).toBe('Wait 40 seconds and call again.');
+    expect((await eve.ai.use('find_opportunities')).failed).toBe(false);
+
+    vi.advanceTimersByTime(40_000);
+    expect((await ada.ai.use('find_opportunities')).failed).toBe(false);
+    expect((await ada.ai.use('find_opportunities')).failed).toBe(true);
+  });
+});

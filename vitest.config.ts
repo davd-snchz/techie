@@ -8,7 +8,7 @@ export default defineConfig({
       {
         test: {
           name: 'operations',
-          include: ['src/operations/**/*.test.ts'],
+          include: ['src/{operations,mcp}/**/*.test.ts'],
           globalSetup: './tests/operations/postgres.ts',
         },
       },
