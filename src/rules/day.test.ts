@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { calendarDay, dayInWords, momentAt, shortDay } from './day';
+import { calendarDay, dayInWords, momentAt, monthOver, shortDay } from './day';
 
 test('the calendar day depends on the time zone of the person', () => {
   const now = new Date('2027-03-06T23:30:00Z');
@@ -36,4 +36,11 @@ test('a time that comes round twice when the clocks go back is the second one', 
 test('a time that the clocks skip is as late as it would have been', () => {
   // In Madrid, 02:30 does not exist that night: the clocks go from 02:00 to 03:00.
   expect(momentAt('2027-03-28', '02:30', 'Europe/Madrid')).toEqual(new Date('2027-03-28T01:30:00Z'));
+});
+
+test('a month is said over what happens in it, with its year only when it is not this one', () => {
+  expect(monthOver('2027-04', '2027-03-06', 'en')).toBe('April');
+  expect(monthOver('2027-04', '2027-03-06', 'es')).toBe('abril');
+  expect(monthOver('2028-01', '2027-03-06', 'en')).toBe('January 2028');
+  expect(monthOver('2028-01', '2027-03-06', 'es')).toBe('enero 2028');
 });

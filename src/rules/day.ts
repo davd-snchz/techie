@@ -29,6 +29,12 @@ export function shortDay(calendarDay: string, language: Language): string {
   return `${day} ${month}`;
 }
 
+/** A month such as `2027-04` over what happens in it: `April`, or `April 2028` when it is not of the year of `today`. */
+export function monthOver(yearAndMonth: string, today: string, language: Language): string {
+  const { month, year } = dateParts(language, new Date(`${yearAndMonth}-01T00:00:00Z`), { timeZone: 'UTC', month: 'long', year: 'numeric' });
+  return year === today.slice(0, 4) ? month! : `${month} ${year}`;
+}
+
 function dateParts(language: string, moment: Date, options: Intl.DateTimeFormatOptions) {
   const parts = new Intl.DateTimeFormat(language, options).formatToParts(moment);
   return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
