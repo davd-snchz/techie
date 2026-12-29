@@ -120,6 +120,8 @@
       "title-too-long": "The title can have up to 120 characters.",
       "dates-missing": "Add when applications close, when the event starts, or both.",
       "not-a-date": "This date is not complete, or does not exist.",
+      "not-a-time": "This time is not complete. Finish it, or remove it.",
+      "not-a-time-zone": "That time zone does not exist. Choose another one.",
       "closing-missing": "Add the day it closes.",
       "closes-before-opening": "It closes before it opens. Check both dates.",
       "start-missing": "Add the day it starts.",

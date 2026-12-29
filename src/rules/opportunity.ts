@@ -1,4 +1,6 @@
-import { isCalendarDay } from './day.ts';
+import { isCalendarDay, momentAt } from './day.ts';
+import { hasTime, isTime, momentOf } from './exact-date.ts';
+import { timeZone as knownZone } from './time-zone.ts';
 
 export const statuses = ['pending', 'applied', 'discarded'] as const;
 export type Status = (typeof statuses)[number];
@@ -13,8 +15,6 @@ export type TimedDate = { date: string; time: string; timeZone: string };
 
 export type ExactDate = WholeDay | TimedDate;
 
-export const hasTime = (date: ExactDate): date is TimedDate => 'time' in date;
-
 export type OpportunityDates = {
   applicationWindow: { opens: ExactDate | null; closes: ExactDate } | null;
   event: { starts: ExactDate; ends: ExactDate | null } | null;
@@ -23,11 +23,14 @@ export type OpportunityDates = {
 /** What a person writes to describe an Opportunity, once it is right. */
 export type OpportunityContent = OpportunityDates & { title: string };
 
+/** A date as it arrives. A time with no zone is in that of the person, and a zone with no time says nothing. */
+export type DraftDate = { date: string; time?: string; timeZone?: string };
+
 /** The same as it arrives, with anything missing or wrong. */
 export type OpportunityDraft = {
   title: string;
-  applicationWindow: { opens: ExactDate | null; closes: ExactDate | null } | null;
-  event: { starts: ExactDate | null; ends: ExactDate | null } | null;
+  applicationWindow: { opens: DraftDate | null; closes: DraftDate | null } | null;
+  event: { starts: DraftDate | null; ends: DraftDate | null } | null;
 };
 
 /** What prevents saving. `dates` is for the lack of any. */
@@ -38,6 +41,8 @@ export type Problem = {
     | 'title-too-long'
     | 'dates-missing'
     | 'not-a-date'
+    | 'not-a-time'
+    | 'not-a-time-zone'
     | 'closing-missing'
     | 'closes-before-opening'
     | 'start-missing'
@@ -46,8 +51,8 @@ export type Problem = {
 
 export type ReadOpportunity = { is: 'right'; opportunity: OpportunityContent } | { is: 'wrong'; problems: Problem[] };
 
-/** Reads what a person or their AI has written. If it cannot be saved, says every reason at once. */
-export function readOpportunity(draft: OpportunityDraft): ReadOpportunity {
+/** Reads what a person, who is in a time zone, or their AI has written. If it cannot be saved, says every reason at once. */
+export function readOpportunity(draft: OpportunityDraft, timeZone: string): ReadOpportunity {
   const problems: Problem[] = [];
   const say = (field: Problem['field'], code: Problem['code']) => void problems.push({ field, code });
 
@@ -58,29 +63,42 @@ export function readOpportunity(draft: OpportunityDraft): ReadOpportunity {
   const { applicationWindow, event } = draft;
   if (!applicationWindow && !event) say('dates', 'dates-missing');
 
-  const checkDate = (field: Problem['field'], given: ExactDate | null, missing?: Problem['code']) => {
-    if (given && !isCalendarDay(given.date)) say(field, 'not-a-date');
-    if (!given && missing) say(field, missing);
+  const readDate = (field: Problem['field'], given: DraftDate | null | undefined, missing?: Problem['code']): ExactDate | null => {
+    if (!given) {
+      if (missing) say(field, missing);
+      return null;
+    }
+    const { date, time, timeZone: zone = timeZone } = given;
+    const isDay = isCalendarDay(date);
+    if (!isDay) say(field, 'not-a-date');
+    if (time === undefined) return isDay ? { date } : null;
+
+    const known = knownZone(zone);
+    if (!isTime(time)) say(field, 'not-a-time');
+    if (!known) say(field, 'not-a-time-zone');
+    return isDay && isTime(time) && known ? { date, time, timeZone: known } : null;
   };
-  if (applicationWindow) {
-    checkDate('opens', applicationWindow.opens);
-    checkDate('closes', applicationWindow.closes, 'closing-missing');
-    if (backwards(applicationWindow.opens, applicationWindow.closes)) say('closes', 'closes-before-opening');
-  }
-  if (event) {
-    checkDate('starts', event.starts, 'start-missing');
-    checkDate('ends', event.ends);
-    if (backwards(event.starts, event.ends)) say('ends', 'ends-before-starting');
-  }
+
+  const opens = readDate('opens', applicationWindow?.opens);
+  const closes = readDate('closes', applicationWindow?.closes, applicationWindow ? 'closing-missing' : undefined);
+  if (backwards(opens, closes, timeZone)) say('closes', 'closes-before-opening');
+  const starts = readDate('starts', event?.starts, event ? 'start-missing' : undefined);
+  const ends = readDate('ends', event?.ends);
+  if (backwards(starts, ends, timeZone)) say('ends', 'ends-before-starting');
 
   if (problems.length > 0) return { is: 'wrong', problems };
-  // With no problems, the required dates are there.
-  const dates = { applicationWindow, event } as OpportunityDates;
-  return { is: 'right', opportunity: { title, ...dates } };
+  // With no problems, each part that was given has its required date.
+  return {
+    is: 'right',
+    opportunity: { title, applicationWindow: closes && { opens, closes }, event: starts && { starts, ends } },
+  };
 }
 
-function backwards(first: ExactDate | null, last: ExactDate | null): boolean {
-  return !!first && !!last && isCalendarDay(first.date) && isCalendarDay(last.date) && first.date > last.date;
+/** Whether two dates are in the wrong order, wherever in their day they are if they have no time. */
+function backwards(first: ExactDate | null, last: ExactDate | null, timeZone: string): boolean {
+  if (!first || !last) return false;
+  const begins = hasTime(first) ? momentOf(first, timeZone) : momentAt(first.date, '00:00', timeZone);
+  return begins > momentOf(last, timeZone);
 }
 
 /** Whether there is anything in it besides blanks and marks that nobody can see. */

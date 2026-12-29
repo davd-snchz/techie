@@ -16,7 +16,7 @@ export async function createOpportunity(
   draft: OpportunityDraft,
   now: Date,
 ): Promise<CreatedOpportunity> {
-  const read = readOpportunity(draft);
+  const read = readOpportunity(draft, person.timeZone);
   if (read.is === 'wrong') return read;
 
   const id = randomUUID();

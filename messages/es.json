@@ -120,6 +120,8 @@
       "title-too-long": "El título puede tener hasta 120 caracteres.",
       "dates-missing": "Falta una fecha: añade cuándo cierra el plazo, cuándo empieza el evento o las dos.",
       "not-a-date": "Esta fecha está incompleta o no existe.",
+      "not-a-time": "Esta hora está incompleta. Complétala o quítala.",
+      "not-a-time-zone": "Esa zona horaria no existe. Elige otra.",
       "closing-missing": "Falta el día en que cierra.",
       "closes-before-opening": "Cierra antes de abrir. Revisa las dos fechas.",
       "start-missing": "Falta el día en que empieza.",

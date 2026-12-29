@@ -14,7 +14,8 @@ import styles from './opportunity-form.module.css';
 type FieldName = 'title' | 'opens' | 'closes' | 'starts' | 'ends';
 type Answer = { written: FormData; problems: Problem[] } | { written: FormData; failed: true };
 
-export function OpportunityForm() {
+/** `timeZone` is the one of the account. */
+export function OpportunityForm({ timeZone }: { timeZone: string }) {
   const t = useTranslations('OpportunityForm');
   const id = useId();
   const [answer, action] = useActionState(save, null);
@@ -25,7 +26,7 @@ export function OpportunityForm() {
 
   function trySaving(event: React.SubmitEvent<HTMLFormElement>) {
     const form = event.currentTarget;
-    const [first, ...others] = problemsIn(form);
+    const [first, ...others] = problemsIn(form, timeZone);
     // Written before moving to the field, so that it is read together with it.
     flushSync(() => setFound(first ? [first, ...others] : []));
     if (!first) return;
@@ -51,7 +52,7 @@ export function OpportunityForm() {
       className={styles.form}
       noValidate
       onSubmit={trySaving}
-      onChange={(event) => found && setFound(problemsIn(event.currentTarget))}
+      onChange={(event) => found && setFound(problemsIn(event.currentTarget, timeZone))}
     >
       <Field {...field('title')} autoComplete="off" autoFocus />
       <div className={styles.dates} role="group" aria-describedby={datesMissing ? `${id}-dates` : `${id}-enough`}>
@@ -97,13 +98,13 @@ async function save(_: Answer | null, written: FormData): Promise<Answer> {
   }
 }
 
-function problemsIn(element: HTMLFormElement): Problem[] {
+function problemsIn(element: HTMLFormElement, timeZone: string): Problem[] {
   const form = new FormData(element);
   // A date with only its day and month reaches the form as if nothing had been written.
   for (const name of ['opens', 'closes', 'starts', 'ends'] as const) {
     if (fieldOf(element, name)?.validity.badInput) form.set(name, unfinished);
   }
-  const read = readOpportunity(draftIn(form));
+  const read = readOpportunity(draftIn(form), timeZone);
   return read.is === 'wrong' ? read.problems : [];
 }
 

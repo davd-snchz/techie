@@ -4,15 +4,15 @@ import { Layer } from '../../../ui/layer';
 import { OpportunityForm } from '../opportunity-form';
 
 export default async function NewOpportunityPage() {
-  await personOrSignIn();
-  return <NewOpportunity />;
+  const { timeZone } = await personOrSignIn();
+  return <NewOpportunity timeZone={timeZone} />;
 }
 
-function NewOpportunity() {
+function NewOpportunity({ timeZone }: { timeZone: string }) {
   const t = useTranslations('OpportunityForm');
   return (
     <Layer title={t('new')} under="/">
-      <OpportunityForm />
+      <OpportunityForm timeZone={timeZone} />
     </Layer>
   );
 }
