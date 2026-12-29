@@ -3,16 +3,17 @@ import tokens from '../../brand/tokens.json' with { type: 'json' };
 import { signUp } from './account';
 import { add } from './add';
 import { rgb } from './colour';
+import { visitorAt } from './known-proxy';
 
 const red = rgb(tokens.color.edge.$value);
 
-test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 1280, height: 800 } });
+test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 1280, height: 800 }, ...visitorAt('198.51.100.38') });
 
 const boxOf = async (what: Locator) => (await what.boundingBox())!;
 
 test('a person on a wide screen reads about one spike at a time, and moves through time', async ({ page }) => {
   await page.goto('/sign-in');
-  await signUp(page, 'katherine@example.com', 'Katherine');
+  await signUp(page, 'valentina@example.com', 'Valentina');
   const main = page.getByRole('main');
   const panel = main.getByRole('region');
   const spikes = main.getByRole('list', { name: 'Opportunities' });
@@ -150,6 +151,51 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     expect(await boxOf(today)).toEqual(before);
     await main.getByRole('button', { name: 'All', exact: true }).click();
     await expect(spikes.getByRole('button')).toHaveCount(3);
+  });
+
+  await test.step('what has passed is one quiet link away, once something has', async () => {
+    const passed = main.getByRole('link', { name: 'What has passed' });
+    await expect(passed).toHaveCount(0);
+    await add(page, 'Spring course', { Closes: '2027-03-01' });
+    await expect(spikes.getByRole('button')).toHaveCount(3);
+    await passed.click();
+    await expect(page.getByRole('dialog')).toContainText('Spring course');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  await test.step('a long title and a long place change neither the size of the panel nor what is around them', async () => {
+    const long = 'International Summer School on Autonomous Robotics, Energy Systems and Responsible Artificial Intelligence for Students';
+    await add(page, long, { Closes: '2027-03-07' }, { closesAt: '17:00', link: 'https://www.example.com/long', category: 'Course', place: 'The Main Building of the Polytechnic University, third floor, room 3.14, Barcelona' });
+    await page.keyboard.press('Escape');
+    await expect(panel).toContainText('Closes tomorrow');
+    for (const width of [641, 1100, 1280]) {
+      await page.setViewportSize({ width, height: 1000 });
+      const whole = await boxOf(panel);
+      const website = await boxOf(panel.getByRole('link', { name: 'Open website' }));
+      for (const words of [panel.getByRole('heading'), panel.getByText('Sun 7 Mar 2027'), panel.getByText('The Main Building')]) {
+        const box = await boxOf(words);
+        expect(box.x + box.width).toBeLessThanOrEqual(website.x);
+        expect(box.y + box.height).toBeLessThanOrEqual(whole.y + whole.height);
+      }
+      await spike('Open data day').focus();
+      await expect(panel).toContainText('Open data day');
+      expect(await boxOf(panel)).toEqual(whole);
+      await spike('Open data day').blur();
+    }
+  });
+
+  await test.step('with reduced motion nothing grows, and the line jumps to its place', async () => {
+    const moving = () => page.evaluate(() => document.getAnimations().length);
+    await spike('Summer school').focus();
+    expect(await moving()).toBeGreaterThan(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await spike('Open data day').focus();
+    await expect(panel).toContainText('Open data day');
+    expect(await moving()).toBe(0);
+    await spike('Summer school').focus();
+    await main.getByRole('button', { name: 'Back to today' }).click();
+    expect(await main.getByRole('list', { name: 'Opportunities' }).evaluate((list) => list.closest('div')!.parentElement!.scrollLeft)).toBe(0);
   });
 
   await test.step('a narrow window turns it into the Timeline of a phone', async () => {
