@@ -38,6 +38,21 @@ services:
         - { action: sync, path: messages, target: /app/messages }
         - { action: sync, path: brand, target: /app/brand, ignore: [templates/] }
 
+  # What Techie does by itself once a day.
+  jobs:
+    <<: *techie
+    command: npm run jobs
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mail:
+        condition: service_healthy
+    develop:
+      watch:
+        - { action: rebuild, path: package-lock.json }
+        - { action: sync+restart, path: src, target: /app/src }
+        - { action: sync+restart, path: messages, target: /app/messages }
+
   migrate:
     <<: *techie
     command: npm run db:migrate
