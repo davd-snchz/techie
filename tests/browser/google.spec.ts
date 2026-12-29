@@ -18,6 +18,16 @@ async function pretendGoogle(page: Page, account: GoogleAccount) {
     const body = link('Accept', acceptAtGoogle(asked, account)) + link('Cancel', refuseAtGoogle(asked));
     return route.fulfill({ contentType: 'text/html', body });
   });
+  // Pressed before the page has its JavaScript, the button works as a plain form, and the server answers with a
+  // redirect. Playwright does not let a test answer where a redirect leads, so here the browser goes by itself.
+  await page.route(/\/sign-in(\?|$)/, async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const response = await route.fetch({ maxRedirects: 0 });
+    if (response.status() !== 303) return route.fulfill({ response });
+    const { location = '', ...headers } = response.headers();
+    const body = `<meta http-equiv="refresh" content="0;url=${location.replaceAll('&', '&amp;')}">`;
+    return route.fulfill({ status: 200, headers: { ...headers, 'content-type': 'text/html' }, body });
+  });
 }
 
 test('a new person signs up with Google and lands where they were going', async ({ page }) => {
@@ -45,6 +55,18 @@ test('a new person signs up with Google and lands where they were going', async 
   await page.getByRole('link', { name: 'Accept' }).click();
   await expect(page).toHaveURL('/settings');
   await expect(page.getByLabel('Public Name')).toHaveValue('Emmy N.');
+});
+
+test.describe('a browser without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('can also continue with Google', async ({ page }) => {
+    await pretendGoogle(page, { ...noether, sub: '100000000000000000003', email: 'hopper@gmail.com' });
+    await page.goto('/sign-in');
+    await page.getByRole('button', { name: 'Continue with Google' }).click();
+    await page.getByRole('link', { name: 'Accept' }).click();
+    await expect(page).toHaveURL('/sign-in/name');
+  });
 });
 
 test.describe('someone who reads Spanish, with an email that Google does not vouch for', () => {
