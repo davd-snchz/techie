@@ -6,7 +6,7 @@ import { useActionState, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { monthOf, monthToOpen } from '@/rules/calendar';
 import { calendarDay } from '@/rules/day';
-import { datesWritten, type DateName } from '@/rules/next-date';
+import { datesWritten, type DateName, type DateSeen } from '@/rules/next-date';
 import {
   categories,
   descriptionLength,
@@ -25,11 +25,12 @@ import { Icon, type IconName } from '../../ui/icons';
 import { Options } from '../../ui/options';
 import beside from './beside-calendar.module.css';
 import { Calendar } from './calendar';
-import { draftIn, fieldsOf, unfinished } from './draft';
+import { DateField } from './date-field';
+import { dateNames, draftIn, fieldsIn, fieldsOf, unfinished } from './draft';
 import styles from './opportunity-form.module.css';
 import { useWarningWords } from './warning-words';
 
-type FieldName = Exclude<Problem['field'], 'dates'> | 'place';
+type FieldName = Exclude<Problem['field'], 'dates' | DateName> | 'place';
 type Answer = { written: FormData; problems: Problem[] } | { written: FormData; failed: true };
 
 /** Each date that is picked leads to the one that ends its part, if it is still empty. */
@@ -45,13 +46,15 @@ type Props = {
   /** The moment and the time zone of the person, for the calendar. */
   now: Date;
   timeZone: string;
+  /** The options of every zone that a time can be in. */
+  timeZones: React.ReactNode;
   /** What the person already has, if this is going to be one more, to say if it seems to be there. */
   others?: Comparable[];
   intro?: string;
   button?: 'add' | 'save';
 };
 
-export function OpportunityForm({ save, filledWith, status = 'pending', now, timeZone, others, intro, button = 'add' }: Props) {
+export function OpportunityForm({ save, filledWith, status = 'pending', now, timeZone, timeZones, others, intro, button = 'add' }: Props) {
   const t = useTranslations('OpportunityForm');
   const names = useTranslations('Opportunity');
   const id = useId();
@@ -59,7 +62,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
   /** What is wrong as the form is now. There is nothing until the person tries to save. */
   const [found, setFound] = useState<Problem[]>();
   const problems = found ?? (answer && 'problems' in answer ? answer.problems : []);
-  const start = filledWith && fieldsOf(filledWith);
+  const start = answer ? fieldsIn(answer.written) : filledWith ? fieldsOf(filledWith) : () => undefined;
   const form = useRef<HTMLFormElement>(null);
   /** What the calendar draws. The fields keep what was written. */
   const [draft, setDraft] = useState<OpportunityDraft>(() => filledWith ?? draftIn(new FormData()));
@@ -69,19 +72,19 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
 
   function trySaving(event: React.SubmitEvent<HTMLFormElement>) {
     const form = event.currentTarget;
-    const [first, ...others] = problemsIn(form);
+    const [first, ...others] = problemsIn(form, timeZone);
     // Written before moving to the field, so that it is read together with it.
     flushSync(() => setFound(first ? [first, ...others] : []));
     if (!first) return;
     event.preventDefault();
-    const field = fieldOf(form, first.field === 'dates' ? 'closes' : first.field);
+    const field = fieldOf(form, inputOf(first));
     field?.closest('details')?.setAttribute('open', '');
     field?.focus();
   }
 
   function read(form: HTMLFormElement) {
     setDraft(draftIn(new FormData(form)));
-    if (found) setFound(problemsIn(form));
+    if (found) setFound(problemsIn(form, timeZone));
   }
 
   function pick(day: string | null) {
@@ -111,15 +114,26 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
 
   const field = (name: FieldName) => {
     const problem = problems.find((one) => one.field === name);
-    const written = answer?.written.get(name);
     return {
       name,
       label: t(name),
-      defaultValue: typeof written === 'string' ? written : start?.[name],
+      defaultValue: start(name),
       problem: problem && t(`problems.${problem.code}`),
     };
   };
-  const date = (name: DateName) => <Field {...field(name)} warnings={warningsOf(name)} type="date" className={styles.date} onFocus={() => setPicking(name)} />;
+  const date = (name: DateName) => (
+    <DateField
+      name={name}
+      start={start}
+      written={(name === 'opens' || name === 'closes' ? draft.applicationWindow?.[name] : draft.event?.[name]) ?? null}
+      problems={problems.filter(({ field }) => field === name)}
+      warnings={warningsOf(name)}
+      timeZone={timeZone}
+      timeZones={timeZones}
+      onFocus={() => setPicking(name)}
+      onTimeRemoved={read}
+    />
+  );
   const options = (name: 'category' | 'mode', given: { value: string; words: string; icon?: IconName }[]) => {
     const { label, defaultValue = '' } = field(name);
     return <Options label={label} name={name} options={[{ value: '', words: t('notSet') }, ...given]} chosen={defaultValue} />;
@@ -157,7 +171,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
       </div>
       <div className={beside.calendar}>
         <Calendar
-          dates={datesWritten({ ...draft, status }, now, timeZone)}
+          dates={datesWritten({ ...draft, status }, now, timeZone).map(asWritten)}
           today={today}
           opensOn={filledWith ? monthToOpen({ ...filledWith, status }, now, timeZone) : monthOf(today)}
           picking={{ name: picking, onChoose: setPicking, onPick: pick }}
@@ -178,8 +192,8 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
       </details>
       <div className={styles.end}>
         {problems.map(({ field, code }) => (
-          <Notice key={field} quiet>
-            {code === 'not-a-date' && `${t(field)}: `}
+          <Notice key={`${field} ${code}`} quiet>
+            {(code === 'not-a-date' || code === 'not-a-time' || code === 'not-a-time-zone') && `${t(field)}: `}
             {t(`problems.${code}`)}
           </Notice>
         ))}
@@ -202,17 +216,27 @@ function savingWith(save: Props['save']) {
   };
 }
 
-function problemsIn(element: HTMLFormElement): Problem[] {
+/** The calendar of the form is the one of whoever announces the date: the day that is pressed is the one that is marked. */
+const asWritten = (date: DateSeen): DateSeen => ({ ...date, day: date.source?.date ?? date.day });
+
+function problemsIn(element: HTMLFormElement, timeZone: string): Problem[] {
   const form = new FormData(element);
-  // A date with only its day and month reaches the form as if nothing had been written.
-  for (const name of ['opens', 'closes', 'starts', 'ends'] as const) {
+  // A date with only its day and month, or a time without its minutes, reaches the form as if nothing had been written.
+  for (const name of dateNames.flatMap((field) => [field, `${field}Time`])) {
     if (fieldOf(element, name)?.validity.badInput) form.set(name, unfinished);
   }
-  const read = readOpportunity(draftIn(form));
-  return read.is === 'wrong' ? read.problems : [];
+  const read = readOpportunity(draftIn(form), timeZone);
+  // The server knows zones that an old browser does not, and has the last word.
+  return read.is === 'wrong' ? read.problems.filter(({ code }) => code !== 'not-a-time-zone') : [];
 }
 
-function fieldOf(form: HTMLFormElement, name: FieldName): HTMLInputElement | HTMLTextAreaElement | null {
+/** The name of the field to fix. */
+function inputOf({ field, code }: Problem): string {
+  if (field === 'dates') return 'closes';
+  return code === 'not-a-time' ? `${field}Time` : field;
+}
+
+function fieldOf(form: HTMLFormElement, name: string): HTMLInputElement | HTMLTextAreaElement | null {
   const field = form.elements.namedItem(name);
   return field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field : null;
 }

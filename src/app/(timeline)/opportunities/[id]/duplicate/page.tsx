@@ -6,6 +6,7 @@ import type { Comparable } from '@/rules/possible-duplicate';
 import { Layer } from '../../../../ui/layer';
 import { addDuplicate } from '../../actions';
 import { OpportunityForm } from '../../opportunity-form';
+import { DateZones } from '../../zones';
 import { opportunityAt } from '../opportunity';
 
 export default async function DuplicateOpportunityPage({ params }: PageProps<'/opportunities/[id]/duplicate'>) {
@@ -18,7 +19,13 @@ function DuplicateOpportunity({ original, ...given }: { original: Opportunity; o
   const t = useTranslations('OpportunityForm');
   return (
     <Layer title={t('duplicate')} under={`/opportunities/${original.id}`} wide>
-      <OpportunityForm save={addDuplicate.bind(null, original.id)} filledWith={original} {...given} intro={t('notSavedYet')} />
+      <OpportunityForm
+        save={addDuplicate.bind(null, original.id)}
+        filledWith={original}
+        {...given}
+        intro={t('notSavedYet')}
+        timeZones={<DateZones timeZone={given.timeZone} dates={original} />}
+      />
     </Layer>
   );
 }

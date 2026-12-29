@@ -13,6 +13,15 @@ export function calendarDay(moment: Date, timeZone: string): string {
   return `${year}-${month}-${day}`;
 }
 
+/** What the clocks of a time zone say at a moment, as `09:05`. */
+export function clockTime(moment: Date, timeZone: string): string {
+  const { hour, minute } = dateParts('en-US', moment, { timeZone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' });
+  return `${hour}:${minute}`;
+}
+
+/** The last minute of a day, which is when a date without a time is over. */
+export const endOfDay = '23:59';
+
 /** A calendar day in words: `Sat 6 Mar 2027`, `sáb 6 mar 2027`. */
 export function dayInWords(calendarDay: string, language: Language): string {
   const { weekday, day, month, year } = dateParts(language, new Date(`${calendarDay}T00:00:00Z`), {

@@ -7,6 +7,7 @@ import { personOrSignIn } from '../../../person';
 import { Layer } from '../../../ui/layer';
 import { addOpportunity } from '../actions';
 import { OpportunityForm } from '../opportunity-form';
+import { DateZones } from '../zones';
 
 export default async function NewOpportunityPage() {
   const person = await personOrSignIn();
@@ -18,7 +19,7 @@ function NewOpportunity(given: { others: Comparable[]; now: Date; timeZone: stri
   const t = useTranslations('OpportunityForm');
   return (
     <Layer title={t('new')} under="/" wide>
-      <OpportunityForm save={addOpportunity} {...given} />
+      <OpportunityForm save={addOpportunity} {...given} timeZones={<DateZones timeZone={given.timeZone} />} />
     </Layer>
   );
 }
