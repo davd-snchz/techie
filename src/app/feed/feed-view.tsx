@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
@@ -30,13 +31,13 @@ function Feed({ person, search, page, now, isNew }: Props) {
   const address = addressOfFeed(search);
   const isSearch = address !== '/feed';
   const isEmpty = page.posts.length === 0;
-  const nothing = isSearch ? <NothingMatches /> : <Nothing />;
+  const nothing = isSearch ? <NothingMatches /> : <Nothing hasAccount={!!person} />;
   return (
     <Shell at="feed">
       <main className={styles.feed}>
         <header className={styles.header}>
           <h1 tabIndex={-1}>{t('title')}</h1>
-          {(isSearch || !isEmpty) && <Publish />}
+          {(isSearch || !isEmpty) && <Publish hasAccount={!!person} />}
         </header>
         {isNew && (
           <p role="status" className={styles.notice}>
@@ -51,13 +52,21 @@ function Feed({ person, search, page, now, isNew }: Props) {
   );
 }
 
-function Publish() {
+/** With an account, what they have published is beside it. On a phone that is in Settings. */
+function Publish({ hasAccount }: { hasAccount: boolean }) {
   const t = useTranslations('Feed');
   return (
-    <ButtonLink main href="/feed/publish" scroll={false}>
-      <Icon name="feed" />
-      {t('publish')}
-    </ButtonLink>
+    <div className={styles.publish}>
+      {hasAccount && (
+        <Link href="/feed/mine" className={styles.mine}>
+          {t('mine')}
+        </Link>
+      )}
+      <ButtonLink main href="/feed/publish" scroll={false}>
+        <Icon name="feed" />
+        {t('publish')}
+      </ButtonLink>
+    </div>
   );
 }
 
@@ -73,7 +82,7 @@ function NothingMatches() {
   );
 }
 
-function Nothing() {
+function Nothing({ hasAccount }: { hasAccount: boolean }) {
   const t = useTranslations('Feed');
   return (
     <div className={styles.nothing}>
@@ -83,7 +92,7 @@ function Nothing() {
       </svg>
       <h2>{t('nothing')}</h2>
       <p>{t('foundSomething')}</p>
-      <Publish />
+      <Publish hasAccount={hasAccount} />
     </div>
   );
 }

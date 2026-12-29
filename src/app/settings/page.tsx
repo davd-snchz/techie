@@ -95,6 +95,12 @@ function Settings({ person, google, ais, devices, done }: Props) {
           <ButtonLink href="/settings/discarded">{t('discarded')}</ButtonLink>
         </div>
       </section>
+      <section className={`${styles.setting} ${styles.onPhone}`}>
+        <h2>{t('posts')}</h2>
+        <div>
+          <ButtonLink href="/feed/mine">{t('myPosts')}</ButtonLink>
+        </div>
+      </section>
       <section className={styles.setting}>
         <h2>{t('connectedAis')}</h2>
         <p className={styles.note}>{t('aisConnected', { count: ais })}</p>

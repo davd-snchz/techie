@@ -147,6 +147,8 @@
     },
     "opportunities": "Tus Oportunidades",
     "discarded": "Descartadas",
+    "posts": "Feed",
+    "myPosts": "Mis publicaciones",
     "connectedAis": "IA conectadas",
     "aisConnected": "{count, plural, =0 {No hay ninguna IA conectada.} one {Hay una IA conectada.} other {Hay # IA conectadas.}}",
     "aisLink": "{count, plural, =0 {Conectar tu IA} other {Ver tus IA}}",
@@ -209,12 +211,12 @@
     "google": "Si entras con Google, el número que identifica tu cuenta de Google. No pedimos tu nombre ni tu foto. Google sabe que entras en Techie.",
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
     "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas, tú o tu IA. Si una IA añade o cambia una, también su nombre y cuándo, aunque luego la desconectes.",
-    "posts": "Lo que publicas en el Feed: una copia de la Oportunidad, tal como la publicaste, y cuándo.",
+    "posts": "Lo que publicas en el Feed: una copia de la Oportunidad, tal como la publicaste o editaste, y cuándo lo hiciste. Si eliminas una publicación, durante un día más o menos aún guardamos cuándo la publicaste, y nada más, para limitar cuántas se publican.",
     "sessions": "Cada sesión que no has cerrado: cuándo empezó, cuándo la usaste por última vez, su navegador y su dirección IP.",
     "connectedAis": "Cada IA que conectas: su nombre, cuándo la conectaste y cuándo usó Techie por última vez. Durante una hora, la dirección IP desde la que un programa pide conectarse, para limitar cuántos lo hacen.",
     "codes": "Durante un día más o menos, cada código que pides, con tu correo y tu dirección IP. Van cifrados de forma que nadie puede leerlos, y solo sirven para comprobar el código y limitar cuántos se envían.",
     "seen": "Quién puede verlo",
-    "whoSees": "Tus publicaciones puede verlas cualquiera, con cuenta o sin ella: lo que dicen, tu nombre público y cuándo las publicaste. Nunca tu correo, ni qué más hay en tu Timeline o qué hiciste con ello. Nadie más que use Techie puede ver el resto. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas tres hacen que Techie funcione:",
+    "whoSees": "Tus publicaciones puede verlas cualquiera, con cuenta o sin ella: lo que dicen, tu nombre público y cuándo las publicaste y las editaste por última vez. Nunca tu correo, ni qué más hay en tu Timeline o qué hiciste con ello. Nadie más que use Techie puede ver el resto. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas tres hacen que Techie funcione:",
     "cloudflare": "Lleva lo que viaja entre tu navegador y Techie.",
     "resend": "Envía nuestros correos, así que ve tu dirección y lo que dicen.",
     "backblaze": "Guarda nuestras copias de seguridad, cifradas.",
@@ -387,11 +389,8 @@
     "more": "Más",
     "duplicate": "Duplicar",
     "delete": "Eliminar",
-    "deleteThis": "¿Eliminar «{title}»?",
-    "permanent": "Es definitivo y no se puede deshacer.",
     "postStays": "Su publicación sigue en el Feed.",
-    "cancel": "Cancelar",
-    "notDeleted": "No se ha eliminado. Prueba otra vez.",
+    "passedPostStays": "Su publicación no se elimina: está en Mis publicaciones.",
     "publish": "Publicar en el Feed",
     "seeYourPost": "Ver tu publicación"
   },
@@ -544,7 +543,8 @@
     "noLink": "Sin enlace",
     "yours": "Tu publicación",
     "website": "Abrir web",
-    "readAll": "Leer entera"
+    "readAll": "Leer entera",
+    "mine": "Mis publicaciones"
   },
   "Post": {
     "back": "Feed",
@@ -553,7 +553,15 @@
     "noLink": "Esta publicación no tiene enlace.",
     "gone": "Esta publicación no existe",
     "whyGone": "Se eliminó, o el enlace no está completo.",
-    "seeFeed": "Ver el Feed"
+    "seeFeed": "Ver el Feed",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "editTitle": "Editar tu publicación",
+    "mine": "Mis publicaciones",
+    "editedOn": "editada el {day}",
+    "comesBack": "Corrige su fecha y volverá.",
+    "onlyThePost": "Lo que cambies aquí solo cambia la publicación. Cualquiera verá que la has editado, y cuándo.",
+    "timelineStays": "Lo que tienes en tu Timeline se queda."
   },
   "Publish": {
     "choose": "¿Qué quieres publicar?",
@@ -565,5 +573,22 @@
     "public": "Podrá verla cualquiera, con tu nombre público, {name}. Lo que cambies aquí solo cambia la publicación.",
     "publicAndSaved": "Podrá verla cualquiera, con tu nombre público, {name}. También se guarda en tu Timeline.",
     "passed": "Esta Oportunidad ya pasó y no se puede publicar."
+  },
+  "MyPosts": {
+    "title": "Mis publicaciones",
+    "feed": "Feed",
+    "none": "Todavía no has publicado nada.",
+    "publish": "Publicar",
+    "ahead": "En el Feed",
+    "passed": "Ya pasaron",
+    "comeBack": "Ya no están en el Feed. Corrige la fecha de una y volverá.",
+    "edit": "Editar"
+  },
+  "DeleteQuestion": {
+    "deleteThis": "¿Eliminar «{title}»?",
+    "permanent": "Es definitivo y no se puede deshacer.",
+    "delete": "Eliminar",
+    "cancel": "Cancelar",
+    "notDeleted": "No se ha eliminado. Prueba otra vez."
   }
 }
