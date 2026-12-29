@@ -21,7 +21,7 @@ export async function noteUse(database: Database, personId: string, now: Date): 
     .where(and(eq(user.id, personId), lte(user.lastUsedAt, new Date(now.getTime() - hour))));
 }
 
-export type Warning = {
+export type AccountWarning = {
   email: string;
   language: Language;
   timeZone: string;
@@ -31,7 +31,7 @@ export type Warning = {
 };
 
 /** Sends one, and gives the moment when it left. If it is not certain that it did, it must fail. */
-export type SendWarning = (warning: Warning) => Promise<Date>;
+export type SendWarning = (warning: AccountWarning) => Promise<Date>;
 
 /**
  * Writes to those whose account will have gone unused for 24 months in 30 days, once to each. The emails that
