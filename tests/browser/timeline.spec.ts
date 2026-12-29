@@ -36,7 +36,7 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
     await expect(main.getByText('Nothing here yet.')).toBeVisible();
     await expect(main.getByRole('link')).toHaveText(['Add']);
     const bar = page.getByRole('navigation');
-    await expect(bar.getByRole('link')).toHaveText(['Timeline', 'Add', 'Settings']);
+    await expect(bar.getByRole('link')).toHaveText(['Timeline', 'Galaxy', 'Add', 'Settings']);
     await expect(bar.getByRole('link', { name: 'Timeline' })).toHaveAttribute('aria-current', 'page');
   });
 
