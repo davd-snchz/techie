@@ -51,6 +51,9 @@ is feminine in Spanish: "la Timeline".
 |---|---|---|
 | Closes today | Closes today, 23:59 | Cierra hoy, 23:59 |
 | Closes tomorrow | Closes tomorrow | Cierra mañana |
+| Opens today | Opens today | Abre hoy |
+| Event starts today | Starts today | Empieza hoy |
+| Event ends today | Under way, ends today | En curso, termina hoy |
 | More than a day | 6 days left | Quedan 6 días |
 | Not open yet | Opens in 12 days | Abre en 12 días |
 | Event ahead | Starts in 24 days | Empieza en 24 días |
@@ -66,7 +69,8 @@ is feminine in Spanish: "la Timeline".
 | Moment | English | Spanish |
 |---|---|---|
 | Empty Timeline | Nothing here yet. Add the first thing you don't want to miss. | Aquí no hay nada todavía. Añade lo primero que no quieras perderte. |
-| Marked as applied | Applied. We'll keep the event in sight. | Solicitada. El evento sigue a la vista. |
+| Marked as applied, with an Event ahead | Applied. We'll keep the event in sight. | Solicitada. El evento sigue a la vista. |
+| Marked as applied, with no Event ahead | Applied. | Solicitada. |
 | Nothing close | Nothing closes this week. | Esta semana no cierra nada. |
 | Black Hole | What has passed. | Lo que ya pasó. |
 | Published | Published in the Feed. | Publicado en el Feed. |
