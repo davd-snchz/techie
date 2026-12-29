@@ -34,7 +34,7 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
 
   await test.step('an empty Timeline says so and offers to add, and the navigation has only what exists', async () => {
     await expect(main.getByText('Nothing here yet.')).toBeVisible();
-    await expect(main.getByRole('link')).toHaveText(['Add']);
+    await expect(main.getByRole('link')).toHaveText(['Add', 'Connect your AI']);
     const bar = page.getByRole('navigation');
     await expect(bar.getByRole('link')).toHaveText(['Timeline', 'Add', 'Settings']);
     await expect(bar.getByRole('link', { name: 'Timeline' })).toHaveAttribute('aria-current', 'page');

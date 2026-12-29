@@ -39,7 +39,8 @@
       "title": "No hay nada por delante.",
       "add": "Lo que había aquí ya pasó. Añade lo que venga ahora."
     },
-    "add": "Añadir"
+    "add": "Añadir",
+    "connectAi": "Conectar tu IA"
   },
   "SignIn": {
     "title": "Entrar",
@@ -121,6 +122,9 @@
     },
     "opportunities": "Tus Oportunidades",
     "discarded": "Descartadas",
+    "connectedAis": "IA conectadas",
+    "aisConnected": "{count, plural, =0 {No hay ninguna IA conectada.} one {Hay una IA conectada.} other {Hay # IA conectadas.}}",
+    "aisLink": "{count, plural, =0 {Conectar tu IA} other {Ver tus IA}}",
     "devices": "Dispositivos",
     "device": "{known, select, both {{browser} en {system}} browser {{browser}} system {{system}} other {Dispositivo desconocido}}",
     "thisDevice": "Este dispositivo",
@@ -218,6 +222,61 @@
     "failed": "No se puede conectar esta IA",
     "failedThen": "Lo que ha enviado no es válido, así que no se ha conectado nada. Vuelve a tu IA y prueba otra vez. Si vuelve a pasar, el problema está en cómo se conecta esa IA."
   },
+  "ConnectedAis": {
+    "title": "IA conectadas",
+    "none": "No hay ninguna IA conectada.",
+    "what": "Pueden ver, crear y editar tus Oportunidades. No pueden borrarlas ni publicarlas.",
+    "sameName": "Cada IA elige su nombre, y otra puede usar el mismo. Fíjate en adónde puede enviarse su acceso y desde cuándo. Si no reconoces alguna, desconéctala.",
+    "unnamed": "Una IA sin nombre",
+    "goesTo": "Su acceso puede enviarse a <places></places>.",
+    "program": "un programa de uno de tus dispositivos",
+    "describedAt": "Se describe en <strong>{domain}</strong>.",
+    "connected": "Conectada el {day} a las {time}.",
+    "lastUsed": "Último uso: {day} a las {time}.",
+    "disconnect": "Desconectar",
+    "disconnectThis": "Desconectar {name}",
+    "disconnected": "{name} está desconectada. Ya no puede usar tu cuenta.",
+    "connect": "Conectar tu IA",
+    "how": "Pásale a tu IA una captura o un enlace y añadirá la Oportunidad a tu Timeline. Dale esta dirección:",
+    "address": "Dirección de Techie",
+    "copy": "Copiar",
+    "copyAddress": "Copiar la dirección",
+    "copyCommand": "Copiar el comando",
+    "copied": "Copiado.",
+    "notCopied": "No se ha podido copiar. Selecciónalo y cópialo a mano.",
+    "choose": "Elige la tuya para ver los pasos. Los botones de cada IA aparecen con su nombre en inglés.",
+    "lasts": "Una conexión termina cuando pasan 90 días sin usarla. Cerrar sesión en tus dispositivos no la termina.",
+    "accept": "Techie se abre en tu navegador. Entra si te lo pide, revisa la petición y pulsa «Conectar».",
+    "claude": {
+      "name": "Claude",
+      "open": "Abre <link>tus conectores en Claude</link>.",
+      "add": "Pulsa «+ Add» y después «Add custom connector».",
+      "paste": "Pega la dirección y pulsa «Continue». Deja lo demás como está, con «OAuth», y pulsa «Add».",
+      "start": "Si Techie no se abre, pulsa «Connect» junto a su nombre.",
+      "note": "Es una sola conexión para la web, el ordenador y el móvil. El plan gratuito solo permite un conector personalizado. En un plan Team o Enterprise, antes tiene que añadirlo un propietario."
+    },
+    "claudeCode": {
+      "name": "Claude Code",
+      "run": "Ejecuta esto en una terminal:",
+      "start": "Abre Claude Code, escribe <code>/mcp</code>, elige <code>techie</code> y pulsa «Authenticate».",
+      "note": "Si ya has conectado Claude y Claude Code usa esa misma cuenta, no tienes que hacer esto."
+    },
+    "chatgpt": {
+      "name": "ChatGPT",
+      "open": "En un navegador, abre <link>los plugins de ChatGPT</link>.",
+      "add": "Pulsa el botón con un más y después «Add custom MCP server».",
+      "paste": "Ponle de nombre Techie, pega la dirección en «Server URL» y elige «OAuth».",
+      "create": "Lee el aviso, pulsa «I understand and want to continue» y después «Create as a plugin».",
+      "start": "Instala el plugin. Para usarlo, escribe @ en un chat nuevo y elige Techie.",
+      "note": "Solo funciona en ChatGPT en la web, no en su aplicación del móvil. En una cuenta de empresa, puede que tenga que añadirlo un administrador. Techie está pensado para Claude, así que algo puede fallar con ChatGPT."
+    },
+    "other": {
+      "name": "Otra IA",
+      "open": "Busca en sus ajustes dónde añadir un servidor MCP remoto. Puede llamarlo conector, plugin o integración.",
+      "paste": "Pega la dirección. Si pide el tipo, es «HTTP», y la forma de entrar es «OAuth». Techie no da claves.",
+      "note": "Si solo admite servidores que se ejecutan en tu ordenador, o solo claves, no se puede conectar."
+    }
+  },
   "TimeZoneOffer": {
     "label": "Zona horaria",
     "other": "Tus fechas van con la hora de {account}. Este dispositivo, con la de {device}.",
@@ -245,7 +304,7 @@
   },
   "EmailChangedEmail": {
     "subject": "El correo de tu cuenta de Techie ha cambiado",
-    "text": "{publicName}, esta dirección ya no abre tu cuenta de Techie. Hemos cerrado la sesión en tus otros dispositivos.\n\nSi lo has hecho tú, no tienes que hacer nada más.\n\nSi no has sido tú, {google, select, true {entra con Google, vuelve a cambiar el correo y cierra la sesión en los dispositivos que no reconozcas:\n{settings}} other {es probable que otra persona pueda leer los correos de esta dirección, así que cambia su contraseña. No podemos recuperar la cuenta a mano.}}\n"
+    "text": "{publicName}, esta dirección ya no abre tu cuenta de Techie. Hemos cerrado la sesión en tus otros dispositivos.\n\nTus IA conectadas siguen conectadas. Aquí puedes verlas y desconectar cualquiera:\n{ais}\n\nSi lo has hecho tú, no tienes que hacer nada más.\n\nSi no has sido tú, {google, select, true {entra con Google, vuelve a cambiar el correo y cierra la sesión en los dispositivos y desconecta las IA que no reconozcas:\n{settings}} other {es probable que otra persona pueda leer los correos de esta dirección, así que cambia su contraseña. No podemos recuperar la cuenta a mano.}}\n"
   },
   "Layer": {
     "close": "Cerrar"
