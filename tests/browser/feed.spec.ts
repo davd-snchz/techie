@@ -314,7 +314,7 @@ test('deleting the account takes its Posts away, and their addresses no longer e
 test('a person publishes and another one adds it: a visitor comes back from signing in to the same preview', async ({ page, browser }) => {
   test.setTimeout(120_000);
   await page.goto('/feed/publish/new');
-  await signUp(page, 'hedy@example.com', 'Hedy');
+  await signUp(page, 'emmy@example.com', 'Emmy');
   const publishing = page.getByRole('dialog', { name: 'Publish in the Feed' });
   await publishing.getByLabel('Title').fill('Drone contest');
   await publishing.getByLabel('Closes').fill('2027-03-12');
@@ -415,7 +415,7 @@ test('a person publishes and another one adds it: a visitor comes back from sign
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your account no longer exists');
     await other.goto(copy);
     await expect(details.getByText('The Feed, Sat 6 Mar 2027. That Post no longer exists.')).toBeVisible();
-    await expect(details).not.toContainText('Hedy');
+    await expect(details).not.toContainText('Emmy');
     await details.getByRole('button', { name: 'More' }).click();
     await expect(other.getByRole('link', { name: 'Publish in the Feed' })).toBeVisible();
     expect((await other.goto(`${post}/add`))?.status()).toBe(404);
