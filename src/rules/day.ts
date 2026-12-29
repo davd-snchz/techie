@@ -27,3 +27,33 @@ function dateParts(language: string, moment: Date, options: Intl.DateTimeFormatO
   const parts = new Intl.DateTimeFormat(language, options).formatToParts(moment);
   return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
 }
+
+const aDay = 24 * 60 * 60 * 1000;
+
+/**
+ * The moment a clock of a time zone says a time, on a day. When the clocks go back and it says it twice, the
+ * second one: nobody is told they are late too early.
+ */
+export function momentAt(calendarDay: string, time: string, timeZone: string): Date {
+  const said = Date.parse(`${calendarDay}T${time}:00Z`);
+  // A clock change is in between these two, if there is one.
+  const possible = [said - aDay, said + aDay].map((near) => said - offset(near, timeZone));
+  const exact = possible.filter((moment) => moment + offset(moment, timeZone) === said);
+  return new Date(Math.max(...(exact.length > 0 ? exact : possible)));
+}
+
+/** How far ahead of UTC the clocks of a time zone are at a moment, in milliseconds. */
+function offset(moment: number, timeZone: string): number {
+  const { year, month, day, hour, minute, second } = dateParts('en-US', new Date(moment), {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  const clock = Date.parse(`${year}-${month}-${day}T${hour}:${minute}:${second}Z`);
+  return clock - Math.floor(moment / 1000) * 1000;
+}

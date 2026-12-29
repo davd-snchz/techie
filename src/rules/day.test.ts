@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { calendarDay, dayInWords } from './day';
+import { calendarDay, dayInWords, momentAt } from './day';
 
 test('the calendar day depends on the time zone of the person', () => {
   const now = new Date('2027-03-06T23:30:00Z');
@@ -11,4 +11,27 @@ test('the calendar day depends on the time zone of the person', () => {
 test('a day is written as the voice asks, in each language', () => {
   expect(dayInWords('2027-03-06', 'en')).toBe('Sat 6 Mar 2027');
   expect(dayInWords('2027-03-06', 'es')).toBe('sáb 6 mar 2027');
+});
+
+test.each([
+  ['2027-03-06', 'Europe/Madrid', '2027-03-06T22:59:00Z'],
+  ['2027-03-06', 'America/New_York', '2027-03-07T04:59:00Z'],
+  ['2027-03-06', 'Pacific/Kiritimati', '2027-03-06T09:59:00Z'],
+  // Both Sundays the clocks change in Madrid, and the day before each.
+  ['2027-03-27', 'Europe/Madrid', '2027-03-27T22:59:00Z'],
+  ['2027-03-28', 'Europe/Madrid', '2027-03-28T21:59:00Z'],
+  ['2027-10-30', 'Europe/Madrid', '2027-10-30T21:59:00Z'],
+  ['2027-10-31', 'Europe/Madrid', '2027-10-31T22:59:00Z'],
+])('23:59 on %s in %s is %s', (day, timeZone, moment) => {
+  expect(momentAt(day, '23:59', timeZone)).toEqual(new Date(moment));
+});
+
+test('a time that comes round twice when the clocks go back is the second one', () => {
+  // In Beirut the clocks go back at midnight, so 23:59 happens at +03:00 and again at +02:00.
+  expect(momentAt('2027-10-30', '23:59', 'Asia/Beirut')).toEqual(new Date('2027-10-30T21:59:00Z'));
+});
+
+test('a time that the clocks skip is as late as it would have been', () => {
+  // In Madrid, 02:30 does not exist that night: the clocks go from 02:00 to 03:00.
+  expect(momentAt('2027-03-28', '02:30', 'Europe/Madrid')).toEqual(new Date('2027-03-28T01:30:00Z'));
 });
