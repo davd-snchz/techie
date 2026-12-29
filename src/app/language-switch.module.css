@@ -1,0 +1,39 @@
+.switch {
+  display: flex;
+}
+
+.language {
+  --height: 44px;
+
+  position: relative;
+  isolation: isolate;
+  min-height: var(--height);
+  padding: 0 var(--space-6);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-body-s);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+}
+
+/* The slanted ends: the bottom edge is shifted left by the cut. */
+.language::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: var(--border-outline) solid var(--role-text-muted);
+  transform: skewX(calc(-1 * atan2(var(--cut-small), var(--height))));
+}
+
+.language:hover::before {
+  border-color: var(--role-text);
+}
+
+.language[aria-pressed='true'] {
+  color: var(--role-on-action);
+}
+
+.language[aria-pressed='true']::before {
+  border-color: var(--role-action);
+  background: var(--role-action);
+}

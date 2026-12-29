@@ -8,10 +8,17 @@
     "node": ">=26 <27"
   },
   "scripts": {
-    "test:rules": "vitest run --project rules",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.ts",
-    "test:operations": "vitest run --project operations"
+    "types": "next typegen && tsc --noEmit",
+    "lint": "eslint --max-warnings 0 . && stylelint \"src/**/*.css\"",
+    "test:rules": "vitest run --project rules",
+    "test:operations": "vitest run --project operations",
+    "test:browser": "next build && playwright test",
+    "check": "concurrently --group --timings \"npm:lint\" \"npm:test:rules\" \"npm:test:operations\" \"npm run types && npm run test:browser\""
   },
   "dependencies": {
     "@fontsource-variable/archivo": "6.0.1",
