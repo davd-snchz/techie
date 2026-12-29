@@ -8,7 +8,7 @@ import { sendCode, type EmailAnswer } from './actions';
 import { doWork } from './do-work';
 import styles from './form.module.css';
 
-export function EmailForm({ next, email }: { next: string; email?: string | undefined }) {
+export function EmailForm({ next, email, googleInstead }: { next: string; email: string | undefined; googleInstead: boolean }) {
   const t = useTranslations('SignIn');
   const [answer, action] = useActionState(workAndSend, null);
 
@@ -23,7 +23,7 @@ export function EmailForm({ next, email }: { next: string; email?: string | unde
         placeholder={t('example')}
         defaultValue={answer?.email ?? email}
         note={t('noPassword')}
-        problem={answer ? t(answer.problem) : undefined}
+        problem={answer ? t(answer.problem, { google: String(googleInstead) }) : undefined}
       />
       <Button main>{t('send')}</Button>
     </form>
