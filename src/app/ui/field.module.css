@@ -56,3 +56,46 @@
   height: 20px;
   fill: currentcolor;
 }
+
+/* It stays there while it is empty, so that what comes to it is heard. Only its gap goes away. */
+.warnings:empty {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.warnings:not(:empty) {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.warning {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--font-size-body-s);
+}
+
+.warning svg {
+  flex: none;
+}
+
+.warning p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* What helps with a warning is a whole line high, to be touched. */
+.warning a,
+.warning button {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: 44px;
+  font-weight: var(--font-weight-medium);
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.warning a:hover,
+.warning button:hover {
+  text-decoration-thickness: 2px;
+}
