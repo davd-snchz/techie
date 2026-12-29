@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { branchesOf } from './branches';
 import type { OpportunityDates, Status } from './opportunity';
-import { datesWritten, furtherOn, nowAt, perDay, plant, spikeAt } from './spikes';
+import { datesWritten, furtherOn, inSight, leftOf, nowAt, plant, rulerOf, spikeAt, type Scale } from './spikes';
 import { inOrder } from './who-speaks-first';
 
 const madrid = 'Europe/Madrid';
@@ -19,8 +19,12 @@ function opportunity(name: string, { opens, closes, starts, ends }: Days, status
   };
 }
 
-const spikes = (...given: ReturnType<typeof opportunity>[]) =>
-  plant(inOrder(given, now, madrid).map((ahead) => ({ ...ahead, branches: branchesOf(ahead, now, madrid) })), perDay.weeks);
+const limbs = (...given: ReturnType<typeof opportunity>[]) =>
+  inOrder(given, now, madrid).map((ahead) => ({ ...ahead, branches: branchesOf(ahead, now, madrid) }));
+
+const spikesIn = (scale: Scale, ...given: ReturnType<typeof opportunity>[]) => plant(limbs(...given), rulerOf(scale, limbs(...given)));
+const spikes = (...given: ReturnType<typeof opportunity>[]) => spikesIn('weeks', ...given);
+const weeks = rulerOf('weeks', []);
 
 test('an Opportunity is one spike on its Next Date: Applications go up and Events go down', () => {
   const planted = spikes(
@@ -76,22 +80,22 @@ test('what is beyond five years stands together after the end of the scale', () 
   expect(farBeyond!.x).toBeGreaterThan(beyond!.x);
   expect(farBeyond!.x).toBeLessThan(60_000);
   // No date is written where they stand, which would be another one.
-  expect(beyond!.x - datesWritten([beyond!], '2027-03-06', perDay.weeks).at(-1)!.x).toBeGreaterThan(100);
+  expect(beyond!.x - datesWritten([beyond!], '2027-03-06', weeks).at(-1)!.x).toBeGreaterThan(100);
 });
 
 test('a date is written every week, as far as the last spike and at least across the widest screen', () => {
-  const near = datesWritten(spikes(opportunity('near', { closes: '2027-03-10' })), '2027-03-06', perDay.weeks);
+  const near = datesWritten(spikes(opportunity('near', { closes: '2027-03-10' })), '2027-03-06', weeks);
   expect(near.slice(0, 2)).toEqual([
     { day: '2027-03-13', x: 370 },
     { day: '2027-03-20', x: 580 },
   ]);
   expect(near.at(-1)!.x).toBeGreaterThan(3840);
 
-  const far = datesWritten(spikes(opportunity('far', { closes: '2028-03-06' })), '2027-03-06', perDay.weeks);
+  const far = datesWritten(spikes(opportunity('far', { closes: '2028-03-06' })), '2027-03-06', weeks);
   expect(far.at(-1)!.day >= '2028-03-06').toBe(true);
   expect(far.at(-1)!.day < '2028-04-06').toBe(true);
 
-  expect(datesWritten(spikes(opportunity('never', { closes: '2950-01-01' })), '2027-03-06', perDay.weeks).length).toBeLessThan(300);
+  expect(datesWritten(spikes(opportunity('never', { closes: '2950-01-01' })), '2027-03-06', weeks).length).toBeLessThan(300);
 });
 
 test('pointing takes the nearest spike of that side, along its slant', () => {
@@ -127,4 +131,61 @@ test('how many are further on, and where to go to see the first of them', () => 
   );
   expect(furtherOn(planted, 1000)).toEqual({ howMany: 2, nearest: nowAt + 65 * 30 });
   expect(furtherOn(planted, 100_000)).toEqual({ howMany: 0, nearest: null });
+});
+
+test('in days, those of one day stand far enough apart to point at each, however many they are', () => {
+  const on = (day: string, howMany: number) => Array.from({ length: howMany }, (_, index) => opportunity(`${day} ${index}`, { closes: day }));
+  for (const howMany of [2, 7, 12, 40]) {
+    const planted = spikesIn('days', ...on('2027-03-10', howMany), ...on('2027-03-11', 1), ...on('2027-03-12', 1));
+    const [day, next, after] = [planted.slice(0, howMany), planted[howMany]!, planted[howMany + 1]!];
+    day.slice(1).forEach(({ x }, index) => expect(x - day[index]!.x).toBeGreaterThanOrEqual(12));
+    expect(next.x - day.at(-1)!.x).toBeGreaterThanOrEqual(24);
+    // Every day is as wide, so the line is still true to time.
+    expect(next.x - day[0]!.x).toBe(after.x - next.x);
+  }
+});
+
+test('a full week fits on a screen in days, and half a year in months', () => {
+  const [inAWeek] = spikesIn('days', opportunity('in a week', { closes: '2027-03-13' }));
+  expect(inAWeek!.x).toBeLessThan(1280);
+  const [inHalfAYear] = spikesIn('months', opportunity('in half a year', { closes: '2027-09-06' }));
+  expect(inHalfAYear!.x).toBeGreaterThan(1280);
+  expect(inHalfAYear!.x).toBeLessThan(2100);
+});
+
+test('in days every day has its date, and in months one of every two weeks', () => {
+  const near = [opportunity('near', { closes: '2027-03-10' })];
+  const written = (scale: Scale) => datesWritten(spikesIn(scale, ...near), '2027-03-06', rulerOf(scale, limbs(...near)));
+  expect(written('days').slice(0, 3).map(({ day }) => day)).toEqual(['2027-03-07', '2027-03-08', '2027-03-09']);
+  expect(written('months').slice(0, 3).map(({ day }) => day)).toEqual(['2027-03-20', '2027-04-03', '2027-04-17']);
+  for (const scale of ['days', 'months'] as const) {
+    const dates = written(scale);
+    // Room for a weekday, a day, a month and a year.
+    expect(dates[1]!.x - dates[0]!.x).toBeGreaterThanOrEqual(130);
+    expect(dates.at(-1)!.x).toBeGreaterThan(3800);
+  }
+});
+
+test('changing the scale keeps what was in sight: the one selected, or the day in the middle', () => {
+  const given = [
+    ...Array.from({ length: 12 }, (_, index) => opportunity(`${index}`, { closes: '2027-04-05' })),
+    opportunity('far', { closes: '2027-09-06' }),
+  ];
+  const [inDays, inWeeks] = [spikesIn('days', ...given), spikesIn('weeks', ...given)];
+  const [days, inAMonth] = [rulerOf('days', limbs(...given)), 160 + 30 * 30];
+  const window = { left: 500, width: 1000 };
+
+  // The last one of a full day is seen at the same place of the screen, whatever the room between them is.
+  const selected = inWeeks[11]!;
+  const kept = inSight(window, inWeeks, weeks, selected);
+  expect(inDays[11]!.x - leftOf(kept, inDays, days)).toBe(selected.x - 500);
+
+  // Selected but out of sight, or none: the day in the middle.
+  for (const none of [undefined, inWeeks[12]]) {
+    const middle = inSight({ left: inAMonth - 500, width: 1000 }, inWeeks, weeks, none);
+    expect(leftOf(middle, inDays, days)).toBe(160 + 30 * days.perDay - 500);
+  }
+
+  // At today it stays at today.
+  expect(leftOf(inSight({ left: 0, width: 1000 }, inWeeks, weeks), inDays, days)).toBe(0);
 });

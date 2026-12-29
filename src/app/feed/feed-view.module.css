@@ -24,6 +24,11 @@
   line-height: var(--font-leading-display);
 }
 
+/* It only gets the focus when a search is cleared. */
+.header h1:focus {
+  outline: none;
+}
+
 .publish {
   display: flex;
   gap: var(--space-6);

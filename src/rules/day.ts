@@ -34,6 +34,11 @@ export function dayInWords(calendarDay: string, language: Language): string {
   return `${weekday} ${day} ${month} ${year}`;
 }
 
+/** A calendar day with its weekday, where the year is known: `Sat 6 Mar`, `sáb 6 mar`. */
+export function weekdayAndDay(calendarDay: string, language: Language): string {
+  return dayInWords(calendarDay, language).split(' ').slice(0, 3).join(' ');
+}
+
 /** A calendar day where the whole date is written nearby: `6 Mar`, `6 mar`. */
 export function shortDay(calendarDay: string, language: Language): string {
   const { day, month } = dateParts(language, new Date(`${calendarDay}T00:00:00Z`), { timeZone: 'UTC', day: 'numeric', month: 'short' });
