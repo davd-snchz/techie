@@ -34,7 +34,13 @@ With Node 26 and Docker, once: `npm ci` and `npx playwright install chromium`.
 | `npm run test:browser` | Builds the app and visits it with Playwright, over another Postgres of its own |
 | `npm run db:generate -- --name=<what-changes>` | Writes the migration after a change in `src/database/schema.ts`. Read the SQL before committing it |
 
-The tests choose free ports and do not need Compose, so several worktrees can run them at once. GitHub Actions runs the same commands on each pull request.
+The tests choose free ports and do not need Compose, so several worktrees can run them at once. GitHub Actions runs the same commands on each pull request and on `main`.
+
+When a change carries a migration, Actions also runs the operation tests of the previous version over the new database. To do it here: `scripts/test-previous-version.sh origin/main`.
+
+## Deploy it
+
+Each commit of `main` that passes every check leaves an image in GHCR, and `production/deploy <commit>` puts it in production. [`production/README.md`](production/README.md) says how, and how to install Techie on a new computer.
 
 ## Where things go
 
@@ -47,6 +53,7 @@ The tests choose free ports and do not need Compose, so several worktrees can ru
 | `src/database/`, `migrations/` | The tables, and the reviewed SQL that creates them |
 | `src/i18n/`, `messages/` | The languages, and the words of each one |
 | `src/brand/tokens.ts` | Offers `brand/tokens.json` as CSS variables: `var(--space-4)`, `var(--role-text)` |
+| `production/` | What runs Techie for real: its Compose file and `deploy` |
 | `tests/` | The browser tests, and what the tests share. The others are next to what they test |
 
 - **Colours** are asked for by role. `data-surface="day"` or `data-surface="night"` on an element gives the roles inside it their values.
