@@ -1,14 +1,23 @@
-/* It stands on the background, with no box. */
+/* It has no box, but no line of the Galaxy goes through its words. */
 .panel {
   z-index: 0;
   grid-area: 1 / 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   place-self: end start;
-  width: 350px;
-  max-height: calc(100% - 2 * var(--space-8));
-  margin: var(--space-8);
+  width: 366px;
+  max-height: calc(100% - 2 * var(--space-6));
+  margin: var(--space-6);
+  /* What has the focus has its outline whole. */
+  padding: var(--space-2);
   overflow: auto;
+  background: var(--role-bg);
+}
+
+/* "tomorrow" fits. */
+.panel p b[class] {
+  font-size: 60px;
 }
 
 .panel h2 {
@@ -67,7 +76,7 @@
     gap: var(--space-2);
     place-self: end stretch;
     width: auto;
-    max-height: 56dvh;
+    max-height: 50dvh;
     margin: 0;
     border-top: var(--border-outline) solid var(--role-text);
     padding: var(--space-3) var(--space-4) var(--space-4);
@@ -91,6 +100,10 @@
 
   .panel h2 {
     font-size: var(--font-size-body-l);
+  }
+
+  .panel .long {
+    font-size: var(--font-size-body);
   }
 }
 

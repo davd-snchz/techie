@@ -104,11 +104,13 @@ export function compose({ view, daysThatFit, floating, selected, pointer, signs,
     .filter((star, index) => index === 0 || isOnScreen(star))
     .toSorted((one, other) => Number(other === seen[0]) - Number(one === seen[0]) || Number(other === chosen) - Number(one === chosen))
     .slice(0, namesWritten);
+  // The panel already has the name of the one that is selected, so it is not written where there is no room.
+  const isInTheWay = (star: { isChosen: boolean }, box: Box) => star.isChosen && closed.some((other) => overlap(box, other));
   const sides = new Map(before?.names.map(({ star, side }) => [star.id, side]));
   const names = placeNames(
     named.map(({ star, x, y, reach }) => ({ x, y, gap: gapOf(reach), ...measure.name(star) })),
     { screen, stars: starBoxes, lines: along.flatMap(({ line }) => boxesOf(line)), closed, before: named.map(({ star }) => sides.get(star.id)) },
-  ).flatMap((placed, index) => (placed ? [{ star: named[index]!.star, ...placed, clear: index === 0, quiet: named[index]!.quiet }] : []));
+  ).flatMap((placed, index) => (placed && !isInTheWay(named[index]!, placed.box) ? [{ star: named[index]!.star, ...placed, clear: index === 0, quiet: named[index]!.quiet }] : []));
 
   return {
     arms: arms.map((arm) => curve(arm, view)),

@@ -41,10 +41,10 @@ const eagerness = 7;
 const pause = 120;
 /** The Star of the one that is selected is larger, and neither it nor those of its other dates are ever tiny. */
 const chosen = { larger: 1.4, least: 20, leastOfOthers: 14 };
-/** How far the disc moves aside for a panel beside it, as a part of the screen and at most in pixels. */
-const aside = { part: 0.13, most: 180 };
 /** How many days fit, at most, for a date that is very far away. Everything is then next to the Black Hole. */
 const furthestAway = 100_000;
+/** How many times the heavy part is done, at most, to see how far away is enough. */
+const mostTries = 10;
 
 /** `push` is how far it is moved along its Arm so as not to touch another, and `pushTo` how far it is going to be. */
 type Moving = { star: Star; date: StarDate; reach: number; push: number; pushTo: number };
@@ -112,24 +112,24 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
 
   const floatingAt = ({ star, date, reach }: Moving, push: number, days: number): Floating => ({ star, date, reach, radius: radiusOf(date.daysLeft, days) + push });
 
-  /** Whether every date of the one that is selected would be seen, once everything is in its place. */
-  function wouldBeSeen(days: number): boolean {
-    const index = floating.findIndex(({ star }) => star.id === selected!.id);
-    const areSeenWith = (push: number, others: number[]) =>
-      areSeen(
-        [floatingAt(floating[index]!, push, days), ...selected!.others.map((each, at) => floatingAt(each, others[at] ?? 0, days))],
-        { view: { ...view, moved: movedTo }, daysThatFit: days, covered },
-      );
-    // What does not fit in its exact place is not worth the heavy part.
-    if (!areSeenWith(0, [])) return false;
-    const pushes = pushesFor(days);
-    return areSeenWith(pushes.floating[index]!, pushes.others);
-  }
-
   /** As the person had it or, if a date of the one that is selected does not fit, just far enough. */
   function daysNeeded(): number {
-    if (!selected || changedByHand || view.width === 0) return own;
-    for (let days = own; days < furthestAway; days *= 1.08) if (wouldBeSeen(days)) return days;
+    const index = floating.findIndex(({ star }) => star.id === selected?.id);
+    if (!selected || index < 0 || changedByHand || view.width === 0) return own;
+    const { others } = selected;
+    const at = { ...view, moved: movedTo };
+    /** Whether all of them would be seen, each in its exact place or moved by its push. */
+    const wouldBeSeen = (days: number, covered: Box[], pushes?: { floating: number[]; others: number[] }) => {
+      const stars = [floatingAt(floating[index]!, pushes?.floating[index] ?? 0, days), ...others.map((each, other) => floatingAt(each, pushes?.others[other] ?? 0, days))];
+      return areSeen(stars, { view: at, daysThatFit: days, covered });
+    };
+    let tries = mostTries;
+    for (let days = own; days < furthestAway; days *= 1.08) {
+      // What does not fit in its exact place is not worth the heavy part.
+      if (wouldBeSeen(days, covered) && (tries-- <= 0 || wouldBeSeen(days, covered, pushesFor(days)))) return days;
+    }
+    // With so little room that something is always over one of them, at least they are on the screen.
+    for (let days = own; days < furthestAway; days *= 1.08) if (wouldBeSeen(days, [])) return days;
     return own;
   }
 
@@ -147,12 +147,14 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
     goTo(days);
   }
 
-  /** The disc moves up for a panel that takes the width of a phone, and aside for one that is beside it. */
+  /** The disc goes to the middle of what the panel leaves: above it on a phone, and beside it on a wide screen. */
   function makeRoom() {
     const panel = selected?.panel;
     if (!panel) movedTo = { x: 0, y: 0 };
-    else if (isPhone(view)) movedTo = { x: 0, y: -panel.offsetHeight / 2 };
-    else movedTo = { x: Math.min(aside.most, view.width * aside.part), y: 0 };
+    else if (isPhone(view)) {
+      const above = covered.filter(({ left, top, right }) => left < 0 && right > 0 && top < -view.height / 4).map(({ bottom }) => bottom + view.height / 2);
+      movedTo = { x: 0, y: (Math.max(0, ...above) - panel.offsetHeight) / 2 };
+    } else movedTo = { x: (panel.offsetLeft + panel.offsetWidth) / 2, y: 0 };
   }
 
   /** Moves everything on, and says whether there is still something to move. */

@@ -29,7 +29,7 @@ export function Panel({ star, ref }: { star: Star; ref: Ref<HTMLElement> }) {
           </li>
         ))}
       </ul>
-      <Facts opportunity={star} />
+      <Facts opportunity={star} inOneLine />
       <Ways to={star} main />
     </section>
   );
