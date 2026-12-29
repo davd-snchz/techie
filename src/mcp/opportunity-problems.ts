@@ -14,6 +14,15 @@ export function toolWarning(warning: Warning, publicUrl: string): ToolProblem {
   return code === 'possible-duplicate' ? { ...said, opportunity: opportunityMentioned(warning.other, publicUrl) } : said;
 }
 
+export function tooManyCreated(perDay: number, from: Date, now: Date): ToolProblem {
+  const minutes = Math.ceil((from.getTime() - now.getTime()) / 60_000);
+  const wait = minutes < 120 ? `${minutes} minutes` : `${Math.ceil(minutes / 60)} hours`;
+  return {
+    code: 'too_many_created',
+    what_to_do: `Nothing was saved: AIs can add ${perDay} Opportunities a day to an account. Try again in ${wait}, and tell the person.`,
+  };
+}
+
 /** What an AI calls a field of the rules. */
 export function fieldOf(field: Problem['field']): string {
   switch (field) {

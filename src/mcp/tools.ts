@@ -8,7 +8,7 @@ import { openOpportunity } from '@/operations/opportunities';
 import { isCalendarDay } from '@/rules/day';
 import { categories, statuses } from '@/rules/opportunity';
 import { draftOf, writtenOpportunity } from './opportunity-fields';
-import { alreadySaid, toolProblem, toolWarning } from './opportunity-problems';
+import { alreadySaid, tooManyCreated, toolProblem, toolWarning } from './opportunity-problems';
 import { readable } from './reading';
 import { failure, foundResult, opportunityResult, result } from './results';
 
@@ -105,7 +105,9 @@ tell the person, and repeat with "allow_duplicate" or "allow_passed" only if the
     counted(async ({ written, misshapen }) => {
       const allowed = { duplicate: written.allow_duplicate === true, passed: written.allow_passed === true };
       const given = { draft: draftOf(written), complete: misshapen.length === 0, allowed };
-      const created = await createFromAi(database, person, ai, given, now);
+      const perDay = auth.aiCreationsPerDay;
+      const created = await createFromAi(database, person, { ai, perDay }, given, now);
+      if (created.is === 'too-many') return failure(tooManyCreated(perDay, created.from, now));
       if (created.is === 'refused') {
         const wrong = created.problems.map(toolProblem).filter((problem) => !alreadySaid(problem, misshapen));
         return failure(...misshapen, ...wrong, ...created.doubts.map((doubt) => toolWarning(doubt, publicUrl)));

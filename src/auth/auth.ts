@@ -96,7 +96,7 @@ export function createAuth({ database, secret, publicUrl, codes, google, ais, re
     ],
   });
 
-  const { callsPerMinute, registrationsPerVisitorHour } = { ...aiSettings, ...ais };
+  const { callsPerMinute, createdPerDay, registrationsPerVisitorHour } = { ...aiSettings, ...ais };
   return {
     database,
     publicUrl,
@@ -106,6 +106,7 @@ export function createAuth({ database, secret, publicUrl, codes, google, ais, re
     codes: { ...codeSettings, ...codes },
     offersGoogle: google !== undefined,
     aiCalls: slidingLimit({ atMost: callsPerMinute, within: minute * 1000 }),
+    aiCreationsPerDay: createdPerDay,
     aiRegistrations: slidingLimit({ atMost: registrationsPerVisitorHour, within: hour * 1000 }),
   };
 }

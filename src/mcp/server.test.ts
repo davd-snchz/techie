@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { AiSettings } from '@/auth/ai-settings';
 import { oauthClient } from '@/database/schema';
+import { createFromAi } from '@/operations/create-from-ai';
 import { disconnect, forgetUnusedConnections } from '@/operations/disconnect';
 import { createOpportunity, duplicateOpportunity, openOpportunity, updateOpportunity } from '@/operations/opportunities';
 import { personalData } from '@/operations/personal-data';
@@ -421,6 +422,44 @@ test('the AI of one person cannot reach what is of another', async () => {
   // The same as for one that does not exist.
   expect(asked.text).toBe((await eve.ai.use('get_opportunity', { id: 'nothing' })).text);
   expect(titles(await ada.ai.use('find_opportunities'))).toEqual(['Of Ada']);
+});
+
+describe('the limit of creations of an account', () => {
+  const grant = (name: string | number) => ({ title: `Grant ${name}`, application_window: { closes: { date: '2027-05-01' } } });
+
+  test('is 200 in any 24 hours', async () => {
+    const { ai, person, has } = await someone(await start({ callsPerMinute: 1000 }), 'Ada');
+    await has('By hand', closes('2027-03-20'));
+    for (let count = 1; count <= 200; count++) {
+      const written = { draft: { title: `Grant ${count}`, applicationWindow: null, ...starts('2027-05-01') }, complete: true, allowed: { duplicate: false, passed: false } };
+      const ofAda = { ai: { name: 'Claude' }, perDay: 200 };
+      expect((await createFromAi(ai.auth.database, person, ofAda, written, new Date())).is).toBe('created');
+    }
+    const refused = await ai.use('create_opportunity', grant(201));
+    expect(refused.failed).toBe(true);
+    expect(refused.answer.errors).toEqual([{ code: 'too_many_created', what_to_do: expect.stringContaining('200') }]);
+  });
+
+  test('is shared by all its AIs also at once, is of nobody else, can be set, and passes', async () => {
+    const auth = await start({ createdPerDay: 5 });
+    const ada = await someone(auth, 'Ada');
+    const other = await connect(ada.visitor, new Ai(auth, {}));
+    const eve = await someone(auth, 'Eve');
+
+    // What is refused does not count.
+    expect((await other.use('create_opportunity', { title: 'No date' })).failed).toBe(true);
+    const all = await Promise.all(Array.from({ length: 12 }, (_, name) => (name % 2 ? ada.ai : other).use('create_opportunity', grant(name))));
+    expect(all.filter(({ failed }) => !failed)).toHaveLength(5);
+    expect((await eve.ai.use('create_opportunity', grant('of Eve'))).failed).toBe(false);
+
+    vi.advanceTimersByTime(23.5 * 60 * 60_000);
+    // The access of an hour is over by then, and each AI renews its own.
+    await other.renews();
+    const wait = (await other.use('create_opportunity', grant('later'))).answer.errors[0].what_to_do;
+    expect(wait).toBe('Nothing was saved: AIs can add 5 Opportunities a day to an account. Try again in 30 minutes, and tell the person.');
+    vi.advanceTimersByTime(30 * 60_000);
+    expect((await other.use('create_opportunity', grant('later'))).failed).toBe(false);
+  });
 });
 
 describe('the limit of an account', () => {

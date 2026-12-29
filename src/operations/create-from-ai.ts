@@ -1,9 +1,15 @@
-import { sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import type { Database } from '@/database/client';
+import { opportunity } from '@/database/schema';
 import { readOpportunity, type OpportunityDraft, type Problem, type Status } from '@/rules/opportunity';
 import { warningsAbout, type Warning } from '@/rules/warnings';
 import { comparableOpportunities, insertOpportunity, type Opportunity } from './opportunities';
 import type { Person } from './sign-in';
+
+const day = 24 * 60 * 60 * 1000;
+
+/** Which AI is asking, and how many Opportunities all those of a person can add in a day. */
+export type AskingAi = { ai: { name: string | null }; perDay: number };
 
 export type WrittenByAi = {
   draft: OpportunityDraft & { status?: Status | undefined };
@@ -17,7 +23,9 @@ export type CreatedFromAi =
   /** `warnings` are about what is odd and was saved. */
   | { is: 'created'; opportunity: Opportunity; warnings: Warning[] }
   /** Nothing was saved. `doubts` are what can be allowed. */
-  | { is: 'refused'; problems: Problem[]; doubts: Warning[] };
+  | { is: 'refused'; problems: Problem[]; doubts: Warning[] }
+  /** Nothing was saved, and nothing will be until `from`. */
+  | { is: 'too-many'; from: Date };
 
 /**
  * Saves in the Timeline of a person what their Connected AI has written, or says all that prevents it. A possible
@@ -26,15 +34,25 @@ export type CreatedFromAi =
 export async function createFromAi(
   database: Database,
   person: Person,
-  ai: { name: string | null },
+  { ai, perDay }: AskingAi,
   written: WrittenByAi,
   now: Date,
 ): Promise<CreatedFromAi> {
   const { draft, complete, allowed } = written;
   const { timeZone } = person;
   return database.transaction(async (transaction) => {
-    // One at a time for each person, or several at once would not see each other: so two that are the same would be saved.
+    // One at a time for each person, or several at once would not see each other: neither to count them nor to compare them.
     await transaction.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`created by the AIs of ${person.id}`}, 0))`);
+
+    const [first] = await transaction
+      .select({ at: opportunity.addedByAiAt })
+      .from(opportunity)
+      .where(and(eq(opportunity.userId, person.id), isNotNull(opportunity.addedByAiAt)))
+      .orderBy(desc(opportunity.addedByAiAt))
+      .offset(perDay - 1)
+      .limit(1);
+    const from = first && new Date(first.at!.getTime() + day);
+    if (from && from > now) return { is: 'too-many', from };
 
     const read = readOpportunity(draft, timeZone);
     const others = allowed.duplicate ? [] : await comparableOpportunities(transaction, person);
