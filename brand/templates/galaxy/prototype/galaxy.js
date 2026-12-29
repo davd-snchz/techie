@@ -323,3 +323,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySe
 
 const fit = () => { w = stage.clientWidth; h = stage.clientHeight; canvas.width = w * devicePixelRatio; canvas.height = h * devicePixelRatio; unit = V.tilt ? Math.min(w / 980, h / (V.span ? 900 : 760)) : Math.min(w, h) / 970; if (phone.matches && V.span) unit = Math.min(w / 700, h / 900); side = null; if (stars.length) arrange(); };
 new ResizeObserver(fit).observe(stage); fit(); load(); requestAnimationFrame(frame);
+if (V.names) $('auto').parentElement.hidden = true, $('auto').parentElement.style.display = 'none';
+// `?span=38&pick=name` opens with that much time and that Opportunity selected.
+if (V.span && +query.get('span')) { span = spanTo = +query.get('span'); spans(); arrange(); }
+if (query.get('pick')) select(stars.find((s) => s.next && s.o.es.startsWith(query.get('pick'))));
