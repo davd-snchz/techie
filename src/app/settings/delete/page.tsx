@@ -5,7 +5,7 @@ import { signedInRecently } from '@/operations/personal-data';
 import type { Person } from '@/operations/sign-in';
 import { personOrSignIn } from '../../person';
 import { Shell } from '../../shell';
-import { Bin } from '../../ui/bin';
+import { Icon } from '../../ui/icons';
 import { Button } from '../../ui/button';
 import { ButtonLink } from '../../ui/button-link';
 import styles from '../page.module.css';
@@ -30,7 +30,7 @@ function DeleteAccount({ person: { id, publicName, email }, recent }: { person: 
           <form action={deleteForGood}>
             <input type="hidden" name="account" value={id} />
             <Button quiet>
-              <Bin />
+              <Icon name="remove" />
               {t('delete')}
             </Button>
           </form>

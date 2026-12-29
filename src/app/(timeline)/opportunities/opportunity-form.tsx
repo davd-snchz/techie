@@ -4,24 +4,36 @@ import { useTranslations } from 'next-intl';
 import { unstable_rethrow } from 'next/navigation';
 import { useActionState, useId, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { readOpportunity, type Problem } from '@/rules/opportunity';
+import { readOpportunity, type OpportunityContent, type Problem } from '@/rules/opportunity';
 import { Button } from '../../ui/button';
 import { Field, Problem as Notice } from '../../ui/field';
-import { addOpportunity } from './actions';
 import { DateField } from './date-field';
-import { dateFields, draftIn, unfinished, type DateField as DateName } from './draft';
+import { dateNames, draftIn, fieldsIn, fieldsOf, unfinished, type DateName } from './draft';
 import styles from './opportunity-form.module.css';
 
 type Answer = { written: FormData; problems: Problem[] } | { written: FormData; failed: true };
 
-/** `timeZone` is the one of the account, and `timeZones` the options of every other. */
-export function OpportunityForm({ timeZone, timeZones }: { timeZone: string; timeZones: React.ReactNode }) {
+type Props = {
+  /** Saves it and leads elsewhere, or says what prevents it. */
+  save: (form: FormData) => Promise<Problem[]>;
+  /** What is in the form at the start, or nothing. */
+  filledWith?: OpportunityContent;
+  /** The one of the account. */
+  timeZone: string;
+  /** The options of every zone. */
+  timeZones: React.ReactNode;
+  intro?: string;
+  button?: 'add' | 'save';
+};
+
+export function OpportunityForm({ save, filledWith, intro, timeZone, timeZones, button = 'add' }: Props) {
   const t = useTranslations('OpportunityForm');
   const id = useId();
-  const [answer, action] = useActionState(save, null);
+  const [answer, action] = useActionState(savingWith(save), null);
   /** What is wrong as the form is now. There is nothing until the person tries to save. */
   const [found, setFound] = useState<Problem[]>();
   const problems = found ?? (answer && 'problems' in answer ? answer.problems : []);
+  const start = answer ? fieldsIn(answer.written) : filledWith ? fieldsOf(filledWith) : () => undefined;
   const datesMissing = problems.some(({ field }) => field === 'dates');
 
   function trySaving(event: React.SubmitEvent<HTMLFormElement>) {
@@ -34,12 +46,11 @@ export function OpportunityForm({ timeZone, timeZones }: { timeZone: string; tim
     fieldOf(form, inputOf(first))?.focus();
   }
 
-  const title = answer?.written.get('title');
   const titleProblem = problems.find(({ field }) => field === 'title');
   const date = (name: DateName) => (
     <DateField
       name={name}
-      written={answer?.written}
+      start={start}
       problems={problems.filter(({ field }) => field === name)}
       timeZone={timeZone}
       timeZones={timeZones}
@@ -55,10 +66,11 @@ export function OpportunityForm({ timeZone, timeZones }: { timeZone: string; tim
       onSubmit={trySaving}
       onChange={(event) => found && setFound(problemsIn(event.currentTarget, timeZone))}
     >
+      {intro && <p>{intro}</p>}
       <Field
         name="title"
         label={t('title')}
-        defaultValue={typeof title === 'string' ? title : undefined}
+        defaultValue={start('title')}
         problem={titleProblem && t(`problems.${titleProblem.code}`)}
         autoComplete="off"
         autoFocus
@@ -90,26 +102,28 @@ export function OpportunityForm({ timeZone, timeZones }: { timeZone: string; tim
           </Notice>
         ))}
         {answer && 'failed' in answer && problems.length === 0 && <Notice>{t('notSaved')}</Notice>}
-        <Button main>{t('add')}</Button>
+        <Button main>{t(button)}</Button>
       </div>
     </form>
   );
 }
 
 /** Whatever goes wrong on the way, what was written stays in the form. */
-async function save(_: Answer | null, written: FormData): Promise<Answer> {
-  try {
-    return { written, problems: await addOpportunity(written) };
-  } catch (error) {
-    unstable_rethrow(error);
-    return { written, failed: true };
-  }
+function savingWith(save: Props['save']) {
+  return async (_: Answer | null, written: FormData): Promise<Answer> => {
+    try {
+      return { written, problems: await save(written) };
+    } catch (error) {
+      unstable_rethrow(error);
+      return { written, failed: true };
+    }
+  };
 }
 
 function problemsIn(element: HTMLFormElement, timeZone: string): Problem[] {
   const form = new FormData(element);
   // A date with only its day and month, or a time without its minutes, reaches the form as if nothing had been written.
-  for (const name of dateFields.flatMap((field) => [field, `${field}Time`])) {
+  for (const name of dateNames.flatMap((field) => [field, `${field}Time`])) {
     if (fieldOf(element, name)?.validity.badInput) form.set(name, unfinished);
   }
   const read = readOpportunity(draftIn(form), timeZone);

@@ -10,7 +10,7 @@ export function TimeLeft({ standing }: { standing: Standing }) {
 
   switch (standing.is) {
     case 'discarded':
-      return null;
+      return <p className={styles.passed}>{t('discarded')}</p>;
     case 'passed': {
       const { name, day } = standing.last;
       return <p className={styles.passed}>{t(name === 'closes' ? 'closedOn' : 'endedOn', { day: shortDay(day, language) })}</p>;

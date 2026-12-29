@@ -71,6 +71,11 @@ is feminine in Spanish: "la Timeline".
 | Empty Timeline | Nothing here yet. Add the first thing you don't want to miss. | Aquí no hay nada todavía. Añade lo primero que no quieras perderte. |
 | Marked as applied, with an Event ahead | Applied. We'll keep the event in sight. | Solicitada. El evento sigue a la vista. |
 | Marked as applied, with no Event ahead | Applied. | Solicitada. |
+| Marked as discarded | Discarded. You can recover it from Settings. | Descartada. Puedes recuperarla desde Ajustes. |
+| Back to pending | Pending again. | Vuelve a estar pendiente. |
+| Pending, with its Application Window closed and its Event ahead | Did you apply? Applications have closed, but the event is not over. | ¿La solicitaste? El plazo ya cerró, pero el evento aún no ha terminado. |
+| Deleting | Delete “Drone contest”? It is permanent and cannot be undone. | ¿Eliminar «Concurso de drones»? Es definitivo y no se puede deshacer. |
+| Duplicating | This is a copy, not saved yet. Change the dates for the next round. | Es una copia y aún no se ha guardado. Cambia las fechas para la próxima ronda. |
 | Nothing close | Nothing closes this week. | Esta semana no cierra nada. |
 | Black Hole | What has passed. | Lo que ya pasó. |
 | Published | Published in the Feed. | Publicado en el Feed. |

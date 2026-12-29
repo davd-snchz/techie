@@ -9,12 +9,12 @@ import type { Problem } from '@/rules/opportunity';
 import { Field } from '../../ui/field';
 import { Select } from '../../ui/select';
 import styles from './date-field.module.css';
-import { dateIn, type DateField as Name } from './draft';
+import { dateIn, fieldsIn, type DateName, type Fields } from './draft';
 
 type Props = {
-  name: Name;
-  /** What was in the form when it was last sent. */
-  written: FormData | undefined;
+  name: DateName;
+  /** What is in the form at the start or, once it has been sent, what it had then. */
+  start: Fields;
   problems: Problem[];
   /** The one of the account. */
   timeZone: string;
@@ -24,17 +24,13 @@ type Props = {
 };
 
 /** A date, and only if it is asked for, its time and its zone. */
-export function DateField({ name, written, problems, timeZone, timeZones, onTimeRemoved }: Props) {
+export function DateField({ name, start, problems, timeZone, timeZones, onTimeRemoved }: Props) {
   const t = useTranslations('OpportunityForm');
   const words = useLocale();
-  const [date, setDate] = useState(() => (written ? dateIn(written, name) : null));
+  const [date, setDate] = useState(() => dateIn(start, name));
   const [timed, setTimed] = useState(date?.time !== undefined);
   const time = useRef<HTMLDivElement>(null);
 
-  const given = (field: string) => {
-    const value = written?.get(field);
-    return typeof value === 'string' ? value : undefined;
-  };
   const saying = (...codes: Problem['code'][]) => {
     const problem = problems.find(({ code }) => codes.includes(code));
     return problem && t(`problems.${problem.code}`);
@@ -45,7 +41,7 @@ export function DateField({ name, written, problems, timeZone, timeZones, onTime
     const { form } = event.currentTarget;
     flushSync(() => setTimed(!timed));
     if (!form) return;
-    setDate(dateIn(new FormData(form), name));
+    setDate(dateIn(fieldsIn(new FormData(form)), name));
     if (timed) onTimeRemoved(form);
     else time.current?.querySelector('input')?.focus();
   }
@@ -58,26 +54,26 @@ export function DateField({ name, written, problems, timeZone, timeZones, onTime
       className={styles.date}
       onChange={(event) => {
         const { form } = event.target as unknown as HTMLInputElement;
-        if (form) setDate(dateIn(new FormData(form), name));
+        if (form) setDate(dateIn(fieldsIn(new FormData(form)), name));
       }}
     >
-      <Field name={name} type="date" label={t(name)} defaultValue={given(name)} problem={saying(...ofTheDate)} className={styles.mono} />
+      <Field name={name} type="date" label={t(name)} defaultValue={start(name)} problem={saying(...ofTheDate)} className={styles.mono} />
       {timed && (
         <div ref={time} className={styles.time} role="group" aria-label={t('timeOf', { date: t(name) })}>
           <Field
             name={`${name}Time`}
             type="time"
             label={t('time')}
-            defaultValue={given(`${name}Time`)}
+            defaultValue={start(`${name}Time`)}
             problem={saying('not-a-time')}
             className={styles.mono}
           />
           {/* With a `key`, because after sending a form a select goes back to the option it was born with. */}
           <Select
-            key={given(`${name}TimeZone`)}
+            key={start(`${name}TimeZone`)}
             name={`${name}TimeZone`}
             label={t('timeZone')}
-            defaultValue={given(`${name}TimeZone`) ?? timeZone}
+            defaultValue={start(`${name}TimeZone`) ?? timeZone}
             problem={saying('not-a-time-zone')}
           >
             {timeZones}

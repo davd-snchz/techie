@@ -3,6 +3,7 @@ import { hasTime, momentOf, readDate, type DateProblem } from './exact-date.ts';
 
 export const statuses = ['pending', 'applied', 'discarded'] as const;
 export type Status = (typeof statuses)[number];
+export const isStatus = (value: unknown): value is Status => statuses.some((status) => status === value);
 
 export const titleLength = 120;
 

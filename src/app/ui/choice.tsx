@@ -1,18 +1,23 @@
 import styles from './choice.module.css';
 
 type Props<Value extends string> = {
+  /** For a button outside it that sends the same form. */
+  id?: string;
   label: string;
   /** The name with which the chosen value reaches the action. */
   name: string;
   options: { value: Value; words: string; lang?: string }[];
   current: Value;
-  action: (form: FormData) => Promise<void>;
+  action: (form: FormData) => void | Promise<void>;
+  /** What else the form says, in hidden fields. */
+  children?: React.ReactNode;
 };
 
 /** A few options of which one is always chosen. Pressing another changes it at once. */
-export function Choice<Value extends string>({ label, name, options, current, action }: Props<Value>) {
+export function Choice<Value extends string>({ id, label, name, options, current, action, children }: Props<Value>) {
   return (
-    <form action={action} className={styles.choice} role="group" aria-label={label}>
+    <form id={id} action={action} className={styles.choice} role="group" aria-label={label}>
+      {children}
       {options.map(({ value, words, lang }) => (
         <button key={value} className={styles.option} name={name} value={value} lang={lang} aria-pressed={value === current}>
           {words}
