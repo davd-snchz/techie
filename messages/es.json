@@ -121,7 +121,7 @@
       "other": "Otras"
     },
     "opportunities": "Tus Oportunidades",
-    "discarded": "Descartadas",
+    "discarded": "Ver las descartadas",
     "connectedAis": "IA conectadas",
     "aisConnected": "{count, plural, =0 {No hay ninguna IA conectada.} one {Hay una IA conectada.} other {Hay # IA conectadas.}}",
     "aisLink": "{count, plural, =0 {Conectar tu IA} other {Ver tus IA}}",
