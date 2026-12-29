@@ -1,0 +1,140 @@
+import { is } from 'drizzle-orm';
+import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { Auth } from '@/auth/auth';
+import * as schema from '@/database/schema';
+import { createTestAuth, Visitor } from '../../tests/operations/visitor';
+import { createOpportunity } from './opportunities';
+import { deleteAccount, signedInRecently } from './personal-data';
+
+const now = new Date('2027-03-06T20:00:00Z');
+const minute = 60_000;
+
+// Better Auth keeps the time of each session with its own clock.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now }));
+afterEach(() => void vi.useRealTimers());
+
+/** The tables that say nothing of anyone: they hold hashes that only Techie can make again, for a day at most. */
+const aboutNobody = ['verification', 'codeRequest', 'sentEmail'];
+
+/**
+ * An account with something in every table that holds data of people. Whoever adds a table adds a row here:
+ * until then the tests below fail.
+ */
+async function everythingOf(auth: Auth, name: string): Promise<Visitor> {
+  const visitor = new Visitor(auth);
+  await visitor.signIn(`${name}@example.com`, name);
+  const person = (await visitor.person())!;
+
+  await auth.database.insert(schema.account).values({
+    id: `google-of-${name}`,
+    providerId: 'google',
+    accountId: `sub-of-${name}`,
+    userId: person.id,
+    accessToken: `access-token-of-${name}`,
+    refreshToken: `refresh-token-of-${name}`,
+    idToken: `id-token-of-${name}`,
+    password: `password-of-${name}`,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const applicationWindow = { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20' } };
+  const event = { starts: { date: '2027-04-01' }, ends: { date: '2027-04-03' } };
+  await createOpportunity(auth.database, person, { title: `Something of ${name}`, applicationWindow, event }, now);
+  return visitor;
+}
+
+// From the schema and not from Postgres, which can already have the tables of the next version.
+const tables = Object.entries<unknown>(schema).filter((entry): entry is [string, PgTable] => is(entry[1], PgTable));
+
+type Rows = Record<string, unknown>[];
+
+/** Every row of the tables that hold data of people. */
+async function rowsOfPeople({ database }: Auth): Promise<Record<string, Rows>> {
+  const ofPeople = tables.filter(([name]) => !aboutNobody.includes(name));
+  return Object.fromEntries(await Promise.all(ofPeople.map(async ([name, table]) => [name, await database.select().from(table)])));
+}
+
+/** Eve and Ada, both with everything, and which rows were there before Ada. */
+async function eveAndAda() {
+  const auth = await createTestAuth();
+  const eve = await everythingOf(auth, 'Eve');
+  const onlyEve = await rowsOfPeople(auth);
+  const ada = await everythingOf(auth, 'Ada');
+
+  const both = await rowsOfPeople(auth);
+  for (const [table, rows] of Object.entries(both)) {
+    expect(rows.length, `everythingOf() has nothing for the table "${table}"`).toBeGreaterThan(onlyEve[table]!.length);
+  }
+  return { auth, eve, ada, adaId: (await ada.person())!.id, onlyEve, both };
+}
+
+test('no table that belongs to another one is taken for one about nobody', () => {
+  const belonging = tables.filter(([, table]) => getTableConfig(table).foreignKeys.length > 0).map(([name]) => name);
+  expect(belonging.filter((name) => aboutNobody.includes(name))).toEqual([]);
+});
+
+test('deleting the account leaves nothing of the person, and everything of the others', async () => {
+  const { auth, ada, adaId, onlyEve } = await eveAndAda();
+
+  expect(await deleteAccount(auth, ada.headers, adaId)).toMatchObject({ is: 'deleted' });
+  expect(await rowsOfPeople(auth)).toEqual(onlyEve);
+});
+
+test('deleting the account signs the person out everywhere, and their email can start again', async () => {
+  const { auth, ada, adaId } = await eveAndAda();
+  const phone = new Visitor(auth);
+  await phone.signIn('ada@example.com');
+  expect(await phone.person()).toMatchObject({ id: adaId });
+
+  const deleted = await deleteAccount(auth, ada.headers, adaId);
+  if (deleted.is !== 'deleted') throw new Error('It was not deleted');
+  expect(deleted.cookies).toContainEqual(expect.stringMatching(/session_token=;.*Max-Age=0/));
+  expect(await ada.person()).toBeNull();
+  expect(await phone.person()).toBeNull();
+
+  await phone.signIn('ada@example.com', 'Ada');
+  const again = (await phone.person())!;
+  expect(again.id).not.toBe(adaId);
+});
+
+test('deleting the account needs a sign-in within the last 10 minutes, on that same device', async () => {
+  const { auth, ada, adaId, both } = await eveAndAda();
+  const phone = new Visitor(auth);
+  expect(await signedInRecently(auth, ada.headers)).toBe(true);
+
+  vi.advanceTimersByTime(10 * minute);
+  // Using Techie renews the session, but it is not signing in.
+  await ada.visit();
+  await phone.signIn('ada@example.com');
+  expect(await signedInRecently(auth, ada.headers)).toBe(false);
+  expect(await deleteAccount(auth, ada.headers, adaId)).toEqual({ is: 'not-recent' });
+  expect(await rowsOfPeople(auth)).toMatchObject({ user: both.user, opportunity: both.opportunity });
+
+  await ada.signIn('ada@example.com');
+  vi.advanceTimersByTime(10 * minute - 1000);
+  expect(await signedInRecently(auth, ada.headers)).toBe(true);
+  expect(await deleteAccount(auth, ada.headers, adaId)).toMatchObject({ is: 'deleted' });
+});
+
+test('nobody deletes an account without a session, nor another one than they were asked about', async () => {
+  const { auth, eve, ada, adaId, both } = await eveAndAda();
+
+  expect(await deleteAccount(auth, eve.headers, adaId)).toEqual({ is: 'another-account' });
+  await ada.signOut();
+  expect(await signedInRecently(auth, ada.headers)).toBe(false);
+  expect(await deleteAccount(auth, ada.headers, adaId)).toEqual({ is: 'signed-out' });
+  expect(await rowsOfPeople(auth)).toMatchObject({ user: both.user, opportunity: both.opportunity });
+});
+
+test('Better Auth has no door of its own to delete an account', async () => {
+  const { auth, ada, both } = await eveAndAda();
+  const ask = new Request('https://techie.example/api/auth/delete-user', {
+    method: 'POST',
+    headers: new Headers([...ada.headers, ['content-type', 'application/json'], ['origin', 'https://techie.example']]),
+    body: '{}',
+  });
+
+  expect((await auth.better.handler(ask)).status).toBe(404);
+  expect(await rowsOfPeople(auth)).toEqual(both);
+});

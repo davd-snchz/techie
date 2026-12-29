@@ -8,6 +8,7 @@ import { codeKey, codeOfNobody } from './code-key';
 import { codeSettings, type CodeSettings } from './code-settings';
 import { heldAccounts, refuseAccountsNotFinished } from './held-account';
 import { keyedHash } from './keyed-hash';
+import { recentSessions } from './recent-session';
 
 const minute = 60;
 const hour = 60 * minute;
@@ -50,6 +51,7 @@ export function createAuth({ database, secret, publicUrl, codes }: AuthSettings)
       validateUserInfo: refuseAccountsNotFinished,
     },
     // Renewed at most once an hour, so that not every visit writes to the database.
+    // `freshAge` is how recent a sign-in must be to delete the account.
     session: { expiresIn: 30 * day, updateAge: hour, freshAge: 10 * minute },
     verification: {
       storeIdentifier: {
@@ -69,6 +71,7 @@ export function createAuth({ database, secret, publicUrl, codes }: AuthSettings)
         sendVerificationOTP: () => Promise.reject(new Error('Codes are asked for with `askForCode`')),
       }),
       heldAccounts(),
+      recentSessions(),
     ],
   });
 
