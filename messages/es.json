@@ -5,5 +5,50 @@
   },
   "LanguageSwitch": {
     "label": "Idioma"
+  },
+  "Header": {
+    "signIn": "Entrar",
+    "settings": "Ajustes"
+  },
+  "SignIn": {
+    "title": "Entrar",
+    "email": "Correo",
+    "example": "tu@ejemplo.com",
+    "noPassword": "Te enviamos un código. Sin contraseña.",
+    "send": "Enviar código",
+    "not-an-email": "Eso no es un correo. Tiene que ser como tu@ejemplo.com.",
+    "too-many": "Demasiados códigos hoy para este correo. Prueba mañana, o desde un navegador en el que ya hayas entrado.",
+    "not-sent": "No hemos podido enviar el código. Prueba otra vez en un momento."
+  },
+  "Code": {
+    "title": "Escribe el código",
+    "sentTo": "Lo hemos enviado a <strong>{email}</strong>. Vale durante 10 minutos, en este navegador.",
+    "code": "Código",
+    "continue": "Continuar",
+    "wrong": "Ese código no es correcto. {tries, plural, one {Te queda # intento} other {Te quedan # intentos}}.",
+    "over": "Ese código ya no vale. Pide otro.",
+    "sendAgain": "Enviar otro código",
+    "sentAgain": "Hemos enviado otro código. El anterior ya no vale.",
+    "otherEmail": "Usar otro correo"
+  },
+  "NewAccount": {
+    "title": "¿Cómo te llamamos?",
+    "publicName": "Nombre público",
+    "shown": "Se verá en tus publicaciones. De 3 a 30 caracteres.",
+    "age": "Tengo 14 años o más",
+    "create": "Crear mi cuenta",
+    "length": "Tiene que tener de 3 a 30 caracteres.",
+    "taken": "Ese nombre ya está en uso.",
+    "ageMissing": "Hay que tener 14 años o más para crear una cuenta."
+  },
+  "Settings": {
+    "title": "Ajustes",
+    "publicName": "Nombre público",
+    "email": "Correo",
+    "signOut": "Cerrar sesión"
+  },
+  "CodeEmail": {
+    "subject": "{code} es tu código de Techie",
+    "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, puedes ignorar este correo.\n"
   }
 }

@@ -1,0 +1,54 @@
+import { randomBytes } from 'node:crypto';
+import { parseSetCookieHeader, toCookieOptions } from 'better-auth/cookies';
+import { cookies } from 'next/headers';
+import { publicUrl } from '@/auth/app';
+
+const minute = 60;
+const year = 365 * 24 * 60 * minute;
+
+/** What a browser keeps to sign in, and for how many seconds. */
+const lasts = {
+  /** The secret that its codes belong to. */
+  browser: year,
+  /** The proof that it has signed in before. */
+  known: year,
+  /** Where its last code was sent. */
+  email: 30 * minute,
+  /** The proved email of an account that does not exist yet. */
+  held: 30 * minute,
+};
+type Kept = keyof typeof lasts;
+
+export async function read(kept: Kept): Promise<string | undefined> {
+  return (await cookies()).get(name(kept))?.value;
+}
+
+export async function keep(kept: Kept, value: string): Promise<void> {
+  (await cookies()).set(name(kept), value, { ...options(), maxAge: lasts[kept] });
+}
+
+export async function forget(kept: Kept): Promise<void> {
+  (await cookies()).set(name(kept), '', { ...options(), maxAge: 0 });
+}
+
+/** The secret of this browser. It is made the first time it asks for a code. */
+export async function browserSecret(): Promise<string> {
+  const secret = (await read('browser')) || randomBytes(32).toString('base64url');
+  await keep('browser', secret);
+  return secret;
+}
+
+/** Gives the browser the cookies of its session, as Better Auth wrote them. */
+export async function keepSession(setCookies: string[]): Promise<void> {
+  const store = await cookies();
+  for (const header of setCookies) {
+    for (const [cookie, attributes] of parseSetCookieHeader(header)) {
+      store.set(cookie, decodeURIComponent(attributes.value), toCookieOptions(attributes));
+    }
+  }
+}
+
+const isSecure = () => publicUrl().startsWith('https:');
+/** With `__Host-` no other site under the same domain can write it. It needs `https`. */
+const name = (kept: Kept) => `${isSecure() ? '__Host-' : ''}techie.${kept}`;
+const options = () => ({ httpOnly: true, sameSite: 'lax', secure: isSecure(), path: '/' }) as const;

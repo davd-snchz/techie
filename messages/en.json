@@ -5,5 +5,50 @@
   },
   "LanguageSwitch": {
     "label": "Language"
+  },
+  "Header": {
+    "signIn": "Sign in",
+    "settings": "Settings"
+  },
+  "SignIn": {
+    "title": "Sign in",
+    "email": "Email",
+    "example": "you@example.com",
+    "noPassword": "We send you a code. No password.",
+    "send": "Send code",
+    "not-an-email": "That is not an email address. It looks like you@example.com.",
+    "too-many": "Too many codes for this email today. Try again tomorrow, or from a browser where you have signed in before.",
+    "not-sent": "We could not send the code. Try again in a moment."
+  },
+  "Code": {
+    "title": "Enter the code",
+    "sentTo": "We sent it to <strong>{email}</strong>. It works for 10 minutes, in this browser.",
+    "code": "Code",
+    "continue": "Continue",
+    "wrong": "That code is not right. You have {tries, plural, one {# try} other {# tries}} left.",
+    "over": "That code no longer works. Send a new one.",
+    "sendAgain": "Send a new code",
+    "sentAgain": "We sent a new code. The previous one no longer works.",
+    "otherEmail": "Use another email"
+  },
+  "NewAccount": {
+    "title": "What should we call you?",
+    "publicName": "Public Name",
+    "shown": "It is shown on your Posts. From 3 to 30 characters.",
+    "age": "I am 14 or older",
+    "create": "Create my account",
+    "length": "It needs from 3 to 30 characters.",
+    "taken": "Someone already uses that name.",
+    "ageMissing": "You need to be 14 or older to have an account."
+  },
+  "Settings": {
+    "title": "Settings",
+    "publicName": "Public Name",
+    "email": "Email",
+    "signOut": "Sign out"
+  },
+  "CodeEmail": {
+    "subject": "{code} is your Techie code",
+    "text": "{code}\n\nType it in the browser where you asked for it. It works for 10 minutes, once.\n\nIf you did not ask for it, you can ignore this email.\n"
   }
 }

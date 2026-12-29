@@ -1,0 +1,12 @@
+.list dt {
+  border-top: var(--border-hairline) solid var(--role-border);
+  padding-top: var(--space-4);
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+}
+
+.list dd {
+  padding-bottom: var(--space-4);
+  font-size: var(--font-size-body-l);
+  overflow-wrap: anywhere;
+}

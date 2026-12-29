@@ -1,0 +1,45 @@
+'use client';
+
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { useActionState } from 'react';
+import { Button } from '../../ui/button';
+import { Field, Problem } from '../../ui/field';
+import { sendCodeAgain, tryCode, type CodeAnswer } from '../actions';
+import styles from '../form.module.css';
+
+export function CodeForm({ next, back }: { next: string; back: string }) {
+  const t = useTranslations('Code');
+  const sending = useTranslations('SignIn');
+  const [tried, tryIt] = useActionState(tryCode, null);
+  const [sent, sendAgain] = useActionState(sendCodeAgain, null);
+
+  return (
+    <>
+      <form action={tryIt} className={styles.form} noValidate>
+        <input type="hidden" name="next" value={next} />
+        <Field
+          className={styles.code}
+          label={t('code')}
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          problem={tried ? problem(tried) : undefined}
+        />
+        <Button main>{t('continue')}</Button>
+      </form>
+      <form action={sendAgain} className={styles.form}>
+        <div className={styles.ways}>
+          <Button>{t('sendAgain')}</Button>
+          <Link href={back}>{t('otherEmail')}</Link>
+        </div>
+        {sent === 'sent' && <p role="status">{t('sentAgain')}</p>}
+        {sent && sent !== 'sent' && <Problem>{sending(sent)}</Problem>}
+      </form>
+    </>
+  );
+
+  function problem(answer: CodeAnswer) {
+    return answer === 'over' ? t('over') : t('wrong', { tries: answer.triesLeft });
+  }
+}

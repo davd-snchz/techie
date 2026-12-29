@@ -16,6 +16,10 @@ body {
   letter-spacing: var(--font-tracking-body);
 }
 
+a {
+  color: inherit;
+}
+
 button {
   border: 0;
   border-radius: var(--radius-none);
