@@ -13,6 +13,10 @@
   },
   "SignIn": {
     "title": "Sign in",
+    "google": "Continue with Google",
+    "googleFailed": "That did not work with Google. Try again, or use a code.",
+    "googleNeedsCode": "Google cannot confirm that this email is still yours. Only this first time, we send it a code.",
+    "or": "or",
     "email": "Email",
     "example": "you@example.com",
     "noPassword": "We send you a code. No password.",
@@ -21,8 +25,8 @@
     "too-many": "Too many codes have been asked for. Open in this browser the link of any email with a code and ask again, or try later.",
     "not-sent": "We could not send the code. Try again in a moment.",
     "wait": "You asked for a code less than a minute ago. Wait a little to ask for another.",
-    "few-left": "Techie can only send a few more codes today. If you have an account, open in this browser the link of any email with a code and ask again. If you are new, continue with Google or come back tomorrow.",
-    "none-left": "Techie cannot send more codes today. Continue with Google or come back tomorrow."
+    "few-left": "Techie can only send a few more codes today. If you have an account, open in this browser the link of any email with a code and ask again. If you are new, {google, select, true {continue with Google or come back tomorrow} other {come back tomorrow}}.",
+    "none-left": "Techie cannot send more codes today. {google, select, true {Continue with Google or come back tomorrow} other {Come back tomorrow}}."
   },
   "Code": {
     "title": "Enter the code",
@@ -35,7 +39,7 @@
     "sentAgain": "We sent a new code. The previous one no longer works.",
     "otherEmail": "Use another email",
     "sentIfAccount": "If <strong>{email}</strong> has an account, we have sent it a code. It works for 10 minutes, in this browser.",
-    "newToday": "New here? We cannot send you a code today. Continue with Google or come back tomorrow.",
+    "newToday": "New here? We cannot send you a code today. {google, select, true {Continue with Google or come back tomorrow} other {Come back tomorrow}}.",
     "sentAgainIfAccount": "If that email has an account, we have sent it another code. The previous one no longer works."
   },
   "NewAccount": {
@@ -104,6 +108,7 @@
     "controller": "{name} is the controller of your data in Techie. For anything about it, write to <email></email>.",
     "kept": "What we keep",
     "account": "Your email, to send you codes, and your Public Name.",
+    "google": "If you sign in with Google, the number that identifies your Google account. We do not ask for your name or photo. Google knows that you sign in to Techie.",
     "settings": "What you choose in Settings: language, day or night, and time zones.",
     "opportunities": "Your Opportunities, with all you write in them.",
     "sessions": "Each session you have not closed: when it began, when you last used it, its browser and its IP address.",

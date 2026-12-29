@@ -6,7 +6,7 @@ export async function signUp(page: Page, email: string, publicName: string): Pro
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send code' }).click();
   await page.getByLabel('Code').fill(codeIn(await lastEmail(email)));
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByLabel('Public Name').fill(publicName);
   await page.getByLabel('I am 14 or older').check();
   await page.getByRole('button', { name: 'Create my account' }).click();

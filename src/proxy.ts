@@ -19,4 +19,5 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: '/((?!_next/|health$|favicon.ico$).*)' };
+// The way back from Google writes the cookie of a new session, and renewing the old one would compete with it.
+export const config = { matcher: '/((?!_next/|health$|favicon.ico$|api/auth/).*)' };

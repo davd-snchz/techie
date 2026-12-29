@@ -8,6 +8,7 @@ import { appAuth, publicUrl } from '@/auth/app';
 import { now } from '@/clock';
 import { sendEmail } from '@/mail/app';
 import { codeChallenge } from '@/operations/code-challenge';
+import { startGoogle } from '@/operations/google';
 import {
   askForCode,
   createAccount,
@@ -19,6 +20,15 @@ import {
 import { returnPath } from '@/rules/return-path';
 import { browserSecret, forget, keep, keepSession, read } from './cookies';
 import { linkPath, step } from './steps';
+
+/** Leads to Google, which sends the person back to `/api/auth/callback/google`. */
+export async function continueWithGoogle(form: FormData): Promise<void> {
+  const next = returnPath(form.get('next'));
+  if (!appAuth().offersGoogle) redirect(step('email', next));
+  const { address, cookies } = await startGoogle(appAuth(), { next, headers: await headers() });
+  await keepSession(cookies);
+  redirect(address);
+}
 
 type Sent = Extract<AskedForCode, 'sent' | 'sent-if-account'>;
 export type SendProblem = Exclude<AskedForCode, Sent | 'no-work'> | 'not-sent';
@@ -64,7 +74,7 @@ export type CodeAnswer = { triesLeft: number } | 'over';
 
 export async function tryCode(_: CodeAnswer | null, form: FormData): Promise<CodeAnswer | null> {
   const given = { email: (await read('email')) ?? '', code: text(form, 'code'), browser: await browserSecret() };
-  const result = await enterCode(appAuth(), { ...given, headers: await headers(), now: now() });
+  const result = await enterCode(appAuth(), { ...given, google: await read('google'), headers: await headers(), now: now() });
 
   switch (result.is) {
     case 'over':
@@ -116,6 +126,7 @@ async function open({ cookies, known }: { cookies: string[]; known: string }, fo
   await forget('email');
   await forget('onlyAccounts');
   await forget('held');
+  await forget('google');
   redirect(returnPath(form.get('next')));
 }
 

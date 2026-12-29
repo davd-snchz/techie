@@ -1,31 +1,45 @@
 import type { BetterAuthOptions, BetterAuthPlugin } from 'better-auth';
+import { runWithTransaction } from '@better-auth/core/context';
 import { createAuthEndpoint } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
 import { symmetricDecrypt, symmetricEncrypt } from 'better-auth/crypto';
 import * as z from 'zod';
 import { languages } from '@/rules/language';
 import type { Auth } from './auth';
+import { google } from './google';
 
 /**
  * Who a new person has proved to be, before their account exists. It travels sealed in their browser, so
- * giving up leaves nothing in Techie. A new way in, such as Google, adds here what it has proved.
+ * giving up leaves nothing in Techie. `googleSub` is their Google account, if they came with it.
  */
-const heldAccount = z.object({ email: z.string() });
+const heldAccount = z.object({ email: z.string(), googleSub: z.string().optional() });
 export type HeldAccount = z.infer<typeof heldAccount>;
 
-const sealed = heldAccount.extend({ until: z.number() });
+/** A Google account whose address is not proved yet, because Google does not vouch for it. It opens nothing. */
+const unprovedGoogle = z.object({ email: z.string(), googleSub: z.string() });
+export type UnprovedGoogle = z.infer<typeof unprovedGoogle>;
+
 const heldFor = 30 * 60 * 1000;
 
-export async function sealHeldAccount({ better }: Auth, held: HeldAccount, now: Date): Promise<string> {
+export const sealHeldAccount = (auth: Auth, held: HeldAccount, now: Date) => seal(auth, 'proved', held, now);
+export const openHeldAccount = (auth: Auth, data: string, now: Date) => open(auth, 'proved', heldAccount, data, now);
+export const sealUnprovedGoogle = (auth: Auth, google: UnprovedGoogle, now: Date) => seal(auth, 'unproved', google, now);
+export const openUnprovedGoogle = (auth: Auth, data: string, now: Date) => open(auth, 'unproved', unprovedGoogle, data, now);
+
+/** What is sealed says what it `is`, so that nobody can pass something unproved as proved. */
+type Kind = 'proved' | 'unproved';
+
+async function seal({ better }: Auth, is: Kind, content: object, now: Date): Promise<string> {
   const { secretConfig } = await better.$context;
-  return symmetricEncrypt({ key: secretConfig, data: JSON.stringify({ ...held, until: now.getTime() + heldFor }) });
+  return symmetricEncrypt({ key: secretConfig, data: JSON.stringify({ is, content, until: now.getTime() + heldFor }) });
 }
 
-export async function openHeldAccount({ better }: Auth, data: string, now: Date): Promise<HeldAccount | null> {
+async function open<Content>({ better }: Auth, is: Kind, shape: z.ZodType<Content>, data: string, now: Date): Promise<Content | null> {
   const { secretConfig } = await better.$context;
+  const sealed = z.object({ is: z.literal(is), content: shape, until: z.number() });
   try {
-    const { until, ...held } = sealed.parse(JSON.parse(await symmetricDecrypt({ key: secretConfig, data })));
-    return now.getTime() < until ? held : null;
+    const { content, until } = sealed.parse(JSON.parse(await symmetricDecrypt({ key: secretConfig, data })));
+    return now.getTime() < until ? content : null;
   } catch {
     return null;
   }
@@ -50,12 +64,18 @@ export const heldAccounts = () =>
           body: heldAccount.extend({ publicName: z.string(), language: z.enum(languages), timeZone: z.string() }),
         },
         async (ctx) => {
-          const { publicName, ...person } = ctx.body;
-          const user = await ctx.context.internalAdapter.createUser(
-            { ...person, name: publicName, emailVerified: true },
-            { method: finished },
-          );
-          const session = await ctx.context.internalAdapter.createSession(user.id);
+          const { publicName, googleSub, ...person } = ctx.body;
+          const { adapter, internalAdapter } = ctx.context;
+          // Both or neither: a Google account that someone else already has leaves no account behind.
+          const user = await runWithTransaction(adapter, async () => {
+            const created = await internalAdapter.createUser(
+              { ...person, name: publicName, emailVerified: true },
+              { method: finished },
+            );
+            if (googleSub) await internalAdapter.createAccount({ userId: created.id, providerId: google, accountId: googleSub });
+            return created;
+          });
+          const session = await internalAdapter.createSession(user.id);
           await setSessionCookie(ctx, { session, user });
           return ctx.json({ created: true });
         },
