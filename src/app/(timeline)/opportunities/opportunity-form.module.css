@@ -29,11 +29,6 @@
   font-weight: var(--font-weight-bold);
 }
 
-.date {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-body-s);
-}
-
 .note {
   color: var(--role-text-muted);
   font-size: var(--font-size-body-s);

@@ -34,6 +34,11 @@
   font-size: var(--font-size-body-s);
 }
 
+.dates .source {
+  display: block;
+  color: var(--role-text-muted);
+}
+
 .dates .urgent {
   color: var(--role-urgent);
 }

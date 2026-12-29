@@ -16,7 +16,7 @@ test.describe('a person who reads English', () => {
     const layer = page.getByRole('dialog', { name: 'Add an Opportunity' });
     const title = layer.getByLabel('Title');
     const closes = layer.getByLabel('Closes');
-    const add = layer.getByRole('button', { name: 'Add' });
+    const add = layer.getByRole('button', { name: 'Add', exact: true });
 
     await expect(title).toBeFocused();
     await test.step('what prevents saving is said next to its field and above the button', async () => {
@@ -84,6 +84,66 @@ test.describe('a person who reads English', () => {
       await add.click();
       await expect(details.getByText('Opens tomorrow')).not.toHaveCSS('color', red);
       await expect(details.getByRole('definition')).toHaveText(['Sun 7 Mar 2027', 'Fri 2 Apr 2027', 'Sat 10 Apr 2027', 'Mon 12 Apr 2027']);
+    });
+  });
+  test('adds a time in another zone, and sees when it is for them', async ({ page }) => {
+    await page.goto('/opportunities/new');
+    await signUp(page, 'mary@example.com', 'Mary');
+
+    const layer = page.getByRole('dialog', { name: 'Add an Opportunity' });
+    const closing = layer.getByRole('group', { name: 'Closes: time' });
+    const time = closing.getByLabel('Time', { exact: true });
+    const zone = closing.getByLabel('Time zone');
+    const add = layer.getByRole('button', { name: 'Add', exact: true });
+
+    await layer.getByLabel('Title').fill('Aurora scholarship');
+    await layer.getByLabel('Closes').fill('2027-03-06');
+    await test.step('the time is there only when asked for, and its zone with it', async () => {
+      await expect(layer.getByLabel('Time zone')).toHaveCount(0);
+      await layer.getByRole('button', { name: 'Add time (Closes)' }).click();
+      await expect(time).toBeFocused();
+      await expect(zone).toHaveValue('Europe/Madrid');
+    });
+
+    await test.step('a time that was asked for is written or removed', async () => {
+      await add.click();
+      await expect(time).toBeFocused();
+      await expect(time).toHaveAccessibleDescription('This time is not complete. Finish it, or remove it.');
+      const remove = layer.getByRole('button', { name: 'Remove time (Closes)' });
+      await remove.click();
+      await expect(layer.getByText('This time is not complete. Finish it, or remove it.')).toHaveCount(0);
+      const again = layer.getByRole('button', { name: 'Add time (Closes)' });
+      await expect(again).toBeFocused();
+      await again.click();
+    });
+
+    await time.fill('23:59');
+    await zone.selectOption({ label: 'Anywhere on Earth (AoE)' });
+    await expect(closing.getByText('For you: Sun 7 Mar 2027, 12:59')).toBeVisible();
+
+    await test.step('if it cannot be saved, the time and its zone are still there', async () => {
+      await page.route('**/opportunities/new', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
+      await add.click();
+      await expect(layer.getByText("That didn't save. Your text is still here, try again.")).toBeVisible();
+      await expect(time).toHaveValue('23:59');
+      await expect(zone).toHaveValue('Etc/GMT+12');
+      await page.unroute('**/opportunities/new');
+    });
+
+    await add.click();
+    const details = page.getByRole('dialog', { name: 'Details' });
+    await expect(details.getByText('Closes tomorrow')).toBeVisible();
+    await expect(details.getByRole('definition')).toHaveText(['Sun 7 Mar 2027, 12:59 6 Mar, 23:59 anywhere on Earth']);
+
+    await test.step('and in another zone it is another hour of the same moment', async () => {
+      const address = page.url();
+      await page.goto('/settings');
+      await page.getByRole('combobox', { name: 'Time zone' }).selectOption({ label: 'Tokyo' });
+      await page.getByRole('button', { name: 'Save time zone' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
+      await page.goto(address);
+      await expect(details.getByText('Closes today 20:59')).toHaveCSS('color', red);
+      await expect(details.getByRole('definition')).toHaveText(['Sun 7 Mar 2027, 20:59 6 Mar, 23:59 anywhere on Earth']);
     });
   });
 });

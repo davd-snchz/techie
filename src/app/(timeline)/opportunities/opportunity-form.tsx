@@ -8,14 +8,14 @@ import { readOpportunity, type Problem } from '@/rules/opportunity';
 import { Button } from '../../ui/button';
 import { Field, Problem as Notice } from '../../ui/field';
 import { addOpportunity } from './actions';
-import { draftIn, unfinished } from './draft';
+import { DateField } from './date-field';
+import { dateFields, draftIn, unfinished, type DateField as DateName } from './draft';
 import styles from './opportunity-form.module.css';
 
-type FieldName = 'title' | 'opens' | 'closes' | 'starts' | 'ends';
 type Answer = { written: FormData; problems: Problem[] } | { written: FormData; failed: true };
 
-/** `timeZone` is the one of the account. */
-export function OpportunityForm({ timeZone }: { timeZone: string }) {
+/** `timeZone` is the one of the account, and `timeZones` the options of every other. */
+export function OpportunityForm({ timeZone, timeZones }: { timeZone: string; timeZones: React.ReactNode }) {
   const t = useTranslations('OpportunityForm');
   const id = useId();
   const [answer, action] = useActionState(save, null);
@@ -31,20 +31,21 @@ export function OpportunityForm({ timeZone }: { timeZone: string }) {
     flushSync(() => setFound(first ? [first, ...others] : []));
     if (!first) return;
     event.preventDefault();
-    fieldOf(form, first.field === 'dates' ? 'closes' : first.field)?.focus();
+    fieldOf(form, inputOf(first))?.focus();
   }
 
-  const field = (name: FieldName) => {
-    const problem = problems.find((one) => one.field === name);
-    const written = answer?.written.get(name);
-    return {
-      name,
-      label: t(name),
-      defaultValue: typeof written === 'string' ? written : undefined,
-      problem: problem && t(`problems.${problem.code}`),
-    };
-  };
-  const date = (name: FieldName) => <Field {...field(name)} type="date" className={styles.date} />;
+  const title = answer?.written.get('title');
+  const titleProblem = problems.find(({ field }) => field === 'title');
+  const date = (name: DateName) => (
+    <DateField
+      name={name}
+      written={answer?.written}
+      problems={problems.filter(({ field }) => field === name)}
+      timeZone={timeZone}
+      timeZones={timeZones}
+      onTimeRemoved={(form) => found && setFound(problemsIn(form, timeZone))}
+    />
+  );
 
   return (
     <form
@@ -54,7 +55,14 @@ export function OpportunityForm({ timeZone }: { timeZone: string }) {
       onSubmit={trySaving}
       onChange={(event) => found && setFound(problemsIn(event.currentTarget, timeZone))}
     >
-      <Field {...field('title')} autoComplete="off" autoFocus />
+      <Field
+        name="title"
+        label={t('title')}
+        defaultValue={typeof title === 'string' ? title : undefined}
+        problem={titleProblem && t(`problems.${titleProblem.code}`)}
+        autoComplete="off"
+        autoFocus
+      />
       <div className={styles.dates} role="group" aria-describedby={datesMissing ? `${id}-dates` : `${id}-enough`}>
         {datesMissing ? (
           <Notice id={`${id}-dates`}>{t('problems.dates-missing')}</Notice>
@@ -76,8 +84,8 @@ export function OpportunityForm({ timeZone }: { timeZone: string }) {
       </div>
       <div className={styles.end}>
         {problems.map(({ field, code }) => (
-          <Notice key={field} quiet>
-            {code === 'not-a-date' && `${t(field)}: `}
+          <Notice key={`${field} ${code}`} quiet>
+            {code.startsWith('not-a-') && `${t(field)}: `}
             {t(`problems.${code}`)}
           </Notice>
         ))}
@@ -100,15 +108,22 @@ async function save(_: Answer | null, written: FormData): Promise<Answer> {
 
 function problemsIn(element: HTMLFormElement, timeZone: string): Problem[] {
   const form = new FormData(element);
-  // A date with only its day and month reaches the form as if nothing had been written.
-  for (const name of ['opens', 'closes', 'starts', 'ends'] as const) {
+  // A date with only its day and month, or a time without its minutes, reaches the form as if nothing had been written.
+  for (const name of dateFields.flatMap((field) => [field, `${field}Time`])) {
     if (fieldOf(element, name)?.validity.badInput) form.set(name, unfinished);
   }
   const read = readOpportunity(draftIn(form), timeZone);
-  return read.is === 'wrong' ? read.problems : [];
+  // The server knows zones that an old browser does not, and has the last word.
+  return read.is === 'wrong' ? read.problems.filter(({ code }) => code !== 'not-a-time-zone') : [];
 }
 
-function fieldOf(form: HTMLFormElement, name: FieldName): HTMLInputElement | null {
+/** The name of the field to fix. */
+function inputOf({ field, code }: Problem): string {
+  if (field === 'dates') return 'closes';
+  return code === 'not-a-time' ? `${field}Time` : field;
+}
+
+function fieldOf(form: HTMLFormElement, name: string): HTMLInputElement | null {
   const field = form.elements.namedItem(name);
   return field instanceof HTMLInputElement ? field : null;
 }
