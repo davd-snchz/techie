@@ -13,6 +13,8 @@ import { draftIn } from './draft';
 export async function addOpportunity(form: FormData): Promise<Problem[]> {
   const created = await createOpportunity(appDatabase(), await personOrSignIn(), draftIn(form), now());
   if (created.is === 'wrong') return created.problems;
+  // The view under the layer stays as it was drawn until it is told to change.
+  revalidatePath('/', 'layout');
   redirect(`/opportunities/${created.id}`);
 }
 
@@ -30,6 +32,7 @@ export async function addDuplicate(id: string, form: FormData): Promise<Problem[
   const created = await duplicateOpportunity(appDatabase(), await personOrSignIn(), id, draftIn(form), now());
   if (created.is === 'not-found') notFound();
   if (created.is === 'wrong') return created.problems;
+  revalidatePath('/', 'layout');
   redirect(`/opportunities/${created.id}`);
 }
 
