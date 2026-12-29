@@ -1,0 +1,115 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { createServer } from 'node:http';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { signUp } from './account';
+
+/** A program on this device that wants to connect, as Claude Code does: it signs up and waits at a port. */
+async function program(request: APIRequestContext, name: string) {
+  const received: URL[] = [];
+  const server = createServer((asked, answer) => {
+    const address = new URL(asked.url!, 'http://127.0.0.1');
+    if (address.pathname === '/callback') received.push(address);
+    answer.end('You can go back to your AI.');
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const receivesAt = `http://127.0.0.1:${(server.address() as { port: number }).port}/callback`;
+
+  const registered = await request.post('/api/auth/oauth2/register', {
+    data: { client_name: name, redirect_uris: [receivesAt], grant_types: ['authorization_code', 'refresh_token'], token_endpoint_auth_method: 'none' },
+  });
+  expect(registered.ok()).toBe(true);
+  const { client_id: id } = (await registered.json()) as { client_id: string };
+  const verifier = randomBytes(32).toString('base64url');
+  const asks = new URLSearchParams({
+    client_id: id,
+    redirect_uri: receivesAt,
+    response_type: 'code',
+    scope: 'opportunities',
+    state: 'its-state',
+    code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+    code_challenge_method: 'S256',
+  });
+  return {
+    receivesAt,
+    received,
+    address: `/api/auth/oauth2/authorize?${asks}`,
+    stop: () => void server.close(),
+    /** Changes what it received for its access. */
+    access: async () => {
+      const form = { grant_type: 'authorization_code', code: received[0]!.searchParams.get('code')!, code_verifier: verifier, client_id: id, redirect_uri: receivesAt };
+      const answer = await request.post('/api/auth/oauth2/token', { form });
+      return (await answer.json()) as { access_token: string; refresh_token: string };
+    },
+  };
+}
+
+const address = (name: string) => `${name}-${randomBytes(4).toString('hex')}@example.com`;
+const connect = (page: Page) => page.getByRole('button', { name: 'Connect' });
+
+test('a person without a session connects a program of their device, and it reads their Opportunities', async ({ page, request, baseURL }) => {
+  const ai = await program(request, 'Claude Code');
+  const email = address('connects');
+  await page.goto(ai.address);
+  await signUp(page, email, 'Connects an AI');
+
+  await expect(page.getByRole('heading', { name: 'Connect an AI to Techie' })).toBeVisible();
+  await expect(page.getByText('It says it is Claude Code')).toContainText(`Connects an AI, ${email}`);
+  await expect(page.getByText('See, create and edit your Opportunities.')).toBeVisible();
+  await expect(page.getByText('Delete or publish them, see your email or change your account.')).toBeVisible();
+  await expect(page.getByText('The access is sent to')).toContainText(`a program on this device, at ${new URL(ai.receivesAt).origin}`);
+  await expect(page.getByText('Connect only if you have just started it yourself.')).toBeVisible();
+
+  await connect(page).click();
+  await expect(page.getByText('You can go back to your AI.')).toBeVisible();
+  expect(ai.received).toHaveLength(1);
+  expect(ai.received[0]!.searchParams.get('state')).toBe('its-state');
+
+  const access = await ai.access();
+  expect(access.refresh_token).toBeTruthy();
+  const client = new Client({ name: 'an-ai', version: '1.0.0' }, { versionNegotiation: { mode: { pin: '2026-07-28' } } });
+  await client.connect(new StreamableHTTPClientTransport(new URL('/mcp', baseURL), { requestInit: { headers: { authorization: `Bearer ${access.access_token}` } } }));
+  const found = await client.callTool({ name: 'find_opportunities', arguments: {} });
+  expect(JSON.parse((found.content as { text: string }[])[0]!.text)).toMatchObject({ today: '2027-03-06', total: 0 });
+  await client.close();
+  ai.stop();
+});
+
+test('a person says no, and the program is told', async ({ page, request }) => {
+  const ai = await program(request, 'Claude Code');
+  await page.goto('/sign-in');
+  await signUp(page, address('refuses'), 'Refuses an AI');
+  await expect(page).toHaveURL('/');
+  await page.goto(ai.address);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByText('You can go back to your AI.')).toBeVisible();
+  expect(ai.received.map(({ searchParams }) => searchParams.get('error'))).toEqual(['access_denied']);
+  ai.stop();
+});
+
+test('no other site can show the question inside a page of its own', async ({ request }) => {
+  const answer = await request.get('/connect');
+  expect(answer.headers()['content-security-policy']).toBe("frame-ancestors 'none'");
+  expect(await answer.text()).toContain('This request no longer works');
+});
+
+test('what cannot be connected says so in the language of the person', async ({ page, context, baseURL }) => {
+  await page.goto('/api/auth/oauth2/authorize?client_id=nobody&response_type=code');
+  await expect(page.getByRole('heading', { name: 'This AI cannot be connected' })).toBeVisible();
+  await context.addCookies([{ name: 'language', value: 'es', url: baseURL! }]);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'No se puede conectar esta IA' })).toBeVisible();
+});
+
+test('without an access, /mcp says where to ask for one', async ({ request, baseURL }) => {
+  const refused = await request.post('/mcp', { data: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
+  expect(refused.status()).toBe(401);
+  const where = /resource_metadata="([^"]+)"/.exec(refused.headers()['www-authenticate']!)![1]!;
+  expect(where).toBe(`${baseURL}/.well-known/oauth-protected-resource/mcp`);
+  const { authorization_servers: servers } = (await (await request.get(where)).json()) as { authorization_servers: string[] };
+  expect(servers).toEqual([`${baseURL}/api/auth`]);
+  const described = await request.get('/.well-known/oauth-authorization-server/api/auth');
+  expect(await described.json()).toMatchObject({ issuer: servers[0] });
+  expect((await request.get('/api/auth/jwks')).ok()).toBe(true);
+  expect((await request.get('/mcp')).status()).toBe(405);
+});

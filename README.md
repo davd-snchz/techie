@@ -49,6 +49,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 |---|---|
 | `src/rules/` | Pure functions. The moment and the time zone are given to them |
 | `src/operations/` | Everything a person can do. They are given the database, who is asking and, if they need it, the moment |
+| `src/mcp/` | What a Connected AI finds at `/mcp`: its tools, over the same operations, and what they answer |
 | `src/app/` | Edges: pages and addresses. They hold no rules |
 | `src/auth/` | Better Auth as Techie sets it up. The edges only pass it to the operations |
 | `src/mail/` | The emails that leave, over SMTP |
@@ -64,7 +65,9 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 
 - **Colours** are asked for by role. `data-surface="day"` or `data-surface="night"` on an element gives the roles inside it their values.
 - **A private page** starts with `await personOrSignIn()`, in `src/app/person.ts`: without a session it leads to sign-in and then back. A page for everyone asks `currentPerson()`.
-- **The addresses of Better Auth** are closed: Techie calls it from its operations. The only one under `/api/auth/` is the way back from Google, and `tests/browser/google.spec.ts` proves it.
+- **The addresses of Better Auth** are closed: Techie calls it from its operations. Under `/api/auth/` there are only the way back from Google and the ones that connect an AI, each with its own `route.ts`. `tests/browser/google.spec.ts` proves that the others do not exist.
+- **A Connected AI** has a row in `oauth_consent`, with its last use. `connectionOf()`, in `src/operations/connections.ts`, looks at it on every call, so `disconnect()`, in `disconnect.ts`, cuts the access at once. The daily job `unused connections` cleans up.
+- **A tool** for the AIs goes in `src/mcp/tools.ts`, inside `counted()`, and calls the same operation as the web. What people wrote goes inside `text` in its answer. `Ai`, in `tests/operations/ai.ts`, connects and calls `/mcp` as the official clients do.
 - **What a person chose** in Settings comes with `currentPerson()`. Their `timeZone` is the only one for their dates; the one of the browser is only for whoever has no account. `surfaceOf(person.dayOrNight, 'night')` says how a view that is its own by night is drawn.
 - **An Opportunity** opens in a `Layer`, `src/app/ui/layer.tsx`, at its own address. The pages in `src/app/(timeline)/` share the view under it, which is their layout.
 - **The calendar** of the form and of the details is one, `calendar.tsx`, next to them. It draws what `marksOn()`, in `src/rules/calendar.ts`, says of each day.

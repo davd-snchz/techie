@@ -175,7 +175,7 @@ function dateColumns(date: ExactDate | null | undefined) {
   return hasTime(date) ? { on: date.date, time: date.time, timeZone: date.timeZone } : { on: date.date, time: null, timeZone: null };
 }
 
-function fromRow(row: typeof opportunity.$inferSelect): Opportunity {
+export function fromRow(row: typeof opportunity.$inferSelect): Opportunity {
   const { id, title, status, link, category, mode, place, description } = row;
   const closes = fromColumns(row.closesOn, row.closesTime, row.closesTimeZone);
   const starts = fromColumns(row.startsOn, row.startsTime, row.startsTimeZone);

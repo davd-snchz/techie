@@ -111,6 +111,19 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 | Empty Timeline, ways out | Look at the Feed, Connect your AI | Mirar el Feed, Conectar tu IA |
 | Settings | What Techie is, Go to your Timeline | Qué es Techie, Ir a tu Timeline |
 
+## Connecting an AI
+
+| Moment | English | Spanish |
+|---|---|---|
+| Who asks | It says it is **Claude**, and it wants to use the account of **Ada**, ada@example.com. | Dice que es **Claude** y quiere usar la cuenta de **Ada**, ada@example.com. |
+| What it can do | See, create and edit your Opportunities. | Ver, crear y editar tus Oportunidades. |
+| What it cannot do | Delete or publish them, see your email or change your account. | Borrarlas ni publicarlas, ver tu correo ni cambiar tu cuenta. |
+| Where the access goes | The access is sent to **claude.ai**. | El acceso se envía a **claude.ai**. |
+| A program on the device | Techie cannot check which program it is. Connect only if you have just started it yourself. | Techie no puede comprobar qué programa es. Conéctalo solo si acabas de abrirlo tú. |
+| Buttons | Connect, Cancel | Conectar, Cancelar |
+
+- The name is what the AI says of itself, so the line begins with "It says". No logo is shown.
+
 ## Formatting
 
 - Sentence case everywhere. The name is **Techie** in text; the wordmark is in capitals.
