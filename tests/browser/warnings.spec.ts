@@ -63,7 +63,7 @@ test('what looks odd is said next to its field, can be fixed, and never prevents
     await details.getByRole('button', { name: 'Discarded' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Discarded.' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await page.getByRole('link', { name: 'Add' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Add' }).click();
     await title.fill('aurora congress');
     await starts.fill('2029-04-10');
     await expect(title).toHaveAccessibleDescription('You already have one with this title and one of these dates, and it is discarded.');

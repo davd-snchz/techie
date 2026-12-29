@@ -13,7 +13,7 @@ export default async function DiscardedPage() {
 function Discarded({ opportunities }: { opportunities: Opportunity[] }) {
   const t = useTranslations('Discarded');
   return (
-    <Shell slim foot={false}>
+    <Shell at="settings" slim foot={false}>
       <Back />
       <h1>{t('title')}</h1>
       <DiscardedList opportunities={opportunities.map(({ id, title }) => ({ id, title }))} />

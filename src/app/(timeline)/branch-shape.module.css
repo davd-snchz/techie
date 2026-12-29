@@ -1,0 +1,40 @@
+.shape {
+  flex: none;
+  /* On a narrow phone it leaves more room for the words. */
+  width: clamp(84px, 28vw, 124px);
+  overflow: visible;
+}
+
+.first {
+  display: block;
+  width: min(100%, 240px);
+}
+
+.later {
+  color: var(--role-text-muted);
+}
+
+.urgent {
+  color: var(--role-urgent);
+}
+
+.blade {
+  fill: currentcolor;
+  stroke: currentcolor;
+  stroke-width: var(--border-outline);
+}
+
+.hollow,
+.ground {
+  fill: var(--role-bg);
+}
+
+.solid {
+  fill: currentcolor;
+}
+
+.outlined {
+  fill: var(--role-bg);
+  stroke: currentcolor;
+  stroke-width: var(--border-outline);
+}

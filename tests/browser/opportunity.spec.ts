@@ -74,7 +74,7 @@ test.describe('a person who reads English', () => {
     });
 
     await test.step('an Event is never red, and every date is there', async () => {
-      await page.getByRole('link', { name: 'Add' }).click();
+      await page.getByRole('navigation').getByRole('link', { name: 'Add' }).click();
       await expect(title).toBeFocused();
       await title.fill('Hack the North');
       await closes.fill('2027-04-02');
