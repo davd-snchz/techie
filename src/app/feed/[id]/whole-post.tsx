@@ -10,6 +10,7 @@ import { TimeLeft } from '../../ui/time-left';
 import { domainOf, writtenByPeople } from '../../ui/web-link';
 import { Byline, PostShape } from '../post-words';
 import { standingFor, useViewer } from '../viewer';
+import { OwnPost } from './own-post';
 import styles from './whole-post.module.css';
 
 /** All that a Post says. What depends on the zone of a visitor is written by their browser. */
@@ -22,11 +23,19 @@ export function WholePost({ post, now, timeZone }: { post: Post; now: Date; time
 
   return (
     <main className={styles.post}>
-      <BackLink href="/feed">{t('back')}</BackLink>
+      {/* Once it has passed, its author only finds it among theirs. */}
+      {post.mine && stands?.is === 'passed' ? (
+        <BackLink href="/feed/mine">{t('mine')}</BackLink>
+      ) : (
+        <BackLink href="/feed">{t('back')}</BackLink>
+      )}
       {stands?.is === 'passed' && (
         <p className={styles.passed}>
           <Icon name="date" />
-          {t('passed')}
+          <span>
+            {t('passed')}
+            {post.mine && ` ${t('comesBack')}`}
+          </span>
         </p>
       )}
       <header>
@@ -70,6 +79,7 @@ export function WholePost({ post, now, timeZone }: { post: Post; now: Date; time
           {t('noLink')}
         </p>
       )}
+      {post.mine && <OwnPost post={post} />}
     </main>
   );
 }

@@ -309,3 +309,111 @@ test('deleting the account takes its Posts away, and their addresses no longer e
     await expect(main(visitor).getByRole('listitem').first()).toContainText('Course 24');
   });
 });
+
+test('an author keeps their Posts right: they edit one, bring it back once it has passed, and delete it', async ({ page, browser }) => {
+  await page.goto('/feed/mine');
+  await signUp(page, 'edith@example.com', 'Edith');
+  await expect(page).toHaveURL('/feed/mine');
+  await expect(main(page).getByText('You have not published anything yet.')).toBeVisible();
+  await main(page).getByRole('link', { name: 'Publish' }).click();
+  const publishing = page.getByRole('dialog', { name: 'Publish in the Feed' });
+  await publishing.getByLabel('Title').fill('Night course');
+  await publishing.getByLabel('Closes').fill('2027-05-10');
+  await publishing.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(main(page).getByRole('listitem').first()).toContainText('Edith · 6 Mar');
+
+  const form = page.getByRole('dialog', { name: 'Edit your Post' });
+  await test.step('"My Posts" is next to "Publish" and leads to the form', async () => {
+    await main(page).getByRole('link', { name: 'My Posts' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('My Posts');
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['In the Feed']);
+    await main(page).getByRole('listitem').filter({ hasText: 'Night course' }).getByRole('link', { name: 'Edit' }).click();
+    await expect(form.getByLabel('Title')).toHaveValue('Night course');
+  });
+
+  await test.step('with a date that has passed it warns, saves, and the Post leaves the Feed', async () => {
+    await form.getByLabel('Title').fill('Evening course');
+    await form.getByLabel('Closes').fill('2027-03-01');
+    await expect(form.getByText('This date has already passed.')).toBeVisible();
+    await form.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Evening course');
+    await expect(main(page).getByText('Edith · 6 Mar · edited on 6 Mar')).toBeVisible();
+    await expect(main(page).getByText('It is no longer in the Feed. Correct its date and it comes back.')).toBeVisible();
+  });
+  const address = page.url();
+
+  await test.step('its Opportunity did not change, and deleting it says where its Post is', async () => {
+    await page.goto('/');
+    await main(page).getByRole('link', { name: 'Night course' }).first().click();
+    const details = page.getByRole('dialog', { name: 'Details' });
+    await details.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveAccessibleDescription(
+      'It is permanent and cannot be undone. Its Post is not deleted: it is in My Posts.',
+    );
+  });
+
+  await test.step('nobody else has the form, and what they are told of a passed Post is not about correcting it', async () => {
+    await asVisitor(browser, async (visitor) => {
+      await visitor.goto(address);
+      await expect(main(visitor).getByText('Edith · 6 Mar · edited on 6 Mar')).toBeVisible();
+      await expect(main(visitor).getByText('This Post has passed.')).toBeVisible();
+      await expect(main(visitor).getByText('Correct its date')).toHaveCount(0);
+      await expect(main(visitor).getByRole('link', { name: 'Edit' })).toHaveCount(0);
+      await expect(main(visitor).getByRole('button', { name: 'Delete' })).toHaveCount(0);
+      await visitor.goto('/feed');
+      await expect(main(visitor).getByText('Evening course')).toHaveCount(0);
+      await visitor.goto(`${address}/edit`);
+      await expect(visitor).toHaveURL(/\/sign-in\?next=/);
+      await signUp(visitor, 'olive@example.com', 'Olive');
+      await expect(visitor).toHaveURL(address);
+      await expect(main(visitor).getByRole('link', { name: 'Edit' })).toHaveCount(0);
+    }, visitorAt('198.51.100.62'));
+  });
+
+  await test.step('it is among theirs, and a corrected date brings it back', async () => {
+    await page.goto('/feed/mine');
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Passed']);
+    await expect(main(page).getByText('Closed on 1 Mar')).toBeVisible();
+    await expect(main(page).getByText('Mon 1 Mar 2027')).toBeVisible();
+    await main(page).getByRole('link', { name: 'Edit' }).click();
+    await form.getByLabel('Closes').fill('2027-05-20');
+    await form.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(main(page).getByText('This Post has passed.')).toHaveCount(0);
+    await page.goto('/feed');
+    await expect(seen(main(page), 'Evening course')).toBeVisible();
+  });
+
+  await test.step('deleting it asks first, is for good, and its Opportunity can be published again', async () => {
+    await page.goto(address);
+    await main(page).getByRole('button', { name: 'Delete' }).click();
+    const question = page.getByRole('alertdialog', { name: 'Delete “Evening course”?' });
+    await expect(question).toHaveAccessibleDescription('It is permanent and cannot be undone. What you have in your Timeline stays.');
+    await question.getByRole('button', { name: 'Cancel' }).click();
+    await expect(question).toBeHidden();
+    await main(page).getByRole('button', { name: 'Delete' }).click();
+    await question.getByRole('button', { name: 'Delete' }).click();
+    await expect(page).toHaveURL('/feed/mine');
+    await expect(main(page).getByText('You have not published anything yet.')).toBeVisible();
+    expect((await page.goto(address))?.status()).toBe(404);
+
+    await page.goto('/');
+    await main(page).getByRole('link', { name: 'Night course' }).first().click();
+    await page.getByRole('dialog', { name: 'Details' }).getByRole('button', { name: 'More' }).click();
+    await expect(page.getByRole('link', { name: 'Publish in the Feed' })).toBeVisible();
+  });
+
+  await test.step('on a phone "My Posts" is in Settings and not in the Feed', async () => {
+    await expect(page.getByRole('link', { name: 'My Posts' })).toHaveCount(0);
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Settings');
+    await expect(page.getByRole('link', { name: 'My Posts' })).toBeHidden();
+    await page.setViewportSize(phone.viewport);
+    await page.goto('/feed');
+    await expect(main(page).getByRole('link', { name: 'Publish' })).toBeVisible();
+    await expect(main(page).getByRole('link', { name: 'My Posts' })).toBeHidden();
+    await page.goto('/settings');
+    await page.getByRole('link', { name: 'My Posts' }).click();
+    await expect(page).toHaveURL('/feed/mine');
+  });
+});

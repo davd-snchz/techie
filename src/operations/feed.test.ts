@@ -1,10 +1,12 @@
+import { eq } from 'drizzle-orm';
 import { expect, test } from 'vitest';
 import { techieWith } from '../../tests/operations/people';
 import type { Database } from '@/database/client';
+import { post } from '@/database/schema';
 import { readOpportunity, type OpportunityDraft } from '@/rules/opportunity';
-import { feedPage, openPost, postOf, postWithLink, publishable, publishNew, publishOpportunity, type FeedAsked, type Published } from './feed';
+import { deletePost, feedPage, forgetDeletedPosts, myPosts, openPost, postOf, postWithLink, publishable, publishNew, publishOpportunity, updatePost, type FeedAsked, type Published } from './feed';
 import { createOpportunity, deleteOpportunity, insertOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
-import { deleteAccount } from './personal-data';
+import { deleteAccount, personalData } from './personal-data';
 import { changePublicName } from './settings';
 import type { Person } from './sign-in';
 
@@ -50,7 +52,7 @@ test('a Post is a copy of an Opportunity as its preview says, and later changes 
 
   const postId = idOf(await publishOpportunity(database, ada, id, { ...draft, title: 'Beca Aurora 2027' }, now, limits));
   expect(postId).not.toBe(id);
-  const post = { ...draft, id: postId, title: 'Beca Aurora 2027', author: 'Ada', publishedAt: now, mine: false };
+  const post = { ...draft, id: postId, title: 'Beca Aurora 2027', author: 'Ada', publishedAt: now, editedAt: null, mine: false };
   // Exactly that: neither its Status nor whose it is.
   expect(await openPost(database, null, postId)).toEqual(post);
   expect(await openPost(database, ada, postId)).toEqual({ ...post, mine: true });
@@ -212,7 +214,7 @@ test('nothing private leaves with the Feed or with a Post', async () => {
     expect(given).toHaveLength(3);
     for (const one of given) {
       expect(Object.keys(one!).toSorted()).toEqual(
-        ['applicationWindow', 'author', 'category', 'description', 'event', 'id', 'link', 'mine', 'mode', 'place', 'publishedAt', 'title'],
+        ['applicationWindow', 'author', 'category', 'description', 'editedAt', 'event', 'id', 'link', 'mine', 'mode', 'place', 'publishedAt', 'title'],
       );
       expect(one).toMatchObject({ author: 'Ada', mine: false });
     }
@@ -268,4 +270,151 @@ test('deleting the account removes its Posts from the Feed and from their addres
   expect(await deleteAccount(auth, adaVisits.headers, ada.id)).toMatchObject({ is: 'deleted' });
   expect(await openPost(database, null, id)).toBeNull();
   expect(await pagesOf(database)).toEqual([['Of Eve']]);
+});
+
+test('editing a Post changes only what it says, keeps when it was published and says when it was edited', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const own = await created(database, ada);
+  const id = idOf(await publishOpportunity(database, ada, own, draft, now, limits));
+  await posted(database, ada, { title: 'Newer' }, later(1));
+
+  const changes = { ...draft, title: 'Beca Aurora, second round', ...closing('2027-05-10'), link: 'https://example.com/second', place: null };
+  expect(await updatePost(database, ada, id, changes, later(2))).toEqual({ is: 'updated' });
+  const edited = { ...changes, id, author: 'Ada', publishedAt: now, editedAt: later(2), mine: true };
+  expect(await openPost(database, ada, id)).toEqual(edited);
+  // It stays in its place of the Feed, and the Opportunity as it was.
+  expect(await pagesOf(database)).toEqual([['Newer', 'Beca Aurora, second round']]);
+  expect(await openOpportunity(database, ada, own)).toMatchObject({ title: 'Beca Aurora', place: 'Madrid' });
+  expect(await postOf(database, ada, own)).toBe(id);
+  // The link that is compared is the new one.
+  expect(await postWithLink(database, ada, 'https://example.com/second', now)).toMatchObject({ id });
+  expect(await postWithLink(database, ada, draft.link, now)).toMatchObject({ title: 'Newer' });
+
+  // Saving it again with nothing changed is not editing it.
+  expect(await updatePost(database, ada, id, changes, later(3))).toEqual({ is: 'updated' });
+  expect(await openPost(database, ada, id)).toEqual(edited);
+});
+
+test('an edit judges only what it changes, and says what is wrong in it', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const id = await posted(database, ada);
+  // From before a place had a maximum.
+  const place = 'A very long street, '.repeat(20).trim();
+  await database.update(post).set({ place }).where(eq(post.id, id));
+
+  expect(await updatePost(database, ada, id, { ...draft, title: 'Corrected', place }, now)).toEqual({ is: 'updated' });
+  expect(await updatePost(database, ada, id, { ...draft, title: '', place: `${place}!` }, now)).toEqual({
+    is: 'wrong',
+    problems: [{ field: 'title', code: 'title-missing' }, { field: 'place', code: 'place-too-long' }],
+  });
+  expect(await openPost(database, ada, id)).toMatchObject({ title: 'Corrected', place });
+});
+
+test('a Post that has passed can be corrected, comes back with its right date, and leaves with a date that has passed', async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const passed = { ...draft, ...closing('2027-03-05') };
+  const id = await posted(database, ada, passed, new Date('2027-03-05T10:00:00Z'));
+  await posted(database, eve, { title: 'Of Eve' });
+  expect(await pagesOf(database)).toEqual([['Of Eve']]);
+
+  expect(await updatePost(database, ada, id, { ...passed, title: 'Still passed' }, now)).toEqual({ is: 'updated' });
+  expect(await openPost(database, null, id)).toMatchObject({ title: 'Still passed' });
+  expect(await pagesOf(database)).toEqual([['Of Eve']]);
+
+  expect(await updatePost(database, ada, id, { ...passed, title: 'Back', ...closing('2027-03-15') }, now)).toEqual({ is: 'updated' });
+  // Where it was published, not at the top.
+  expect(await pagesOf(database)).toEqual([['Of Eve', 'Back']]);
+
+  expect(await updatePost(database, ada, id, { ...passed, title: 'It had closed' }, now)).toEqual({ is: 'updated' });
+  expect(await pagesOf(database)).toEqual([['Of Eve']]);
+});
+
+test("nobody edits someone else's Post, which is said not to exist", async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const id = await posted(database, ada);
+  const before = await openPost(database, null, id);
+  expect(await updatePost(database, eve, id, { ...draft, title: 'Of Eve now' }, now)).toEqual({ is: 'not-found' });
+  // Nor learns anything from what is wrong.
+  expect(await updatePost(database, eve, id, { ...draft, title: '' }, now)).toEqual({ is: 'not-found' });
+  expect(await updatePost(database, ada, 'never-existed', draft, now)).toEqual({ is: 'not-found' });
+  expect(await openPost(database, null, id)).toEqual(before);
+});
+
+test('deleting a Post is for good, and leaves its Opportunity as it was, ready to be published again', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const own = await created(database, ada);
+  const id = idOf(await publishOpportunity(database, ada, own, draft, now, limits));
+  await posted(database, ada, { title: 'Another one' });
+
+  expect(await deletePost(database, ada, id, now)).toBe('deleted');
+  expect(await openPost(database, ada, id)).toBeNull();
+  expect(await pagesOf(database)).toEqual([['Another one']]);
+  expect(await postOf(database, ada, own)).toBeNull();
+  expect(await openOpportunity(database, ada, own)).toMatchObject({ title: 'Beca Aurora', status: 'pending' });
+  expect(await deletePost(database, ada, id, now)).toBe('not-found');
+  expect(await updatePost(database, ada, id, draft, now)).toEqual({ is: 'not-found' });
+
+  const again = idOf(await publishOpportunity(database, ada, own, draft, now, limits));
+  expect(again).not.toBe(id);
+  expect(await postOf(database, ada, own)).toBe(again);
+});
+
+test("nobody deletes someone else's Post, which is said not to exist", async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const id = await posted(database, ada);
+  expect(await deletePost(database, eve, id, now)).toBe('not-found');
+  expect(await deletePost(database, eve, 'never-existed', now)).toBe('not-found');
+  expect(await openPost(database, null, id)).toMatchObject({ title: 'Beca Aurora' });
+});
+
+test('deleting Posts leaves no room for more that day, also at once, and what was published before does not count', async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const old = idOf(await publishNew(database, ada, draft, later(-24), limits));
+  const ids: string[] = [];
+  for (let index = 0; index < 9; index += 1) ids.push(idOf(await publishNew(database, ada, draft, now, limits)));
+  expect(await deletePost(database, ada, old, now)).toBe('deleted');
+
+  const all = await Promise.all([
+    ...ids.map((id) => deletePost(database, ada, id, now)),
+    ...ids.map(() => publishNew(database, ada, draft, now, limits)),
+  ]);
+  expect(all.filter((one) => one === 'deleted')).toHaveLength(9);
+  expect(all.filter((one) => typeof one === 'object' && one.is === 'published')).toHaveLength(1);
+
+  expect(await publishNew(database, eve, draft, now, limits)).toMatchObject({ is: 'published' });
+  // Forgetting what no longer counts does not make room either.
+  await forgetDeletedPosts(database, later(23.9));
+  expect(await publishNew(database, ada, draft, later(23.9), limits)).toEqual({ is: 'too-many' });
+  expect(await publishNew(database, ada, draft, later(24), limits)).toMatchObject({ is: 'published' });
+});
+
+test('what is kept of a deleted Post is when it was published, for a day', async () => {
+  const { auth, database, visitors: [adaVisits], people: [ada] } = await techieWith('Ada');
+  const kept = async () => (await personalData(auth, adaVisits.headers, now))!.deletedPosts;
+  await deletePost(database, ada, await posted(database, ada, {}, later(-24)), now);
+  expect(await kept()).toEqual([]);
+  await deletePost(database, ada, await posted(database, ada), later(1));
+  expect(await kept()).toEqual([{ id: expect.any(Number), userId: ada.id, publishedAt: now }]);
+
+  expect(await forgetDeletedPosts(database, later(23.9))).toBe(0);
+  expect(await forgetDeletedPosts(database, later(24))).toBe(1);
+  expect(await kept()).toEqual([]);
+});
+
+test('an author has all their Posts, passed ones included, the newest first, and nobody else has them', async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  expect(await myPosts(database, ada)).toEqual([]);
+  const passed = await posted(database, ada, { title: 'Passed', ...closing('2027-03-05') }, later(-48));
+  // Without its Opportunity it is still theirs.
+  const own = await created(database, ada, { title: 'Alone' });
+  const alone = idOf(await publishOpportunity(database, ada, own, { ...draft, title: 'Alone' }, later(-1), limits));
+  await deleteOpportunity(database, ada, own);
+  for (let index = 0; index < 21; index += 1) await posted(database, ada, { title: 'New' }, now);
+  await posted(database, eve, { title: 'Of Eve' });
+
+  const list = await myPosts(database, ada);
+  expect(list.map(({ title }) => title)).toEqual([...Array<string>(21).fill('New'), 'Alone', 'Passed']);
+  expect(list.at(-1)).toEqual(await openPost(database, ada, passed));
+  expect(list.at(-2)).toMatchObject({ id: alone, mine: true });
+  expect((await myPosts(database, eve)).map(({ title }) => title)).toEqual(['Of Eve']);
 });
