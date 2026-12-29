@@ -125,7 +125,7 @@ function columns({ title, applicationWindow, event, link, category, mode, place,
   };
 }
 
-function fromRow(row: typeof opportunity.$inferSelect): Opportunity {
+export function fromRow(row: typeof opportunity.$inferSelect): Opportunity {
   const { id, title, status, opensOn, closesOn, startsOn, endsOn, link, category, mode, place, description } = row;
   const optional = (date: string | null) => (date ? { date } : null);
   return {
