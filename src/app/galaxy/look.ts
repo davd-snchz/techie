@@ -1,7 +1,11 @@
+import { faded } from '@/rules/contrast';
+
 /** The values of `brand/tokens.json` that the drawing uses, as they are on its surface: by day or at night. */
 export type Look = {
   colours: { ground: string; text: string; muted: string; line: string; urgent: string };
-  fonts: { name: string; count: string; arm: string; distance: string };
+  /** The same ones while another Star is selected. */
+  quiet: { shape: { text: string; urgent: string }; words: { text: string; muted: string; urgent: string } };
+  fonts: { name: string; count: string; arm: string; distance: string; title: string };
   hairline: number;
   outline: number;
   /** From the closest to the furthest: up to how many days, and how far the points of the Star reach. */
@@ -19,15 +23,21 @@ export function readLook(element: Element): Look {
   const mono = `${pixelsOf(size('font-size-meta'))} ${token('font-family-mono')}`;
   const step = (name: string) => ({ days: size(`time-${name}-max-days`) || Infinity, reach: size(`time-${name}-star`) / 2 });
 
+  const [ground, text, muted, urgent] = ['bg', 'text', 'text-muted', 'urgent'].map((role) => token(`role-${role}`)) as [string, string, string, string];
+  // As WCAG 2.2 AA asks, and the brand with it.
+  const shape = (colour: string) => faded(colour, ground, 3);
+  const words = (colour: string) => faded(colour, ground, 4.5);
+
   return {
     colours: {
-      ground: token('role-bg'),
-      text: token('role-text'),
-      muted: token('role-text-muted'),
+      ground,
+      text,
+      muted,
       line: token('role-border'),
-      urgent: token('role-urgent'),
+      urgent,
     },
-    fonts: { name: display(size('font-size-body-s')), count: mono, arm: display(size('font-size-meta')), distance: mono },
+    quiet: { shape: { text: shape(text), urgent: shape(urgent) }, words: { text: words(text), muted: words(muted), urgent: words(urgent) } },
+    fonts: { name: display(size('font-size-body-s')), count: mono, arm: display(size('font-size-meta')), distance: mono, title: display(size('font-size-body')) },
     hairline: size('border-hairline'),
     outline: size('border-outline'),
     steps: ['now', 'week', 'month', 'far'].map(step),
