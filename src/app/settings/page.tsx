@@ -1,11 +1,11 @@
 import { useTranslations } from 'next-intl';
 import type { Person } from '@/operations/sign-in';
 import { dayOrNightChoices } from '@/rules/day-or-night';
-import { placeOf, timeZones } from '@/rules/time-zone';
 import { LanguageSwitch } from '../language-switch';
 import { personOrSignIn } from '../person';
 import { Shell } from '../shell';
 import { leave } from '../sign-in/actions';
+import { TimeZoneOptions } from '../time-zone-options';
 import { Button } from '../ui/button';
 import { Choice } from '../ui/choice';
 import { ButtonLink } from '../ui/button-link';
@@ -47,7 +47,7 @@ function Settings({ person }: { person: Person }) {
         <p className={styles.note}>{t('byViewMeans')}</p>
       </section>
       <TimeZoneForm timeZone={person.timeZone}>
-        <TimeZoneOptions current={person.timeZone} />
+        <TimeZoneOptions chosen={[person.timeZone]} />
       </TimeZoneForm>
       <section className={styles.setting}>
         <h2>{t('opportunities')}</h2>
@@ -64,19 +64,3 @@ function Settings({ person }: { person: Person }) {
     </Shell>
   );
 }
-
-function TimeZoneOptions({ current }: { current: string }) {
-  const t = useTranslations('Settings.regions');
-  return timeZones(current).map(({ region, zones }) => (
-    <optgroup key={region} label={isNamed(region) ? t(region) : t('other')}>
-      {zones.map((zone) => (
-        <option key={zone} value={zone}>
-          {placeOf(zone)}
-        </option>
-      ))}
-    </optgroup>
-  ));
-}
-
-const named = ['Africa', 'America', 'Antarctica', 'Arctic', 'Asia', 'Atlantic', 'Australia', 'Europe', 'Indian', 'Pacific'] as const;
-const isNamed = (region: string): region is (typeof named)[number] => named.some((name) => name === region);

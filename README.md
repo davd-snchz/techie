@@ -71,6 +71,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **The Status** changes with `saveStatus`, for `useActionState`, and `StatusNotice` says what changed and offers to undo it. Both are in `src/app/(timeline)/opportunities/status-notice.tsx`.
 - **An icon** is `<Icon name="edit" />`, in `src/app/ui/icons.tsx`, copied from `brand/templates/ui/icons.mjs`.
 - **Next Date, Urgent and Passed** come from `standing()` and `datesOf()`, in `src/rules/next-date.ts`. They are never stored.
+- **A date** is a whole day or has a time with its time zone, as `ExactDate` in `src/rules/opportunity.ts` says. `convert()` and `momentOf()`, in `src/rules/exact-date.ts`, say what it is for a person, and `compareDates()` which of two comes first. "Anywhere on Earth" is kept as `Etc/GMT+12`.
 - **Who speaks first**, and the order of the rest, comes from `inOrder()`, in `src/rules/who-speaks-first.ts`. The Timeline and the Galaxy share it.
 - **The Timeline of a phone** takes its branches from `branchesOf()` and its groups from `inGroups()`, in `src/rules/branches.ts`. The server works out the dates; the browser only filters and groups them.
 - **How long is left**, in words and with its verb, is `TimeLeftInWords`, in `src/app/ui/time-left.tsx`. `TimeLeft` is the very large count.

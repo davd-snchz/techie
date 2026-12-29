@@ -1,5 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl';
-import { shortDay } from '@/rules/day';
+import { endOfDay, shortDay } from '@/rules/day';
 import type { DateSeen, Standing } from '@/rules/next-date';
 import styles from './time-left.module.css';
 
@@ -38,10 +38,10 @@ type WordsProps = {
 };
 
 /** How long is left until a date, always with its verb: `6 days left`, `Starts tomorrow`. */
-export function TimeLeftInWords({ date: { name, daysLeft }, notBegun = false, number = plain, word = plain }: WordsProps) {
+export function TimeLeftInWords({ date: { name, daysLeft, time }, notBegun = false, number = plain, word = plain }: WordsProps) {
   const t = useTranslations('Opportunity');
   const key = notBegun && (name === 'closes' || name === 'ends') ? (`notBegun.${name}` as const) : (`left.${name}` as const);
-  return t.rich(key, { days: daysLeft, number, word });
+  return t.rich(key, { days: daysLeft, time: time ?? endOfDay, number, word });
 }
 
 const plain: Look = (text) => text;

@@ -17,7 +17,7 @@ test('an Opportunity is applied to, discarded, recovered, edited, duplicated and
   await page.getByLabel('Title').fill('Aurora congress');
   await page.getByLabel('Closes').fill('2027-03-01');
   await page.getByLabel('Starts').fill('2027-04-10');
-  await page.getByRole('button', { name: 'Add' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(details.getByText('Closed on 1 Mar')).toBeVisible();
   const address = page.url();
 
@@ -76,7 +76,7 @@ test('an Opportunity is applied to, discarded, recovered, edited, duplicated and
     const form = page.getByRole('dialog', { name: 'Duplicate' });
     await expect(form.getByLabel('Title')).toHaveValue('Aurora congress');
     await form.getByLabel('Closes').fill('2028-03-10');
-    await form.getByRole('button', { name: 'Add' }).click();
+    await form.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(details.getByText('370 days left')).toBeVisible();
     await expect(page).not.toHaveURL(address);
     await expect(status.getByRole('button', { name: 'Pending' })).toHaveAttribute('aria-pressed', 'true');

@@ -18,7 +18,7 @@ async function add(page: Page, title: string, dates: Partial<Record<'Opens' | 'C
     await page.getByLabel(facts.category).check();
     await page.getByLabel('Place').fill(facts.place);
   }
-  await page.getByRole('dialog').getByRole('button', { name: 'Add' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Details' })).toBeVisible();
   await page.getByRole('link', { name: 'Close' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
