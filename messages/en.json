@@ -1,0 +1,9 @@
+{
+  "FirstPage": {
+    "purpose": "Scholarships, hackathons, internships, jobs: every date in one place.",
+    "today": "Today, {day}"
+  },
+  "LanguageSwitch": {
+    "label": "Language"
+  }
+}
