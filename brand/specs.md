@@ -1,6 +1,6 @@
 # Specs
 
-> Status: draft v0.10. How to use the brand, in the same sections as the my-space-base brand
+> Status: draft v0.11. How to use the brand, in the same sections as the my-space-base brand
 > page. Values live in `tokens.json`; when a number here and a token differ, the token wins.
 
 ## 01 Mark
@@ -73,8 +73,9 @@ one point is red: the date that comes next.
 
 The scale, layout and interaction were tried in the prototypes of the
 [Timeline](https://github.com/davd-snchz/techie/issues/10) and the
-[Galaxy](https://github.com/davd-snchz/techie/issues/11), and the details and the form in
-[their own](https://github.com/davd-snchz/techie/issues/18).
+[Galaxy](https://github.com/davd-snchz/techie/issues/11), the details and the form in
+[their own](https://github.com/davd-snchz/techie/issues/18), and the Feed in
+[its own](https://github.com/davd-snchz/techie/issues/19).
 
 ### Only one speaks
 
@@ -141,6 +142,24 @@ One layer in the centre, over the view it was opened from. On a phone it fills t
 - **Preview of a Post**: publishing and adding from the Feed use the same form, filled in and with "More details" open. A line at the top says that it will be public, or that it is the person's own copy.
 - **Warnings** are written next to what they are about, with a calendar icon, and never prevent saving. **Errors** have the look of any field error. On trying to save, what is missing is also written above the button, and the form moves to the first one.
 
+### The Feed
+
+- **Wide**: one column. Each Post has its Upvotes on the left, then its title, the time left with the exact date, its blade or burst, the Category, the place, the domain of its link, and its author with the date of publication. "Add" and "More" are on the right. Nothing in the list has the very large count. The title opens the Post's own page.
+- **Phone**: thin rows, with the Upvotes as a number, the title and the time left. Touching one opens it in place, and only one is open: the very large count, every date, the facts, the description cut at five lines, and all its buttons. "Read it all" opens its own page.
+- **Its own page**: the title, the author and the dates of publication and editing, the very large count, the blade or burst, every date, the description, and the link in a box with its domain. On a phone, "Add", the Upvote and "More" stay at the bottom.
+- **Red**: a Post counts as pending, so its closing date is red in its last week. If the person's own copy is applied or discarded, it is ink.
+- **Order**: two tabs, Newest and Most voted. Next to them, the search and the filters by Category and mode. Twenty Posts, and a button for twenty more.
+- **Upvote**: the number changes at once and the button fills with ink. The list never moves because of it: the order is worked out again only on loading, sorting, searching or filtering. On one's own Post it is a number, not a button.
+- **Already added**: "Already in your Timeline" with a check replaces "Add", and opens the copy. In the rows of a phone, only the check.
+- **Publish and add** use the form above, in its layer. Afterwards, adding leaves the person where they were; publishing goes to Newest, with the new Post first.
+- **Duplicates**: a line at the top of the form says so and leads to the link. The detail is under the link: when publishing, the other Post with its Upvote; when adding, the person's own one, with a way to see it.
+- **Report** is under "More", asks for a reason, and then says "You already reported it".
+- **Edited** is said next to the author: "edited on 26 Dec".
+- **Passed**: the page says so at the top, in grey, with no "Add" and with the Upvote disabled.
+- **Empty**: "Nothing has been published yet", with speed lines and "Publish", is not the same as "Nothing matches", with a button that clears the search and the filters.
+- **Without an account** everything can be read. Upvoting, adding or reporting asks to sign in and then goes on with it.
+- **My Posts** is next to "Publish", and on a phone inside Account.
+
 ## 06 Interface
 
 The elements and views are drawn as real HTML in [`templates/ui/`](templates/ui/). `npm run ui`
@@ -169,6 +188,9 @@ writes a page with all of them, by day and at night, wide and on a phone.
 - The Timeline on a phone, with nameless spikes and a panel, instead of branches with words.
 - The Timeline on a wide screen without the scale of days, and with the spikes of the Events crossing the dates written under the line. Those dates must stay clear.
 - The details and the form as two pages, instead of one layer with a calendar.
+- The Feed on a phone, with the whole Post in the list instead of thin rows.
+- The person's own Post with a disabled Upvote button, and "My Posts" away from "Publish".
+- Publishing as a page, with the duplicate at one side.
 
 ## 07 Voice
 
