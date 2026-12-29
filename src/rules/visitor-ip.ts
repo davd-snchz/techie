@@ -1,5 +1,8 @@
 import { BlockList, isIP, isIPv6 } from 'node:net';
 
+/** The header that tells the rest of Techie the IP of the visitor. `src/server.ts` writes it on every request. */
+export const visitorIpHeader = 'x-techie-visitor-ip';
+
 /**
  * The address of a visitor. A proxy in front of Techie says it in a header, but so can anyone who reaches Techie
  * without going through it, so the header only counts when the connection comes from a known proxy.
