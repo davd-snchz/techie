@@ -1,6 +1,6 @@
 # Specs
 
-> Status: draft v0.12. How to use the brand, in the same sections as the my-space-base brand
+> Status: draft v0.13. How to use the brand, in the same sections as the my-space-base brand
 > page. Values live in `tokens.json`; when a number here and a token differ, the token wins.
 
 ## 01 Mark
@@ -86,7 +86,7 @@ This is the rule of the Timeline on a wide screen. On a phone, every branch of t
 - **Timeline**: with nothing selected, the panel is about the one that speaks first. It only changes when the person points at, focuses or selects another spike, never on its own. Its spike grows, and the blade or burst of its next date appears at the tip, with no box behind it. The panel has no box either: it stands on the background.
 - **Galaxy**: up to eight Stars, the first ones in the order below, have their name and their count with its verb written next to them. A name that does not fit is left out. The first one is always written, even over another Star. There is no preview that changes on its own.
 - With a mouse, the spike or the Star under the pointer speaks too, without selecting it: in the panel of the Timeline, and in the Galaxy in a small snippet with the name, the count with its verb and the exact date. The keyboard focus does the same. There is never more than one snippet.
-- The panel of the Galaxy only exists while a Star is selected. The other Stars and names fade, and the disc makes room for it. The pointer can still bring up the snippet of another one, to compare. Letting go removes the panel.
+- The panel of the Galaxy only exists while a Star is selected. The other Stars and names fade, but never below a contrast of 3:1 for shapes and 4.5:1 for words, so the red ones fade less. The disc makes room for the panel. The pointer can still bring up the snippet of another one, to compare. Letting go removes the panel.
 
 ### Who speaks first
 
@@ -129,7 +129,20 @@ The Timeline and the names of the Galaxy use this same order.
 - **Turn**: dragging the background turns the Galaxy and changes its slant.
 - **Pull**, with a mouse: a Star can be pulled from its place. A thread ties it to that place, gets thinner as it stretches and has a longest length. On letting go, the Star springs back. Its date never changes.
 - **Collide**: a Star that is pulled pushes the others aside. If it goes fast it hits them, gently. Each one goes back on its own thread, with one soft bounce at most.
-- **Options**, for the person to play with: all the Opportunities or only the next 30 or 8, 2, 4 or 10 minutes per turn, and lines. The first time: all, 2 minutes and with lines.
+- **Options**, for the person to play with: all the Opportunities, up to 200, or only the next 30 or 8, 2, 4 or 10 minutes per turn, and lines. The first time: all, 2 minutes and with lines.
+
+### The Galaxy for everyone
+
+Tried in [its own prototype](https://github.com/davd-snchz/techie/issues/21).
+
+- **Without seeing it**: the Timeline is the full equivalent, but the Galaxy can be read too. For a screen reader the drawing is hidden, and in its place there is a list of buttons, one per Opportunity, in the order of who speaks first, with the Black Hole at the end. Each one says the name, the count with its verb and every date. Selecting one says so, and its panel comes next.
+- **With a keyboard**: all the Stars are one stop of the Tab key. The arrows go to the next or the previous one, Home and End to the ends, Enter selects and Escape lets go. The focused Star has a ring and its snippet. If it is off the screen, the Galaxy moves away until it can be seen, and comes back on leaving.
+- **Stop the turn**: a button with an icon, always in sight next to the zoom, on the landing too. It is remembered. With reduced motion it is not there, because nothing turns.
+- **Reduced motion**: the zoom and the selection jump to the result. Dragging still turns the Galaxy, because the person moves it, but Stars cannot be pulled. What passed while the person was away is said in a line under Week, Month and Year: "2 have passed since your last visit".
+- **How many**: 200 pending or applied Opportunities. With more, the first 200 are drawn, and a line says how many there are and leads to the Timeline.
+- **How smooth**: 60 frames a second, and never under 30 while it is touched. The reference phone is a Samsung Galaxy A51 with an up-to-date Chrome.
+- **When it cannot keep up**, it drops things in this order, without saying so: sharpness, the collisions between Stars, and last the turn. Never the Stars, the names or the red.
+- **At rest**: when nothing changes, nothing is drawn again. In a hidden tab it stops.
 
 ### The details and the form
 
@@ -169,7 +182,7 @@ What a visitor without an account finds first. It was agreed in
 - **Order**: the line of the brand, what Techie is for, the buttons and the example Timeline, already in sight without scrolling; the example Galaxy, at night; your AI; the Feed; the buttons again, with privacy and language at the foot. No testimonials, user numbers or prices.
 - **Buttons**: "Get started" is the main one, with "See the Feed" outlined beside it. "Sign in" is quiet, at the top right. "Get started" and "Sign in" lead to the same screen.
 - **Examples**: the real views with invented Opportunities, the same ones in both. They say that they are an example, and their dates are counted from today. They can be pointed at and selected, never edited or saved.
-- **Scrolling comes first**: the wheel and a vertical finger always move the page. The Galaxy turns by dragging with a mouse or with a horizontal finger, and its zoom only has buttons. The Timeline follows the same rule. On a phone it shows only a few branches.
+- **Scrolling comes first**: the wheel and a vertical finger always move the page. The Galaxy turns by dragging with a mouse or with a horizontal finger, and its zoom only has buttons. The Galaxy is drawn when it is about to be seen, turns only while it is in sight, and a link that appears with the keyboard skips it. The Timeline follows the same rule. On a phone it shows only a few branches.
 - **Your AI**: a drawn example beside the words: a screenshot of an invented scholarship, the message "add it to Techie" and the Opportunity in the Timeline. "MCP" is written small. Only assistants that have been tried are named. It says that the AI can see, create and edit, but not delete or publish.
 - **Nothing is announced before it works**: a part appears on the landing when it exists in the product.
 - **With a session**, the front page is the person's own Timeline. The landing stays at its own address, linked from Settings as "What Techie is", with "Go to your Timeline" instead of "Get started".
@@ -233,4 +246,4 @@ Rendered by `templates/`. Platform sizes change: check them again on the day you
 
 - The Galaxy turns once every two minutes. While a Star is selected, pulled or under the pointer it slows down to a seventh, without stopping.
 - The swallow plays once when an Opportunity passes: the star follows its curve, stretches towards the Black Hole and falls in. What passed while the person was away is swallowed when they come back to the Galaxy, once.
-- With reduced motion everything is still, a swallowed Star simply disappears, and nothing is lost: shape and size already say it.
+- With reduced motion everything is still, a swallowed Star simply disappears and a line says how many have passed. Nothing is lost: shape and size already say it.
