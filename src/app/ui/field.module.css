@@ -52,9 +52,6 @@
 
 .problem svg {
   flex: none;
-  width: 20px;
-  height: 20px;
-  fill: currentcolor;
 }
 
 /* It stays there while it is empty, so that what comes to it is heard. Only its gap goes away. */

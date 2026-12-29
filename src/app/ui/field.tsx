@@ -78,12 +78,7 @@ function Frame({ id, label, note, problem, warnings, children }: Words & { id: s
 export function Problem({ id, quiet = false, children }: { id?: string; quiet?: boolean; children: React.ReactNode }) {
   return (
     <p id={id} className={styles.problem} role={quiet ? undefined : 'alert'}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          fillRule="evenodd"
-          d="M12 1L23 12L12 23L1 12ZM10.6 6L11.2 14H12.8L13.4 6ZM12 15.4L10.6 17L12 18.6L13.4 17Z"
-        />
-      </svg>
+      <Icon name="alert" />
       <span>{children}</span>
     </p>
   );

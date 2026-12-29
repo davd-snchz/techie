@@ -7,6 +7,7 @@ import type { Category } from '@/rules/opportunity';
 const paths = {
   account: 'M12 2L17 7.5L12 13L7 7.5ZM2.5 22L6 14.5L12 17.5L18 14.5L21.5 22Z',
   add: 'M10.7 2H13.7L13.3 10.5H22V13.5H13.2L12.8 22H10.2L10.5 13.5H2V10.5H10.6Z',
+  alert: 'M12 1L23 12L12 23L1 12ZM10.6 6L11.2 14H12.8L13.4 6ZM12 15.4L10.6 17L12 18.6L13.4 17Z',
   applied: 'M2 13L9 21L22 3L9 14.5Z',
   online: 'M2 4H22V17H14L15.5 21H8.5L10 17H2ZM4.2 6.2V14.8H19.8V6.2Z',
   open: 'M9 3H21V15L18.2 12.2L18 8.2L5 21L3 19L15.8 6L11.8 5.8Z',
@@ -21,6 +22,8 @@ const paths = {
   talk: 'M2 3H22V16H12L6 22V16H2ZM6 7V9H18V7ZM6 11V13H14V11Z',
   meetup: 'M7 3L11 7.5L7 12L3 7.5ZM17 3L21 7.5L17 12L13 7.5ZM1 21L4 13L7 15L10 13L12 18L14 13L17 15L20 13L23 21Z',
   other: 'M12 1L23 12L12 23L1 12ZM12 5L5 12L12 19L19 12Z',
+  back: 'M10 4L2 12L10 20L12 18L7.4 13.4H22V10.6H7.4L12 6Z',
+  discard: 'M4 2L12 9.8L20 2L22 4L14.2 12L22 20L20 22L12 14.2L4 22L2 20L9.8 12L2 4Z',
   date: 'M6 1H8.5V4H15.5V1H18V4H22V22H2V4H6ZM4.2 9V19.8H19.8V9Z',
   duplicate:
     'M2 2H15V6H22V22H8V17H2ZM4.2 4.2V14.8H8V6H12.8V4.2ZM13.9 9.5V12.9H10.5V15.1H13.9V18.5H16.1V15.1H19.5V12.9H16.1V9.5Z',
@@ -33,7 +36,7 @@ const paths = {
 
 export type IconName = keyof typeof paths;
 
-/** Always beside its words: a screen reader does not name it. */
+/** Always beside its words, or in something with a name: a screen reader does not name it. */
 export function Icon({ name }: { name: IconName }) {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentcolor" aria-hidden="true">
