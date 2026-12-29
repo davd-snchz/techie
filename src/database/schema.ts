@@ -194,7 +194,6 @@ export const post = pgTable(
     uniqueIndex('post_opportunity_unique').on(table.opportunityId),
     index('post_user_id').on(table.userId, table.publishedAt),
     index('post_published_at').on(table.publishedAt, table.id),
-    index('post_last_day').on(lastDayOf(table)),
     // A link can be too long for the usual kind of index.
     index('post_comparable_link').using('hash', table.comparableLink),
     ...contentChecks('post', table),

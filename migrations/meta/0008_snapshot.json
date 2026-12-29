@@ -1,5 +1,5 @@
 {
-  "id": "57a56221-f540-4f21-bed6-ff5ebd915e3c",
+  "id": "1f46a878-5d32-4d9c-a823-b38cd7664142",
   "prevId": "26313d6d-4d14-4dcb-8f4e-c2cee96dba17",
   "version": "7",
   "dialect": "postgresql",
@@ -628,21 +628,6 @@
               "expression": "id",
               "isExpression": false,
               "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "post_last_day": {
-          "name": "post_last_day",
-          "columns": [
-            {
-              "expression": "(coalesce(\"closes_on\", \"ends_on\", \"starts_on\"))",
-              "asc": true,
-              "isExpression": true,
               "nulls": "last"
             }
           ],

@@ -36,5 +36,4 @@ ALTER TABLE "post" ADD CONSTRAINT "post_opportunity_id_opportunity_id_fk" FOREIG
 CREATE UNIQUE INDEX "post_opportunity_unique" ON "post" USING btree ("opportunity_id");--> statement-breakpoint
 CREATE INDEX "post_user_id" ON "post" USING btree ("user_id","published_at");--> statement-breakpoint
 CREATE INDEX "post_published_at" ON "post" USING btree ("published_at","id");--> statement-breakpoint
-CREATE INDEX "post_last_day" ON "post" USING btree ((coalesce("closes_on", "ends_on", "starts_on")));--> statement-breakpoint
 CREATE INDEX "post_comparable_link" ON "post" USING hash ("comparable_link");
