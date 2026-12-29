@@ -27,17 +27,26 @@ type Loaded = FeedPage & {
   open: string | null;
 };
 
+type Left = Loaded & {
+  reader: string | null;
+  /** Whether it was under the preview of a Post. */
+  adding: boolean;
+};
+
 /**
  * How someone left the list, only in their browser and until they load the page again. So it is as long as it was
  * on coming back from a Post, or from adding one, wherever they were in it.
  */
-let left: (Loaded & { reader: string | null }) | undefined;
-const remember = (list: Loaded, reader: string | null) => void (left = { ...list, reader });
+let left: Left | undefined;
+const remember = (list: Left) => void (left = list);
 
-/** The list from its first page, and what had been asked for after it if it still goes on from there. */
-function goOn(first: FeedPage, reader: string | null): Loaded {
+/**
+ * The list from its first page, and what had been asked for after it if they come back. Then Next.js draws the same
+ * first page, except around adding a Post. On going to the Feed again it starts afresh, without what is no longer there.
+ */
+function goOn(first: FeedPage, reader: string | null, isBack: boolean): Loaded {
   const start = { ...first, first, shown: pageSize, open: null };
-  if (left?.reader !== reader) return start;
+  if (left?.reader !== reader || !(isBack || left.adding || left.first === first)) return start;
   const { posts, more, shown, open } = left;
   const end = posts.findIndex(({ id }) => id === first.posts.at(-1)?.id);
   if (end === -1 || !first.more) return { ...start, open };
@@ -54,21 +63,24 @@ type Props = {
   /** What they have in their Timeline of each Post, and the one that they have just added. */
   copies: Copies;
   added: string | null;
+  /** Whether it is under the preview of a Post. */
+  adding: boolean;
   /** What to say if all of them turn out to have passed for whoever looks. */
   nothing: React.ReactNode;
 };
 
 /** The Posts, as a list on a wide screen and as thin rows on a phone: the styles leave the one that fits. */
-export function PostList({ first, now, reader, timeZone, copies, added, nothing }: Props) {
+export function PostList({ first, now, reader, timeZone, copies, added, adding, nothing }: Props) {
   const t = useTranslations('Feed');
   const viewer = useViewer(now, timeZone);
-  const [last, setLast] = useState(() => goOn(first, reader));
+  const isBack = adding || !!added;
+  const [last, setLast] = useState(() => goOn(first, reader, isBack));
   const [failed, setFailed] = useState(false);
   const list = useRef<HTMLUListElement>(null);
   /** Where the next Posts begin, to go on reading from there. */
   const goTo = useRef<number | null>(null);
 
-  const loaded = last.first === first ? last : goOn(first, reader);
+  const loaded = last.first === first ? last : goOn(first, reader, isBack);
   const { posts, more, shown, open } = loaded;
   const ahead = posts.filter((post) => (viewer ? isAhead(post, viewer.now, viewer.timeZone) : aheadEverywhere(post, now)));
   const inSight = ahead.slice(0, shown);
@@ -80,6 +92,8 @@ export function PostList({ first, now, reader, timeZone, copies, added, nothing 
     goTo.current = null;
   }, [last]);
 
+  useEffect(() => remember({ ...loaded, reader, adding }));
+
   // The button that was pressed is no longer there, and what replaces it says that it was added.
   useEffect(() => {
     if (!added) return;
@@ -87,11 +101,6 @@ export function PostList({ first, now, reader, timeZone, copies, added, nothing 
     // One of them is not in sight, and does not get the focus.
     for (const link of all) link.focus({ preventScroll: true });
   }, [added]);
-
-  function change(next: Loaded) {
-    remember(next, reader);
-    setLast(next);
-  }
 
   async function showMore() {
     const lastOne = posts.at(-1);
@@ -103,7 +112,7 @@ export function PostList({ first, now, reader, timeZone, copies, added, nothing 
         next = { ...next, posts: [...posts, ...page.posts], more: page.more };
       }
       goTo.current = inSight.length;
-      change(next);
+      setLast(next);
       setFailed(false);
     } catch {
       setFailed(true);
@@ -122,7 +131,7 @@ export function PostList({ first, now, reader, timeZone, copies, added, nothing 
               viewer={viewer}
               copy={copies[post.id]}
               isOpen={post.id === open}
-              toggle={() => change({ ...loaded, open: post.id === open ? null : post.id })}
+              toggle={() => setLast({ ...loaded, open: post.id === open ? null : post.id })}
             />
           </li>
         ))}

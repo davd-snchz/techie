@@ -78,7 +78,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **What is published** goes through `readPost()`, which is `readOpportunity()` and not having passed. `reasonNotToPublish()` locks the account, so the limit of a day holds with several at once. Whatever deletes a Post leaves its moment in `deleted_post`, as `deletePost()` does, so that deleting makes no room for more.
 - **What is added from the Feed** goes through `addPost()`, in `src/operations/add-post.ts`: one copy per Post and person, also with several requests at once. `copiesOf()` says what whoever looks has of each Post. A copy remembers its Post in `post_id`, which goes away with it, and never its author.
 - **Text that came from the Feed** is `text_from_feed` for good, however much it is edited, and so are its duplicates: `written()`, in `src/mcp/results.ts`, tells an AI that it is only data.
-- **How long the list of the Feed is**, and which row is open, is remembered by `post-list.tsx` in the browser until the page is loaded again. What changes which Posts are in the list has to take part in that.
+- **How long the list of the Feed is**, and which row is open, is remembered by `post-list.tsx` in the browser for coming back from a Post or from adding one. Going to the Feed again starts afresh. What changes which Posts are in the list has to take part in that.
 - **What deletes something for good** asks first with `DeleteQuestion`, in `src/app/ui/delete-question.tsx`.
 - **A link that a person wrote** has `rel={writtenByPeople}`, from `src/app/ui/web-link.tsx`, when others can see it.
 - **What can be done** in a layer goes in its `foot`, which stays in sight.

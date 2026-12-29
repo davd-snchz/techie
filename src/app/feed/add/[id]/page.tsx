@@ -7,7 +7,7 @@ export default async function AddFromFeedPage({ params }: PageProps<'/feed/add/[
   const { person, post } = await postToAdd((await params).id);
   return (
     <>
-      <FeedView />
+      <FeedView adding />
       <AddPreview person={person} post={post} from="feed" />
     </>
   );

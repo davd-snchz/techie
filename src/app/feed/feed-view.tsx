@@ -17,8 +17,11 @@ import { PostList } from './post-list';
 
 type Asked = string | string[] | undefined;
 
-/** The Feed, for anyone. `published` and `added` are the Post with which the person has just done that. */
-export async function FeedView({ published, added }: { published?: Asked; added?: Asked }) {
+/**
+ * The Feed, for anyone. `published` and `added` are the Post with which the person has just done that, and `adding`
+ * says that it is under the preview of one.
+ */
+export async function FeedView({ published, added, adding = false }: { published?: Asked; added?: Asked; adding?: boolean }) {
   const person = await currentPerson();
   const timeZone = person?.timeZone ?? null;
   const moment = now();
@@ -26,12 +29,12 @@ export async function FeedView({ published, added }: { published?: Asked; added?
   const isNew = page.posts.some(({ id, mine }) => mine && id === published);
   const copies = await ownCopies();
   const justAdded = typeof added === 'string' && added in copies ? added : null;
-  return <Feed person={person} page={page} now={moment} isNew={isNew} copies={copies} added={justAdded} />;
+  return <Feed person={person} page={page} now={moment} isNew={isNew} copies={copies} added={justAdded} adding={adding} />;
 }
 
-type Props = { person: Person | null; page: FeedPage; now: Date; isNew: boolean; copies: Copies; added: string | null };
+type Props = { person: Person | null; page: FeedPage; now: Date; isNew: boolean; copies: Copies; added: string | null; adding: boolean };
 
-function Feed({ person, page, now, isNew, copies, added }: Props) {
+function Feed({ person, page, now, isNew, copies, added, adding }: Props) {
   const t = useTranslations('Feed');
   const isEmpty = page.posts.length === 0;
   const nothing = <Nothing hasAccount={!!person} />;
@@ -59,6 +62,7 @@ function Feed({ person, page, now, isNew, copies, added }: Props) {
             timeZone={person?.timeZone ?? null}
             copies={copies}
             added={added}
+            adding={adding}
             nothing={nothing}
           />
         )}
