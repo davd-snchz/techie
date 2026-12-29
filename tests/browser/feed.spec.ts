@@ -2,12 +2,13 @@ import { expect, test, type Browser, type BrowserContextOptions, type Locator, t
 import tokens from '../../brand/tokens.json' with { type: 'json' };
 import { signUp } from './account';
 import { rgb } from './colour';
+import { visitorAt } from './known-proxy';
 
 const red = rgb(tokens.color.edge.$value);
 const inMadrid = { locale: 'en-GB', timezoneId: 'Europe/Madrid' };
 const phone = { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true };
 
-test.use(inMadrid);
+test.use({ ...inMadrid, ...visitorAt('198.51.100.58') });
 // Everyone sees the same Feed, so these go one after another, and no other file publishes.
 test.describe.configure({ mode: 'serial' });
 
