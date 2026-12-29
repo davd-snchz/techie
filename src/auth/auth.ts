@@ -4,12 +4,15 @@ import { emailOTP } from 'better-auth/plugins';
 import type { Database } from '@/database/client';
 import * as schema from '@/database/schema';
 import { visitorIpHeader } from '@/rules/visitor-ip';
+import { aiSettings, type AiSettings } from './ai-settings';
 import { codesByBrowser } from './code-key';
 import { codeSettings, type CodeSettings } from './code-settings';
+import { connectedAis, failedPath, type ReadProgram } from './connected-ais';
 import { googleProvider, googleSignIn, type GoogleClient } from './google';
 import { heldAccounts, refuseAccountsNotFinished } from './held-account';
 import { keyedHash } from './keyed-hash';
 import { recentSessions } from './recent-session';
+import { slidingLimit } from './sliding-limit';
 
 const minute = 60;
 const hour = 60 * minute;
@@ -28,10 +31,14 @@ export type AuthSettings = {
   codes?: Partial<CodeSettings>;
   /** Who Techie is for Google. Without it, Techie does not offer to sign in with Google. */
   google?: GoogleClient | undefined;
+  /** The limits of the Connected AIs, where they are not the usual ones. */
+  ais?: Partial<AiSettings>;
+  /** How to read what a program publishes about itself. By default, from the public internet and nowhere else. */
+  readProgram?: ReadProgram;
 };
 
 /** Better Auth as Techie uses it, with what the operations of signing in need beside it. */
-export function createAuth({ database, secret, publicUrl, codes, google }: AuthSettings) {
+export function createAuth({ database, secret, publicUrl, codes, google, ais, readProgram }: AuthSettings) {
   const hash = keyedHash(secret);
   const { withCodesOf, codeKey, codeOfNobody } = codesByBrowser();
 
@@ -66,6 +73,9 @@ export function createAuth({ database, secret, publicUrl, codes, google }: AuthS
     // What waits for the answer of Google travels sealed in the browser, not in a table.
     account: { storeStateStrategy: 'cookie' },
     advanced: { ipAddress: { ipAddressHeaders: [visitorIpHeader] } },
+    // Its limits are not used: see `slidingLimit`.
+    rateLimit: { enabled: false },
+    onAPIError: { errorURL: publicUrl + failedPath },
     plugins: [
       emailOTP({
         otpLength: 6,
@@ -79,16 +89,21 @@ export function createAuth({ database, secret, publicUrl, codes, google }: AuthS
       heldAccounts(),
       googleSignIn(),
       recentSessions(),
+      ...connectedAis(publicUrl, readProgram),
     ],
   });
 
+  const { callsPerMinute, registrationsPerVisitorHour } = { ...aiSettings, ...ais };
   return {
     database,
+    publicUrl,
     hash,
     withCodesOf,
     better,
     codes: { ...codeSettings, ...codes },
     offersGoogle: google !== undefined,
+    aiCalls: slidingLimit({ atMost: callsPerMinute, within: minute * 1000 }),
+    aiRegistrations: slidingLimit({ atMost: registrationsPerVisitorHour, within: hour * 1000 }),
   };
 }
 

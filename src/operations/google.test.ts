@@ -20,10 +20,10 @@ const ada: GoogleAccount = {
   picture: 'https://lh3.googleusercontent.example/ada',
 };
 
-/** Every row of every table. */
+/** Every row of every table, except the address of `/mcp`, which is always written. */
 async function everythingStored({ database }: Auth): Promise<string[]> {
   const query = async (text: string) => (await database.$client.query<{ found: string }>(text)).rows.map(({ found }) => found);
-  const tables = await query("select tablename as found from pg_tables where schemaname = 'public'");
+  const tables = await query("select tablename as found from pg_tables where schemaname = 'public' and tablename <> 'oauth_resource'");
   expect(tables).toContain('user');
   return (await Promise.all(tables.map((table) => query(`select row::text as found from "${table}" row`)))).flat();
 }

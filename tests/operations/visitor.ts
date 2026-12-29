@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { solveChallenge } from 'altcha-lib';
 import { deriveKey } from 'altcha-lib/algorithms/pbkdf2';
-import { createAuth, type Auth } from '@/auth/auth';
+import { createAuth, type Auth, type AuthSettings } from '@/auth/auth';
 import type { CodeSettings } from '@/auth/code-settings';
 import { codeChallenge } from '@/operations/code-challenge';
 import { finishGoogle, startGoogle } from '@/operations/google';
@@ -13,13 +13,15 @@ import { createTestDatabase } from './database';
 /** Almost no work, and no limits in the way of a test that is about something else. */
 const easy = { perMinute: 1000, perHour: 1000, perDay: 1000, perVisitorHour: 1000, emailsPerDay: 10_000, work: 2 };
 
-export async function createTestAuth(codes: Partial<CodeSettings> = easy): Promise<Auth> {
-  return authOver(await createTestDatabase(), codes);
+type Different = Partial<Pick<AuthSettings, 'ais' | 'readProgram'>>;
+
+export async function createTestAuth(codes: Partial<CodeSettings> = easy, different: Different = {}): Promise<Auth> {
+  return authOver(await createTestDatabase(), codes, different);
 }
 
-export function authOver(database: Auth['database'], codes: Partial<CodeSettings> = easy): Auth {
+export function authOver(database: Auth['database'], codes: Partial<CodeSettings> = easy, different: Different = {}): Auth {
   const secret = 'only-for-the-tests-and-long-enough';
-  return createAuth({ database, secret, publicUrl: 'https://techie.example', codes, google: googleClient });
+  return createAuth({ database, secret, publicUrl: 'https://techie.example', codes, google: googleClient, ...different });
 }
 
 /** A browser that keeps what Techie gives it, as the pages do with cookies. */

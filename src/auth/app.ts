@@ -1,4 +1,5 @@
 import { appDatabase } from '@/database/app';
+import { aiSettingsIn } from './ai-settings';
 import { createAuth, type Auth } from './auth';
 import { codeSettingsIn } from './code-settings';
 import type { GoogleClient } from './google';
@@ -14,6 +15,7 @@ export function appAuth(): Auth {
     publicUrl: publicUrl(),
     codes: codeSettingsIn(process.env),
     google: googleClient(),
+    ais: aiSettingsIn(process.env),
   }));
 }
 
