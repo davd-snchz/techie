@@ -47,6 +47,10 @@ The same **Opportunities** as the **Timeline**, shown as **Stars** around the **
 One date of an **Opportunity** in the **Galaxy**. The closer it is to the **Black Hole**, the less time is left. A thread joins the **Stars** of one **Opportunity**.
 _Avoid_: Point, node
 
+**Arm**:
+One of the four golden curves of the **Galaxy**. Each holds a fixed group of **Categories**: study (scholarship, course), work (internship, job), compete (hackathon, other) and meet (conference or talk, meetup). All the **Stars** of an **Opportunity** are on the same one.
+_Avoid_: Branch, line, spiral
+
 **Black Hole**:
 The centre of the **Galaxy**, which stands for now. It holds the **Opportunities** that have passed.
 
