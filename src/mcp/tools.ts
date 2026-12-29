@@ -8,6 +8,8 @@ import type { Person } from '@/operations/sign-in';
 import { isCalendarDay } from '@/rules/day';
 import { categories, statuses } from '@/rules/opportunity';
 import { draftOf, writtenOpportunity } from './opportunity-fields';
+import { alreadySaid, toolProblem } from './opportunity-problems';
+import { readable } from './reading';
 import { failure, foundResult, opportunityResult, result } from './results';
 
 /** What an AI reads about Techie before any tool. */
@@ -94,13 +96,13 @@ Dates must be the ones of the source:
 
 Keep the title as in the source. Write the description in the person's language. Leave "status" out unless the person \
 asks for one.`,
-      inputSchema: writtenOpportunity,
+      inputSchema: readable(writtenOpportunity),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    counted(async (written) => {
-      const created = await createFromAi(database, person, draftOf(written), now);
+    counted(async ({ written, misshapen }) => {
+      const created = await createFromAi(database, person, { draft: draftOf(written), complete: misshapen.length === 0 }, now);
       if (created.is === 'created') return result(opportunityResult(created.opportunity, seen));
-      return failure(...created.problems.map(({ field, code }) => ({ code, field, what_to_do: code })));
+      return failure(...misshapen, ...created.problems.map(toolProblem).filter((problem) => !alreadySaid(problem, misshapen)));
     }),
   );
 }

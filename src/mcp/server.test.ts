@@ -231,6 +231,69 @@ describe('create_opportunity', () => {
     }
     expect(titles(await ai.use('find_opportunities'))).toEqual(['With application_window', 'With event']);
   });
+
+  test('says all that is wrong at once, with where it is and what to do, and saves nothing', async () => {
+    const { ai } = await someone(await start(), 'Ada');
+    const wrong = async (given: Record<string, unknown>) => {
+      const { failed, answer } = await ai.use('create_opportunity', given);
+      expect(failed).toBe(true);
+      for (const { what_to_do: advice } of answer.errors) expect(advice).toMatch(/^[A-Z].+\.$/);
+      return answer.errors.map(({ field, code }: { field: string; code: string }) => `${field}: ${code}`);
+    };
+
+    expect(await wrong({})).toEqual(['title: title_missing', 'application_window: dates_missing']);
+    expect(
+      await wrong({
+        title: 'x'.repeat(121),
+        application_window: { opens: { date: '2027-02-30' } },
+        event: { starts: { date: '2027-05-02', time: '9:00', time_zone: 'Madrid' }, ends: { date: '2027-05-01' } },
+        link: 'example.org',
+        category: 'grant',
+        mode: 'remote',
+        description: 'x'.repeat(2001),
+      }),
+    ).toEqual([
+      'title: title_too_long',
+      'application_window.opens.date: not_a_date',
+      'application_window.closes: closing_missing',
+      'event.starts.time: not_a_time',
+      'event.starts.time_zone: not_a_time_zone',
+      'link: not_a_link',
+      'category: not_a_category',
+      'mode: not_a_mode',
+      'description: description_too_long',
+    ]);
+    expect(await wrong({ title: 'Backwards', application_window: { opens: { date: '2027-05-02' }, closes: { date: '2027-05-01' } } })).toEqual([
+      'application_window.closes: closes_before_opening',
+    ]);
+    // What has another shape does not hide the rest, and is said once.
+    expect(
+      await wrong({
+        title: 7,
+        deadline: '2027-03-15',
+        application_window: { closes: '2027-03-15', until: '2027-03-15' },
+        event: { starts: { date: 20270501 }, ends: { date: '2027-06-31' } },
+        status: 'done',
+      }),
+    ).toEqual([
+      'title: wrong_type',
+      'application_window.closes: wrong_type',
+      'application_window.until: unknown_field',
+      'event.starts.date: wrong_type',
+      'status: not_a_status',
+      'deadline: unknown_field',
+      'event.ends.date: not_a_date',
+    ]);
+    expect(await wrong({ title: 'As text', event: '2027-03-15' })).toEqual(['event: wrong_type']);
+    expect((await ai.use('find_opportunities', { include_passed: true })).answer.total).toBe(0);
+  });
+
+  test('takes null as something that is not there', async () => {
+    const { ai } = await someone(await start(), 'Ada');
+    const window = { opens: null, closes: { date: '2027-03-20', time: null, time_zone: null } };
+    const { answer } = await ai.use('create_opportunity', { title: 'Grant', application_window: window, event: null, link: null, category: null, status: null });
+    expect(answer).toMatchObject({ status: 'pending', application_window: { opens: null, closes: { date: '2027-03-20' } }, event: null });
+  });
 });
 
 test('the AI of one person cannot reach what is of another', async () => {

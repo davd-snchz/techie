@@ -1,0 +1,62 @@
+import type { StandardSchemaWithJSON } from '@modelcontextprotocol/server';
+import * as z from 'zod';
+import type { ToolProblem } from './results';
+
+/** What an AI has written, without what has another shape, and what to say about that. */
+export type Read<Written> = { written: Written; misshapen: ToolProblem[] };
+
+/**
+ * Lets a tool say by itself what is wrong in what it is given. If the SDK did, it would stop at the shape and the
+ * rules would never see the rest. A schema for this has nothing that is compulsory: see `described`.
+ */
+export function readable<Schema extends z.ZodObject>(schema: Schema): StandardSchemaWithJSON<z.input<Schema>, Read<z.output<Schema>>> {
+  const { jsonSchema, vendor } = schema['~standard'];
+  return { '~standard': { version: 1, vendor, jsonSchema, validate: (given) => ({ value: read(schema, given) }) } };
+}
+
+/** An object that tells the AI which fields it needs, but does not refuse it without them: that is for the rules. */
+export const described = <Fields extends z.ZodRawShape>(needed: (keyof Fields & string)[], fields: Fields) =>
+  z.strictObject(fields).meta({ required: needed });
+
+function read<Schema extends z.ZodObject>(schema: Schema, given: unknown): Read<z.output<Schema>> {
+  const kept = withoutNulls(given);
+  const first = schema.safeParse(kept);
+  if (first.success) return { written: first.data, misshapen: [] };
+
+  const misshapen = first.error.issues.flatMap((issue) => {
+    const path = issue.path.map(String);
+    if (issue.code !== 'unrecognized_keys') return [{ path, ...whatIsWrong(issue) }];
+    return issue.keys.map((key) => ({ path: [...path, key], code: 'unknown_field', what_to_do: 'Leave it out: the tool has no such field.' }));
+  });
+  for (const { path } of misshapen) remove(kept, path);
+  return {
+    written: schema.parse(kept),
+    misshapen: misshapen.map(({ path, code, what_to_do }) => ({ code, field: path.join('.'), what_to_do })),
+  };
+}
+
+function whatIsWrong(issue: z.core.$ZodIssue): Omit<ToolProblem, 'field'> {
+  if (issue.code === 'invalid_value') return { code: `not_a_${String(issue.path.at(-1))}`, what_to_do: `Send one of: ${issue.values.join(', ')}.` };
+  const expected = issue.code === 'invalid_type' ? issue.expected : '';
+  return { code: 'wrong_type', what_to_do: shapes[expected] ?? 'Send it as the tool describes.' };
+}
+
+const shapes: Record<string, string> = {
+  string: 'Send it as text, in quotes.',
+  boolean: 'Send true or false, without quotes.',
+  object: 'Send it as an object with the fields that the tool describes.',
+};
+
+/** A copy where `null` is the same as nothing, as many AIs write it. */
+function withoutNulls(given: unknown): unknown {
+  if (!isObject(given)) return given;
+  return Object.fromEntries(Object.entries(given).flatMap(([key, value]) => (value === null ? [] : [[key, withoutNulls(value)]])));
+}
+
+function remove(from: unknown, [key, ...rest]: string[]): void {
+  if (!isObject(from) || key === undefined) return;
+  if (rest.length > 0) remove(from[key], rest);
+  else delete from[key];
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
