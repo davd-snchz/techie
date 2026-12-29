@@ -149,4 +149,4 @@ function given<Changes extends object>(changes: Changes): { [Key in keyof Change
   return Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined)) as ReturnType<typeof given<Changes>>;
 }
 
-const fromRow = (row: typeof opportunity.$inferSelect): Opportunity => ({ id: row.id, status: row.status, ...contentOf(row) });
+export const fromRow = (row: typeof opportunity.$inferSelect): Opportunity => ({ id: row.id, status: row.status, ...contentOf(row) });

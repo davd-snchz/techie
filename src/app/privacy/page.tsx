@@ -28,6 +28,7 @@ function Privacy({ name, email, google }: { name: string; email: string; google:
           <li>{t('opportunities')}</li>
           <li>{t('posts')}</li>
           <li>{t('sessions')}</li>
+          <li>{t('connectedAis')}</li>
           <li>{t('codes')}</li>
         </ul>
       </section>
@@ -42,6 +43,7 @@ function Privacy({ name, email, google }: { name: string; email: string; google:
           <dt>Backblaze</dt>
           <dd>{t('backblaze')}</dd>
         </dl>
+        <p>{t('yourAi')}</p>
       </section>
       <section className={styles.part}>
         <h2>{t('cookies')}</h2>

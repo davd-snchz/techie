@@ -1,0 +1,72 @@
+.passed > [role='status']:not(:empty) {
+  margin-bottom: var(--space-4);
+}
+
+.list {
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) 0;
+}
+
+.list li:first-child {
+  padding-top: 0;
+}
+
+.list li + li {
+  border-top: var(--border-hairline) solid var(--role-border);
+}
+
+.words {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.words a {
+  display: block;
+  /* 44 px to touch with one line, and the same air with more. */
+  padding: calc((44px - 1lh) / 2) 0;
+  font-family: var(--font-family-display);
+  font-size: 18px;
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.words a:hover {
+  text-decoration: underline;
+}
+
+.when {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.when svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.date {
+  color: var(--role-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-meta);
+}
+
+.question {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}

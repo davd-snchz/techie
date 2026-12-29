@@ -23,7 +23,8 @@ const app = spawn(process.execPath, ['--import', './tests/browser/pretend-google
     CONTROLLER_NAME: 'David',
     CONTACT_EMAIL: 'privacy@example.com',
     VISITOR_IP_HEADER: 'X-Test-Visitor',
-    TRUSTED_PROXY: knownProxy,
+    // From 127.0.0.1 come the browsers themselves: `visitorAt` gives some of them an IP of their own.
+    TRUSTED_PROXY: `${knownProxy} 127.0.0.1`,
     // The clock is stopped, so a minute never passes. The limits of an IP are the usual ones.
     CODES_PER_MINUTE: '10',
     CODES_PER_HOUR: '30',

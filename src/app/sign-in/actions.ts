@@ -1,14 +1,13 @@
 'use server';
 
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale } from 'next-intl/server';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { after } from 'next/server';
 import { appAuth } from '@/auth/app';
 import { now } from '@/clock';
-import { NotSent, sendEmail } from '@/mail/app';
+import { NotSent } from '@/mail/app';
 import { codeChallenge } from '@/operations/code-challenge';
-import { startGoogle } from '@/operations/google';
+import { startGoogle } from '@/operations/google-trip';
 import {
   askForCode,
   createAccount,
@@ -17,10 +16,10 @@ import {
   type AccountProblems,
   type AskedForCode,
 } from '@/operations/sign-in';
-import { publicUrl } from '@/public-url';
 import { returnPath } from '@/rules/return-path';
 import { browserSecret, forget, keep, keepSession, read } from './cookies';
-import { linkPath, step } from './steps';
+import { afterAnswering, almostOut, emailCode } from './emails';
+import { step } from './steps';
 
 /** Leads to Google, which sends the person back to `/api/auth/callback/google`. */
 export async function continueWithGoogle(form: FormData): Promise<void> {
@@ -32,6 +31,7 @@ export async function continueWithGoogle(form: FormData): Promise<void> {
 }
 
 type Sent = Extract<AskedForCode, 'sent' | 'sent-if-account'>;
+/** Why no code has left, in the words of `SignIn`. */
 export type SendProblem = Exclude<AskedForCode, Sent | 'no-work'> | 'not-sent';
 export type EmailAnswer = { email: string; problem: SendProblem };
 
@@ -61,7 +61,7 @@ async function send(email: string, work: string): Promise<Sent | SendProblem> {
   const [known, pass] = [await read('known'), await read('pass')];
   const asked = { email, browser, known, pass, work, headers: await headers(), now: now() };
   try {
-    const answer = await askForCode(appAuth(), asked, { sendCode: emailCode, almostOut: emailDavid, afterAnswering });
+    const answer = await askForCode(appAuth(), asked, { sendCode: emailCode('sign-in'), almostOut, afterAnswering });
     if (answer === 'sent') await forget('onlyAccounts');
     if (answer === 'sent-if-account') await keep('onlyAccounts', 'yes');
     return answer === 'no-work' ? 'not-sent' : answer;
@@ -129,30 +129,6 @@ async function open({ cookies, known }: { cookies: string[]; known: string }, fo
   await forget('held');
   await forget('google');
   redirect(returnPath(form.get('next')));
-}
-
-/** Written in the language of the page, which is the one the person is reading. */
-async function emailCode(to: string, { code, pass }: { code: string; pass: string }): Promise<void> {
-  const t = await getTranslations('CodeEmail');
-  const link = `${publicUrl()}${linkPath}?${new URLSearchParams({ pass })}`;
-  await sendEmail({ to, subject: t('subject', { code }), text: t('text', { code, link }) });
-}
-
-/** In Spanish, which is what David reads. */
-async function emailDavid(percentage: number): Promise<void> {
-  const t = await getTranslations({ locale: 'es', namespace: 'AlmostOutEmail' });
-  const to = process.env.ALERT_EMAIL;
-  if (!to) return console.warn(`${percentage}% of the emails of the day have been sent, and ALERT_EMAIL is not set`);
-  await sendEmail({ to, subject: t('subject', { percentage }), text: t('text', { percentage }) });
-}
-
-/** What fails here has already been written in the logs, and there is nobody waiting to be told. */
-function afterAnswering(run: () => Promise<void>): void {
-  after(() =>
-    run().catch((error: unknown) => {
-      if (!(error instanceof NotSent)) throw error;
-    }),
-  );
 }
 
 function text(form: FormData, field: string): string {

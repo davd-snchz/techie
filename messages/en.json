@@ -89,7 +89,15 @@
     "email": "Email",
     "saveName": "Save name",
     "saved": "Saved.",
-    "recovery": "Nobody can recover an account by hand. If you lose this email, you lose the account, so link a second way in.",
+    "recovery": "Nobody can recover an account by hand. {second, select, linked {If you lose this email, you can still sign in with Google and change it.} possible {If you lose this email, you lose the account, so link a second way in.} other {If you lose this email, you lose the account. If you are going to stop using it, change it first.}}",
+    "changeEmail": "Change email",
+    "emailChanged": "Changed. We have told your previous address and signed out your other devices.",
+    "google": "Google",
+    "googleLinked": "You can also sign in with Google.",
+    "googleNotLinked": "Link a Google account to have a second way in. Its address can be another one.",
+    "linkGoogle": "Link a Google account",
+    "linkAnother": "Link another account",
+    "googleNowLinked": "Linked. From now on it also opens your account.",
     "language": "Language",
     "dayOrNight": "Day or night",
     "by-view": "By view",
@@ -114,7 +122,38 @@
     },
     "opportunities": "Your Opportunities",
     "discarded": "Discarded",
-    "signOut": "Sign out"
+    "devices": "Devices",
+    "device": "{known, select, both {{browser} on {system}} browser {{browser}} system {{system}} other {Unknown device}}",
+    "thisDevice": "This device",
+    "deviceDates": "Signed in on {signedIn}. Last used on {lastUsed}.",
+    "signOut": "Sign out",
+    "signOutDevice": "Sign out {device}",
+    "signOutOthers": "Sign out the others"
+  },
+  "WaysIn": {
+    "change-email": "Change your email",
+    "link-google": "Link a Google account",
+    "first": "First, prove that it is you. Being signed in is not enough, because someone else could be using your session.",
+    "over": "That proof no longer works. Prove again that it is you.",
+    "sendTo": "We can send a code to <strong>{email}</strong>, which is your email now.",
+    "toChange": "To change the email of your account, we have sent a code to <strong>{email}</strong>. It works for 10 minutes, in this browser.",
+    "toLink": "To link a Google account, we have sent a code to <strong>{email}</strong>. It works for 10 minutes, in this browser.",
+    "toNew": "To check that it is yours, we have sent a code to <strong>{email}</strong>. It works for 10 minutes, in this browser.",
+    "newEmail": "New email",
+    "newEmailMeans": "We send it a code. Until you type it, your email is still {email}.",
+    "send": "Send code",
+    "otherWay": "Prove it in another way",
+    "same": "That is already your email.",
+    "taken": "That address already has another Techie account. Use a different one, or sign in to that account and delete it first.",
+    "few-left": "Techie can only send a few more codes today. Open in this browser the link of any email with a code sent to that address and ask again, or come back tomorrow.",
+    "none-left": "Techie cannot send more codes today. Come back tomorrow.",
+    "choose": "Now choose the Google account that you want to link. We only keep the number that identifies it.",
+    "google": {
+      "failed": "That did not work with Google. Try again.",
+      "other-google": "That Google account is not linked to this account. Choose one that is, or use a code.",
+      "of-another": "That Google account already opens another Techie account. Choose a different one.",
+      "already-linked": "That Google account is already linked. Choose a different one."
+    }
   },
   "YourData": {
     "title": "Your data",
@@ -125,7 +164,7 @@
   "DeleteAccount": {
     "title": "Delete your account?",
     "whose": "This is the account of <strong>{publicName}</strong>, {email}.",
-    "what": "We delete your email, your Public Name, your settings, all your Opportunities, all your Posts in the Feed and your sessions on every device. It is immediate and permanent: nobody can bring it back.",
+    "what": "We delete your email, your Public Name, your settings, all your Opportunities, all your Posts in the Feed, the connections of your AIs and your sessions on every device. It is immediate and permanent: nobody can bring it back.",
     "delete": "Delete for good",
     "keep": "Keep my account",
     "again": "To delete it, you need to have signed in within the last 10 minutes. Sign in again and you will come back here.",
@@ -138,24 +177,46 @@
     "title": "Privacy",
     "controller": "{name} is the controller of your data in Techie. For anything about it, write to <email></email>.",
     "kept": "What we keep",
-    "account": "Your email, to send you codes and to write before deleting an account that nobody uses. Your Public Name, and when you last used Techie.",
+    "account": "Your email, to send you codes, to tell you if it changes and to write before deleting an account that nobody uses. Your Public Name, and when you last used Techie.",
     "google": "If you sign in with Google, the number that identifies your Google account. We do not ask for your name or photo. Google knows that you sign in to Techie.",
     "settings": "What you choose in Settings: language, day or night, and time zones.",
     "opportunities": "Your Opportunities, with all you write in them.",
     "posts": "What you publish in the Feed: a copy of the Opportunity, as you published it, and when.",
     "sessions": "Each session you have not closed: when it began, when you last used it, its browser and its IP address.",
+    "connectedAis": "Each AI you connect: its name, when you connected it and when it last used Techie. For an hour, the IP address from which a program asks to be connected, to limit how many do.",
     "codes": "For about a day, each code you ask for, with your email and IP address. They are scrambled so that nobody can read them, and only serve to check the code and limit how many are sent.",
     "seen": "Who can see it",
     "whoSees": "Anyone can see your Posts, with or without an account: what they say, your Public Name and when you published them. Never your email, nor what else is in your Timeline or what you did with it. Nobody else who uses Techie can see the rest. There are no ads, and no other company measures what you do. These three make Techie work:",
     "cloudflare": "Carries what travels between your browser and Techie.",
     "resend": "Sends our emails, so it sees your address and what they say.",
     "backblaze": "Keeps our backups, encrypted.",
+    "yourAi": "If you connect an AI, it sees your Opportunities and your time zone, and so does the company behind it. We do not tell it your name or your email.",
     "cookies": "Cookies",
     "onlyNeeded": "Only the ones Techie needs: to keep you signed in, to send you codes and to remember your language. None is for ads or to follow you.",
     "leaving": "How to take it or delete it",
-    "inSettings": "In <settings>Settings</settings> you can change it, download it and delete your account. The download is a JSON file with all of it, except the keys that keep you signed in.",
+    "inSettings": "In <settings>Settings</settings> you can change it, download it and delete your account. The download is a JSON file with all of it, except the keys that keep you signed in and your AIs connected.",
     "deleting": "Deleting your account is immediate and permanent. The backups still have it for about 4 weeks, until newer ones replace them.",
     "unused": "An account that nobody uses for 24 months is deleted too. We write to you at least 30 days before, and signing in once keeps it."
+  },
+  "Connect": {
+    "title": "Connect an AI to Techie",
+    "named": "It says it is <strong>{name}</strong>, and it wants to use the account of <strong>{publicName}</strong>, {email}.",
+    "unnamed": "It does not say its name, and it wants to use the account of <strong>{publicName}</strong>, {email}.",
+    "can": "It will be able to",
+    "canDo": "See, create and edit your Opportunities.",
+    "cannot": "It will not be able to",
+    "cannotDo": "Delete or publish them, see your email or change your account.",
+    "toSite": "The access is sent to <strong>{domain}</strong>.",
+    "onlySite": "Any AI can say any name. Connect only if you know that site and you have just come from it.",
+    "toProgram": "The access is sent to <strong>a program on this device</strong>, at {address}.",
+    "onlyProgram": "Techie cannot check which program it is. <strong>Connect only if you have just started it yourself.</strong>",
+    "lasts": "It stays connected until 90 days pass without using it.",
+    "connect": "Connect",
+    "cancel": "Cancel",
+    "over": "This request no longer works",
+    "overThen": "It was open for more than an hour, or its address is not complete. Go back to your AI and connect it again.",
+    "failed": "This AI cannot be connected",
+    "failedThen": "What it sent is not valid, so nothing has been connected. Go back to your AI and try again. If it happens again, the problem is in how that AI connects."
   },
   "TimeZoneOffer": {
     "label": "Time zone",
@@ -164,8 +225,27 @@
     "keep": "Keep {account} time"
   },
   "CodeEmail": {
-    "subject": "{code} is your Techie code",
-    "text": "{code}\n\nType it in the browser where you asked for it. It works for 10 minutes, once.\n\nIf you did not ask for it, you can ignore this email.\n\nIf Techie says that too many codes were asked for, open this link in the browser where you want to sign in, and ask again:\n{link}\n"
+    "tooMany": "If Techie says that too many codes were asked for, open this link in that same browser and ask again:\n{link}",
+    "sign-in": {
+      "subject": "{code} is your Techie code",
+      "text": "{code}\n\nType it in the browser where you asked for it. It works for 10 minutes, once.\n\nIf you did not ask for it, you can ignore this email."
+    },
+    "change-email": {
+      "subject": "{code} is your code to change your Techie email",
+      "text": "{code}\n\nType it in the browser where you asked for it, to change the email of your account. It works for 10 minutes, once.\n\nIf you did not ask for it, someone is signed in to your account. Without this code they cannot take it: do not give it to anyone, and sign out in Settings the devices that you do not recognise:\n{settings}"
+    },
+    "link-google": {
+      "subject": "{code} is your code to link Google to Techie",
+      "text": "{code}\n\nType it in the browser where you asked for it, to link a Google account to yours. It works for 10 minutes, once.\n\nIf you did not ask for it, someone is signed in to your account. Without this code they cannot take it: do not give it to anyone, and sign out in Settings the devices that you do not recognise:\n{settings}"
+    },
+    "new-email": {
+      "subject": "{code} is your code to use this email in Techie",
+      "text": "{code}\n\nType it in the browser where you asked for it, to make this address the email of your account. It works for 10 minutes, once.\n\nIf you did not ask for it, you can ignore this email, and do not give the code to anyone."
+    }
+  },
+  "EmailChangedEmail": {
+    "subject": "The email of your Techie account has changed",
+    "text": "{publicName}, this address no longer opens your Techie account. Your other devices have been signed out.\n\nIf it was you, there is nothing left to do.\n\nIf it was not you, {google, select, true {sign in with Google, change the email again and sign out the devices that you do not recognise:\n{settings}} other {someone else can probably read the emails of this address, so change its password. We cannot recover the account by hand.}}\n"
   },
   "Layer": {
     "close": "Close"
@@ -341,10 +421,13 @@
   },
   "Discarded": {
     "title": "Discarded",
-    "back": "Settings",
     "none": "Nothing is discarded.",
     "recover": "Recover",
     "recovered": "“{title}” is pending again."
+  },
+  "Passed": {
+    "title": "What has passed",
+    "none": "Nothing has passed."
   },
   "UnusedAccountEmail": {
     "subject": "Sign in before {day} to keep your Techie account",

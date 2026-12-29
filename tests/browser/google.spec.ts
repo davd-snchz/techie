@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
-import { acceptAtGoogle, refuseAtGoogle, type GoogleAccount } from '../google';
+import { expect, test } from '@playwright/test';
+import type { GoogleAccount } from '../google';
+import { pretendGoogle } from './google-page';
 import { codeIn, lastEmail } from './mail';
 
 const noether: GoogleAccount = {
@@ -9,26 +10,6 @@ const noether: GoogleAccount = {
   name: 'Amalie Emmy Noether',
   picture: 'https://lh3.googleusercontent.example/noether',
 };
-
-/** The page of Google, on its real address, with the two things that a person can do there. */
-async function pretendGoogle(page: Page, account: GoogleAccount) {
-  await page.route('https://accounts.google.com/**', (route) => {
-    const asked = route.request().url();
-    const link = (name: string, address: string) => `<a href="${address.replaceAll('&', '&amp;')}">${name}</a>`;
-    const body = link('Accept', acceptAtGoogle(asked, account)) + link('Cancel', refuseAtGoogle(asked));
-    return route.fulfill({ contentType: 'text/html', body });
-  });
-  // Pressed before the page has its JavaScript, the button works as a plain form, and the server answers with a
-  // redirect. Playwright does not let a test answer where a redirect leads, so here the browser goes by itself.
-  await page.route(/\/sign-in(\?|$)/, async (route) => {
-    if (route.request().method() !== 'POST') return route.continue();
-    const response = await route.fetch({ maxRedirects: 0 });
-    if (response.status() !== 303) return route.fulfill({ response });
-    const { location = '', ...headers } = response.headers();
-    const body = `<meta http-equiv="refresh" content="0;url=${location.replaceAll('&', '&amp;')}">`;
-    return route.fulfill({ status: 200, headers: { ...headers, 'content-type': 'text/html' }, body });
-  });
-}
 
 test('a new person signs up with Google and lands where they were going', async ({ page }) => {
   await pretendGoogle(page, noether);
@@ -111,6 +92,24 @@ test('Better Auth has no address of its own', async ({ request, baseURL }) => {
     ['POST', 'sign-in/email-otp'],
     ['POST', 'email-otp/send-verification-otp'],
     ['POST', 'email-otp/check-verification-otp'],
+    ['GET', 'token'],
+    ['GET', 'ok'],
+    ['GET', '.well-known/openid-configuration'],
+    ['GET', 'oauth2/userinfo'],
+    ['GET', 'oauth2/public-client'],
+    ['GET', 'oauth2/get-client'],
+    ['GET', 'oauth2/get-clients'],
+    ['GET', 'oauth2/get-consents'],
+    ['POST', 'oauth2/introspect'],
+    ['POST', 'oauth2/consent'],
+    ['POST', 'oauth2/continue'],
+    ['POST', 'oauth2/create-client'],
+    ['POST', 'oauth2/update-client'],
+    ['POST', 'oauth2/delete-client'],
+    ['POST', 'oauth2/client/rotate-secret'],
+    ['POST', 'oauth2/update-consent'],
+    ['POST', 'oauth2/delete-consent'],
+    ['POST', 'admin/oauth2/create-client'],
   ] as const;
   for (const [method, path] of closed) {
     const answer = await request.fetch(`/api/auth/${path}`, { method, headers: { origin: baseURL! }, ...(method === 'POST' && { data: {} }) });

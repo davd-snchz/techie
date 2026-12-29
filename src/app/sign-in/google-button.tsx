@@ -7,11 +7,16 @@ import { continueWithGoogle } from './actions';
 import styles from './google-button.module.css';
 import logo from './google-logo.png';
 
-/** Google says how it looks, and not the brand: https://developers.google.com/identity/branding-guidelines */
-export function GoogleForm({ next }: { next: string }) {
+/**
+ * Google says how it looks, and not the brand: https://developers.google.com/identity/branding-guidelines
+ * `sent` is what goes with the form.
+ */
+export function GoogleForm({ action = continueWithGoogle, sent }: { action?: (form: FormData) => Promise<void>; sent: Record<string, string> }) {
   return (
-    <form action={continueWithGoogle}>
-      <input type="hidden" name="next" value={next} />
+    <form action={action}>
+      {Object.entries(sent).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <GoogleButton />
     </form>
   );
