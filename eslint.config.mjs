@@ -35,7 +35,7 @@ export default defineConfig([
   ),
   layer(
     ['src/operations/**/*.ts'],
-    ['@/app/*', '@/i18n/*', '@/clock', '@/database/app', 'next', 'next/*', 'next-intl', 'next-intl/*', 'react'],
+    ['@/app/*', '@/i18n/*', '@/clock', '@/database/app', '@/auth/app', '@/mail/*', 'next', 'next/*', 'next-intl', 'next-intl/*', 'react'],
     'Operations do not know the edges: whoever calls them gives them what they need.',
   ),
 ]);
