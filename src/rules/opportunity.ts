@@ -12,6 +12,8 @@ export type Mode = (typeof modes)[number];
 
 export const titleLength = 120;
 export const descriptionLength = 2000;
+export const placeLength = 200;
+export const linkLength = 2000;
 
 /** A calendar day, such as `2027-03-06`, that ends at 23:59 in the zone of the person. */
 export type WholeDay = { date: string };
@@ -52,7 +54,7 @@ export type OpportunityDraft = {
 
 /** What prevents saving. `dates` is for the lack of any. */
 export type Problem = {
-  field: 'title' | 'dates' | 'opens' | 'closes' | 'starts' | 'ends' | 'link' | 'category' | 'mode' | 'description';
+  field: 'title' | 'dates' | 'opens' | 'closes' | 'starts' | 'ends' | 'link' | 'category' | 'mode' | 'place' | 'description';
   code:
     | 'title-missing'
     | 'title-too-long'
@@ -62,9 +64,13 @@ export type Problem = {
     | 'closes-before-opening'
     | 'start-missing'
     | 'ends-before-starting'
+    /** Only for a Post. */
+    | 'has-passed'
     | 'not-a-link'
+    | 'link-too-long'
     | 'not-a-category'
     | 'not-a-mode'
+    | 'place-too-long'
     | 'description-too-long';
 };
 
@@ -78,8 +84,12 @@ export type OpportunityChanges = Partial<
   }
 >;
 
+/** What an Opportunity had before a change. A link or a place from before there was a maximum can stay as it was. */
+export type Before = Pick<OpportunityFacts, 'link' | 'place'>;
+
 /** Reads what a person, who is in a time zone, or their AI has written. If it cannot be saved, says every reason at once. */
-export const readOpportunity = (draft: OpportunityDraft, timeZone: string): ReadOpportunity => read(draft, timeZone, () => true);
+export const readOpportunity = (draft: OpportunityDraft, timeZone: string, before?: Before): ReadOpportunity =>
+  read(draft, timeZone, before, () => true);
 
 /**
  * The same for something that was already saved, with its changes on it. Only what they bring is judged: in another
@@ -96,7 +106,7 @@ export function readChanges(
   if (event) draft.event = { starts: null, ends: null, ...before.event, ...sent(event) };
 
   const judged = Object.keys(changes) as (keyof OpportunityContent)[];
-  const after = read(draft, timeZone, (field) => partsOf(field).some((part) => judged.includes(part)));
+  const after = read(draft, timeZone, before, (field) => partsOf(field).some((part) => judged.includes(part)));
   if (after.is === 'wrong') return { draft, read: after };
   const changed = Object.fromEntries(judged.map((key) => [key, after.opportunity[key]]));
   return { draft, read: { is: 'right', opportunity: { ...before, ...changed } } };
@@ -122,7 +132,12 @@ function partsOf(field: Problem['field']): (keyof OpportunityContent)[] {
   }
 }
 
-function read(draft: OpportunityDraft, timeZone: string, isJudged: (field: Problem['field']) => boolean): ReadOpportunity {
+function read(
+  draft: OpportunityDraft,
+  timeZone: string,
+  before: Before | undefined,
+  isJudged: (field: Problem['field']) => boolean,
+): ReadOpportunity {
   const problems: Problem[] = [];
   const say = (field: Problem['field'], code: Problem['code']) => {
     if (isJudged(field)) problems.push({ field, code });
@@ -130,7 +145,7 @@ function read(draft: OpportunityDraft, timeZone: string, isJudged: (field: Probl
 
   const title = oneLine(draft.title);
   if (!title) say('title', 'title-missing');
-  else if (Array.from(title).length > titleLength) say('title', 'title-too-long');
+  else if (isLonger(title, titleLength)) say('title', 'title-too-long');
 
   const { applicationWindow, event } = draft;
   if (!applicationWindow && !event) say('dates', 'dates-missing');
@@ -155,13 +170,15 @@ function read(draft: OpportunityDraft, timeZone: string, isJudged: (field: Probl
 
   const link = oneLine(draft.link);
   if (link && !isWebAddress(link)) say('link', 'not-a-link');
+  else if (link && link !== before?.link && isLonger(link, linkLength)) say('link', 'link-too-long');
   const category = oneLine(draft.category);
   if (category && !isOneOf(categories, category)) say('category', 'not-a-category');
   const mode = oneLine(draft.mode);
   if (mode && !isOneOf(modes, mode)) say('mode', 'not-a-mode');
   const place = oneLine(draft.place);
+  if (place && place !== before?.place && isLonger(place, placeLength)) say('place', 'place-too-long');
   const description = severalLines(draft.description);
-  if (description && Array.from(description).length > descriptionLength) say('description', 'description-too-long');
+  if (description && isLonger(description, descriptionLength)) say('description', 'description-too-long');
 
   if (problems.length > 0) return { is: 'wrong', problems };
   // With no problems, each part that was given has its required date and what comes from a list is in it.
@@ -186,6 +203,9 @@ function severalLines(written: string | null | undefined): string | null {
 
 /** Whether it is a whole `http` or `https` address. A browser reads `https:example.com` as a place inside Techie. */
 export const isWebAddress = (written: string) => /^https?:\/\//i.test(written) && URL.canParse(written);
+
+/** As a person counts characters. */
+const isLonger = (written: string, characters: number) => Array.from(written).length > characters;
 
 const isOneOf = (list: readonly string[], written: string) => list.includes(written);
 

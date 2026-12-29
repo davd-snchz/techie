@@ -1,6 +1,6 @@
 // The tables of Techie. After a change here, `npm run db:generate` writes the migration to review.
 import { sql } from 'drizzle-orm';
-import { boolean, check, date, index, integer, jsonb, pgTable, text, time, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, check, date, index, integer, jsonb, pgTable, text, time, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { dayOrNightChoices } from '../rules/day-or-night.ts';
 import { languages } from '../rules/language.ts';
 import { categories, modes, statuses } from '../rules/opportunity.ts';
@@ -307,6 +307,46 @@ export const codeRequest = pgTable(
   (table) => [index('code_request_asked_by').on(table.askedBy, table.askedAt), index('code_request_asked_at').on(table.askedAt)],
 );
 
+/** What describes an Opportunity, which its Post has too. */
+const content = () => ({
+  title: text('title').notNull(),
+  // The Application Window.
+  opensOn: date('opens_on'),
+  opensTime: time('opens_time'),
+  opensTimeZone: text('opens_time_zone'),
+  closesOn: date('closes_on'),
+  closesTime: time('closes_time'),
+  closesTimeZone: text('closes_time_zone'),
+  // The Event.
+  startsOn: date('starts_on'),
+  startsTime: time('starts_time'),
+  startsTimeZone: text('starts_time_zone'),
+  endsOn: date('ends_on'),
+  endsTime: time('ends_time'),
+  endsTimeZone: text('ends_time_zone'),
+  link: text('link'),
+  category: text('category', { enum: categories }),
+  mode: text('mode', { enum: modes }),
+  place: text('place'),
+  description: text('description'),
+});
+
+type Content = Record<keyof ReturnType<typeof content>, AnyPgColumn>;
+
+const contentChecks = (name: string, table: Content) => [
+  check(`${name}_has_a_part`, sql`${table.closesOn} is not null or ${table.startsOn} is not null`),
+  check(`${name}_window_closes`, sql`${table.opensOn} is null or ${table.closesOn} is not null`),
+  check(`${name}_event_starts`, sql`${table.endsOn} is null or ${table.startsOn} is not null`),
+  // A date has a time and its zone, or neither.
+  check(`${name}_opens_time`, sql`num_nonnulls(${table.opensTime}, ${table.opensTimeZone}) = 0 or num_nonnulls(${table.opensOn}, ${table.opensTime}, ${table.opensTimeZone}) = 3`),
+  check(`${name}_closes_time`, sql`num_nonnulls(${table.closesTime}, ${table.closesTimeZone}) = 0 or num_nonnulls(${table.closesOn}, ${table.closesTime}, ${table.closesTimeZone}) = 3`),
+  check(`${name}_starts_time`, sql`num_nonnulls(${table.startsTime}, ${table.startsTimeZone}) = 0 or num_nonnulls(${table.startsOn}, ${table.startsTime}, ${table.startsTimeZone}) = 3`),
+  check(`${name}_ends_time`, sql`num_nonnulls(${table.endsTime}, ${table.endsTimeZone}) = 0 or num_nonnulls(${table.endsOn}, ${table.endsTime}, ${table.endsTimeZone}) = 3`),
+];
+
+/** The day by which a Post passes, as it is written: the one that `standingOfPost` looks at. */
+export const lastDayOf = (table: Content) => sql`(coalesce(${table.closesOn}, ${table.endsOn}, ${table.startsOn}))`;
+
 /**
  * Something a person may want to apply to or attend. Its Next Date, and whether it is Urgent or has Passed,
  * are worked out each time and never kept here.
@@ -318,27 +358,8 @@ export const opportunity = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    title: text('title').notNull(),
     status: text('status', { enum: statuses }).notNull(),
-    // The Application Window.
-    opensOn: date('opens_on'),
-    opensTime: time('opens_time'),
-    opensTimeZone: text('opens_time_zone'),
-    closesOn: date('closes_on'),
-    closesTime: time('closes_time'),
-    closesTimeZone: text('closes_time_zone'),
-    // The Event.
-    startsOn: date('starts_on'),
-    startsTime: time('starts_time'),
-    startsTimeZone: text('starts_time_zone'),
-    endsOn: date('ends_on'),
-    endsTime: time('ends_time'),
-    endsTimeZone: text('ends_time_zone'),
-    link: text('link'),
-    category: text('category', { enum: categories }),
-    mode: text('mode', { enum: modes }),
-    place: text('place'),
-    description: text('description'),
+    ...content(),
     /**
      * When a Connected AI added it, or nothing if the person did, and what that AI said it was called, if it did.
      * It is a copy: the connection and the program can go away, and this stays.
@@ -353,16 +374,37 @@ export const opportunity = pgTable(
   },
   (table) => [
     index('opportunity_user_id').on(table.userId),
-    check('opportunity_has_a_part', sql`${table.closesOn} is not null or ${table.startsOn} is not null`),
-    check('opportunity_window_closes', sql`${table.opensOn} is null or ${table.closesOn} is not null`),
-    check('opportunity_event_starts', sql`${table.endsOn} is null or ${table.startsOn} is not null`),
+    ...contentChecks('opportunity', table),
     check('opportunity_added_by_ai', sql`${table.addedByAiName} is null or ${table.addedByAiAt} is not null`),
     check('opportunity_edited_by_ai', sql`${table.editedByAiName} is null or ${table.editedByAiAt} is not null`),
-    // A date has a time and its zone, or neither.
-    check('opportunity_opens_time', sql`num_nonnulls(${table.opensTime}, ${table.opensTimeZone}) = 0 or num_nonnulls(${table.opensOn}, ${table.opensTime}, ${table.opensTimeZone}) = 3`),
-    check('opportunity_closes_time', sql`num_nonnulls(${table.closesTime}, ${table.closesTimeZone}) = 0 or num_nonnulls(${table.closesOn}, ${table.closesTime}, ${table.closesTimeZone}) = 3`),
-    check('opportunity_starts_time', sql`num_nonnulls(${table.startsTime}, ${table.startsTimeZone}) = 0 or num_nonnulls(${table.startsOn}, ${table.startsTime}, ${table.startsTimeZone}) = 3`),
-    check('opportunity_ends_time', sql`num_nonnulls(${table.endsTime}, ${table.endsTimeZone}) = 0 or num_nonnulls(${table.endsOn}, ${table.endsTime}, ${table.endsTimeZone}) = 3`),
+  ],
+);
+
+/**
+ * A copy of an Opportunity that its person has published in the Feed. It never has its Status. Whether it has
+ * Passed depends on who looks, so it is not kept here.
+ */
+export const post = pgTable(
+  'post',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Only its author ever knows which one it is. The Post stays without it. */
+    opportunityId: text('opportunity_id').references(() => opportunity.id, { onDelete: 'set null' }),
+    ...content(),
+    /** What `comparableLink` makes of the link, to find the Posts that have the same one. */
+    comparableLink: text('comparable_link'),
+    publishedAt: moment('published_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('post_opportunity_unique').on(table.opportunityId),
+    index('post_user_id').on(table.userId, table.publishedAt),
+    index('post_published_at').on(table.publishedAt, table.id),
+    // A link can be too long for the usual kind of index.
+    index('post_comparable_link').using('hash', table.comparableLink),
+    ...contentChecks('post', table),
   ],
 );
 

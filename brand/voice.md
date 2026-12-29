@@ -74,6 +74,7 @@ is feminine in Spanish: "la Timeline".
 | Timeline where all has passed | Nothing ahead. What was here has passed. Add what comes next. | No hay nada por delante. Lo que había aquí ya pasó. Añade lo que venga ahora. |
 | Filter with nothing in it | Nothing pending ahead. Nothing applied to ahead. | No hay ninguna pendiente por delante. No hay ninguna solicitada por delante. |
 | Empty stretch | Nothing for 7 weeks | Nada en 7 semanas |
+| Out of sight on the line, and the way back | 12 further on. Back to today | 12 más adelante. Volver a hoy |
 | What goes after all the others, on a phone | No rush | Sin prisa |
 | Marked as applied, with an Event ahead | Applied. We'll keep the event in sight. | Solicitada. El evento sigue a la vista. |
 | Marked as applied, with no Event ahead | Applied. | Solicitada. |
@@ -91,6 +92,13 @@ is feminine in Spanish: "la Timeline".
 | Black Hole | What has passed. | Lo que ya pasó. |
 | Nothing in the list of what has passed | Nothing has passed. | Todavía no ha pasado nada. |
 | Published | Published in the Feed. | Publicado en el Feed. |
+| Preview of a Post | Anyone will be able to see it, with your Public Name, Ada. What you change here only changes the Post. | Podrá verla cualquiera, con tu nombre público, Ada. Lo que cambies aquí solo cambia la publicación. |
+| The link is already in the Feed | There is already a Post with this link. | Ya hay una publicación con este enlace. |
+| Too many Posts | You have already published 10 Posts in the last 24 hours, and that is the most you can. Your text is still here, try again later. | Ya has publicado 10 veces en las últimas 24 horas, y es el máximo. Tu texto sigue aquí, prueba más tarde. |
+| Empty Feed | Nothing has been published yet. | Todavía no hay nada publicado. |
+| A Post that has passed | This Post has passed. It is no longer in the Feed. | Esta publicación ya pasó. Ya no está en el Feed. |
+| A Post that was deleted, or never was | This Post does not exist. It was deleted, or the link is not complete. | Esta publicación no existe. Se eliminó, o el enlace no está completo. |
+| A Post without a link | This Post has no link. | Esta publicación no tiene enlace. |
 | Error | That didn't save. Your text is still here, try again. | No se ha guardado. Tu texto sigue aquí, prueba otra vez. |
 
 ## The landing

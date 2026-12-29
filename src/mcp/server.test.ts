@@ -3,7 +3,8 @@ import type { AiSettings } from '@/auth/ai-settings';
 import { oauthClient } from '@/database/schema';
 import { createFromAi } from '@/operations/create-from-ai';
 import { disconnect, forgetUnusedConnections } from '@/operations/disconnect';
-import { createOpportunity, duplicateOpportunity, openOpportunity, updateOpportunity } from '@/operations/opportunities';
+import { openPost, publishOpportunity } from '@/operations/feed';
+import { createOpportunity, duplicateOpportunity, insertOpportunity, openOpportunity, updateOpportunity } from '@/operations/opportunities';
 import { personalData } from '@/operations/personal-data';
 import type { OpportunityDraft, Status } from '@/rules/opportunity';
 import { Ai, connect, readClaude } from '../../tests/operations/ai';
@@ -208,6 +209,8 @@ describe('create_opportunity', () => {
         application_window: { required: ['closes'], properties: { opens: day, closes: day } },
         event: { required: ['starts'], properties: { starts: day, ends: day } },
         description: { maxLength: 2000 },
+        link: { maxLength: 2000 },
+        place: { maxLength: 200 },
         mode: { enum: ['in-person', 'online', 'both'] },
         category: { enum: ['scholarship', 'internship', 'job', 'hackathon', 'course', 'talk', 'meetup', 'other'] },
         status: { enum: ['pending', 'applied', 'discarded'] },
@@ -287,6 +290,11 @@ describe('create_opportunity', () => {
       'category: not_a_category',
       'mode: not_a_mode',
       'description: description_too_long',
+    ]);
+    const long = { link: `https://example.org/${'x'.repeat(2000)}`, place: 'x'.repeat(201) };
+    expect(await wrong({ title: 'Long', application_window: { closes: { date: '2027-05-01' } }, ...long })).toEqual([
+      'link: link_too_long',
+      'place: place_too_long',
     ]);
     expect(await wrong({ title: 'Backwards', application_window: { opens: { date: '2027-05-02' }, closes: { date: '2027-05-01' } } })).toEqual([
       'application_window.closes: closes_before_opening',
@@ -542,6 +550,38 @@ describe('update_opportunity', () => {
 
     const brought = await ai.use('update_opportunity', { id: other, link, application_window: { closes: { date: '2027-03-01' } }, category: 'grant' });
     expect(codes(brought)).toEqual(['category: not_a_category', 'application_window.closes: date_passed', 'link: possible_duplicate']);
+  });
+
+  test('refuses a link or a place that is too long, unless it already was and stays as it was', async () => {
+    const auth = await start();
+    const { ai, person } = await someone(auth, 'Ada');
+    // From before there was a maximum.
+    const old = { link: `https://example.org/${'x'.repeat(2000)}`, place: 'x'.repeat(201) };
+    const applicationWindow = { opens: null, closes: { date: '2027-03-20' } };
+    const saved = { title: 'Grant', applicationWindow, event: null, category: null, mode: null, description: null, status: 'pending', addedByAi: null } as const;
+    const { id } = await insertOpportunity(auth.database, person, { ...saved, ...old }, now);
+    const update = (given: Record<string, unknown>) => ai.use('update_opportunity', { id, ...given });
+
+    expect((await update({ status: 'applied', title: 'Beca Aurora' })).failed).toBe(false);
+    expect(await update({ mode: 'online', ...old })).toMatchObject({ failed: false, answer: { previous: { mode: null }, text: old } });
+    expect(codes(await update({ link: `${old.link}x`, place: `${old.place}x` }))).toEqual(['link: link_too_long', 'place: place_too_long']);
+    expect((await update({ link: null, place: 'Toledo' })).failed).toBe(false);
+    expect(codes(await update({ place: old.place }))).toEqual(['place: place_too_long']);
+  });
+
+  test('changes nothing in the Post of the Opportunity, which never says that an AI edited it', async () => {
+    const auth = await start();
+    const { ai, person, has } = await someone(auth, 'Ada');
+    const id = await has('Grant', closes('2027-03-20'));
+    await ai.use('update_opportunity', { id, place: 'Toledo' });
+    const published = await publishOpportunity(auth.database, person, id, (await openOpportunity(auth.database, person, id))!, now, { postsPerDay: 10 });
+    if (published.is !== 'published') throw new Error(published.is);
+    const before = await openPost(auth.database, null, published.id);
+    expect(before).toMatchObject({ title: 'Grant', place: 'Toledo', author: 'Ada' });
+    expect(JSON.stringify(before)).not.toMatch(/claude|editedBy/i);
+
+    await ai.use('update_opportunity', { id, title: 'Another', application_window: { closes: { date: '2027-03-25' } }, status: 'discarded' });
+    expect(await openPost(auth.database, null, published.id)).toEqual(before);
   });
 
   test('says what the change leaves odd, and not what already was', async () => {

@@ -1,6 +1,9 @@
+import { eq } from 'drizzle-orm';
 import { expect, test } from 'vitest';
+import { techieWith } from '../../tests/operations/people';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
 import type { Database } from '@/database/client';
+import { opportunity } from '@/database/schema';
 import { datesOf } from '@/rules/next-date';
 import type { OpportunityDraft } from '@/rules/opportunity';
 import { comparableOpportunities, createOpportunity, deleteOpportunity, discardedOpportunities, duplicateOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
@@ -21,18 +24,6 @@ const draft = {
   event: { starts: { date: '2027-04-01', time: '09:00', timeZone: 'Asia/Tokyo' }, ends: null },
   ...facts,
 };
-
-/** Techie with an account for each name. */
-async function techieWith<const Names extends string[]>(...names: Names) {
-  const auth = await createTestAuth();
-  const people: Person[] = [];
-  for (const name of names) {
-    const visitor = new Visitor(auth);
-    await visitor.signIn(`${name}@example.com`, name);
-    people.push((await visitor.person())!);
-  }
-  return { database: auth.database, people: people as { [Index in keyof Names]: Person } };
-}
 
 /** The id of a new Opportunity, which has to be right. */
 async function created(database: Database, person: Person, given: OpportunityDraft = draft) {
@@ -113,6 +104,18 @@ test('a time is kept with its zone, and no date moves by changing the one of the
     ['starts', '2027-04-01', '03:00'],
     ['ends', '2027-04-03', '01:30'],
   ]);
+});
+
+test('one from before there was a maximum for the place and the link still opens and changes', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const id = await created(database, ada);
+  const long = { place: 'a'.repeat(300), link: 'https://example.com/'.padEnd(3000, 'a') };
+  await database.update(opportunity).set(long).where(eq(opportunity.id, id));
+
+  expect(await openOpportunity(database, ada, id)).toMatchObject(long);
+  expect(await updateOpportunity(database, ada, id, { ...long, title: 'Beca Boreal' }, later)).toMatchObject({ is: 'updated' });
+  expect(await openOpportunity(database, ada, id)).toMatchObject({ ...long, title: 'Beca Boreal' });
+  expect(await updateOpportunity(database, ada, id, { place: 'b'.repeat(300) }, later)).toMatchObject({ is: 'wrong' });
 });
 
 test('what is wrong is not saved, and every reason is given', async () => {

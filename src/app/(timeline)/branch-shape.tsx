@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { Branch } from '@/rules/branches';
+import { closeness } from '@/rules/spikes';
 import styles from './branch-shape.module.css';
 
 type Props = {
@@ -49,9 +50,6 @@ export function BranchShape({ branch: { date, isNext, lasts }, applied, first = 
     </svg>
   );
 }
-
-/** From 1, today, to 0, more than half a year away. */
-const closeness = (daysLeft: number) => 1 - Math.min(1, Math.log(1 + daysLeft) / Math.log(200));
 
 /** An Event is larger in its last week. */
 const burstRadius = (daysLeft: number, isNext: boolean) => (isNext ? 14 : 9) + (daysLeft <= 7 ? 5 : 0);

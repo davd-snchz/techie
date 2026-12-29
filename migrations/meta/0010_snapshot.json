@@ -1,5 +1,5 @@
 {
-  "id": "57fcc9fc-9506-48f1-9a91-cb0de0513eae",
+  "id": "e1cc0279-3cc2-4da8-992f-f7a364b9b08b",
   "prevId": "71200893-3bdd-451d-bced-60a23e00649b",
   "version": "7",
   "dialect": "postgresql",
@@ -1388,14 +1388,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "title": {
-          "name": "title",
+        "status": {
+          "name": "status",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "status": {
-          "name": "status",
+        "title": {
+          "name": "title",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -1514,18 +1514,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "edited_by_ai_at": {
-          "name": "edited_by_ai_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "edited_by_ai_name": {
-          "name": "edited_by_ai_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1587,14 +1575,6 @@
           "name": "opportunity_event_starts",
           "value": "\"opportunity\".\"ends_on\" is null or \"opportunity\".\"starts_on\" is not null"
         },
-        "opportunity_added_by_ai": {
-          "name": "opportunity_added_by_ai",
-          "value": "\"opportunity\".\"added_by_ai_name\" is null or \"opportunity\".\"added_by_ai_at\" is not null"
-        },
-        "opportunity_edited_by_ai": {
-          "name": "opportunity_edited_by_ai",
-          "value": "\"opportunity\".\"edited_by_ai_name\" is null or \"opportunity\".\"edited_by_ai_at\" is not null"
-        },
         "opportunity_opens_time": {
           "name": "opportunity_opens_time",
           "value": "num_nonnulls(\"opportunity\".\"opens_time\", \"opportunity\".\"opens_time_zone\") = 0 or num_nonnulls(\"opportunity\".\"opens_on\", \"opportunity\".\"opens_time\", \"opportunity\".\"opens_time_zone\") = 3"
@@ -1610,6 +1590,290 @@
         "opportunity_ends_time": {
           "name": "opportunity_ends_time",
           "value": "num_nonnulls(\"opportunity\".\"ends_time\", \"opportunity\".\"ends_time_zone\") = 0 or num_nonnulls(\"opportunity\".\"ends_on\", \"opportunity\".\"ends_time\", \"opportunity\".\"ends_time_zone\") = 3"
+        },
+        "opportunity_added_by_ai": {
+          "name": "opportunity_added_by_ai",
+          "value": "\"opportunity\".\"added_by_ai_name\" is null or \"opportunity\".\"added_by_ai_at\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.post": {
+      "name": "post",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opportunity_id": {
+          "name": "opportunity_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opens_on": {
+          "name": "opens_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "opens_time": {
+          "name": "opens_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "opens_time_zone": {
+          "name": "opens_time_zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closes_on": {
+          "name": "closes_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closes_time": {
+          "name": "closes_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closes_time_zone": {
+          "name": "closes_time_zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "starts_time": {
+          "name": "starts_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "starts_time_zone": {
+          "name": "starts_time_zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ends_time": {
+          "name": "ends_time",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ends_time_zone": {
+          "name": "ends_time_zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "link": {
+          "name": "link",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mode": {
+          "name": "mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "place": {
+          "name": "place",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "comparable_link": {
+          "name": "comparable_link",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "post_opportunity_unique": {
+          "name": "post_opportunity_unique",
+          "columns": [
+            {
+              "expression": "opportunity_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "post_user_id": {
+          "name": "post_user_id",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "published_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "post_published_at": {
+          "name": "post_published_at",
+          "columns": [
+            {
+              "expression": "published_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "post_comparable_link": {
+          "name": "post_comparable_link",
+          "columns": [
+            {
+              "expression": "comparable_link",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "hash",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "post_user_id_user_id_fk": {
+          "name": "post_user_id_user_id_fk",
+          "tableFrom": "post",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "post_opportunity_id_opportunity_id_fk": {
+          "name": "post_opportunity_id_opportunity_id_fk",
+          "tableFrom": "post",
+          "tableTo": "opportunity",
+          "columnsFrom": [
+            "opportunity_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "post_has_a_part": {
+          "name": "post_has_a_part",
+          "value": "\"post\".\"closes_on\" is not null or \"post\".\"starts_on\" is not null"
+        },
+        "post_window_closes": {
+          "name": "post_window_closes",
+          "value": "\"post\".\"opens_on\" is null or \"post\".\"closes_on\" is not null"
+        },
+        "post_event_starts": {
+          "name": "post_event_starts",
+          "value": "\"post\".\"ends_on\" is null or \"post\".\"starts_on\" is not null"
+        },
+        "post_opens_time": {
+          "name": "post_opens_time",
+          "value": "num_nonnulls(\"post\".\"opens_time\", \"post\".\"opens_time_zone\") = 0 or num_nonnulls(\"post\".\"opens_on\", \"post\".\"opens_time\", \"post\".\"opens_time_zone\") = 3"
+        },
+        "post_closes_time": {
+          "name": "post_closes_time",
+          "value": "num_nonnulls(\"post\".\"closes_time\", \"post\".\"closes_time_zone\") = 0 or num_nonnulls(\"post\".\"closes_on\", \"post\".\"closes_time\", \"post\".\"closes_time_zone\") = 3"
+        },
+        "post_starts_time": {
+          "name": "post_starts_time",
+          "value": "num_nonnulls(\"post\".\"starts_time\", \"post\".\"starts_time_zone\") = 0 or num_nonnulls(\"post\".\"starts_on\", \"post\".\"starts_time\", \"post\".\"starts_time_zone\") = 3"
+        },
+        "post_ends_time": {
+          "name": "post_ends_time",
+          "value": "num_nonnulls(\"post\".\"ends_time\", \"post\".\"ends_time_zone\") = 0 or num_nonnulls(\"post\".\"ends_on\", \"post\".\"ends_time\", \"post\".\"ends_time_zone\") = 3"
         }
       },
       "isRLSEnabled": false

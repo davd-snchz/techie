@@ -6,7 +6,7 @@ import { knownProxy } from './known-proxy.ts';
 import { testNow } from './now.ts';
 
 /** Serves the built app over a Postgres and a mail server of its own, with its clock stopped at `testNow`. */
-const [postgres, mail] = await Promise.all([startPostgres(), startMail(Number(process.env.MAIL_TEST_PORT))]);
+const [postgres, mail] = await Promise.all([startPostgres(Number(process.env.POSTGRES_TEST_PORT)), startMail(Number(process.env.MAIL_TEST_PORT))]);
 const app = spawn(process.execPath, ['--import', './tests/browser/pretend-google.ts', 'src/server.ts', '--hostname', '127.0.0.1'], {
   stdio: 'inherit',
   env: {
@@ -30,6 +30,8 @@ const app = spawn(process.execPath, ['--import', './tests/browser/pretend-google
     CODES_PER_HOUR: '30',
     CODES_PER_DAY: '30',
     EMAILS_PER_DAY: '1000',
+    // Enough for the Feed to have more than one page.
+    POSTS_PER_DAY: '24',
   },
 });
 

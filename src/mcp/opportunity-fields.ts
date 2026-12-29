@@ -1,6 +1,6 @@
 import * as z from 'zod';
 import type { Changes } from '@/operations/opportunities';
-import { categories, descriptionLength, modes, sent, statuses, titleLength, type DraftDate, type OpportunityDraft, type Status } from '@/rules/opportunity';
+import { categories, descriptionLength, linkLength, modes, placeLength, sent, statuses, titleLength, type DraftDate, type OpportunityDraft, type Status } from '@/rules/opportunity';
 import { described } from './reading';
 
 /*
@@ -15,8 +15,9 @@ const date = described(['date'], { date: day.optional(), time: time.optional(), 
 
 const title = z.string().meta({ maxLength: titleLength }).describe('As the source writes it');
 const description = z.string().meta({ maxLength: descriptionLength }).describe("Plain text, in the person's language");
-const link = z.string().describe('A whole http or https address');
+const link = z.string().meta({ maxLength: linkLength }).describe('A whole http or https address');
 const mode = z.string().meta({ enum: [...modes] });
+const place = z.string().meta({ maxLength: placeLength });
 const category = z.string().meta({ enum: [...categories] }).describe('"talk" is also for a conference');
 const allowDuplicate = z.boolean().describe('Only after the error possible_duplicate, if the person wants both');
 const allowPassed = z.boolean().describe('Only after the error date_passed, if the person says that the date is right');
@@ -32,7 +33,7 @@ export const writtenOpportunity = described(['title'], {
   description: description.optional(),
   link: link.optional(),
   mode: mode.optional(),
-  place: z.string().optional(),
+  place: place.optional(),
   category: category.optional(),
   status: z.enum(statuses).optional().describe('Without it, pending. Only when the person says that they have applied or do not want it'),
   allow_duplicate: allowDuplicate.optional(),
@@ -57,7 +58,7 @@ export const writtenChanges = described(['id'], {
   description: description.nullish(),
   link: link.nullish(),
   mode: mode.nullish(),
-  place: z.string().nullish(),
+  place: place.nullish(),
   category: category.nullish(),
   status: z.enum(statuses).optional().describe('Only when the person asks to change it'),
   allow_duplicate: allowDuplicate.nullish(),

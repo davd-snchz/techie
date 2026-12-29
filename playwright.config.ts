@@ -4,6 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 // Free ports each time, so several worktrees can run at once. The workers inherit them.
 const port = (process.env.BROWSER_TEST_PORT ??= String(await freePort()));
 const mailPort = (process.env.MAIL_TEST_PORT ??= String(await freePort()));
+const postgresPort = (process.env.POSTGRES_TEST_PORT ??= String(await freePort()));
 const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({
@@ -31,7 +32,7 @@ export default defineConfig({
   webServer: {
     command: 'node tests/browser/serve.ts',
     url: `${baseURL}/health`,
-    env: { PORT: port, MAIL_TEST_PORT: mailPort },
+    env: { PORT: port, MAIL_TEST_PORT: mailPort, POSTGRES_TEST_PORT: postgresPort },
     timeout: 60_000,
     stdout: 'pipe',
     gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },

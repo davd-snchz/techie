@@ -11,6 +11,12 @@
   margin-left: auto;
 }
 
+.visitor {
+  flex: 1;
+  display: flex;
+  margin-left: var(--space-8);
+}
+
 .link {
   position: relative;
   display: grid;
@@ -44,9 +50,21 @@
   display: none;
 }
 
+/* Between a phone and a tablet there is just room for all of it. */
+@media (width <= 720px) {
+  .wide {
+    gap: var(--space-3);
+    margin-left: var(--space-4);
+  }
+}
+
 @media (width <= 640px) {
   .wide {
     display: none;
+  }
+
+  .visitor {
+    margin-left: var(--space-4);
   }
 
   .bar {
@@ -97,6 +115,13 @@
     z-index: -1;
     background: var(--role-action);
     transform: skewX(calc(-1 * atan2(var(--cut-large), 56px)));
+  }
+
+  /* With five in the bar, "Añadir" needs all of its part in a narrow phone. */
+  @media (width <= 400px) {
+    .bar .main::before {
+      inset-inline: 0;
+    }
   }
 
   .bar :focus-visible {

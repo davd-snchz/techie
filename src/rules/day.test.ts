@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { calendarDay, dayInWords, fullDay, momentAt, monthInWords, monthOver, shortDay, weekdays } from './day';
+import { calendarDay, dayInWords, dayOver, fullDay, momentAt, monthInWords, monthOver, shortDay, weekdays } from './day';
 
 test('the calendar day depends on the time zone of the person', () => {
   const now = new Date('2027-03-06T23:30:00Z');
@@ -52,4 +52,10 @@ test('a month is said over what happens in it, with its year only when it is not
   expect(monthOver('2027-04', '2027-03-06', 'es')).toBe('abril');
   expect(monthOver('2028-01', '2027-03-06', 'en')).toBe('January 2028');
   expect(monthOver('2028-01', '2027-03-06', 'es')).toBe('enero 2028');
+});
+
+test('a day that is over has its year only when it is not this one', () => {
+  expect(dayOver('2027-02-26', '2027-03-06', 'en')).toBe('26 Feb');
+  expect(dayOver('2026-12-26', '2027-03-06', 'en')).toBe('26 Dec 2026');
+  expect(dayOver('2026-12-26', '2027-03-06', 'es')).toBe('26 dic 2026');
 });

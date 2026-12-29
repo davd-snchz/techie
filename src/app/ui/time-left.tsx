@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
-import { endOfDay, shortDay } from '@/rules/day';
+import { dayInWords, endOfDay, shortDay } from '@/rules/day';
+import type { Language } from '@/rules/language';
 import type { DateSeen, Standing } from '@/rules/next-date';
 import styles from './time-left.module.css';
 
@@ -51,4 +52,11 @@ export function TimeLeftInWords({ date: { name, daysLeft, time }, notBegun = fal
   return t.rich(key, { days: daysLeft, time: time ?? endOfDay, number, word });
 }
 
+/** The same where only text fits, such as in the drawing of the Galaxy. */
+export const timeLeftInText = (t: ReturnType<typeof useTranslations<'Opportunity'>>, { name, daysLeft, time }: DateSeen): string =>
+  t.markup(`left.${name}`, { days: daysLeft, time: time ?? endOfDay, number: (text) => text, word: (text) => text });
+
 const plain: Look = (text) => text;
+
+/** What goes near the count: `Sat 6 Mar 2027`, with its time if it has one, both as they are for the person. */
+export const exactDate = ({ day, time }: DateSeen, language: Language) => dayInWords(day, language) + (time ? `, ${time}` : '');

@@ -1,0 +1,279 @@
+import { useLocale, useTranslations } from 'next-intl';
+import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { dayInWords, shortDay } from '@/rules/day';
+import { datesWritten, furtherOn, nowAt, slant, speaking, spikeAt, type Spike } from '@/rules/spikes';
+import { Button } from '../ui/button';
+import { exactDate, TimeLeftInWords } from '../ui/time-left';
+import unseen from '../ui/unseen.module.css';
+import { star } from './branch-shape';
+import { Applied, type Shown } from './opportunity-words';
+import styles from './spike-line.module.css';
+import { SpeakingSpike, SpikesAtRest } from './spike-shape';
+
+/** What the one that speaks needs beyond the end of its spike. */
+const aroundTheTip = 30;
+/** Where the dates are written. No spike enters it: the ones that go down leave the line from under it. */
+const strip = 50;
+const base = { up: speaking.length + aroundTheTip, down: speaking.length + aroundTheTip + strip };
+const height = base.down + speaking.length + aroundTheTip;
+/** After the last spike there is room for the blade of one that has not opened. */
+const afterTheLast = 170;
+
+type Props = {
+  spikes: Spike<Shown>[];
+  spoken: Spike<Shown> | undefined;
+  selected: Spike<Shown> | undefined;
+  today: string;
+  scale: number;
+  /** What these three are given is the `id` of an Opportunity. */
+  point: (id: string | null) => void;
+  focus: (id: string | null) => void;
+  select: (id: string | null) => void;
+};
+
+/** The line, which moves through time, with every spike on it. The keyboard has all of them in one stop. */
+export function SpikeLine({ spikes, spoken, selected, today, scale, point, focus, select }: Props) {
+  const t = useTranslations('Timeline');
+  const scroller = useRef<HTMLDivElement>(null);
+  const buttons = useRef<HTMLOListElement>(null);
+  const [stop, setStop] = useState<string | null>(null);
+  const { drag, dragging } = useDrag(scroller);
+
+  const has = (id: string | null) => spikes.some(({ opportunity }) => opportunity.id === id);
+  const stopAt = has(stop) ? stop : (selected ?? spikes[0])?.opportunity.id;
+
+  const under = ({ clientX, clientY, currentTarget }: React.MouseEvent) => {
+    const { left, top } = currentTarget.getBoundingClientRect();
+    const y = clientY - top;
+    if (y > base.up && y < base.down) return null;
+    const side = y <= base.up ? 'up' : 'down';
+    return spikeAt({ side, x: clientX - left, away: Math.abs(y - base[side]) }, spikes, spoken)?.opportunity.id ?? null;
+  };
+
+  const press = (id: string | null) => {
+    if (id) setStop(id);
+    select(id);
+  };
+
+  const walk = (event: React.KeyboardEvent) => {
+    const at = spikes.findIndex(({ opportunity }) => opportunity.id === stopAt);
+    const to = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: spikes.length - 1 }[event.key];
+    if (to === undefined || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    buttons.current?.querySelectorAll('button')[to]?.focus();
+  };
+
+  return (
+    <>
+      <div ref={scroller} className={styles.window}>
+        <div
+          className={`${styles.world} ${dragging ? styles.dragging : ''}`}
+          style={{ width: Math.max(0, ...spikes.map(({ x }) => x)) + afterTheLast, height, cursor: dragging ? undefined : 'grab' }}
+          onPointerDown={drag.start}
+          onPointerMove={(event) => {
+            if (!drag.move(event) && event.pointerType === 'mouse') point(under(event));
+          }}
+          onPointerUp={drag.end}
+          onPointerCancel={drag.end}
+          onPointerLeave={() => point(null)}
+          onClick={(event) => {
+            // A keyboard or a screen reader presses the button itself; a pointer, whatever is nearest.
+            const button = (event.target as Element).closest<HTMLElement>('[data-id]');
+            if (button) press(button.dataset.id!);
+            else if (!drag.moved()) press(under(event));
+          }}
+        >
+          <Drawing spikes={spikes} today={today} scale={scale} />
+          {spoken && (
+            <svg className={styles.drawing} aria-hidden="true">
+              <SpeakingSpike key={spoken.opportunity.id} spike={spoken} base={base[spoken.side]} />
+            </svg>
+          )}
+          <div className={styles.blade} style={{ '--now': `${nowAt}px`, top: base.up } as React.CSSProperties} />
+          <div className={styles.edge} style={{ top: base.down }} />
+          <svg className={styles.drawing} aria-hidden="true">
+            <path className={styles.now} d={star(nowAt, 40, { points: 4, waist: 0.16, minor: 0.5, y: base.up })} />
+          </svg>
+          <Today day={today} />
+          <ol ref={buttons} aria-label={t('spikes')} onKeyDown={walk}>
+            {spikes.map((spike) => {
+              const { id } = spike.opportunity;
+              return (
+                <SpikeButton
+                  key={id}
+                  spike={spike}
+                  length={spike === spoken ? speaking.length : spike.length}
+                  isSelected={spike === selected}
+                  isStop={id === stopAt}
+                  focus={() => {
+                    setStop(id);
+                    focus(id);
+                  }}
+                  leave={() => focus(null)}
+                />
+              );
+            })}
+          </ol>
+        </div>
+      </div>
+      <Ends scroller={scroller} spikes={spikes} />
+    </>
+  );
+}
+
+/** All that does not change while the person points: the spikes at rest and the dates under the line. */
+const Drawing = memo(function Drawing({ spikes, today, scale }: Pick<Props, 'spikes' | 'today' | 'scale'>) {
+  const language = useLocale();
+  const ticks = useId();
+  return (
+    <div aria-hidden="true">
+      <svg className={styles.drawing}>
+        <pattern id={ticks} x={nowAt + scale / 2} y={base.up} width={7 * scale} height={strip} patternUnits="userSpaceOnUse">
+          {Array.from({ length: 7 }, (_, day) => {
+            const x = (day + 0.5) * scale;
+            const [half, long] = day === 6 ? [2, 21] : [0.8, 14];
+            return <path key={day} className={styles.tick} d={`M${x - half} 0L${x} ${long}L${x + half} 0Z`} />;
+          })}
+        </pattern>
+        <rect x={nowAt + scale / 2} y={base.up} width="100%" height={strip} fill={`url(#${ticks})`} />
+        <SpikesAtRest spikes={spikes} base={base} />
+      </svg>
+      {datesWritten(spikes, today, scale).map(({ day, x }) => (
+        <span key={day} className={styles.date} style={{ left: x, top: base.up + 23 }}>
+          {shortDay(day, language)}
+          {day.slice(0, 4) !== today.slice(0, 4) && ` ${day.slice(0, 4)}`}
+        </span>
+      ))}
+    </div>
+  );
+});
+
+function Today({ day }: { day: string }) {
+  const t = useTranslations('Timeline');
+  const language = useLocale();
+  return (
+    <p className={styles.today} style={{ top: base.up + 20 }}>
+      <strong>{t('today')}</strong> <span>{dayInWords(day, language)}</span>
+    </p>
+  );
+}
+
+type SpikeButtonProps = {
+  spike: Spike<Shown>;
+  length: number;
+  isSelected: boolean;
+  /** Whether the Tab key stops at this one. */
+  isStop: boolean;
+  focus: () => void;
+  leave: () => void;
+};
+
+/** What a spike says to whoever does not see it, and what gets the focus. The pointer goes by the drawing. */
+function SpikeButton({ spike: { opportunity, branch, side, x }, length, isSelected, isStop, focus, leave }: SpikeButtonProps) {
+  const language = useLocale();
+  const beside = 12;
+  return (
+    <li>
+      <button
+        type="button"
+        data-id={opportunity.id}
+        className={styles.spike}
+        style={{ left: x - beside, top: side === 'up' ? base.up - length : base.down, width: 2 * beside + length * slant, height: length }}
+        aria-pressed={isSelected}
+        tabIndex={isStop ? 0 : -1}
+        onFocus={focus}
+        onBlur={leave}
+      >
+        <span className={unseen.unseen}>
+          {opportunity.title}. <Applied status={opportunity.status} />
+          <TimeLeftInWords date={branch.date} />, {exactDate(branch.date, language)}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** Under the line: how many are further on, which leads to them, and the way back to today. */
+function Ends({ scroller, spikes }: { scroller: React.RefObject<HTMLDivElement | null>; spikes: Spike<Shown>[] }) {
+  const t = useTranslations('Timeline');
+  const [{ howMany, nearest, away }, setSeen] = useState<{ howMany: number; nearest: number | null; away: boolean }>({ howMany: 0, nearest: null, away: false });
+  const further = useRef<HTMLDivElement>(null);
+  const today = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = scroller.current!;
+    const look = () => {
+      const { scrollLeft, clientWidth } = element;
+      const now = { ...furtherOn(spikes, scrollLeft + clientWidth), away: scrollLeft > 0 };
+      setSeen((before) => (before.howMany === now.howMany && before.nearest === now.nearest && before.away === now.away ? before : now));
+    };
+    // It also looks as soon as it begins.
+    const sizes = new ResizeObserver(look);
+    sizes.observe(element);
+    element.addEventListener('scroll', look);
+    return () => {
+      sizes.disconnect();
+      element.removeEventListener('scroll', look);
+    };
+  }, [scroller, spikes]);
+
+  // The button that goes away does not take the focus with it.
+  useLayoutEffect(() => {
+    const buttonOf = (end: typeof today) => end.current?.querySelector('button');
+    const [hidden, other] = away ? [howMany === 0 && further, today] : [today, further];
+    if (hidden && buttonOf(hidden) === document.activeElement) buttonOf(other)?.focus({ preventScroll: true });
+  }, [away, howMany]);
+
+  const go = (left: number) =>
+    scroller.current?.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+
+  return (
+    <div className={styles.ends}>
+      <div ref={today} className={away ? '' : styles.hidden}>
+        <Button type="button" onClick={() => go(0)}>
+          {t('backToToday')}
+        </Button>
+      </div>
+      <div ref={further} className={howMany > 0 ? '' : styles.hidden}>
+        {/* The first one that is not seen goes where today was. */}
+        <Button type="button" onClick={() => nearest !== null && go(nearest - nowAt)}>
+          {t('further', { howMany })}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** With a mouse, the line is moved by hand. A finger already scrolls it. */
+function useDrag(scroller: React.RefObject<HTMLDivElement | null>) {
+  const [dragging, setDragging] = useState(false);
+  const held = useRef<{ from: number; at: number } | null>(null);
+  const hasMoved = useRef(false);
+
+  const drag = {
+    start: ({ pointerType, button, clientX }: React.PointerEvent) => {
+      hasMoved.current = false;
+      if (pointerType === 'mouse' && button === 0) held.current = { from: clientX, at: scroller.current!.scrollLeft };
+    },
+    /** Whether the pointer is moving the line. */
+    move: ({ clientX, currentTarget, pointerId, buttons }: React.PointerEvent) => {
+      if (!held.current || buttons === 0) return false;
+      const moved = clientX - held.current.from;
+      if (!hasMoved.current && Math.abs(moved) > 5) {
+        hasMoved.current = true;
+        // It goes on even if the pointer leaves the line.
+        currentTarget.setPointerCapture(pointerId);
+        setDragging(true);
+      }
+      if (hasMoved.current) scroller.current?.scrollTo({ left: held.current.at - moved, behavior: 'instant' });
+      return true;
+    },
+    end: () => {
+      held.current = null;
+      setDragging(false);
+    },
+    /** Whether what has just ended was a drag, and not a click. */
+    moved: () => hasMoved.current,
+  };
+  return { drag, dragging };
+}

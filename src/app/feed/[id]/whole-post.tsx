@@ -1,0 +1,75 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import type { Post } from '@/operations/feed';
+import { datesOf } from '@/rules/next-date';
+import { BackLink } from '../../ui/back-link';
+import { Dates, Fact, Facts } from '../../ui/facts';
+import { Icon } from '../../ui/icons';
+import { TimeLeft } from '../../ui/time-left';
+import { domainOf, writtenByPeople } from '../../ui/web-link';
+import { Byline, PostShape } from '../post-words';
+import { standingFor, useViewer } from '../viewer';
+import styles from './whole-post.module.css';
+
+/** All that a Post says. What depends on the zone of a visitor is written by their browser. */
+export function WholePost({ post, now, timeZone }: { post: Post; now: Date; timeZone: string | null }) {
+  const t = useTranslations('Post');
+  const words = useTranslations('Opportunity');
+  const viewer = useViewer(now, timeZone);
+  const stands = viewer && standingFor(post, viewer);
+  const { title, category, mode, place, description, link } = post;
+
+  return (
+    <main className={styles.post}>
+      <BackLink href="/feed">{t('back')}</BackLink>
+      {stands?.is === 'passed' && (
+        <p className={styles.passed}>
+          <Icon name="date" />
+          {t('passed')}
+        </p>
+      )}
+      <header>
+        <h1>{title}</h1>
+        <Byline post={post} viewer={viewer} />
+      </header>
+      {viewer && stands ? (
+        <>
+          <div>
+            <TimeLeft standing={stands} />
+            {stands.is === 'ahead' && <PostShape post={post} next={stands.next} viewer={viewer} />}
+          </div>
+          <Dates dates={datesOf({ ...post, status: 'pending' }, viewer.now, viewer.timeZone)} />
+        </>
+      ) : (
+        <div className={styles.waiting} />
+      )}
+      {(category || mode || place) && (
+        <Facts>
+          {category && (
+            <Fact name={words('category')}>
+              <Icon name={category} />
+              {words(`categories.${category}`)}
+            </Fact>
+          )}
+          {mode && <Fact name={words('mode')}>{words(`modes.${mode}`)}</Fact>}
+          {place && <Fact name={words('place')}>{place}</Fact>}
+        </Facts>
+      )}
+      {description && <p className={styles.description}>{description}</p>}
+      {link ? (
+        <a href={link} rel={writtenByPeople} className={styles.link}>
+          <Icon name="open" />
+          <span>
+            <strong>{domainOf(link)}</strong> <span className={styles.quiet}>{t('outside')}</span>
+          </span>
+        </a>
+      ) : (
+        <p className={styles.unlinked}>
+          <Icon name="unlinked" />
+          {t('noLink')}
+        </p>
+      )}
+    </main>
+  );
+}

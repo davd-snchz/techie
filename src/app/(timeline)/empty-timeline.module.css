@@ -3,6 +3,7 @@
   gap: var(--space-4);
   align-content: center;
   justify-items: start;
+  max-width: 640px;
   min-height: 60dvh;
 }
 
