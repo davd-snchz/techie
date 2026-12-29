@@ -2,9 +2,10 @@ import { createServer } from 'node:net';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import type { AiSettings } from '@/auth/ai-settings';
-import { oauthClient, oauthConsent, user } from '@/database/schema';
+import { account, oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken, session, user } from '@/database/schema';
 import { visitorIpHeader } from '@/rules/visitor-ip';
 import { Ai, answers, claude, connect, follow, open, question, readClaude } from '../../tests/operations/ai';
+import { fetchWithPretendGoogle, refuseAtGoogle } from '../../tests/google';
 import { authOver, createTestAuth, Visitor } from '../../tests/operations/visitor';
 import { answerConnection, askedConnection } from './connections';
 import { disconnect, forgetUnusedConnections } from './disconnect';
@@ -173,6 +174,22 @@ describe('the question', () => {
     expect(await accept(again.page)).toMatchObject({ is: 'answered' });
   });
 
+  test('is about whoever signs in, also if it is another account than before', async () => {
+    const auth = await start();
+    const visitor = await ada(auth);
+    vi.advanceTimersByTime(11 * minute);
+    const { page, asked } = await question(visitor, await new Ai(auth).asks());
+    if (asked.is !== 'asked') throw new Error(asked.is);
+    await visitor.signOut();
+    await visitor.signIn('eve@example.com', 'Eve');
+
+    // The page that Ada left open is worth nothing to Eve.
+    const given = { query: page.searchParams, accept: true, confirmed: asked.person.id, headers: visitor.headers, now: clock() };
+    expect(await answerConnection(auth, given)).toEqual({ is: 'not-asked' });
+    const ofEve = await question(visitor, new URL(asked.next, techie));
+    expect(ofEve.asked).toMatchObject({ is: 'asked', recent: true, person: { publicName: 'Eve' } });
+  });
+
   test('can be refused however long ago they signed in', async () => {
     const auth = await start();
     const visitor = await ada(auth);
@@ -200,6 +217,82 @@ describe('the question', () => {
       if (prompt) address.searchParams.set('prompt', prompt);
       expect((await follow(visitor, address)).pathname).toBe('/connect');
     }
+  });
+});
+
+describe('someone without an account', () => {
+  beforeEach(() => void vi.stubGlobal('fetch', fetchWithPretendGoogle(() => Promise.reject(new Error('Only Google is asked')))));
+  afterEach(() => void vi.unstubAllGlobals());
+
+  const noether = { sub: '100', email: 'noether@gmail.com', email_verified: true, name: 'Emmy', picture: '' };
+  const hipatia = { ...noether, sub: '200', email: 'hipatia@example.com' };
+
+  /** Someone who comes from their AI, and where they are going once they have signed in. */
+  async function comesFromAi() {
+    const auth = await start();
+    const visitor = new Visitor(auth);
+    const ai = new Ai(auth);
+    const next = (await follow(visitor, await ai.asks())).searchParams.get('next')!;
+    const left = async () => {
+      const tables = { user, session, account, oauthConsent, oauthRefreshToken, oauthAccessToken };
+      const counts = Object.entries(tables).map(async ([name, table]) => [name, await auth.database.$count(table)] as const);
+      return Object.fromEntries((await Promise.all(counts)).filter(([, count]) => count > 0));
+    };
+    return { visitor, ai, next, left };
+  }
+
+  test.each([
+    ['a code', async (visitor: Visitor) => void (await visitor.signIn('ada@example.com', 'Ada')), 'ada@example.com'],
+    [
+      'Google',
+      async (visitor: Visitor, next: string) => {
+        expect(await visitor.useGoogle(noether, { next })).toMatchObject({ is: 'new', next });
+        await visitor.createAccount({ publicName: 'Emmy' });
+      },
+      noether.email,
+    ],
+    [
+      'Google and a code',
+      async (visitor: Visitor, next: string) => {
+        expect(await visitor.useGoogle(hipatia, { next })).toMatchObject({ is: 'not-vouched', next });
+        await visitor.signIn(hipatia.email, 'Hipatia');
+      },
+      hipatia.email,
+    ],
+  ])('creates it with %s and connects, even if the question had expired', async (_, signUp, email) => {
+    const { visitor, ai, next } = await comesFromAi();
+    // Longer than a question can be open.
+    vi.advanceTimersByTime(70 * minute);
+    await signUp(visitor, next);
+    const { page, asked } = await question(visitor, new URL(next, techie));
+    expect(asked).toMatchObject({ is: 'asked', recent: true, person: { email } });
+    await ai.receives(await answers(visitor, page));
+    expect(await enters(ai)).toBe(true);
+  });
+
+  test('leaves nothing behind at any step before creating it', async () => {
+    const { visitor, next, left } = await comesFromAi();
+    expect(await left()).toEqual({});
+    await visitor.askForCode('ada@example.com');
+    expect(await left()).toEqual({});
+    expect(await visitor.enterCode('ada@example.com', visitor.code)).toMatchObject({ is: 'new' });
+    expect(await left()).toEqual({});
+    expect(await visitor.createAccount({ fourteenOrOlder: false })).toMatchObject({ is: 'incomplete' });
+    expect(await left()).toEqual({});
+
+    expect(await visitor.comeBack(refuseAtGoogle(await visitor.pressGoogle(next)))).toMatchObject({ is: 'cancelled', next });
+    expect(await visitor.useGoogle(hipatia, { next })).toMatchObject({ is: 'not-vouched' });
+    expect(await visitor.useGoogle(noether, { next })).toMatchObject({ is: 'new' });
+    expect(await left()).toEqual({});
+  });
+
+  test('keeps the one they have created if they then say no, with nothing connected', async () => {
+    const { visitor, next, left } = await comesFromAi();
+    await visitor.signIn('ada@example.com', 'Ada');
+    const { page } = await question(visitor, new URL(next, techie));
+    expect(await left()).toEqual({ user: 1, session: 1 });
+    expect((await answers(visitor, page, false)).searchParams.get('error')).toBe('access_denied');
+    expect(await left()).toEqual({ user: 1, session: 1 });
   });
 });
 
