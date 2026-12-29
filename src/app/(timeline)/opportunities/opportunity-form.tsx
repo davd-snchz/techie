@@ -126,6 +126,8 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
 
   const same = useSamePost(draft.link, filledWith?.link, samePost);
   const sameWarning = useSamePostWarning(same);
+  /** What is repeated in the link, which may be out of sight. */
+  const repeated = same ? 'same-post' : warnings.some(({ field, code }) => field === 'link' && code === 'possible-duplicate') ? 'same-link-above' : null;
 
   const field = (name: FieldName) => {
     const problem = problems.find((one) => one.field === name);
@@ -166,9 +168,9 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
       {intro && (
         <div className={styles.intro}>
           <p>{intro}</p>
-          {same && (
+          {repeated && (
             <p>
-              {t('warnings.same-post')}{' '}
+              {t(`warnings.${repeated}`)}{' '}
               <button type="button" onClick={() => form.current && fieldOf(form.current, 'link')?.focus()}>
                 {t('warnings.seeLink')}
               </button>
