@@ -113,7 +113,7 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
   });
 
   await test.step('with only a keyboard, the spikes are one stop with arrows inside', async () => {
-    await main.getByRole('button', { name: 'Applied' }).focus();
+    await main.getByRole('button', { name: 'Months' }).focus();
     await page.keyboard.press('Tab');
     // Tab comes back to the last one that was used.
     await expect(spike('Open data day')).toBeFocused();
@@ -131,8 +131,8 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
 
     await page.keyboard.press('Enter');
     await expect(spike('Summer school')).toHaveAttribute('aria-pressed', 'true');
-    // Leaving through the filter, to the buttons of the panel.
-    for (let stop = 0; stop < 4; stop++) await page.keyboard.press('Shift+Tab');
+    // Leaving through the options, to the buttons of the panel.
+    for (let stop = 0; stop < 10; stop++) await page.keyboard.press('Shift+Tab');
     await expect(panel.getByRole('link', { name: 'See details' })).toBeFocused();
     await expect(panel).toContainText('Summer school');
     await expect(panel.getByRole('link', { name: 'Open website' })).toHaveAttribute('href', 'https://www.example.com/summer');
@@ -149,7 +149,7 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await expect(main.getByText('Nothing applied to ahead.')).toBeVisible();
     await expect(spikes.getByRole('button')).toHaveCount(0);
     expect(await boxOf(today)).toEqual(before);
-    await main.getByRole('button', { name: 'All', exact: true }).click();
+    await main.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'All' }).click();
     await expect(spikes.getByRole('button')).toHaveCount(3);
   });
 
