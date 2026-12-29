@@ -281,6 +281,94 @@ describe('an AI that says where it describes itself', () => {
   });
 });
 
+describe('an address that the browser would run or open by itself', () => {
+  const id = 'https://ai.example/client.json';
+  const good = 'https://ai.example/back';
+  const bad = [
+    'javascript:alert(1)',
+    'JavaScript:alert(1)',
+    'javascript://ai.example/%0Aalert(1)',
+    'data:text/html,hi',
+    'data://ai.example/text/html,hi',
+    'vbscript:msgbox(1)',
+    'vbscript://ai.example/x',
+    'file:///etc/passwd',
+    'file://ai.example/back',
+    'blob:https://ai.example/2c1b0a',
+    'filesystem:https://ai.example/temporary/a',
+    'about:blank',
+    'view-source:https://ai.example/back',
+  ];
+  const describing = (redirectUris: string[]) =>
+    createTestAuth(undefined, {
+      readProgram: async () =>
+        Response.json({
+          client_id: id,
+          client_name: 'Claude',
+          redirect_uris: redirectUris,
+          grant_types: ['authorization_code', 'refresh_token'],
+          response_types: ['code'],
+          token_endpoint_auth_method: 'none',
+        }),
+    });
+  const asking = (redirectUri: string) =>
+    new URL(
+      `${techie}/api/auth/oauth2/authorize?${new URLSearchParams({
+        client_id: id,
+        redirect_uri: redirectUri,
+        response_type: 'code',
+        code_challenge: 'a'.repeat(43),
+        code_challenge_method: 'S256',
+      })}`,
+    );
+  const failed = /^https:\/\/techie\.example\/connect\/failed/;
+
+  test('cannot be registered, alone or beside a good one', async () => {
+    const auth = await start({ registrationsPerVisitorHour: 100 });
+    for (const address of bad) {
+      for (const addresses of [[address], [good, address]]) {
+        const body = JSON.stringify({ client_name: 'Claude', redirect_uris: addresses, token_endpoint_auth_method: 'none' });
+        const headers = { 'content-type': 'application/json', [visitorIpHeader]: '203.0.113.1' };
+        const refused = await open(auth, new Request(`${techie}/api/auth/oauth2/register`, { method: 'POST', headers, body }));
+        expect(refused.status, address).toBe(400);
+      }
+    }
+    expect(await auth.database.$count(oauthClient)).toBe(0);
+  });
+
+  test('cannot come in the document where an AI describes itself', async () => {
+    for (const address of bad) {
+      const auth = await describing([good, address]);
+      const visitor = await ada(auth);
+      for (const asked of [address, good]) expect((await follow(visitor, asking(asked))).href, address).toMatch(failed);
+      expect(await auth.database.$count(oauthClient), address).toBe(0);
+    }
+  });
+
+  test('cannot be asked for by an AI that described itself with a good one', async () => {
+    const auth = await describing([good]);
+    const visitor = await ada(auth);
+    expect((await question(visitor, asking(good))).asked.is).toBe('asked');
+    for (const address of bad) expect((await follow(visitor, asking(address))).href, address).toMatch(failed);
+  });
+
+  test('is not where the answer leads, even if it had been registered', async () => {
+    const auth = await describing([good]);
+    const visitor = await ada(auth);
+    await follow(visitor, asking(good));
+    await auth.database.update(oauthClient).set({ redirectUris: bad });
+    const confirmed = (await visitor.person())!.id;
+    for (const address of bad) {
+      const page = await follow(visitor, asking(address));
+      expect((await askedConnection(auth, visitor.headers, page.searchParams)).is, address).toBe('over');
+      for (const accept of [true, false]) {
+        const given = { query: page.searchParams, accept, confirmed, headers: visitor.headers, now };
+        expect(await answerConnection(auth, given), address).toEqual({ is: 'not-asked' });
+      }
+    }
+  });
+});
+
 describe('a connection', () => {
   test('ends at once when the person cuts it, and nothing brings back the old access', async () => {
     const auth = await start();

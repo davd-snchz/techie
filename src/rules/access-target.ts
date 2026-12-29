@@ -4,6 +4,9 @@
  */
 export type AccessTarget = { is: 'site'; domain: string } | { is: 'program'; address: string };
 
+/** What a browser runs, reads or opens by itself. It is never a program that waits for an access. */
+const ofTheBrowser = /^(javascript|data|vbscript|blob|file|filesystem|about|view-source|ftp|wss?|mailto):$/;
+
 /** Reads the address that an AI gave to receive its access. */
 export function accessTarget(redirectUri: string): AccessTarget | null {
   if (!URL.canParse(redirectUri)) return null;
@@ -11,6 +14,7 @@ export function accessTarget(redirectUri: string): AccessTarget | null {
   if (protocol === 'https:' && !isThisDevice(hostname)) return { is: 'site', domain: host };
   // Anyone on the way could read it.
   if (protocol === 'http:' && !isThisDevice(hostname)) return null;
+  if (ofTheBrowser.test(protocol)) return null;
   // Another scheme, such as `cursor:`, opens the program that has registered it on the device.
   return { is: 'program', address: host ? `${protocol}//${host}` : protocol };
 }

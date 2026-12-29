@@ -32,6 +32,28 @@ describe('where an AI receives its access', () => {
   });
 });
 
+describe('what the browser would run or open by itself', () => {
+  test.each([
+    'javascript:alert(1)',
+    'JavaScript:alert(1)',
+    'java\tscript:alert(1)',
+    ' javascript:alert(1)',
+    'javascript://claude.ai/%0Aalert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'data://claude.ai/text/html,hi',
+    'vbscript:msgbox(1)',
+    'vbscript://claude.ai/x',
+    'file:///etc/passwd',
+    'file://claude.ai/callback',
+    'blob:https://claude.ai/2c1b0a',
+    'filesystem:https://claude.ai/temporary/a',
+    'about:blank',
+    'view-source:https://claude.ai/',
+  ])('%j never receives an access', (address) => {
+    expect(accessTarget(address)).toBeNull();
+  });
+});
+
 describe('the name that an AI gives itself', () => {
   test('stays in one line, without marks that nobody sees', () => {
     expect(nameOfAi('  Claude\n Code ')).toBe('Claude Code');
