@@ -136,6 +136,25 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
   });
 });
 
+test('the navigation fits from the narrowest phone to the narrowest wide screen, with an account and without', async ({ page, browser }) => {
+  const fits = async (one: Page, width: number, last: string) => {
+    await one.setViewportSize({ width, height: 700 });
+    await one.goto('/feed');
+    await expect(one.getByRole('link', { name: last, exact: true })).toBeInViewport({ ratio: 1 });
+    expect(await one.evaluate(() => document.documentElement.scrollWidth), `${width} px`).toBeLessThanOrEqual(width);
+  };
+  // In Spanish, which has the longest words.
+  await asVisitor(browser, (visitor) => fits(visitor, 320, 'Entrar'), { locale: 'es-ES' });
+
+  await page.goto('/sign-in');
+  await signUp(page, 'wally@example.com', 'Wally');
+  await expect(page).toHaveURL('/');
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Español' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ajustes');
+  for (const width of [320, 641]) await fits(page, width, 'Ajustes');
+});
+
 test('from the Feed a person chooses an Opportunity or writes one, and is told that a link is already there', async ({ page }) => {
   await page.goto('/feed/publish');
   await signUp(page, 'lynn@example.com', 'Lynn');
