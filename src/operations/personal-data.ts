@@ -2,7 +2,7 @@ import { isAPIError } from 'better-auth/api';
 import { eq } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Auth } from '@/auth/auth';
-import { account, opportunity, session, user } from '@/database/schema';
+import { account, opportunity, post, session, user } from '@/database/schema';
 import { deleteAccounts } from './delete-accounts';
 import { personAsking, signOut } from './sign-in';
 
@@ -17,6 +17,7 @@ const everything = {
   waysToSignIn: { table: account, person: account.userId, secrets: ['accessToken', 'refreshToken', 'idToken', 'password'] },
   sessions: { table: session, person: session.userId, secrets: ['token'] },
   opportunities: { table: opportunity, person: opportunity.userId },
+  posts: { table: post, person: post.userId },
 } satisfies Record<string, Kept>;
 
 /** All that Techie keeps of whoever is asking, for them to take away. Only their secrets are left out. */

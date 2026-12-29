@@ -5,6 +5,7 @@ import { opportunity } from '@/database/schema';
 import { readOpportunity, type OpportunityContent, type OpportunityDraft, type Problem, type Status } from '@/rules/opportunity';
 import type { Comparable } from '@/rules/possible-duplicate';
 import { contentColumns, contentOf } from './content';
+import type { Transaction } from './email-quota';
 import type { Person } from './sign-in';
 
 export type Opportunity = OpportunityContent & { id: string; status: Status };
@@ -21,10 +22,15 @@ export async function createOpportunity(
   const read = readOpportunity(draft, person.timeZone);
   if (read.is === 'wrong') return read;
 
+  return { is: 'created', id: await insertOpportunity(database, person, read.opportunity, now) };
+}
+
+/** Saves what has already been read, as pending. Gives its id. */
+export async function insertOpportunity(database: Database | Transaction, person: Person, content: OpportunityContent, now: Date): Promise<string> {
   const id = randomUUID();
-  const kept = { ...contentColumns(read.opportunity), id, userId: person.id, status: 'pending', createdAt: now, updatedAt: now } as const;
+  const kept = { ...contentColumns(content), id, userId: person.id, status: 'pending', createdAt: now, updatedAt: now } as const;
   await database.insert(opportunity).values(kept);
-  return { is: 'created', id };
+  return id;
 }
 
 /** What is changed, Status included. What is left out stays as it was, and `null` takes a part away. */

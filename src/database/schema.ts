@@ -147,6 +147,9 @@ const contentChecks = (name: string, table: Content) => [
   check(`${name}_ends_time`, sql`num_nonnulls(${table.endsTime}, ${table.endsTimeZone}) = 0 or num_nonnulls(${table.endsOn}, ${table.endsTime}, ${table.endsTimeZone}) = 3`),
 ];
 
+/** The day by which a Post passes, as it is written: the one that `standingOfPost` looks at. */
+export const lastDayOf = (table: Content) => sql`(coalesce(${table.closesOn}, ${table.endsOn}, ${table.startsOn}))`;
+
 /**
  * Something a person may want to apply to or attend. Its Next Date, and whether it is Urgent or has Passed,
  * are worked out each time and never kept here.
@@ -166,6 +169,35 @@ export const opportunity = pgTable(
   (table) => [
     index('opportunity_user_id').on(table.userId),
     ...contentChecks('opportunity', table),
+  ],
+);
+
+/**
+ * A copy of an Opportunity that its person has published in the Feed. It never has its Status. Whether it has
+ * Passed depends on who looks, so it is not kept here.
+ */
+export const post = pgTable(
+  'post',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Only its author ever knows which one it is. The Post stays without it. */
+    opportunityId: text('opportunity_id').references(() => opportunity.id, { onDelete: 'set null' }),
+    ...content(),
+    /** What `comparableLink` makes of the link, to find the Posts that have the same one. */
+    comparableLink: text('comparable_link'),
+    publishedAt: moment('published_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('post_opportunity_unique').on(table.opportunityId),
+    index('post_user_id').on(table.userId, table.publishedAt),
+    index('post_published_at').on(table.publishedAt, table.id),
+    index('post_last_day').on(lastDayOf(table)),
+    // A link can be too long for the usual kind of index.
+    index('post_comparable_link').using('hash', table.comparableLink),
+    ...contentChecks('post', table),
   ],
 );
 
