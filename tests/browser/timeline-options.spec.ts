@@ -114,7 +114,7 @@ test('a person looks at a full week or a whole year, and chooses what to see', a
     page.on('pageerror', (error) => wrong.push(error.message));
     // The server already sends what was chosen.
     const sent = await (await page.request.get('/')).text();
-    expect(sent).not.toContain('Wednesday 01</');
+    expect(sent.match(/ data-id="/g)).toHaveLength(2);
     await page.reload();
     await expect(spikesOf(page)).toHaveText([/Thursday/, /June 03/]);
     await expect(option('Show', 'Applied')).toHaveAttribute('aria-pressed', 'true');
@@ -195,13 +195,16 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
   const [x, y] = [thursday.x + thursday.width - 14, thursday.y + 6];
 
   await test.step('by its tip, it goes with the hand and moves its neighbours, and the line stays', async () => {
-    const neighbour = await shape('Wednesday 12');
+    // They were all added at the same moment, so any of them may be the one beside it.
+    const wednesdays = await spikesOf(page).filter({ hasText: 'Wednesday' }).allTextContents();
+    const beside = wednesdays.at(-1)!;
+    const neighbour = await shape(beside);
     const far = await shape('June 01');
     await take();
     await page.mouse.move(x - 90, y + 20, { steps: 6 });
     const reach = async () => (await boxOf((await drawn('Thursday')).last())).x;
     await expect.poll(reach).toBeLessThan(thursday.x - 40);
-    await expect.poll(() => shape('Wednesday 12')).not.toBe(neighbour);
+    await expect.poll(() => shape(beside)).not.toBe(neighbour);
     expect(await shape('June 01')).toBe(far);
     expect(await boxOf(sunday)).toEqual(place);
     await expect(panel).toContainText('Thursday');
