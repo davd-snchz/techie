@@ -19,5 +19,6 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-// The way back from Google writes the cookie of a new session, and renewing the old one would compete with it.
-export const config = { matcher: '/((?!_next/|health$|favicon.ico$|api/auth/).*)' };
+// The way back from Google writes the cookie of a new session, and renewing the old one would compete with it. The
+// other addresses of `api/auth`, `mcp` and `.well-known` are for programs.
+export const config = { matcher: '/((?!_next/|health$|favicon.ico$|api/auth/|mcp$|\\.well-known/).*)' };
