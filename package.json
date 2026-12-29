@@ -21,9 +21,11 @@
     "check": "concurrently --group --timings \"npm:lint\" \"npm:test:rules\" \"npm:test:operations\" \"npm run types && npm run test:browser\""
   },
   "dependencies": {
+    "@better-auth/core": "1.7.32",
     "@fontsource-variable/archivo": "6.0.1",
     "@fontsource-variable/geist": "6.0.1",
     "@fontsource-variable/geist-mono": "6.0.1",
+    "@fontsource/google-sans": "6.0.1",
     "altcha-lib": "2.10.0",
     "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",

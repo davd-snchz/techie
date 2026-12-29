@@ -8,12 +8,19 @@ const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: 'tests/browser',
+  globalSetup: './tests/browser/first-visit.ts',
   testMatch: '**/*.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: { baseURL, trace: 'retain-on-failure' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // No test reaches the real Google, not even by mistake: `pretendGoogle` answers before the network.
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], launchOptions: { args: ['--host-resolver-rules=MAP *.google.com ~NOTFOUND'] } },
+    },
+  ],
   webServer: {
     command: 'node tests/browser/serve.ts',
     url: `${baseURL}/health`,
