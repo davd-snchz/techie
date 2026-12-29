@@ -1,4 +1,4 @@
-import { is } from 'drizzle-orm';
+import { eq, is, sql } from 'drizzle-orm';
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Auth } from '@/auth/auth';
@@ -45,7 +45,7 @@ async function everythingOf(auth: Auth, name: string): Promise<Visitor> {
     createdAt: now,
     updatedAt: now,
   });
-  const program = { clientId: 'https://claude.example/client.json', redirectUris: [], createdAt: now, updatedAt: now };
+  const program = { clientId: 'random-letters', name: 'Claude', redirectUris: [], createdAt: now, updatedAt: now };
   await auth.database.insert(schema.oauthClient).values({ id: 'claude', ...program }).onConflictDoNothing();
   const access = { clientId: program.clientId, userId: person.id, scopes: ['opportunities'], createdAt: now };
   await auth.database.insert(schema.oauthConsent).values({ id: `connection-of-${name}`, ...access, updatedAt: now, lastUsedAt: now });
@@ -124,8 +124,8 @@ test('the download has every column of every row of the person, except their sec
       const isEves = onlyEve[table]!.some((hers) => hers.id === row.id);
       const shown = Object.entries(row).filter(([column]) => !secrets[table]?.includes(column) && !repeated[table]?.includes(column));
       const expected = JSON.parse(JSON.stringify(Object.fromEntries(shown)));
-      if (isEves) expect(downloaded).not.toContainEqual(expected);
-      else expect(downloaded, `a row of "${table}" is not in the download as it is`).toContainEqual(expected);
+      if (isEves) expect(downloaded).not.toContainEqual(expect.objectContaining(expected));
+      else expect(downloaded, `a row of "${table}" is not in the download as it is`).toContainEqual(expect.objectContaining(expected));
 
       for (const secret of secrets[table] ?? []) expect(text).not.toContain(row[secret]);
     }
@@ -141,6 +141,7 @@ test('the download says when it was made, and has a name for each thing', async 
     account: { email: 'ada@example.com', publicName: 'Ada', language: 'en', timeZone: 'Europe/Madrid' },
     waysToSignIn: [{ providerId: 'google', accountId: 'sub-of-Ada' }],
     sessions: [{ ipAddress: '198.51.100.1' }],
+    connectedAis: [{ clientId: 'random-letters', name: 'Claude', lastUsedAt: now }],
     opportunities: [{ title: 'Something of Ada', status: 'pending', closesOn: '2027-03-20' }, { title: 'Published by Ada' }, { title: 'Deleted by Ada' }],
     posts: [{ title: 'Published by Ada', publishedAt: now }],
     deletedPosts: [{ publishedAt: now }],
@@ -206,6 +207,19 @@ test('nobody deletes an account without a session, nor another one than they wer
   expect(await rowsOfPeople(auth)).toMatchObject({ user: both.user, opportunity: both.opportunity });
 });
 
+test('a session that is being closed from another device does not delete the account', async () => {
+  const { auth, ada, adaId, both } = await eveAndAda();
+  let deleting: ReturnType<typeof deleteAccount> | undefined;
+  await auth.database.transaction(async (closing) => {
+    await closing.select().from(schema.user).where(eq(schema.user.id, adaId)).for('update');
+    deleting = deleteAccount(auth, ada.headers, adaId);
+    await waitingForLock(auth);
+    await closing.delete(schema.session).where(eq(schema.session.userId, adaId));
+  });
+  expect(await deleting).toEqual({ is: 'signed-out' });
+  expect(await rowsOfPeople(auth)).toMatchObject({ user: both.user, opportunity: both.opportunity });
+});
+
 test('Better Auth has no door of its own to delete an account', async () => {
   const { auth, ada, both } = await eveAndAda();
   const ask = new Request('https://techie.example/api/auth/delete-user', {
@@ -217,3 +231,10 @@ test('Better Auth has no door of its own to delete an account', async () => {
   expect((await auth.better.handler(ask)).status).toBe(404);
   expect(await rowsOfPeople(auth)).toEqual(both);
 });
+
+/** Until someone waits for what another has not finished. */
+const waitingForLock = (auth: Auth) =>
+  vi.waitFor(async () => {
+    const { rows } = await auth.database.execute(sql`select from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`);
+    expect(rows).toHaveLength(1);
+  });

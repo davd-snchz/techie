@@ -10,7 +10,7 @@ import { returnPath } from '@/rules/return-path';
 
 /**
  * Where Google sends people back. Its address is written in the Google client, so it cannot change. It is the
- * one that Better Auth would use, and the only one of `/api/auth` that exists: Techie needs no other.
+ * one that Better Auth would use.
  */
 export async function GET(request: NextRequest) {
   if (!appAuth().offersGoogle) return new Response(null, { status: 404 });

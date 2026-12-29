@@ -135,6 +135,14 @@ test('the days left are those of the calendar, also when a clock change makes on
   expect(say('pending', { closes: '2027-10-31' }, '2027-10-31T22:59:00Z')).toBe('passed: closes');
 });
 
+test('a date without a time never outlasts its day, also when the clocks skip its last hour', () => {
+  // In Nuuk the clocks go from 23:00 of the 27th to 00:00 of the 28th, at 01:00Z.
+  const nuuk = 'America/Nuuk';
+  expect(say('pending', { closes: '2027-03-27' }, '2027-03-28T00:58:59Z', nuuk)).toBe('closes in 0');
+  expect(say('pending', { closes: '2027-03-27' }, '2027-03-28T01:30:00Z', nuuk)).toBe('passed: closes');
+  expect(say('pending', { closes: '2027-03-28' }, '2027-03-28T01:30:00Z', nuuk)).toBe('closes in 0');
+});
+
 const urgent = (status: Status, days: Days, now: string) =>
   datesOf(opportunity(status, days), new Date(now), madrid).filter((date) => date.urgent).map(({ name }) => name);
 
@@ -256,6 +264,17 @@ test('an Event that starts at an hour and has no end is under way until that day
   expect(next(dated, '2027-03-11T04:59:00Z')).toBe('passed: ends');
   // Nobody wrote an end, so it is not one of its dates.
   expect(seenFrom(madrid, dated)).toEqual(['starts 2027-03-10 20:00']);
+});
+
+test('an Event with no end that starts in the hour that the clocks skip lasts the day when it does start', () => {
+  const nuuk = 'America/Nuuk';
+  const evening = taking(at('2027-03-27', '18:00', nuuk));
+  expect(next(evening, '2027-03-28T00:58:59Z', nuuk)).toBe('ends in 0');
+  expect(next(evening, '2027-03-28T01:30:00Z', nuuk)).toBe('passed: ends');
+  // 23:30 does not exist, so it is 00:30 of the 28th.
+  const skipped = taking(at('2027-03-27', '23:30', nuuk));
+  expect(next(skipped, '2027-03-28T01:15:00Z', nuuk)).toBe('starts in 0');
+  expect(next(skipped, '2027-03-28T12:00:00Z', nuuk)).toBe('ends in 0');
 });
 
 test('an Event with both hours is under way between them', () => {

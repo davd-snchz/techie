@@ -40,8 +40,6 @@ function Privacy({ name, email, google }: { name: string; email: string; google:
           <dd>{t('cloudflare')}</dd>
           <dt>Resend</dt>
           <dd>{t('resend')}</dd>
-          <dt>Backblaze</dt>
-          <dd>{t('backblaze')}</dd>
         </dl>
         <p>{t('yourAi')}</p>
       </section>

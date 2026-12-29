@@ -74,12 +74,6 @@
   outline: var(--border-outline) solid var(--role-text);
 }
 
-.close svg {
-  width: 20px;
-  height: 20px;
-  fill: currentcolor;
-}
-
 .content {
   padding: var(--space-6);
 }

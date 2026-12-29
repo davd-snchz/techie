@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { knownProxy, startProxy } from './known-proxy';
 import { lastEmail } from './mail';
 
-const tooMany = /Too many codes have been asked for/;
+const wait = /You asked for a code less than a minute ago/;
 
 async function askForCode(page: Page, address: string, email: string) {
   await page.goto(`${address}/sign-in`);
@@ -10,32 +10,34 @@ async function askForCode(page: Page, address: string, email: string) {
   await page.getByRole('button', { name: 'Send code' }).click();
 }
 
-/** Asks for a code for as many different people as one IP can have in an hour. */
-async function useUp(page: Page, address: string, name: string) {
-  for (let i = 0; i < 20; i++) {
-    await askForCode(page, address, `${name}${i}@example.com`);
-    await expect(page.getByText(`We sent it to ${name}${i}@example.com`)).toBeVisible();
+/** Asks for an address as many codes as it can have in a minute from one IP, and one more. */
+async function useUp(page: Page, address: string, email: string) {
+  for (let i = 0; i < 10; i++) {
+    await askForCode(page, address, email);
+    await expect(page.getByText(`We sent it to ${email}`)).toBeVisible();
   }
-  await askForCode(page, address, `${name}@example.com`);
-  await expect(page.getByLabel('Email')).toHaveAccessibleDescription(tooMany);
+  await askForCode(page, address, email);
+  await expect(page.getByLabel('Email')).toHaveAccessibleDescription(wait);
 }
 
 test('behind the known proxy each visitor has their own limit, and the link of an email opens the way', async ({ page }) => {
   test.slow();
+  const email = 'known@example.com';
   let visitor = '203.0.113.1';
   const proxy = await startProxy(knownProxy, () => visitor);
-  await useUp(page, proxy.url, 'known');
+  await useUp(page, proxy.url, email);
 
-  const { Text } = await lastEmail('known0@example.com');
+  visitor = '203.0.113.2';
+  await askForCode(page, proxy.url, email);
+  await expect(page.getByText(`We sent it to ${email}`)).toBeVisible();
+
+  visitor = '203.0.113.1';
+  const { Text } = await lastEmail(email, 11);
   const link = new URL(/http\S+/.exec(Text)![0]);
   await page.goto(proxy.url + link.pathname + link.search);
   await expect(page).toHaveURL(`${proxy.url}/sign-in`);
-  await askForCode(page, proxy.url, 'known0@example.com');
-  await expect(page.getByText('We sent it to known0@example.com')).toBeVisible();
-
-  visitor = '203.0.113.2';
-  await askForCode(page, proxy.url, 'known@example.com');
-  await expect(page.getByText('We sent it to known@example.com')).toBeVisible();
+  await askForCode(page, proxy.url, email);
+  await expect(page.getByText(`We sent it to ${email}`)).toBeVisible();
   proxy.stop();
 });
 
@@ -43,6 +45,6 @@ test('from anywhere else, changing the header does not make a new visitor', asyn
   test.slow();
   let times = 0;
   const forger = await startProxy('127.0.0.3', () => `203.0.113.${(times += 1) % 250}`);
-  await useUp(page, forger.url, 'forged');
+  await useUp(page, forger.url, 'forged@example.com');
   forger.stop();
 });

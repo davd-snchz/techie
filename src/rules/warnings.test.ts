@@ -47,10 +47,11 @@ test('what is open or under way has not passed', () => {
   expect(say({ starts: '2027-03-01', ends: '2027-03-20' })).toEqual([]);
 });
 
-test('a window that has closed is as expected once applied, but an Event that is over is still said', () => {
+test('once applied, a window that has closed is as expected only while its Event is ahead', () => {
   expect(say({ closes: '2027-03-01', starts: '2027-04-01' }, 'applied')).toEqual([]);
-  expect(say({ closes: '2027-03-01' }, 'applied')).toEqual([]);
-  expect(say({ closes: '2027-02-01', starts: '2027-03-01' }, 'applied')).toEqual(['starts: date-passed']);
+  expect(say({ closes: '2027-03-01', starts: '2027-03-01', ends: '2027-03-20' }, 'applied')).toEqual([]);
+  expect(say({ closes: '2027-03-01' }, 'applied')).toEqual(['closes: date-passed']);
+  expect(say({ closes: '2027-02-01', starts: '2027-03-01' }, 'applied')).toEqual(['closes: date-passed', 'starts: date-passed']);
 });
 
 test('a date that has passed comes with the next year it is still ahead', () => {

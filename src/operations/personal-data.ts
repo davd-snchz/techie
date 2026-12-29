@@ -1,9 +1,22 @@
 import { isAPIError } from 'better-auth/api';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Auth } from '@/auth/auth';
-import { account, deletedPost, oauthAccessToken, oauthConsent, oauthRefreshToken, opportunity, post, session, user } from '@/database/schema';
+import {
+  account,
+  deletedPost,
+  oauthAccessToken,
+  oauthClient,
+  oauthConsent,
+  oauthRefreshToken,
+  opportunity,
+  post,
+  session,
+  user,
+} from '@/database/schema';
+import { nameOfAi } from '@/rules/access-target';
 import { deleteAccounts } from './delete-accounts';
+import { onOwnAccount } from './own-account';
 import { personAsking, signOut } from './sign-in';
 
 /** Where to find what is of a person, which columns would let someone else in as them, and which only repeat others. */
@@ -29,7 +42,7 @@ const everything = {
 } satisfies Record<string, Kept>;
 
 /** All that Techie keeps of whoever is asking, for them to take away. Only their secrets, and what is there twice, are left out. */
-export async function personalData(auth: Auth, headers: Headers, now: Date) {
+export async function personalData(auth: Auth, headers: Headers, now: Date): Promise<Record<string, unknown> | null> {
   const person = await personAsking(auth, headers);
   if (!person) return null;
 
@@ -37,13 +50,20 @@ export async function personalData(auth: Auth, headers: Headers, now: Date) {
   return auth.database.transaction(
     async (transaction) => {
       const [own] = await transaction.select().from(user).where(eq(user.id, person.id));
-      const data: Record<string, unknown> = { downloadedAt: now, account: own };
+      const data: Record<string, Record<string, unknown>[]> = {};
       for (const [name, { table, person: column, secrets = [], repeated = [] }] of Object.entries<Kept>(everything)) {
         const rows = await transaction.select().from(table).where(eq(column, person.id));
         const leftOut = [...secrets, ...repeated];
         data[name] = rows.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => !leftOut.includes(key))));
       }
-      return data;
+      // Its row only has the letters that Techie knows it by.
+      const programs = await transaction
+        .select({ clientId: oauthClient.clientId, name: oauthClient.name })
+        .from(oauthClient)
+        .innerJoin(oauthConsent, and(eq(oauthConsent.clientId, oauthClient.clientId), eq(oauthConsent.userId, person.id)));
+      const names = new Map<unknown, string | null>(programs.map(({ clientId, name }) => [clientId, nameOfAi(name)]));
+      const connectedAis = data.connectedAis!.map((row) => ({ name: names.get(row.clientId), ...row }));
+      return { downloadedAt: now, account: own, ...data, connectedAis };
     },
     { isolationLevel: 'repeatable read', accessMode: 'read only' },
   );
@@ -79,6 +99,7 @@ export async function deleteAccount(auth: Auth, headers: Headers, confirmed: str
   if (person.id !== confirmed) return { is: 'another-account' };
   if (!(await signedInRecently(auth, headers))) return { is: 'not-recent' };
 
-  await deleteAccounts(auth.database, eq(user.id, person.id));
+  const deleted = await onOwnAccount(auth, headers, (transaction, owner) => deleteAccounts(transaction, eq(user.id, owner.id)));
+  if (deleted === null) return { is: 'signed-out' };
   return { is: 'deleted', cookies: await signOut(auth, headers) };
 }
