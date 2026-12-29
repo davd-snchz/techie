@@ -100,7 +100,26 @@
       "ends": "{days, plural, =0 {En curso, termina <word>hoy</word>} =1 {En curso, termina <word>mañana</word>} other {En curso, termina en <number>#</number> días}}"
     },
     "closedOn": "Cerró el {day}",
-    "endedOn": "Terminó el {day}"
+    "endedOn": "Terminó el {day}",
+    "website": "Web",
+    "category": "Categoría",
+    "mode": "Modalidad",
+    "place": "Lugar",
+    "categories": {
+      "scholarship": "Beca",
+      "internship": "Prácticas",
+      "job": "Empleo",
+      "hackathon": "Hackathon",
+      "course": "Curso",
+      "talk": "Congreso o charla",
+      "meetup": "Encuentro",
+      "other": "Otro"
+    },
+    "modes": {
+      "in-person": "Presencial",
+      "online": "En línea",
+      "both": "Ambas"
+    }
   },
   "OpportunityForm": {
     "new": "Añadir una Oportunidad",
@@ -113,6 +132,14 @@
     "starts": "Empieza",
     "ends": "Termina",
     "oneDateIsEnough": "Basta con el día en que cierra o el día en que empieza.",
+    "moreDetails": "Más datos",
+    "link": "Enlace",
+    "category": "Categoría",
+    "mode": "Modalidad",
+    "place": "Lugar",
+    "description": "Descripción",
+    "notSet": "Sin indicar",
+    "upTo": "Hasta {characters, number} caracteres.",
     "add": "Añadir",
     "notSaved": "No se ha guardado. Tu texto sigue aquí, prueba otra vez.",
     "problems": {
@@ -123,7 +150,42 @@
       "closing-missing": "Falta el día en que cierra.",
       "closes-before-opening": "Cierra antes de abrir. Revisa las dos fechas.",
       "start-missing": "Falta el día en que empieza.",
-      "ends-before-starting": "Termina antes de empezar. Revisa las dos fechas."
+      "ends-before-starting": "Termina antes de empezar. Revisa las dos fechas.",
+      "not-a-link": "El enlace tiene que ser una dirección web completa, como https://ejemplo.com.",
+      "not-a-category": "Elige una Categoría de la lista.",
+      "not-a-mode": "Elige una modalidad de la lista.",
+      "description-too-long": "La descripción puede tener hasta 2000 caracteres."
+    }
+  },
+  "Calendar": {
+    "label": "Calendario",
+    "previous": "Mes anterior",
+    "next": "Mes siguiente",
+    "which": "La fecha que eliges",
+    "pick": {
+      "opens": "Elige el día en que abre",
+      "closes": "Elige el día en que cierra",
+      "starts": "Elige el día en que empieza el evento",
+      "ends": "Elige el día en que termina el evento"
+    },
+    "names": {
+      "opens": "Abre",
+      "closes": "Cierra",
+      "starts": "Empieza",
+      "ends": "Termina"
+    },
+    "key": {
+      "window": "Plazo",
+      "closes": "Cierra",
+      "event": "Evento"
+    },
+    "marks": {
+      "window": "dentro del plazo",
+      "opens": "apertura del plazo",
+      "closes": "cierre del plazo",
+      "event": "evento",
+      "starts": "primer día del evento",
+      "ends": "último día del evento"
     }
   }
 }

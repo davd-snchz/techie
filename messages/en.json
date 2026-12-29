@@ -100,7 +100,26 @@
       "ends": "{days, plural, =0 {Under way, ends <word>today</word>} =1 {Under way, ends <word>tomorrow</word>} other {Under way, ends in <number>#</number> days}}"
     },
     "closedOn": "Closed on {day}",
-    "endedOn": "Ended on {day}"
+    "endedOn": "Ended on {day}",
+    "website": "Website",
+    "category": "Category",
+    "mode": "Mode",
+    "place": "Place",
+    "categories": {
+      "scholarship": "Scholarship",
+      "internship": "Internship",
+      "job": "Job",
+      "hackathon": "Hackathon",
+      "course": "Course",
+      "talk": "Conference or talk",
+      "meetup": "Meetup",
+      "other": "Other"
+    },
+    "modes": {
+      "in-person": "In person",
+      "online": "Online",
+      "both": "Both"
+    }
   },
   "OpportunityForm": {
     "new": "Add an Opportunity",
@@ -113,6 +132,14 @@
     "starts": "Starts",
     "ends": "Ends",
     "oneDateIsEnough": "The day it closes, or the day it starts, is enough.",
+    "moreDetails": "More details",
+    "link": "Link",
+    "category": "Category",
+    "mode": "Mode",
+    "place": "Place",
+    "description": "Description",
+    "notSet": "Not set",
+    "upTo": "Up to {characters, number} characters.",
     "add": "Add",
     "notSaved": "That didn't save. Your text is still here, try again.",
     "problems": {
@@ -123,7 +150,42 @@
       "closing-missing": "Add the day it closes.",
       "closes-before-opening": "It closes before it opens. Check both dates.",
       "start-missing": "Add the day it starts.",
-      "ends-before-starting": "It ends before it starts. Check both dates."
+      "ends-before-starting": "It ends before it starts. Check both dates.",
+      "not-a-link": "The link has to be a whole web address, such as https://example.com.",
+      "not-a-category": "Choose a Category from the list.",
+      "not-a-mode": "Choose a mode from the list.",
+      "description-too-long": "The description can have up to 2,000 characters."
+    }
+  },
+  "Calendar": {
+    "label": "Calendar",
+    "previous": "Previous month",
+    "next": "Next month",
+    "which": "The date to pick",
+    "pick": {
+      "opens": "Pick the day it opens",
+      "closes": "Pick the day it closes",
+      "starts": "Pick the day the event starts",
+      "ends": "Pick the day the event ends"
+    },
+    "names": {
+      "opens": "Opens",
+      "closes": "Closes",
+      "starts": "Starts",
+      "ends": "Ends"
+    },
+    "key": {
+      "window": "Applications",
+      "closes": "Closes",
+      "event": "Event"
+    },
+    "marks": {
+      "window": "open for applications",
+      "opens": "applications open",
+      "closes": "applications close",
+      "event": "event",
+      "starts": "first day of the event",
+      "ends": "last day of the event"
     }
   }
 }

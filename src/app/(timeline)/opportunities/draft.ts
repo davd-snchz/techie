@@ -10,6 +10,11 @@ export function draftIn(form: FormData): OpportunityDraft {
     title: text(form, 'title'),
     applicationWindow: opens || closes ? { opens, closes } : null,
     event: starts || ends ? { starts, ends } : null,
+    link: text(form, 'link'),
+    category: text(form, 'category'),
+    mode: text(form, 'mode'),
+    place: text(form, 'place'),
+    description: text(form, 'description'),
   };
 }
 
