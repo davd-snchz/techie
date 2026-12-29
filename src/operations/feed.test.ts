@@ -298,6 +298,15 @@ test('a search finds each word in the title, the description or the place, witho
   for (const text of ["' | beca", "hack' & !x", 'beca:*A', '\\', '%', '\0']) await expect(found(database, { text }), text).resolves.toBeDefined();
 });
 
+test('an edited Post is found by what it says now', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const id = await posted(database, ada, { title: 'Old name', category: 'job' });
+  await updatePost(database, ada, id, { ...draft, title: 'New name', category: 'talk' }, now);
+  expect(await found(database, { text: 'old' })).toEqual([]);
+  expect(await found(database, { category: 'job' })).toEqual([]);
+  expect(await found(database, { text: 'new', category: 'talk' })).toEqual(['New name']);
+});
+
 test('the Category and the mode combine with the words, and what is both in person and online is in each mode', async () => {
   const { database, people: [ada] } = await techieWith('Ada');
   await posted(database, ada, { title: 'Job here', category: 'job', mode: 'in-person' });
