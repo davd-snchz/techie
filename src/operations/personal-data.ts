@@ -6,8 +6,8 @@ import { account, oauthAccessToken, oauthConsent, oauthRefreshToken, opportunity
 import { deleteAccounts } from './delete-accounts';
 import { personAsking, signOut } from './sign-in';
 
-/** Where to find what is of a person, and which columns would let someone else in as them. */
-type Kept = { table: PgTable; person: PgColumn; secrets?: string[] };
+/** Where to find what is of a person, which columns would let someone else in as them, and which only repeat others. */
+type Kept = { table: PgTable; person: PgColumn; secrets?: string[]; repeated?: string[] };
 
 /**
  * Everything that Techie keeps of a person, apart from the account itself, by its name in the download. A new
@@ -24,10 +24,10 @@ const everything = {
   },
   accessOfConnectedAis: { table: oauthAccessToken, person: oauthAccessToken.userId, secrets: ['token'] },
   opportunities: { table: opportunity, person: opportunity.userId },
-  posts: { table: post, person: post.userId },
+  posts: { table: post, person: post.userId, repeated: ['searchable'] },
 } satisfies Record<string, Kept>;
 
-/** All that Techie keeps of whoever is asking, for them to take away. Only their secrets are left out. */
+/** All that Techie keeps of whoever is asking, for them to take away. Only their secrets, and what is there twice, are left out. */
 export async function personalData(auth: Auth, headers: Headers, now: Date) {
   const person = await personAsking(auth, headers);
   if (!person) return null;
@@ -37,9 +37,10 @@ export async function personalData(auth: Auth, headers: Headers, now: Date) {
     async (transaction) => {
       const [own] = await transaction.select().from(user).where(eq(user.id, person.id));
       const data: Record<string, unknown> = { downloadedAt: now, account: own };
-      for (const [name, { table, person: column, secrets = [] }] of Object.entries<Kept>(everything)) {
+      for (const [name, { table, person: column, secrets = [], repeated = [] }] of Object.entries<Kept>(everything)) {
         const rows = await transaction.select().from(table).where(eq(column, person.id));
-        data[name] = rows.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => !secrets.includes(key))));
+        const leftOut = [...secrets, ...repeated];
+        data[name] = rows.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => !leftOut.includes(key))));
       }
       return data;
     },

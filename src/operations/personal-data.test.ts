@@ -70,13 +70,16 @@ async function everythingOf(auth: Auth, name: string): Promise<Visitor> {
 // From the schema and not from Postgres, which can already have the tables of the next version.
 const tables = Object.entries<unknown>(schema).filter((entry): entry is [string, PgTable] => is(entry[1], PgTable));
 
-/** What would let someone else in as the person. It is the only thing left out of the download. */
+/** What would let someone else in as the person. */
 const secrets: Record<string, string[]> = {
   session: ['token'],
   account: ['accessToken', 'refreshToken', 'idToken', 'password'],
   oauthRefreshToken: ['token', 'rotationReplayResponse'],
   oauthAccessToken: ['token'],
 };
+
+/** What only repeats other columns, for the indexes. With the secrets, it is all that is left out of the download. */
+const repeated: Record<string, string[]> = { post: ['searchable'] };
 
 type Rows = Record<string, unknown>[];
 
@@ -108,7 +111,7 @@ test('no table that belongs to one of people is taken for one about nobody', () 
   expect(belonging.filter((name) => aboutNobody.includes(name))).toEqual([]);
 });
 
-test('the download has every column of every row of the person, except their secrets, and nothing of the others', async () => {
+test('the download has every column of every row of the person, except their secrets and what is repeated, and nothing of the others', async () => {
   const { auth, ada, onlyEve, both } = await eveAndAda();
 
   const text = JSON.stringify(await personalData(auth, ada.headers, now));
@@ -117,7 +120,7 @@ test('the download has every column of every row of the person, except their sec
   for (const [table, rows] of Object.entries(both)) {
     for (const row of rows) {
       const isEves = onlyEve[table]!.some((hers) => hers.id === row.id);
-      const shown = Object.entries(row).filter(([column]) => !secrets[table]?.includes(column));
+      const shown = Object.entries(row).filter(([column]) => !secrets[table]?.includes(column) && !repeated[table]?.includes(column));
       const expected = JSON.parse(JSON.stringify(Object.fromEntries(shown)));
       if (isEves) expect(downloaded).not.toContainEqual(expected);
       else expect(downloaded, `a row of "${table}" is not in the download as it is`).toContainEqual(expected);
