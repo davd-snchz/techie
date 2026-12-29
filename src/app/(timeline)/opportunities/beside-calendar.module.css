@@ -1,0 +1,32 @@
+/* Words on the left and the calendar on the right, or below when there is no room. */
+.both {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+@media (width > 960px) {
+  .both {
+    /* The last row takes what the calendar is taller than the words. With no gaps, it can be empty. */
+    grid-template-rows: repeat(5, auto) 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 0 var(--space-8);
+  }
+
+  .both > * {
+    grid-column: 1;
+  }
+
+  .both > * + *:not(.calendar) {
+    margin-top: var(--space-6);
+  }
+
+  /* It stays in sight while the words move. */
+  .both > .calendar {
+    position: sticky;
+    top: calc(var(--header) + var(--space-6));
+    grid-row: 1 / -1;
+    grid-column: 2;
+    align-self: start;
+  }
+}

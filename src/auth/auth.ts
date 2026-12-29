@@ -4,8 +4,9 @@ import { emailOTP } from 'better-auth/plugins';
 import type { Database } from '@/database/client';
 import * as schema from '@/database/schema';
 import { visitorIpHeader } from '@/rules/visitor-ip';
-import { codeKey, codeOfNobody } from './code-key';
+import { codesByBrowser } from './code-key';
 import { codeSettings, type CodeSettings } from './code-settings';
+import { googleProvider, googleSignIn, type GoogleClient } from './google';
 import { heldAccounts, refuseAccountsNotFinished } from './held-account';
 import { keyedHash } from './keyed-hash';
 import { recentSessions } from './recent-session';
@@ -25,12 +26,14 @@ export type AuthSettings = {
   publicUrl: string;
   /** The limits of the emailed codes, where they are not the usual ones. */
   codes?: Partial<CodeSettings>;
+  /** Who Techie is for Google. Without it, Techie does not offer to sign in with Google. */
+  google?: GoogleClient | undefined;
 };
 
-
 /** Better Auth as Techie uses it, with what the operations of signing in need beside it. */
-export function createAuth({ database, secret, publicUrl, codes }: AuthSettings) {
+export function createAuth({ database, secret, publicUrl, codes, google }: AuthSettings) {
   const hash = keyedHash(secret);
+  const { withCodesOf, codeKey, codeOfNobody } = codesByBrowser();
 
   const better = betterAuth({
     appName: 'Techie',
@@ -59,6 +62,9 @@ export function createAuth({ database, secret, publicUrl, codes }: AuthSettings)
         overrides: { 'sign-in-otp-': { hash: async (identifier) => hash('code for', codeKey(), identifier) } },
       },
     },
+    socialProviders: google ? { google: googleProvider(google) } : {},
+    // What waits for the answer of Google travels sealed in the browser, not in a table.
+    account: { storeStateStrategy: 'cookie' },
     advanced: { ipAddress: { ipAddressHeaders: [visitorIpHeader] } },
     plugins: [
       emailOTP({
@@ -71,11 +77,19 @@ export function createAuth({ database, secret, publicUrl, codes }: AuthSettings)
         sendVerificationOTP: () => Promise.reject(new Error('Codes are asked for with `askForCode`')),
       }),
       heldAccounts(),
+      googleSignIn(),
       recentSessions(),
     ],
   });
 
-  return { database, hash, better, codes: { ...codeSettings, ...codes } };
+  return {
+    database,
+    hash,
+    withCodesOf,
+    better,
+    codes: { ...codeSettings, ...codes },
+    offersGoogle: google !== undefined,
+  };
 }
 
 export type Auth = ReturnType<typeof createAuth>;

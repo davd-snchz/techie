@@ -20,6 +20,8 @@ const lasts = {
   onlyAccounts: 30 * minute,
   /** The proved email of an account that does not exist yet. */
   held: 30 * minute,
+  /** The Google account that a code has to prove, because Google does not vouch for its email. */
+  google: 30 * minute,
 };
 type Kept = keyof typeof lasts;
 

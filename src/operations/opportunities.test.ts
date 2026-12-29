@@ -6,10 +6,18 @@ import type { OpportunityDraft } from '@/rules/opportunity';
 import type { Person } from './sign-in';
 
 const now = new Date('2027-03-06T20:00:00Z');
+const facts = {
+  link: 'https://example.com/aurora',
+  category: 'scholarship',
+  mode: 'in-person',
+  place: 'Madrid',
+  description: 'Bring:\n\n- a laptop',
+};
 const draft = {
   title: ' Beca  Aurora ',
   applicationWindow: { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20' } },
   event: { starts: { date: '2027-04-01' }, ends: null },
+  ...facts,
 };
 
 /** Techie with an account for each name. */
@@ -45,7 +53,23 @@ test('a person creates an Opportunity, which starts as pending, and opens it', a
     status: 'pending',
     applicationWindow: { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20' } },
     event: { starts: { date: '2027-04-01' }, ends: null },
+    ...facts,
   });
+});
+
+test('any of the other fields can be missing, or be taken away later', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const nothing = { link: null, category: null, mode: null, place: null, description: null };
+
+  const { title, applicationWindow, event } = draft;
+  const bare = await created(database, ada, { title, applicationWindow, event });
+  expect(await openOpportunity(database, ada, bare)).toMatchObject(nothing);
+
+  const id = await created(database, ada);
+  await updateOpportunity(database, ada, id, { link: null, place: 'Toledo' }, later);
+  expect(await openOpportunity(database, ada, id)).toMatchObject({ ...facts, link: null, place: 'Toledo' });
+  await updateOpportunity(database, ada, id, nothing, later);
+  expect(await openOpportunity(database, ada, id)).toMatchObject(nothing);
 });
 
 test('a part that was not given is not there', async () => {
@@ -64,11 +88,12 @@ test('a part that was not given is not there', async () => {
 test('what is wrong is not saved, and every reason is given', async () => {
   const { database, people: [ada] } = await techieWith('Ada');
 
-  expect(await createOpportunity(database, ada, { title: '', applicationWindow: null, event: null }, now)).toEqual({
+  expect(await createOpportunity(database, ada, { title: '', applicationWindow: null, event: null, link: 'javascript:alert(1)' }, now)).toEqual({
     is: 'wrong',
     problems: [
       { field: 'title', code: 'title-missing' },
       { field: 'dates', code: 'dates-missing' },
+      { field: 'link', code: 'not-a-link' },
     ],
   });
 });

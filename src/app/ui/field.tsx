@@ -1,23 +1,49 @@
 import { useId } from 'react';
 import styles from './field.module.css';
 
-type Props = React.ComponentProps<'input'> & {
+type Words = {
   label: string;
   note?: string | undefined;
   /** What is wrong and how to fix it. */
   problem?: string | undefined;
 };
 
-export function Field({ label, note, problem, className = '', ...input }: Props) {
+export function Field({ className = '', ...props }: React.ComponentProps<'input'> & Words) {
+  const [input, frame] = useParts(props);
+  return (
+    <Frame {...frame}>
+      <input {...input} className={`${styles.input} ${className}`} />
+    </Frame>
+  );
+}
+
+/** A field for several lines. */
+export function LongField(props: React.ComponentProps<'textarea'> & Words) {
+  const [textarea, frame] = useParts(props);
+  return (
+    <Frame {...frame}>
+      <textarea {...textarea} className={`${styles.input} ${styles.long}`} />
+    </Frame>
+  );
+}
+
+/** Separates what goes to the element itself from the words around it, and joins them for screen readers. */
+function useParts<Props extends Words>({ label, note, problem, ...element }: Props) {
   const id = useId();
   const described = [problem && `${id}-problem`, note && `${id}-note`].filter(Boolean).join(' ') || undefined;
+  return [
+    { ...element, id, 'aria-invalid': !!problem, 'aria-describedby': described },
+    { id, label, note, problem },
+  ] as const;
+}
 
+function Frame({ id, label, note, problem, children }: Words & { id: string; children: React.ReactNode }) {
   return (
     <div className={styles.field}>
       <label className={styles.label} htmlFor={id}>
         {label}
       </label>
-      <input {...input} id={id} className={`${styles.input} ${className}`} aria-invalid={!!problem} aria-describedby={described} />
+      {children}
       {problem && <Problem id={`${id}-problem`}>{problem}</Problem>}
       {note && (
         <p id={`${id}-note`} className={styles.note}>
