@@ -9,6 +9,8 @@ export default defineConfig({
         test: {
           name: 'operations',
           include: ['src/{operations,mcp}/**/*.test.ts'],
+          // Some live through months of days, and the computer may be running other checks too.
+          testTimeout: 20_000,
           globalSetup: './tests/operations/postgres.ts',
         },
       },

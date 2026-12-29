@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Auth } from '@/auth/auth';
 import { account, oauthAccessToken, oauthConsent, oauthRefreshToken, opportunity, session, user } from '@/database/schema';
+import { deleteAccounts } from './delete-accounts';
 import { personAsking, signOut } from './sign-in';
 
 /** Where to find what is of a person, and which columns would let someone else in as them. */
@@ -68,9 +69,6 @@ export async function signedInRecently({ better }: Auth, headers: Headers): Prom
 /**
  * Deletes the account of whoever is asking and all that is theirs, at once and for good. `confirmed` is the id
  * of the account that they were asked about.
- *
- * Every table that holds something of a person points at `user` with `onDelete: 'cascade'`, so all of it goes
- * in one step or none does.
  */
 export async function deleteAccount(auth: Auth, headers: Headers, confirmed: string): Promise<DeletedAccount> {
   const person = await personAsking(auth, headers);
@@ -78,6 +76,6 @@ export async function deleteAccount(auth: Auth, headers: Headers, confirmed: str
   if (person.id !== confirmed) return { is: 'another-account' };
   if (!(await signedInRecently(auth, headers))) return { is: 'not-recent' };
 
-  await auth.database.delete(user).where(eq(user.id, person.id));
+  await deleteAccounts(auth.database, eq(user.id, person.id));
   return { is: 'deleted', cookies: await signOut(auth, headers) };
 }

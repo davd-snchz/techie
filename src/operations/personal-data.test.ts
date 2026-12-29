@@ -19,7 +19,7 @@ afterEach(() => void vi.useRealTimers());
  * others what is the same for everyone who connects an AI.
  */
 const aboutNobody = [
-  ...['verification', 'codeRequest', 'sentEmail'],
+  ...['verification', 'codeRequest', 'sentEmail', 'runningDays'],
   ...['jwks', 'oauthClient', 'oauthResource', 'oauthClientResource', 'oauthClientAssertion'],
 ];
 

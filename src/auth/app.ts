@@ -1,4 +1,5 @@
 import { appDatabase } from '@/database/app';
+import { publicUrl } from '@/public-url';
 import { aiSettingsIn } from './ai-settings';
 import { createAuth, type Auth } from './auth';
 import { codeSettingsIn } from './code-settings';
@@ -17,13 +18,6 @@ export function appAuth(): Auth {
     google: googleClient(),
     ais: aiSettingsIn(process.env),
   }));
-}
-
-/** The address people open, such as `https://techie.example`. */
-export function publicUrl(): string {
-  const url = process.env.PUBLIC_URL;
-  if (!url) throw new Error('PUBLIC_URL is not set');
-  return new URL(url).origin;
 }
 
 /** Techie works without it, and then it does not offer to sign in with Google. */

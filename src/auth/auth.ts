@@ -3,6 +3,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { emailOTP } from 'better-auth/plugins';
 import type { Database } from '@/database/client';
 import * as schema from '@/database/schema';
+import { noteUse } from '@/operations/unused-accounts';
 import { visitorIpHeader } from '@/rules/visitor-ip';
 import { aiSettings, type AiSettings } from './ai-settings';
 import { codesByBrowser } from './code-key';
@@ -63,6 +64,8 @@ export function createAuth({ database, secret, publicUrl, codes, google, ais, re
     // Renewed at most once an hour, so that not every visit writes to the database.
     // `freshAge` is how recent a sign-in must be to delete the account.
     session: { expiresIn: 30 * day, updateAge: hour, freshAge: 10 * minute },
+    // Signing in is a use of the account, whatever the way in.
+    databaseHooks: { session: { create: { after: ({ userId, createdAt }) => noteUse(database, userId, createdAt) } } },
     verification: {
       storeIdentifier: {
         default: 'hashed',

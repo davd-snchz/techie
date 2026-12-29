@@ -53,7 +53,8 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 | `src/app/` | Edges: pages and addresses. They hold no rules |
 | `src/auth/` | Better Auth as Techie sets it up. The edges only pass it to the operations |
 | `src/mail/` | The emails that leave, over SMTP |
-| `src/proxy.ts` | Runs before each page: renews the session |
+| `src/jobs/` | What Techie does by itself once a day. It runs in its own container, with `npm run jobs` |
+| `src/proxy.ts` | Runs before each page: renews the session, and notes that the account is used |
 | `src/server.ts` | Serves the built app, and says which IP each visitor has. `next dev` does not use it |
 | `src/clock.ts` | The only place that asks what time it is, for the edges. `TECHIE_NOW` stops it at a moment |
 | `src/database/`, `migrations/` | The tables, and the reviewed SQL that creates them |
@@ -83,6 +84,8 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **After a change** to the Opportunities, its action calls `revalidatePath('/', 'layout')`. Without it, the Timeline under the layer stays as it was.
 - **A table that holds something of a person** points at `user` with `onDelete: 'cascade'`, so deleting the account reaches it, and is added to `everything` in `src/operations/personal-data.ts`, so the download has it. Its columns come by themselves; only a secret is left out by name. The tests of that file fail until both are done and `everythingOf()` gives the table a row. If it changes what Techie keeps or who sees it, the words of `src/app/privacy/` change too.
 - **An operation test** starts with `await createTestDatabase()`: an empty, migrated database that no other test sees. A `Visitor`, in `tests/operations/visitor.ts`, signs in and keeps cookies like a browser.
+- **A daily job** is one more line in `daily`, in `src/jobs/main.ts`. It may be repeated or miss a day, so its operation must do nothing twice.
+- **A use of an account** that does not come through `src/proxy.ts` calls `noteUse`, in `src/operations/unused-accounts.ts`: otherwise the account is deleted after 24 months.
 - **An email** that leaves counts in the ones of the day: see `src/operations/email-quota.ts`.
 - **The IP of a visitor** is in the header `visitorIpHeader`, of `src/rules/visitor-ip.ts`. No other header can be believed.
 - **In a browser test** the server's clock is stopped at `testNow`, in `tests/browser/now.ts`. `signUp`, in `tests/browser/account.ts`, creates an account.

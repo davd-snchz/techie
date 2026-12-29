@@ -1,4 +1,4 @@
-import { eq, lte } from 'drizzle-orm';
+import { eq, lte, sql } from 'drizzle-orm';
 import type { Auth } from '@/auth/auth';
 import type { Database } from '@/database/client';
 import { sentEmail } from '@/database/schema';
@@ -6,6 +6,11 @@ import { sentEmail } from '@/database/schema';
 const day = 24 * 60 * 60 * 1000;
 
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+/** Whoever is going to send an email waits here for its turn, or several at once would all see room for one more. */
+export async function oneEmailAtATime(transaction: Transaction): Promise<void> {
+  await transaction.execute(sql`select pg_advisory_xact_lock(hashtextextended('emails', 0))`);
+}
 
 /** How many emails have left in the last 24 hours. The caller holds a lock, so no other leaves meanwhile. */
 export async function emailsSent(transaction: Transaction, now: Date): Promise<number> {
@@ -31,4 +36,19 @@ export async function countEmail(transaction: Transaction, { codes }: Auth, now:
 /** An alert that did not leave, so the next email tries again. */
 export async function forgetAlert({ database }: Auth, { id }: Alert): Promise<void> {
   await database.delete(sentEmail).where(eq(sentEmail.id, id));
+}
+
+/**
+ * Counts one email to warn of an unused account, if there is room for it. A warning can wait and a code cannot, so
+ * there are only a few each day, and none when it would be the one that starts to limit the codes.
+ */
+export async function takeWarningEmail(database: Database, codes: Auth['codes'], now: Date): Promise<boolean> {
+  return database.transaction(async (transaction) => {
+    await oneEmailAtATime(transaction);
+    const percentage = (((await emailsSent(transaction, now)) + 1) * 100) / codes.emailsPerDay;
+    if (percentage >= Math.min(codes.onlyAccountsAt, codes.almostOutAt)) return false;
+    if ((await transaction.$count(sentEmail, eq(sentEmail.kind, 'unused-account'))) >= codes.warningsPerDay) return false;
+    await transaction.insert(sentEmail).values({ kind: 'unused-account', sentAt: now });
+    return true;
+  });
 }
