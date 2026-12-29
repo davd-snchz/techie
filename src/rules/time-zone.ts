@@ -37,6 +37,9 @@ const newNames: Record<string, string> = {
   Saigon: 'Ho Chi Minh',
 };
 
+/** The last zone where a day ends. "Anywhere on Earth" means that it is still that day somewhere. */
+export const anywhereOnEarth = 'Etc/GMT+12';
+
 /** The place a time zone is named after: `America/New_York` is "New York". */
 export function placeOf(zone: string): string {
   const names = zone.split('/');
@@ -47,10 +50,10 @@ export function placeOf(zone: string): string {
     .join(', ');
 }
 
-/** Every time zone a person can choose, by region. The one they have is always there. */
-export function timeZones(current: string): { region: string; zones: string[] }[] {
+/** Every time zone a person can choose, by region. The ones they have already chosen are always there. */
+export function timeZones(...chosen: string[]): { region: string; zones: string[] }[] {
   const regions = new Map<string, string[]>();
-  for (const zone of new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', current])) {
+  for (const zone of new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', ...chosen])) {
     const region = zone.split('/')[0]!;
     regions.set(region, [...(regions.get(region) ?? []), zone]);
   }

@@ -161,6 +161,17 @@ describe('get_opportunity', () => {
     });
   });
 
+  test('gives a time with its zone as it was written, and the Next Date as it is for the person', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const closing = { date: '2027-03-20', time: '20:00', timeZone: 'America/New_York' };
+    const id = await has('Scholarship', { applicationWindow: { opens: null, closes: closing } });
+    const { answer } = await ai.use('get_opportunity', { id });
+    expect(answer.application_window).toEqual({ opens: null, closes: { date: '2027-03-20', time: '20:00', time_zone: 'America/New_York' } });
+    // Spain is five hours ahead while only New York has changed its clocks.
+    expect(answer.next_date).toEqual({ what: 'closes', date: '2027-03-21', time: '01:00', days_left: 15 });
+    expect(titles(await ai.use('find_opportunities', { from: '2027-03-21', to: '2027-03-21' }))).toEqual(['Scholarship']);
+  });
+
   test('says when it passed, or that there is none', async () => {
     const { ai, has } = await someone(await start(), 'Ada');
     const id = await has('Old', closes('2027-03-05'));

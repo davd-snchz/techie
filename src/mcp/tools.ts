@@ -62,7 +62,8 @@ date, the link and the description of one. Days are in the person's time zone, g
     {
       title: 'Get an Opportunity',
       description: `Returns one Opportunity of the person in full: its Status, every date, the link, the place and the \
-description. A date without a time ends at 23:59 in the person's time zone.`,
+description. A date with a "time" keeps the "time_zone" it was written in, and one without it ends at 23:59 in the person's. "next_date" is always in \
+the person's.`,
       inputSchema: z.strictObject({
         id: z.string().max(100).describe('The "id" that find_opportunities gives. It is also the last part of its address'),
       }),

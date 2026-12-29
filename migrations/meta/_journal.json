@@ -47,8 +47,15 @@
     {
       "idx": 6,
       "version": "7",
-      "when": 1798554463234,
-      "tag": "0006_connected-ais",
+      "when": 1798554425961,
+      "tag": "0006_times-and-zones",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798555275946,
+      "tag": "0007_connected-ais",
       "breakpoints": true
     }
   ]

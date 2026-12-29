@@ -1,0 +1,47 @@
+.date,
+.time {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Half a row cuts "Anywhere on Earth" short. */
+.date:has(.time) {
+  grid-column: 1 / -1;
+}
+
+.mono {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-body-s);
+}
+
+.converted {
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+}
+
+.converted:empty {
+  display: none;
+}
+
+.toggle {
+  justify-self: start;
+  min-height: 44px;
+  font-size: var(--font-size-body-s);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.toggle:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Which date it is about, for whoever cannot see it above. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

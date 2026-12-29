@@ -2,6 +2,7 @@ import type { Found } from '@/operations/find-opportunities';
 import type { Opportunity } from '@/operations/opportunities';
 import type { Person } from '@/operations/sign-in';
 import { calendarDay } from '@/rules/day';
+import { hasTime } from '@/rules/exact-date';
 import { standing, type DateSeen, type Standing } from '@/rules/next-date';
 import type { ExactDate } from '@/rules/opportunity';
 
@@ -50,10 +51,13 @@ const day = ({ person, now }: Seen) => ({ today: calendarDay(now, person.timeZon
 
 const url = ({ id }: Opportunity, { publicUrl }: Seen) => `${publicUrl}/opportunities/${id}`;
 
-const date = (exact: ExactDate | null) => exact && { date: exact.date };
+/** As it was written, with its own zone. */
+const date = (exact: ExactDate | null) =>
+  exact && (hasTime(exact) ? { date: exact.date, time: exact.time, time_zone: exact.timeZone } : { date: exact.date });
 
 function where(at: Standing) {
-  const seen = ({ name, day, daysLeft }: DateSeen) => ({ what: name, date: day, days_left: daysLeft });
+  // For the person, in their own zone.
+  const seen = ({ name, day, time, daysLeft }: DateSeen) => ({ what: name, date: day, ...(time && { time }), days_left: daysLeft });
   switch (at.is) {
     case 'ahead':
       return { passed: false, next_date: seen(at.next) };
