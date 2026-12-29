@@ -1,13 +1,12 @@
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { now } from '@/clock';
 import type { Opportunity } from '@/operations/opportunities';
 import { monthToOpen } from '@/rules/calendar';
-import { calendarDay, dayInWords, shortDay } from '@/rules/day';
+import { calendarDay } from '@/rules/day';
 import { asksIfApplied, datesOf, eventAhead, standing } from '@/rules/next-date';
-import type { TimedDate } from '@/rules/opportunity';
-import { anywhereOnEarth, placeOf } from '@/rules/time-zone';
 import { Button } from '../../../ui/button';
 import { ButtonLink } from '../../../ui/button-link';
+import { Dates, Fact, Facts } from '../../../ui/facts';
 import { Icon } from '../../../ui/icons';
 import { Layer } from '../../../ui/layer';
 import { TimeLeft } from '../../../ui/time-left';
@@ -26,7 +25,6 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
 
 function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now: Date; timeZone: string }) {
   const t = useTranslations('Opportunity');
-  const language = useLocale();
   const { link, category, mode, place, description } = opportunity;
   const dates = datesOf(opportunity, now, timeZone);
 
@@ -60,22 +58,9 @@ function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now
               </Button>
             </div>
           )}
-          <dl className={styles.list}>
-            {dates.map(({ name, day, time, source, urgent }) => (
-              <div key={name}>
-                <dt>{t(name)}</dt>
-                <dd className={styles.date}>
-                  <span className={urgent ? styles.urgent : undefined}>
-                    {dayInWords(day, language)}
-                    {time && `, ${time}`}
-                  </span>{' '}
-                  {source && <Source date={source} />}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <Dates dates={dates} />
           {(link || category || mode || place) && (
-            <dl className={styles.list}>
+            <Facts>
               {link && (
                 <Fact name={t('website')}>
                   <a href={link} rel="noreferrer">
@@ -92,7 +77,7 @@ function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now
               )}
               {mode && <Fact name={t('mode')}>{t(`modes.${mode}`)}</Fact>}
               {place && <Fact name={t('place')}>{place}</Fact>}
-            </dl>
+            </Facts>
           )}
           {description && <p className={styles.description}>{description}</p>}
         </article>
@@ -101,25 +86,5 @@ function Details({ opportunity, now, timeZone }: { opportunity: Opportunity; now
         </div>
       </div>
     </Layer>
-  );
-}
-
-function Fact({ name, children }: { name: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt>{name}</dt>
-      <dd className={styles.fact}>{children}</dd>
-    </div>
-  );
-}
-
-/** The date as whoever announced it wrote it. */
-function Source({ date: { date, time, timeZone } }: { date: TimedDate }) {
-  const t = useTranslations('Opportunity');
-  const day = shortDay(date, useLocale());
-  return (
-    <span className={styles.source}>
-      {timeZone === anywhereOnEarth ? t('sourceAnywhere', { day, time }) : t('source', { day, time, place: placeOf(timeZone) })}
-    </span>
   );
 }

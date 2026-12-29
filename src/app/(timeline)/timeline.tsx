@@ -4,14 +4,12 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { inGroups, type Group, type Limb } from '@/rules/branches';
-import { dayInWords, monthOver } from '@/rules/day';
-import type { Language } from '@/rules/language';
-import type { DateSeen } from '@/rules/next-date';
+import { monthOver } from '@/rules/day';
 import type { OpportunityFacts, Status } from '@/rules/opportunity';
 import { ButtonLink } from '../ui/button-link';
 import { Choice } from '../ui/choice';
 import { Icon } from '../ui/icons';
-import { TimeLeft, TimeLeftInWords } from '../ui/time-left';
+import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
 import unseen from '../ui/unseen.module.css';
 import { BranchShape, star } from './branch-shape';
 import styles from './timeline.module.css';
@@ -84,9 +82,6 @@ export function Timeline({ limbs, today, todayInWords }: { limbs: Limb<Shown>[];
     </>
   );
 }
-
-/** `Sat 6 Mar 2027`, with its time if it has one, both as they are for the person. */
-const exactDate = ({ day, time }: DateSeen, language: Language) => dayInWords(day, language) + (time ? `, ${time}` : '');
 
 const keyOf = ({ opportunity, date }: Placed) => `${opportunity.id} ${date.name}`;
 
