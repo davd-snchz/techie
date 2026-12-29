@@ -12,6 +12,7 @@ import { AddButton } from '../add/button';
 import { AddedNotice } from '../add/notice';
 import { Byline, PostShape } from '../post-words';
 import { datesFor, standingFor, useViewer } from '../viewer';
+import { OwnPost } from './own-post';
 import styles from './whole-post.module.css';
 
 type Props = {
@@ -33,12 +34,20 @@ export function WholePost({ post, now, timeZone, copy, added }: Props) {
 
   return (
     <main className={styles.post}>
-      <BackLink href="/feed">{t('back')}</BackLink>
+      {/* Once it has passed, its author only finds it among theirs. */}
+      {post.mine && stands?.is === 'passed' ? (
+        <BackLink href="/feed/mine">{t('mine')}</BackLink>
+      ) : (
+        <BackLink href="/feed">{t('back')}</BackLink>
+      )}
       {added && copy && <AddedNotice />}
       {stands?.is === 'passed' && (
         <p className={styles.passed}>
           <Icon name="date" />
-          {t('passed')}
+          <span>
+            {t('passed')}
+            {post.mine && ` ${t('comesBack')}`}
+          </span>
         </p>
       )}
       <header>
@@ -82,6 +91,7 @@ export function WholePost({ post, now, timeZone, copy, added }: Props) {
           {t('noLink')}
         </p>
       )}
+      {post.mine && <OwnPost post={post} />}
       {!post.mine && (copy || stands?.is === 'ahead') && (
         <div className={styles.add}>
           <AddButton main copy={copy} preview={`/feed/${post.id}/add`} />

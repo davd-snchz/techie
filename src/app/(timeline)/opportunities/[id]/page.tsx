@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
-import { originalOf, postOf } from '@/operations/feed';
+import { openPost, originalOf, postOf, type Post } from '@/operations/feed';
 import type { Opportunity } from '@/operations/opportunities';
 import { monthToOpen } from '@/rules/calendar';
 import { calendarDay, dayInWords } from '@/rules/day';
@@ -25,14 +25,15 @@ import { StatusTabs } from './status-tabs';
 export default async function OpportunityPage({ params }: PageProps<'/opportunities/[id]'>) {
   const { person, opportunity } = await opportunityAt(params);
   const postId = await postOf(appDatabase(), person, opportunity.id);
+  const post = postId ? await openPost(appDatabase(), person, postId) : null;
   const moment = now();
   const originalId = await originalOf(appDatabase(), person, opportunity, moment);
-  return <Details opportunity={opportunity} postId={postId} originalId={originalId} now={moment} timeZone={person.timeZone} />;
+  return <Details opportunity={opportunity} post={post} originalId={originalId} now={moment} timeZone={person.timeZone} />;
 }
 
-type Props = { opportunity: Opportunity; postId: string | null; originalId: string | null; now: Date; timeZone: string };
+type Props = { opportunity: Opportunity; post: Post | null; originalId: string | null; now: Date; timeZone: string };
 
-function Details({ opportunity, postId, originalId, now, timeZone }: Props) {
+function Details({ opportunity, post, originalId, now, timeZone }: Props) {
   const t = useTranslations('Opportunity');
   const { link, category, mode, place, description, addedByAi, editedByAi, fromFeed } = opportunity;
   const dates = datesOf(opportunity, now, timeZone);
@@ -45,7 +46,12 @@ function Details({ opportunity, postId, originalId, now, timeZone }: Props) {
           <Icon name="edit" />
           {t('edit')}
         </ButtonLink>
-        <More opportunity={opportunity} postId={postId} originalId={originalId} canBePublished={isAhead(opportunity, now, timeZone)} />
+        <More
+          opportunity={opportunity}
+          post={post && { id: post.id, passed: !isAhead(post, now, timeZone) }}
+          originalId={originalId}
+          canBePublished={isAhead(opportunity, now, timeZone)}
+        />
       </div>
     </div>
   );

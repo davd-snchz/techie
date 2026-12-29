@@ -1,10 +1,11 @@
 import { randomUUIDv7 } from 'node:crypto';
-import { and, desc, eq, gt, sql, type SQL } from 'drizzle-orm';
+import { isDeepStrictEqual } from 'node:util';
+import { and, desc, eq, gt, lte, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from '@/database/client';
-import { lastDayOf, opportunity, post, user } from '@/database/schema';
+import { deletedPost, lastDayOf, opportunity, post, user } from '@/database/schema';
 import { calendarDay } from '@/rules/day';
-import type { OpportunityContent, OpportunityDraft, Problem } from '@/rules/opportunity';
+import { readOpportunity, type OpportunityContent, type OpportunityDraft, type Problem } from '@/rules/opportunity';
 import { comparableLink } from '@/rules/possible-duplicate';
 import { aheadEverywhere, isAhead, pageSize, readPost } from '@/rules/post';
 import { anywhereOnEarth } from '@/rules/time-zone';
@@ -24,6 +25,8 @@ export type Post = OpportunityContent & {
   /** The Public Name. */
   author: string;
   publishedAt: Date;
+  /** When its author last changed it, if they did. */
+  editedAt: Date | null;
   /** Whether it is of whoever looks. */
   mine: boolean;
 };
@@ -91,20 +94,78 @@ export async function publishNew(
 
 /** Until the transaction ends nothing else of the person is published, so that several at once do not all see room for one more. */
 async function reasonNotToPublish(transaction: Transaction, person: Person, now: Date, { postsPerDay }: FeedLimits): Promise<Published | null> {
-  const [account] = await transaction.select({ id: user.id }).from(user).where(eq(user.id, person.id)).for('no key update');
-  if (!account) return { is: 'not-found' };
-  const aDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  const today = await transaction.$count(post, and(eq(post.userId, person.id), gt(post.publishedAt, aDayAgo)));
+  if (!(await onePostAtATime(transaction, person))) return { is: 'not-found' };
+  let today = 0;
+  // Those that were deleted count too: otherwise, deleting would leave room to publish without end.
+  for (const one of [post, deletedPost]) {
+    today += await transaction.$count(one, and(eq(one.userId, person.id), gt(one.publishedAt, aDayBefore(now))));
+  }
   return today >= postsPerDay ? { is: 'too-many' } : null;
 }
+
+/** Locks the account until the transaction ends. Says whether it still exists. */
+async function onePostAtATime(transaction: Transaction, person: Person): Promise<boolean> {
+  const locked = await transaction.select({ id: user.id }).from(user).where(eq(user.id, person.id)).for('no key update');
+  return locked.length > 0;
+}
+
+const aDayBefore = (now: Date) => new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
 async function insertPost(transaction: Transaction, person: Person, opportunityId: string, content: OpportunityContent, now: Date): Promise<Published> {
   // Of two Posts of the same moment, the one that was written later is the newest.
   const id = randomUUIDv7();
-  const kept = { ...contentColumns(content), comparableLink: comparableLink(content.link) };
-  await transaction.insert(post).values({ ...kept, id, userId: person.id, opportunityId, publishedAt: now });
+  await transaction.insert(post).values({ ...postColumns(content), id, userId: person.id, opportunityId, publishedAt: now });
   return { is: 'published', id };
 }
+
+const postColumns = (content: OpportunityContent) => ({ ...contentColumns(content), comparableLink: comparableLink(content.link) });
+
+export type UpdatedPost = { is: 'updated' } | { is: 'wrong'; problems: Problem[] } | { is: 'not-found' };
+
+/**
+ * Changes what a Post of the person says, also once it has passed. It can be left as something that has passed:
+ * when the right date is one of those, the Feed must not go on saying another.
+ */
+export async function updatePost(database: Database, person: Person, id: string, draft: OpportunityDraft, now: Date): Promise<UpdatedPost> {
+  return database.transaction(async (transaction) => {
+    const [row] = await transaction.select().from(post).where(ownedBy(person, id)).for('update');
+    if (!row) return { is: 'not-found' };
+
+    const before = contentOf(row);
+    const read = readOpportunity(draft, person.timeZone, before);
+    if (read.is === 'wrong') return read;
+    if (!isDeepStrictEqual(read.opportunity, before)) {
+      await transaction
+        .update(post)
+        .set({ ...postColumns(read.opportunity), editedAt: now })
+        .where(ownedBy(person, id));
+    }
+    return { is: 'updated' };
+  });
+}
+
+/**
+ * Deletes a Post of the person for good. Its Opportunity stays as it is, and can be published again. Asking first
+ * is for whoever calls it.
+ */
+export async function deletePost(database: Database, person: Person, id: string, now: Date): Promise<'deleted' | 'not-found'> {
+  return database.transaction(async (transaction) => {
+    // So that nothing is published between the Post going away and being counted as deleted.
+    await onePostAtATime(transaction, person);
+    const [deleted] = await transaction.delete(post).where(ownedBy(person, id)).returning({ publishedAt: post.publishedAt });
+    if (!deleted) return 'not-found';
+    if (deleted.publishedAt > aDayBefore(now)) await transaction.insert(deletedPost).values({ ...deleted, userId: person.id });
+    return 'deleted';
+  });
+}
+
+/** Forgets the deleted Posts that no longer count for the limit of a day, and says how many. */
+export async function forgetDeletedPosts(database: Database, now: Date): Promise<number> {
+  const forgotten = await database.delete(deletedPost).where(lte(deletedPost.publishedAt, aDayBefore(now))).returning({ id: deletedPost.id });
+  return forgotten.length;
+}
+
+const ownedBy = (person: Person, id: string) => and(eq(post.id, id), eq(post.userId, person.id));
 
 /** The Post of an Opportunity of the person, or nothing if it has none. */
 export async function postOf(database: Database | Transaction, person: Person, opportunityId: string): Promise<string | null> {
@@ -131,6 +192,12 @@ export async function originalOf(
 export async function openPost(database: Database, person: Person | null, id: string): Promise<Post | null> {
   const [row] = await postsWithAuthor(database).where(eq(post.id, id));
   return row ? fromRow(row, person) : null;
+}
+
+/** All the Posts of a person, also those that have passed, the newest first. */
+export async function myPosts(database: Database, person: Person): Promise<Post[]> {
+  const rows = await postsWithAuthor(database).where(eq(post.userId, person.id)).orderBy(desc(post.publishedAt), desc(post.id));
+  return rows.map((row) => fromRow(row, person));
 }
 
 export type FeedAsked = {
@@ -224,5 +291,6 @@ const fromRow = ({ post: row, author }: { post: typeof post.$inferSelect; author
   id: row.id,
   author,
   publishedAt: row.publishedAt,
+  editedAt: row.editedAt,
   mine: row.userId === person?.id,
 });

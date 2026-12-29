@@ -5,7 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { addPost } from '@/operations/add-post';
-import { feedPage, postWithLink, publishNew, publishOpportunity, type FeedPage, type Published } from '@/operations/feed';
+import { deletePost, feedPage, postWithLink, publishNew, publishOpportunity, updatePost, type FeedPage, type Published } from '@/operations/feed';
 import type { Problem } from '@/rules/opportunity';
 import { timeZoneOrUtc } from '@/rules/time-zone';
 import { draftIn } from '../(timeline)/opportunities/draft';
@@ -76,4 +76,20 @@ export async function addFromFeed(id: string, from: AddedFrom, form: FormData): 
       // Its page says why: it has passed, it no longer exists or the person already had it.
       return { leadsTo: page };
   }
+}
+
+/** Saves what the form of a Post says and goes to it, or says what prevents it. */
+export async function editPost(id: string, form: FormData): Promise<Problem[]> {
+  const updated = await updatePost(appDatabase(), await personOrSignIn(), id, draftIn(form), now());
+  if (updated.is === 'not-found') notFound();
+  if (updated.is === 'wrong') return updated.problems;
+  revalidatePath('/', 'layout');
+  redirect(`/feed/${id}`);
+}
+
+/** Deletes a Post for good, once its author has said yes. */
+export async function removePost(form: FormData): Promise<void> {
+  await deletePost(appDatabase(), await personOrSignIn(), String(form.get('id')), now());
+  revalidatePath('/', 'layout');
+  redirect('/feed/mine');
 }

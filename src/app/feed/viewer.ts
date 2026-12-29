@@ -16,12 +16,11 @@ export function useViewer(now: Date, accountTimeZone: string | null): Viewer | n
 }
 
 /** `copy` is what they have of the Post, whose Status says whether it can still be urgent for them. */
-export const standingFor = (post: Post, viewer: Viewer, copy: Copy | undefined) => standingOfPost(post, viewer.now, viewer.timeZone, copy?.status);
+export const standingFor = (post: Post, viewer: Viewer, copy?: Copy) => standingOfPost(post, viewer.now, viewer.timeZone, copy?.status);
 export const datesFor = (post: Post, viewer: Viewer, copy: Copy | undefined) => datesOfPost(post, viewer.now, viewer.timeZone, copy?.status);
 
-/** The day that a Post was published. */
-export function usePublishedOn() {
+/** The day that something was done to a Post, such as publishing it. */
+export function useDayOf() {
   const language = useLocale();
-  return ({ publishedAt }: Post, { now, timeZone }: Viewer) =>
-    dayOver(calendarDay(publishedAt, timeZone), calendarDay(now, timeZone), language);
+  return (moment: Date, { now, timeZone }: Viewer) => dayOver(calendarDay(moment, timeZone), calendarDay(now, timeZone), language);
 }

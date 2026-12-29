@@ -97,6 +97,13 @@ is feminine in Spanish: "la Timeline".
 | Too many Posts | You have already published 10 Posts in the last 24 hours, and that is the most you can. Your text is still here, try again later. | Ya has publicado 10 veces en las últimas 24 horas, y es el máximo. Tu texto sigue aquí, prueba más tarde. |
 | Empty Feed | Nothing has been published yet. | Todavía no hay nada publicado. |
 | A Post that has passed | This Post has passed. It is no longer in the Feed. | Esta publicación ya pasó. Ya no está en el Feed. |
+| The same, for its author | Correct its date and it comes back. | Corrige su fecha y volverá. |
+| Editing a Post | What you change here only changes the Post. Anyone will see that you edited it, and when. | Lo que cambies aquí solo cambia la publicación. Cualquiera verá que la has editado, y cuándo. |
+| Next to the author of an edited Post | edited on 26 Dec | editada el 26 dic |
+| Deleting a Post | It is permanent and cannot be undone. What you have in your Timeline stays. | Es definitivo y no se puede deshacer. Lo que tienes en tu Timeline se queda. |
+| Deleting an Opportunity whose Post has passed | Its Post is not deleted: it is in My Posts. | Su publicación no se elimina: está en Mis publicaciones. |
+| My Posts, with none | You have not published anything yet. | Todavía no has publicado nada. |
+| My Posts, over those that have passed | They are no longer in the Feed. Correct the date of one and it comes back. | Ya no están en el Feed. Corrige la fecha de una y volverá. |
 | A Post that was deleted, or never was | This Post does not exist. It was deleted, or the link is not complete. | Esta publicación no existe. Se eliminó, o el enlace no está completo. |
 | A Post without a link | This Post has no link. | Esta publicación no tiene enlace. |
 | Adding a Post | This is your own copy. Change what you need: the Post stays as it is. | Es tu propia copia. Cambia lo que necesites: la publicación se queda como está. |
