@@ -4,8 +4,8 @@
 }
 
 /* It stays there while it is empty, so that what comes to it is heard. Only its gap goes away. */
-.answer:empty {
-  margin-top: calc(-1 * var(--space-6));
+.answer:not(:empty) {
+  margin-bottom: var(--space-6);
 }
 
 .list {
