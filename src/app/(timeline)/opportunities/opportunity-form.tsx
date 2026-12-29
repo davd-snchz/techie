@@ -20,13 +20,14 @@ import {
 import type { Comparable } from '@/rules/possible-duplicate';
 import { warningsAbout, type Warning } from '@/rules/warnings';
 import { Button } from '../../ui/button';
-import { Field, LongField, Problem as Notice, type FieldWarning } from '../../ui/field';
+import { Field, LongField, Problem as Notice } from '../../ui/field';
 import { Icon, type IconName } from '../../ui/icons';
 import { Options } from '../../ui/options';
 import beside from './beside-calendar.module.css';
 import { Calendar } from './calendar';
 import { draftIn, fieldsOf, unfinished } from './draft';
 import styles from './opportunity-form.module.css';
+import { useWarningWords } from './warning-words';
 
 type FieldName = Exclude<Problem['field'], 'dates'> | 'place';
 type Answer = { written: FormData; problems: Problem[] } | { written: FormData; failed: true };
@@ -104,45 +105,9 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
     fieldOf(form.current, about)?.focus();
   }
 
+  const inWords = useWarningWords(draft, move);
   const warnings = warningsAbout({ ...draft, status }, { others, now, timeZone });
-  const warningsOf = (name: Warning['field']) =>
-    warnings.filter((warning) => warning.field === name).map((warning) => inWords(warning));
-
-  function inWords(warning: Warning): FieldWarning {
-    switch (warning.code) {
-      case 'date-passed': {
-        const { field, moved } = warning;
-        const [from, to] = [yearOf(written(field)), yearOf(moved[field])];
-        return {
-          words: t('warnings.date-passed'),
-          help: (
-            <button type="button" onClick={() => move(moved, field)}>
-              {Object.keys(moved).length > 1 ? t('warnings.moveBoth', { years: to - from }) : t('warnings.moveIt', { year: String(to) })}
-            </button>
-          ),
-        };
-      }
-      case 'closes-after-start':
-        return { words: t('warnings.closes-after-start') };
-      case 'far-away':
-        return { words: t('warnings.far-away', { year: String(yearOf(written(warning.field))) }) };
-      case 'possible-duplicate': {
-        const { id, title, status } = warning.other;
-        return {
-          words: t(`warnings.same-${warning.field}`, { title, status }),
-          // Apart, because leaving the form would lose what is written in it.
-          help: (
-            <a href={`/opportunities/${id}`} target="_blank" aria-label={t('warnings.seeApart')}>
-              {t('warnings.see')}
-              <Icon name="open" />
-            </a>
-          ),
-        };
-      }
-    }
-  }
-
-  const written = (name: DateName) => (name === 'opens' || name === 'closes' ? draft.applicationWindow?.[name] : draft.event?.[name])?.date;
+  const warningsOf = (name: Warning['field']) => warnings.filter(({ field }) => field === name).map(inWords);
 
   const field = (name: FieldName) => {
     const problem = problems.find((one) => one.field === name);
@@ -236,8 +201,6 @@ function savingWith(save: Props['save']) {
     }
   };
 }
-
-const yearOf = (day: string | undefined) => Number(day?.slice(0, 4));
 
 function problemsIn(element: HTMLFormElement): Problem[] {
   const form = new FormData(element);
