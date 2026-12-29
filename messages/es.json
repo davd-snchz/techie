@@ -179,7 +179,7 @@
     "account": "Tu correo, para enviarte códigos, avisarte si cambia y escribirte antes de borrar una cuenta que nadie usa. Tu nombre público y cuándo usaste Techie por última vez.",
     "google": "Si entras con Google, el número que identifica tu cuenta de Google. No pedimos tu nombre ni tu foto. Google sabe que entras en Techie.",
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
-    "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas.",
+    "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas, tú o tu IA. Si una la añade una IA, también su nombre y cuándo, aunque luego la desconectes.",
     "sessions": "Cada sesión que no has cerrado: cuándo empezó, cuándo la usaste por última vez, su navegador y su dirección IP.",
     "connectedAis": "Cada IA que conectas: su nombre, cuándo la conectaste y cuándo usó Techie por última vez. Durante una hora, la dirección IP desde la que un programa pide conectarse, para limitar cuántos lo hacen.",
     "codes": "Durante un día más o menos, cada código que pides, con tu correo y tu dirección IP. Van cifrados de forma que nadie puede leerlos, y solo sirven para comprobar el código y limitar cuántos se envían.",
