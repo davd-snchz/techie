@@ -39,7 +39,7 @@ one point is red: the date that comes next.
 
 - **Archivo**, wide: names, headlines, counts and buttons. `black` from the heading size up, `bold` below it.
 - **Geist**: anything longer than one line.
-- **Geist Mono**: dates, times and tags.
+- **Geist Mono**: dates, times and tags. A date inside a sentence keeps the font of the sentence.
 - One `count-xl` per view: the next thing to do.
 - Only the wordmark and the "today" tag are in capitals.
 
@@ -105,6 +105,7 @@ The Timeline and the names of the Galaxy use this same order.
 - At the tip, an Event has its burst and an opening has a hollow star over a hatched branch. A closing date is only the point.
 - Touching a branch opens it in place, with the Category, the place and the buttons, and underlines the other branch of the same Opportunity. "See details" opens the full details.
 - The branches are grouped under "This week" and then by month. An empty stretch of three weeks or more is written down.
+- What goes after all the others is under a heading of its own, "No rush", at the end. The branch that speaks first has no heading when a grey one comes sooner.
 - One filter: all, pending or applied. There is no scale and no number of Opportunities to choose.
 - The Galaxy has its names as on a wide screen, as many as fit. Touching a Star selects it at once and the panel rises from the bottom; touching the background closes it. One finger turns the Galaxy and selects, two change the zoom. Stars cannot be pulled.
 
@@ -199,8 +200,8 @@ What a visitor without an account finds first. It was agreed in
 The elements and views are drawn as real HTML in [`templates/ui/`](templates/ui/). `npm run ui`
 writes a page with all of them, by day and at night, wide and on a phone.
 
-- **Buttons**: one main button per view, solid ink. The others are outlined, or quiet when they delete. 44 px at least.
-- **States**: hover makes the edge heavier, focus adds an outline 3 px away, loading turns a star, disabled is dashed.
+- **Buttons**: one main button per view, solid ink. The "Add" of the navigation does not count. The others are outlined, or quiet when they delete. 44 px at least.
+- **States**: hover makes the edge heavier, focus adds an outline 3 px away, or closer where there is no room, as in the days of the calendar, a menu or the bar of a phone, loading turns a star, disabled is dashed.
 - **Fields**: white or `panel`, square, with the label above. An error is a heavy lower edge, an icon and how to fix it.
 - **Deleting** is never red. It has the bin, says what it deletes and asks first, because it is permanent. Undo is only for changes of Status.
 - **Icons**: solid, on a 24 px grid, with cut ends. An icon alone always has a name for screen readers.
@@ -210,7 +211,7 @@ writes a page with all of them, by day and at night, wide and on a phone.
 - **Navigation without an account**: only the mark, which leads to the landing, the Feed and "Sign in". On a phone they are at the top, with no bar at the bottom.
 - **Layers** (publish, add, report) sit in the centre, or rise from the bottom on a phone.
 - **A number never goes without its verb**: "Opens in 12 days", not "12 days".
-- "Continue with Google" must follow Google's own rules for its button. Check them when it is built.
+- "Continue with Google" follows [Google's own rules](https://developers.google.com/identity/branding-guidelines) and not the brand, checked in December 2026: its light theme, its logo, its font and its round corners, with the values in `google.button` of `tokens.json`. It is 44 px high, above the email.
 
 ### Drawings to update
 

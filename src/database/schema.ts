@@ -1,2 +1,388 @@
 // The tables of Techie. After a change here, `npm run db:generate` writes the migration to review.
-export {};
+import { sql } from 'drizzle-orm';
+import { boolean, check, date, index, integer, jsonb, pgTable, text, time, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { dayOrNightChoices } from '../rules/day-or-night.ts';
+import { languages } from '../rules/language.ts';
+import { categories, modes, statuses } from '../rules/opportunity.ts';
+
+const moment = (name: string) => timestamp(name, { withTimezone: true });
+
+// `user`, `session`, `account` and `verification` belong to Better Auth, which asks for these names and columns.
+
+/** A person with an account. There is no row until they have given a Public Name and their age. */
+export const user = pgTable(
+  'user',
+  {
+    id: text('id').primaryKey(),
+    publicName: text('public_name').notNull(),
+    email: text('email').notNull().unique(),
+    emailVerified: boolean('email_verified').notNull(),
+    image: text('image'),
+    language: text('language', { enum: languages }).notNull(),
+    timeZone: text('time_zone').notNull(),
+    dayOrNight: text('day_or_night', { enum: dayOrNightChoices }).notNull().default('by-view'),
+    /** The zones of a device that the person did not want instead of `timeZone`. */
+    declinedTimeZones: text('declined_time_zones').array().notNull().default([]),
+    /** The last time that the person used Techie, give or take an hour: see `noteUse`. */
+    lastUsedAt: moment('last_used_at').notNull().defaultNow(),
+    /** When the email left that says the account is going to be deleted, if nobody has used it since. */
+    warnedAt: moment('warned_at'),
+    /** The day of `runningDays` when it left. */
+    warnedOnDay: integer('warned_on_day'),
+    createdAt: moment('created_at').notNull(),
+    updatedAt: moment('updated_at').notNull(),
+  },
+  (table) => [
+    // With the collation of Postgres itself, so that capitals are the same on every computer.
+    uniqueIndex('user_public_name_unique').on(sql`lower(${table.publicName} collate "pg_c_utf8")`),
+  ],
+);
+
+export const session = pgTable(
+  'session',
+  {
+    id: text('id').primaryKey(),
+    token: text('token').notNull().unique(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    expiresAt: moment('expires_at').notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    createdAt: moment('created_at').notNull(),
+    updatedAt: moment('updated_at').notNull(),
+  },
+  (table) => [index('session_user_id').on(table.userId)],
+);
+
+/**
+ * What Better Auth calls an account: a service that a person also signs in with. Today only Google, where
+ * `accountId` is its `sub`. The tokens stay empty, because Techie does not use them.
+ */
+export const account = pgTable(
+  'account',
+  {
+    id: text('id').primaryKey(),
+    providerId: text('provider_id').notNull(),
+    accountId: text('account_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: moment('access_token_expires_at'),
+    refreshTokenExpiresAt: moment('refresh_token_expires_at'),
+    scope: text('scope'),
+    password: text('password'),
+    createdAt: moment('created_at').notNull(),
+    updatedAt: moment('updated_at').notNull(),
+  },
+  (table) => [
+    index('account_user_id').on(table.userId),
+    // Better Auth does not ask for it, and nothing else stops two people from sharing one.
+    uniqueIndex('account_provider_unique').on(table.providerId, table.accountId),
+  ],
+);
+
+/** What is waiting to be proved, such as a code. `identifier` and `value` are hashed. */
+export const verification = pgTable(
+  'verification',
+  {
+    id: text('id').primaryKey(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: moment('expires_at').notNull(),
+    createdAt: moment('created_at').notNull(),
+    updatedAt: moment('updated_at').notNull(),
+  },
+  (table) => [index('verification_identifier').on(table.identifier)],
+);
+
+// From here to `oauthClientAssertion`, what a Connected AI needs. Better Auth asks for these names and columns too,
+// and for many that Techie leaves empty.
+
+/** The keys that sign the access of each Connected AI. The private one is encrypted. */
+export const jwks = pgTable('jwks', {
+  id: text('id').primaryKey(),
+  publicKey: text('public_key').notNull(),
+  privateKey: text('private_key').notNull(),
+  createdAt: moment('created_at').notNull(),
+  expiresAt: moment('expires_at'),
+  alg: text('alg'),
+  crv: text('crv'),
+});
+
+/**
+ * A program that has asked to connect, such as Claude, and what it says about itself. It is the same row for
+ * everyone who connects it, so it is of nobody: `userId` is always empty.
+ */
+export const oauthClient = pgTable('oauth_client', {
+  id: text('id').primaryKey(),
+  /** Random letters, or the address where the program describes itself. */
+  clientId: text('client_id').notNull().unique(),
+  clientSecret: text('client_secret'),
+  clientDiscoveryId: text('client_discovery_id'),
+  disabled: boolean('disabled').default(false),
+  skipConsent: boolean('skip_consent'),
+  enableEndSession: boolean('enable_end_session'),
+  subjectType: text('subject_type'),
+  scopes: text('scopes').array(),
+  clientCredentialsScopes: text('client_credentials_scopes').array(),
+  userId: text('user_id'),
+  createdAt: moment('created_at').notNull(),
+  updatedAt: moment('updated_at').notNull(),
+  name: text('name'),
+  uri: text('uri'),
+  icon: text('icon'),
+  contacts: text('contacts').array(),
+  tos: text('tos'),
+  policy: text('policy'),
+  softwareId: text('software_id'),
+  softwareVersion: text('software_version'),
+  softwareStatement: text('software_statement'),
+  redirectUris: text('redirect_uris').array().notNull(),
+  postLogoutRedirectUris: text('post_logout_redirect_uris').array(),
+  backchannelLogoutUri: text('backchannel_logout_uri'),
+  backchannelLogoutSessionRequired: boolean('backchannel_logout_session_required'),
+  tokenEndpointAuthMethod: text('token_endpoint_auth_method'),
+  applicationType: text('application_type'),
+  jwks: text('jwks'),
+  jwksUri: text('jwks_uri'),
+  grantTypes: text('grant_types').array(),
+  responseTypes: text('response_types').array(),
+  requirePKCE: boolean('require_pkce'),
+  dpopBoundAccessTokens: boolean('dpop_bound_access_tokens').default(false),
+  referenceId: text('reference_id'),
+  metadata: jsonb('metadata'),
+});
+
+/** What access is given to. There is one: the address of `/mcp`. */
+export const oauthResource = pgTable('oauth_resource', {
+  id: text('id').primaryKey(),
+  identifier: text('identifier').notNull().unique(),
+  name: text('name').notNull(),
+  accessTokenTtl: integer('access_token_ttl'),
+  refreshTokenTtl: integer('refresh_token_ttl'),
+  signingAlgorithm: text('signing_algorithm'),
+  signingKeyId: text('signing_key_id'),
+  allowedScopes: text('allowed_scopes').array(),
+  customClaims: jsonb('custom_claims'),
+  dpopBoundAccessTokensRequired: boolean('dpop_bound_access_tokens_required').default(false),
+  disabled: boolean('disabled').default(false),
+  createdAt: moment('created_at'),
+  updatedAt: moment('updated_at'),
+  policyVersion: integer('policy_version').default(1),
+  metadata: jsonb('metadata'),
+});
+
+export const oauthClientResource = pgTable(
+  'oauth_client_resource',
+  {
+    id: text('id').primaryKey(),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: 'cascade' }),
+    resourceId: text('resource_id')
+      .notNull()
+      .references(() => oauthResource.identifier, { onDelete: 'cascade' }),
+    metadata: jsonb('metadata'),
+    createdAt: moment('created_at'),
+  },
+  (table) => [
+    uniqueIndex('oauth_client_resource_unique').on(table.clientId, table.resourceId),
+    index('oauth_client_resource_resource_id').on(table.resourceId),
+  ],
+);
+
+/**
+ * A connection: a person gave a Connected AI access to their Opportunities. Without this row, or 90 days after
+ * `lastUsedAt`, `/mcp` lets it do nothing, whatever it holds.
+ */
+export const oauthConsent = pgTable(
+  'oauth_consent',
+  {
+    id: text('id').primaryKey(),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    referenceId: text('reference_id'),
+    resources: text('resources').array(),
+    requestedUserInfoClaims: text('requested_user_info_claims').array(),
+    scopes: text('scopes').array().notNull(),
+    createdAt: moment('created_at').notNull(),
+    updatedAt: moment('updated_at').notNull(),
+    /** Better Auth does not know this one. It is written on connecting, and then on each use. */
+    lastUsedAt: moment('last_used_at'),
+  },
+  (table) => [
+    uniqueIndex('oauth_consent_unique').on(table.userId, table.clientId),
+    index('oauth_consent_client_id').on(table.clientId),
+  ],
+);
+
+/** What a Connected AI uses to renew its access without asking the person again. `token` is hashed. */
+export const oauthRefreshToken = pgTable(
+  'oauth_refresh_token',
+  {
+    id: text('id').primaryKey(),
+    token: text('token').notNull().unique(),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: 'cascade' }),
+    sessionId: text('session_id').references(() => session.id, { onDelete: 'set null' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    referenceId: text('reference_id'),
+    authorizationCodeId: text('authorization_code_id'),
+    resources: text('resources').array(),
+    requestedUserInfoClaims: text('requested_user_info_claims').array(),
+    expiresAt: moment('expires_at').notNull(),
+    createdAt: moment('created_at').notNull(),
+    revoked: moment('revoked'),
+    rotatedAt: moment('rotated_at'),
+    rotationReplayResponse: text('rotation_replay_response'),
+    rotationReplayExpiresAt: moment('rotation_replay_expires_at'),
+    authTime: moment('auth_time'),
+    confirmation: jsonb('confirmation'),
+    scopes: text('scopes').array().notNull(),
+  },
+  (table) => [
+    index('oauth_refresh_token_client_id').on(table.clientId),
+    index('oauth_refresh_token_session_id').on(table.sessionId),
+    index('oauth_refresh_token_user_id').on(table.userId),
+    index('oauth_refresh_token_authorization_code_id').on(table.authorizationCodeId),
+  ],
+);
+
+/** Access that is not for `/mcp`, so it opens nothing. The one that `/mcp` accepts is signed, and kept nowhere. */
+export const oauthAccessToken = pgTable(
+  'oauth_access_token',
+  {
+    id: text('id').primaryKey(),
+    token: text('token').notNull().unique(),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: 'cascade' }),
+    sessionId: text('session_id').references(() => session.id, { onDelete: 'set null' }),
+    userId: text('user_id').references(() => user.id, { onDelete: 'cascade' }),
+    referenceId: text('reference_id'),
+    authorizationCodeId: text('authorization_code_id'),
+    resources: text('resources').array(),
+    requestedUserInfoClaims: text('requested_user_info_claims').array(),
+    refreshId: text('refresh_id').references(() => oauthRefreshToken.id, { onDelete: 'cascade' }),
+    expiresAt: moment('expires_at').notNull(),
+    createdAt: moment('created_at').notNull(),
+    revoked: moment('revoked'),
+    confirmation: jsonb('confirmation'),
+    scopes: text('scopes').array().notNull(),
+  },
+  (table) => [
+    index('oauth_access_token_client_id').on(table.clientId),
+    index('oauth_access_token_session_id').on(table.sessionId),
+    index('oauth_access_token_user_id').on(table.userId),
+    index('oauth_access_token_authorization_code_id').on(table.authorizationCodeId),
+    index('oauth_access_token_refresh_id').on(table.refreshId),
+  ],
+);
+
+/** The proofs with which a program has said who it is, so that none works twice. */
+export const oauthClientAssertion = pgTable('oauth_client_assertion', {
+  id: text('id').primaryKey(),
+  expiresAt: moment('expires_at').notNull(),
+});
+
+/** Each code asked for in the last day, once for each limit it counts in. `askedBy` is hashed: it says who shares it. */
+export const codeRequest = pgTable(
+  'code_request',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    askedBy: text('asked_by').notNull(),
+    askedAt: moment('asked_at').notNull(),
+  },
+  (table) => [index('code_request_asked_by').on(table.askedBy, table.askedAt), index('code_request_asked_at').on(table.askedAt)],
+);
+
+/**
+ * Something a person may want to apply to or attend. Its Next Date, and whether it is Urgent or has Passed,
+ * are worked out each time and never kept here.
+ */
+export const opportunity = pgTable(
+  'opportunity',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    status: text('status', { enum: statuses }).notNull(),
+    // The Application Window.
+    opensOn: date('opens_on'),
+    opensTime: time('opens_time'),
+    opensTimeZone: text('opens_time_zone'),
+    closesOn: date('closes_on'),
+    closesTime: time('closes_time'),
+    closesTimeZone: text('closes_time_zone'),
+    // The Event.
+    startsOn: date('starts_on'),
+    startsTime: time('starts_time'),
+    startsTimeZone: text('starts_time_zone'),
+    endsOn: date('ends_on'),
+    endsTime: time('ends_time'),
+    endsTimeZone: text('ends_time_zone'),
+    link: text('link'),
+    category: text('category', { enum: categories }),
+    mode: text('mode', { enum: modes }),
+    place: text('place'),
+    description: text('description'),
+    /**
+     * When a Connected AI added it, or nothing if the person did, and what that AI said it was called, if it did.
+     * It is a copy: the connection and the program can go away, and this stays.
+     */
+    addedByAiAt: moment('added_by_ai_at'),
+    addedByAiName: text('added_by_ai_name'),
+    createdAt: moment('created_at').notNull(),
+    updatedAt: moment('updated_at').notNull(),
+  },
+  (table) => [
+    index('opportunity_user_id').on(table.userId),
+    check('opportunity_has_a_part', sql`${table.closesOn} is not null or ${table.startsOn} is not null`),
+    check('opportunity_window_closes', sql`${table.opensOn} is null or ${table.closesOn} is not null`),
+    check('opportunity_event_starts', sql`${table.endsOn} is null or ${table.startsOn} is not null`),
+    check('opportunity_added_by_ai', sql`${table.addedByAiName} is null or ${table.addedByAiAt} is not null`),
+    // A date has a time and its zone, or neither.
+    check('opportunity_opens_time', sql`num_nonnulls(${table.opensTime}, ${table.opensTimeZone}) = 0 or num_nonnulls(${table.opensOn}, ${table.opensTime}, ${table.opensTimeZone}) = 3`),
+    check('opportunity_closes_time', sql`num_nonnulls(${table.closesTime}, ${table.closesTimeZone}) = 0 or num_nonnulls(${table.closesOn}, ${table.closesTime}, ${table.closesTimeZone}) = 3`),
+    check('opportunity_starts_time', sql`num_nonnulls(${table.startsTime}, ${table.startsTimeZone}) = 0 or num_nonnulls(${table.startsOn}, ${table.startsTime}, ${table.startsTimeZone}) = 3`),
+    check('opportunity_ends_time', sql`num_nonnulls(${table.endsTime}, ${table.endsTimeZone}) = 0 or num_nonnulls(${table.endsOn}, ${table.endsTime}, ${table.endsTimeZone}) = 3`),
+  ],
+);
+
+/** Each email sent in the last day, whatever it says, because the server only accepts so many. It never says to whom. */
+export const sentEmail = pgTable(
+  'sent_email',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    kind: text('kind', { enum: ['code', 'almost-out', 'email-changed', 'unused-account'] }).notNull(),
+    sentAt: moment('sent_at').notNull(),
+  },
+  (table) => [index('sent_email_sent_at').on(table.sentAt)],
+);
+
+/**
+ * How many days Techie has been running, in a single row. A date can be wrong, because the clock of the computer
+ * jumps or because it was off meanwhile. This number only goes up after a day of work: see `startDay`.
+ */
+export const runningDays = pgTable(
+  'running_days',
+  {
+    id: integer('id').primaryKey().default(1),
+    days: integer('days').notNull(),
+    countedAt: moment('counted_at').notNull(),
+  },
+  (table) => [check('running_days_one_row', sql`${table.id} = 1`)],
+);

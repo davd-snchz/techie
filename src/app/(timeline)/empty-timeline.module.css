@@ -1,0 +1,35 @@
+.empty {
+  display: grid;
+  gap: var(--space-4);
+  align-content: center;
+  justify-items: start;
+  min-height: 60dvh;
+}
+
+.empty > svg {
+  width: min(100%, 300px);
+  fill: var(--role-text);
+}
+
+.now {
+  stroke: var(--role-bg);
+  stroke-width: 8px;
+  paint-order: stroke;
+}
+
+.today {
+  color: var(--role-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-meta);
+}
+
+.empty strong {
+  display: block;
+  padding-bottom: var(--space-2);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-heading);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-display);
+  line-height: 1.12;
+}

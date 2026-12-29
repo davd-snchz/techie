@@ -21,6 +21,30 @@ services:
     environment:
       DATABASE_URL: &database postgres://techie:${POSTGRES_PASSWORD:?is missing in .env}@db:5432/techie
       NODE_OPTIONS: --max-old-space-size=384
+      PUBLIC_URL: &public-url ${PUBLIC_URL:?is missing in .env}
+      AUTH_SECRET: ${AUTH_SECRET:?is missing in .env}
+      SMTP_URL: &smtp-url ${SMTP_URL:?is missing in .env}
+      MAIL_FROM: &mail-from ${MAIL_FROM:?is missing in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      ALERT_EMAIL: ${ALERT_EMAIL:?is missing in .env}
+      CONTROLLER_NAME: ${CONTROLLER_NAME:?is missing in .env}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:?is missing in .env}
+      VISITOR_IP_HEADER: ${VISITOR_IP_HEADER:-CF-Connecting-IP}
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-tunnel}
+      # The limits of the emailed codes. Empty means the usual one.
+      CODES_PER_MINUTE: ${CODES_PER_MINUTE:-}
+      CODES_PER_HOUR: ${CODES_PER_HOUR:-}
+      CODES_PER_DAY: ${CODES_PER_DAY:-}
+      CODES_PER_VISITOR_HOUR: ${CODES_PER_VISITOR_HOUR:-}
+      EMAILS_PER_DAY: &emails-per-day ${EMAILS_PER_DAY:-}
+      ONLY_ACCOUNTS_AT_PERCENT: &only-accounts-at ${ONLY_ACCOUNTS_AT_PERCENT:-}
+      ALMOST_OUT_AT_PERCENT: &almost-out-at ${ALMOST_OUT_AT_PERCENT:-}
+      CODE_WORK: ${CODE_WORK:-}
+      # The limits of the Connected AIs. Empty means the usual one.
+      AI_CALLS_PER_MINUTE: ${AI_CALLS_PER_MINUTE:-}
+      AI_CREATIONS_PER_DAY: ${AI_CREATIONS_PER_DAY:-}
+      AI_REGISTRATIONS_PER_VISITOR_HOUR: ${AI_REGISTRATIONS_PER_VISITOR_HOUR:-}
     # Only this computer reaches it here. Visitors come in through whatever stands in front, such as `tunnel`.
     ports:
       - 127.0.0.1:${APP_PORT:-3220}:3000
@@ -32,6 +56,36 @@ services:
       test: [CMD, wget, -qO-, http://127.0.0.1:3000/health]
       interval: 10s
       timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+
+  # What Techie does by itself once a day. It is never told AUTH_SECRET, because it signs nobody in.
+  jobs:
+    <<: *techie
+    mem_limit: 256m
+    command: [node, --import, ./src/jobs/imports.ts, src/jobs/main.ts]
+    # It finishes the job it is doing, which may be sending emails.
+    stop_grace_period: 1m
+    environment:
+      DATABASE_URL: *database
+      NODE_OPTIONS: --max-old-space-size=160
+      PUBLIC_URL: *public-url
+      SMTP_URL: *smtp-url
+      MAIL_FROM: *mail-from
+      EMAILS_PER_DAY: *emails-per-day
+      ONLY_ACCOUNTS_AT_PERCENT: *only-accounts-at
+      ALMOST_OUT_AT_PERCENT: *almost-out-at
+      WARNINGS_PER_DAY: ${WARNINGS_PER_DAY:-}
+    tmpfs: [/tmp]
+    # Nobody comes in through `entrance`: it is the way out to the mail server.
+    networks: [entrance, data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # It touches this file each hour, when the database answers.
+      test: [CMD-SHELL, find /tmp/alive -mmin -130 | grep -q .]
+      interval: 1m
       start_period: 60s
       start_interval: 1s
 
@@ -53,6 +107,8 @@ services:
     user: postgres
     mem_limit: 512m
     shm_size: 128m
+    # Its errors repeat the row that failed, emails included, unless they are brief.
+    command: [postgres, -c, log_error_verbosity=terse]
     stop_grace_period: 1m
     environment:
       POSTGRES_USER: techie

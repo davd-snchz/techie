@@ -1,0 +1,44 @@
+.count {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-title);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+}
+
+.count b {
+  display: block;
+  font-size: var(--font-size-count-xl);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-count);
+  line-height: 0.92;
+}
+
+.count .word {
+  font-size: var(--font-size-count-word);
+  letter-spacing: var(--font-tracking-display);
+  line-height: 1.05;
+}
+
+.urgent {
+  color: var(--role-urgent);
+}
+
+.passed {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-heading);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+}
+
+@media (width <= 640px) {
+  .count b {
+    font-size: var(--font-size-count-xl-phone);
+  }
+
+  /* "tomorrow" still fits on a narrow phone. */
+  .count .word {
+    font-size: min(var(--font-size-count-word-phone), 13.4vw);
+  }
+}

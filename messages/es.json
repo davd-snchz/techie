@@ -5,5 +5,485 @@
   },
   "LanguageSwitch": {
     "label": "Idioma"
+  },
+  "Header": {
+    "signIn": "Entrar"
+  },
+  "Navigation": {
+    "label": "Principal",
+    "timeline": "Timeline",
+    "add": "Añadir",
+    "settings": "Ajustes"
+  },
+  "Timeline": {
+    "show": "Mostrar",
+    "filters": {
+      "all": "Todas",
+      "pending": "Pendientes",
+      "applied": "Solicitadas"
+    },
+    "none": {
+      "pending": "No hay ninguna pendiente por delante.",
+      "applied": "No hay ninguna solicitada por delante."
+    },
+    "week": "Esta semana",
+    "last": "Sin prisa",
+    "empty": "Nada en {weeks} semanas",
+    "website": "Abrir web",
+    "details": "Ver detalles",
+    "nothing": {
+      "title": "Aquí no hay nada todavía.",
+      "add": "Añade lo primero que no quieras perderte."
+    },
+    "allPassed": {
+      "title": "No hay nada por delante.",
+      "add": "Lo que había aquí ya pasó. Añade lo que venga ahora."
+    },
+    "add": "Añadir",
+    "connectAi": "Conectar tu IA"
+  },
+  "SignIn": {
+    "title": "Entrar",
+    "google": "Continuar con Google",
+    "googleFailed": "No ha funcionado con Google. Prueba otra vez o usa un código.",
+    "googleNeedsCode": "Google no puede confirmar que este correo siga siendo tuyo. Solo esta primera vez, le enviamos un código.",
+    "or": "o",
+    "email": "Correo",
+    "example": "tu@ejemplo.com",
+    "noPassword": "Te enviamos un código. Sin contraseña.",
+    "send": "Enviar código",
+    "not-an-email": "Eso no es un correo. Tiene que ser como tu@ejemplo.com.",
+    "too-many": "Se han pedido demasiados códigos. Abre en este navegador el enlace de cualquier correo con un código y pide otro, o prueba más tarde.",
+    "not-sent": "No hemos podido enviar el código. Prueba otra vez en un momento.",
+    "wait": "Has pedido un código hace menos de un minuto. Espera un poco para pedir otro.",
+    "few-left": "Hoy solo podemos enviar unos pocos códigos más. Si tienes cuenta, abre en este navegador el enlace de cualquier correo con un código y pide otro. Si es tu primera vez, {google, select, true {continúa con Google o vuelve mañana} other {vuelve mañana}}.",
+    "none-left": "Hoy no podemos enviar más códigos. {google, select, true {Continúa con Google o vuelve mañana} other {Vuelve mañana}}."
+  },
+  "Code": {
+    "title": "Escribe el código",
+    "sentTo": "Lo hemos enviado a <strong>{email}</strong>. Vale durante 10 minutos, en este navegador.",
+    "code": "Código",
+    "continue": "Continuar",
+    "wrong": "Ese código no es correcto. {tries, plural, one {Te queda # intento} other {Te quedan # intentos}}.",
+    "over": "Ese código ya no vale. Pide otro.",
+    "sendAgain": "Enviar otro código",
+    "sentAgain": "Hemos enviado otro código. El anterior ya no vale.",
+    "otherEmail": "Usar otro correo",
+    "sentIfAccount": "Si <strong>{email}</strong> tiene cuenta, le hemos enviado un código. Vale durante 10 minutos, en este navegador.",
+    "newToday": "¿Es tu primera vez? Hoy no podemos enviarte un código. {google, select, true {Continúa con Google o vuelve mañana} other {Vuelve mañana}}.",
+    "sentAgainIfAccount": "Si ese correo tiene cuenta, le hemos enviado otro código. El anterior ya no vale."
+  },
+  "NewAccount": {
+    "title": "¿Cómo te llamamos?",
+    "publicName": "Nombre público",
+    "shown": "Se verá en tus publicaciones. De 3 a 30 caracteres.",
+    "age": "Tengo 14 años o más",
+    "create": "Crear mi cuenta",
+    "length": "Tiene que tener de 3 a 30 caracteres.",
+    "taken": "Ese nombre ya está en uso.",
+    "ageMissing": "Hay que tener 14 años o más para crear una cuenta."
+  },
+  "Settings": {
+    "title": "Ajustes",
+    "publicName": "Nombre público",
+    "email": "Correo",
+    "saveName": "Guardar nombre",
+    "saved": "Guardado.",
+    "recovery": "Nadie puede recuperar una cuenta a mano. {second, select, linked {Si pierdes este correo, aún puedes entrar con Google, pero solo con una cuenta que no sea esta misma. Si la tuya lo es, vincula otra como segunda forma de entrar.} possible {Si pierdes este correo, pierdes la cuenta: vincula una segunda forma de entrar.} other {Si pierdes este correo, pierdes la cuenta. Si vas a dejar de usarlo, cámbialo antes.}}",
+    "changeEmail": "Cambiar el correo",
+    "emailChanged": "Cambiado. Hemos avisado a tu dirección anterior y cerrado la sesión en tus otros dispositivos.",
+    "google": "Google",
+    "googleLinked": "También puedes entrar con Google.",
+    "googleNotLinked": "Vincula una cuenta de Google y tendrás una segunda forma de entrar. Su dirección puede ser otra.",
+    "linkGoogle": "Vincular una cuenta de Google",
+    "linkAnother": "Vincular otra cuenta",
+    "googleNowLinked": "Vinculada. Desde ahora también abre tu cuenta.",
+    "language": "Idioma",
+    "dayOrNight": "Día o noche",
+    "by-view": "Según la vista",
+    "day": "Día",
+    "night": "Noche",
+    "byViewMeans": "Según la vista: cada una decide si es de día o de noche.",
+    "timeZone": "Zona horaria",
+    "timeZoneMeans": "Tus fechas se calculan en esta zona, en todos tus dispositivos.",
+    "saveTimeZone": "Guardar zona horaria",
+    "regions": {
+      "Africa": "África",
+      "America": "América",
+      "Antarctica": "Antártida",
+      "Arctic": "Ártico",
+      "Asia": "Asia",
+      "Atlantic": "Atlántico",
+      "Australia": "Australia",
+      "Europe": "Europa",
+      "Indian": "Océano Índico",
+      "Pacific": "Pacífico",
+      "other": "Otras"
+    },
+    "opportunities": "Tus Oportunidades",
+    "discarded": "Ver las descartadas",
+    "connectedAis": "IA conectadas",
+    "aisConnected": "{count, plural, =0 {No hay ninguna IA conectada.} one {Hay una IA conectada.} other {Hay # IA conectadas.}}",
+    "aisLink": "{count, plural, =0 {Conectar tu IA} other {Ver tus IA}}",
+    "devices": "Dispositivos",
+    "device": "{known, select, both {{browser} en {system}} browser {{browser}} system {{system}} other {Dispositivo desconocido}}",
+    "thisDevice": "Este dispositivo",
+    "deviceDates": "Entraste el {signedIn}. Último uso: {lastUsed}.",
+    "signOut": "Cerrar sesión",
+    "signOutDevice": "Cerrar sesión en {device}",
+    "signOutOthers": "Cerrar las demás sesiones"
+  },
+  "WaysIn": {
+    "change-email": "Cambia tu correo",
+    "link-google": "Vincula una cuenta de Google",
+    "first": "Primero, demuestra quién eres. No basta con tener la sesión abierta, porque otra persona podría estar usándola.",
+    "over": "Esa comprobación ya no vale. Demuestra otra vez quién eres.",
+    "sendTo": "Podemos enviar un código a <strong>{email}</strong>, que es tu correo ahora.",
+    "toChange": "Para cambiar el correo de tu cuenta, hemos enviado un código a <strong>{email}</strong>. Vale durante 10 minutos, en este navegador.",
+    "toLink": "Para vincular una cuenta de Google, hemos enviado un código a <strong>{email}</strong>. Vale durante 10 minutos, en este navegador.",
+    "toNew": "Para comprobar que es tuyo, hemos enviado un código a <strong>{email}</strong>. Vale durante 10 minutos, en este navegador.",
+    "newEmail": "Correo nuevo",
+    "newEmailMeans": "Le enviamos un código. Hasta que lo escribas, tu correo sigue siendo {email}.",
+    "send": "Enviar código",
+    "otherWay": "Demostrarlo de otra forma",
+    "same": "Ese ya es tu correo.",
+    "taken": "Esa dirección ya tiene otra cuenta en Techie. Usa otra, o entra en esa cuenta y bórrala antes.",
+    "few-left": "Hoy solo podemos enviar unos pocos códigos más. Abre en este navegador el enlace de cualquier correo con un código enviado a esa dirección y pide otro, o vuelve mañana.",
+    "none-left": "Hoy no podemos enviar más códigos. Vuelve mañana.",
+    "choose": "Ahora elige la cuenta de Google que quieres vincular. Solo guardamos el número que la identifica.",
+    "google": {
+      "failed": "No ha funcionado con Google. Prueba otra vez.",
+      "other-google": "Esa cuenta de Google no está vinculada a esta cuenta. Elige una que lo esté o usa un código.",
+      "of-another": "Esa cuenta de Google ya abre otra cuenta de Techie. Elige otra.",
+      "already-linked": "Esa cuenta de Google ya está vinculada. Elige otra."
+    }
+  },
+  "YourData": {
+    "title": "Tus datos",
+    "what": "Todo lo que Techie guarda sobre ti, en un archivo JSON. <privacy>Qué guardamos y quién puede verlo</privacy>",
+    "download": "Descargar mis datos",
+    "delete": "Borrar la cuenta"
+  },
+  "DeleteAccount": {
+    "title": "¿Borrar tu cuenta?",
+    "whose": "Es la cuenta de <strong>{publicName}</strong>, {email}.",
+    "what": "Borramos tu correo, tu nombre público, tus ajustes, todas tus Oportunidades, las conexiones de tus IA y tus sesiones en todos los dispositivos. Es inmediato y para siempre: nadie puede recuperarla.",
+    "delete": "Borrar para siempre",
+    "keep": "Conservar mi cuenta",
+    "again": "Para borrarla tienes que haber entrado en los últimos 10 minutos. Vuelve a entrar y seguirás desde aquí.",
+    "signIn": "Volver a entrar",
+    "deleted": "Tu cuenta ya no existe",
+    "gone": "Hemos borrado todo lo que había en ella.",
+    "start": "Ir a la portada"
+  },
+  "Privacy": {
+    "title": "Privacidad",
+    "controller": "{name} es responsable del tratamiento de tus datos en Techie. Para cualquier cosa sobre ellos, escribe a <email></email>.",
+    "kept": "Qué guardamos",
+    "account": "Tu correo, para enviarte códigos, avisarte si cambia y escribirte antes de borrar una cuenta que nadie usa. Tu nombre público y cuándo usaste Techie por última vez.",
+    "google": "Si entras con Google, el número que identifica tu cuenta de Google. No pedimos tu nombre ni tu foto. Google sabe que entras en Techie.",
+    "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
+    "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas, tú o tu IA. Si una la añade una IA, también su nombre y cuándo, aunque luego la desconectes.",
+    "sessions": "Cada sesión que no has cerrado: cuándo empezó, cuándo la usaste por última vez, su navegador y su dirección IP.",
+    "connectedAis": "Cada IA que conectas: su nombre, cuándo la conectaste y cuándo usó Techie por última vez. Durante una hora, la dirección IP desde la que un programa pide conectarse, para limitar cuántos lo hacen.",
+    "codes": "Durante uno o dos días, cada código que pides, con tu correo y tu dirección IP. Van cifrados de forma que nadie puede leerlos, y solo sirven para comprobar el código y limitar cuántos se envían.",
+    "seen": "Quién puede verlo",
+    "onlyYou": "Nadie más que use Techie puede ver nada de esto. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas dos hacen que Techie funcione:",
+    "cloudflare": "Lleva lo que viaja entre tu navegador y Techie.",
+    "resend": "Envía nuestros correos, así que ve tu dirección y lo que dicen.",
+    "yourAi": "Si conectas una IA, ve tus Oportunidades y tu zona horaria, y también la empresa que hay detrás. No le decimos tu nombre ni tu correo.",
+    "cookies": "Cookies",
+    "onlyNeeded": "Solo las que Techie necesita: para mantener tu sesión abierta, enviarte códigos y recordar tu idioma. Ninguna es para anuncios ni para seguirte.",
+    "leaving": "Cómo llevártelo o borrarlo",
+    "inSettings": "En <settings>Ajustes</settings> puedes cambiarlo, descargarlo y borrar tu cuenta. La descarga es un archivo JSON con todo, menos las claves que mantienen tu sesión abierta y tus IA conectadas.",
+    "deleting": "Borrar la cuenta es inmediato y para siempre.",
+    "unused": "También se borra la cuenta que nadie usa durante 24 meses. Te escribimos al menos 30 días antes, y basta con entrar una vez para conservarla."
+  },
+  "Connect": {
+    "title": "Conectar una IA a Techie",
+    "named": "Dice que es <strong>{name}</strong> y quiere usar la cuenta de <strong>{publicName}</strong>, {email}.",
+    "unnamed": "No dice cómo se llama y quiere usar la cuenta de <strong>{publicName}</strong>, {email}.",
+    "can": "Podrá",
+    "canDo": "Ver, crear y editar tus Oportunidades.",
+    "cannot": "No podrá",
+    "cannotDo": "Borrarlas ni publicarlas, ver tu correo ni cambiar tu cuenta.",
+    "toSite": "El acceso se envía a <strong>{domain}</strong>.",
+    "onlySite": "Cualquier IA puede decir cualquier nombre. Conéctala solo si conoces ese sitio y acabas de venir de él.",
+    "toProgram": "El acceso se envía a <strong>un programa de este dispositivo</strong>, en {address}.",
+    "onlyProgram": "Techie no puede comprobar qué programa es. <strong>Conéctalo solo si acabas de abrirlo tú.</strong>",
+    "lasts": "Seguirá conectada hasta que pasen 90 días sin usarla.",
+    "again": "Para conectarla tienes que haber entrado en los últimos 10 minutos, para que nadie pueda hacerlo desde una sesión que te hayas dejado abierta. Vuelve a entrar y seguirás desde aquí.",
+    "signIn": "Volver a entrar",
+    "connect": "Conectar",
+    "cancel": "Cancelar",
+    "over": "Esta petición ya no sirve",
+    "overThen": "Ha estado abierta más de una hora, o su dirección no está completa. Vuelve a tu IA y conéctala otra vez.",
+    "failed": "No se puede conectar esta IA",
+    "failedThen": "Lo que ha enviado no es válido, así que no se ha conectado nada. Vuelve a tu IA y prueba otra vez. Si vuelve a pasar, el problema está en cómo se conecta esa IA."
+  },
+  "ConnectedAis": {
+    "title": "IA conectadas",
+    "none": "No hay ninguna IA conectada.",
+    "what": "Pueden ver, crear y editar tus Oportunidades. No pueden borrarlas ni publicarlas.",
+    "sameName": "Cada IA elige su nombre, y otra puede usar el mismo. Fíjate en adónde puede enviarse su acceso y desde cuándo. Si no reconoces alguna, desconéctala.",
+    "unnamed": "Una IA sin nombre",
+    "goesTo": "Su acceso puede enviarse a <places></places>.",
+    "program": "un programa de uno de tus dispositivos",
+    "describedAt": "Se describe en <strong>{domain}</strong>.",
+    "connected": "Conectada el {day} a las {time}.",
+    "lastUsed": "Último uso: {day} a las {time}.",
+    "disconnect": "Desconectar",
+    "disconnectThis": "Desconectar {name}",
+    "disconnected": "{name} está desconectada. Ya no puede usar tu cuenta.",
+    "connect": "Conectar tu IA",
+    "how": "Pásale a tu IA una captura o un enlace y añadirá la Oportunidad a tu Timeline. Dale esta dirección:",
+    "copy": "Copiar",
+    "copyAddress": "Copiar la dirección",
+    "copyCommand": "Copiar el comando",
+    "copied": "Copiado.",
+    "notCopied": "No se ha podido copiar. Selecciónalo y cópialo a mano.",
+    "choose": "Elige la tuya para ver los pasos. Los botones de cada IA aparecen con su nombre en inglés.",
+    "lasts": "Una conexión termina cuando pasan 90 días sin usarla. Cerrar sesión en tus dispositivos no la termina.",
+    "accept": "Techie se abre en tu navegador. Entra si te lo pide, revisa la petición y pulsa «Conectar».",
+    "claude": {
+      "name": "Claude",
+      "open": "Abre <link>tus conectores en Claude</link>.",
+      "add": "Pulsa «+ Add» y después «Add custom connector».",
+      "paste": "Pega la dirección y pulsa «Continue». Deja lo demás como está, con «OAuth», y pulsa «Add».",
+      "start": "Si Techie no se abre, pulsa «Connect» junto a su nombre.",
+      "note": "Es una sola conexión para la web, el ordenador y el móvil. El plan gratuito solo permite un conector personalizado. En un plan Team o Enterprise, antes tiene que añadirlo un propietario."
+    },
+    "claudeCode": {
+      "name": "Claude Code",
+      "run": "Ejecuta esto en una terminal:",
+      "start": "Abre Claude Code, escribe <code>/mcp</code>, elige <code>techie</code> y pulsa «Authenticate».",
+      "note": "Si ya has conectado Claude y Claude Code usa esa misma cuenta, no tienes que hacer esto."
+    },
+    "chatgpt": {
+      "name": "ChatGPT",
+      "open": "En un navegador, abre <link>los plugins de ChatGPT</link>.",
+      "add": "Pulsa el botón con un más y después «Add custom MCP server».",
+      "paste": "Ponle de nombre Techie, pega la dirección en «Server URL» y elige «OAuth».",
+      "create": "Lee el aviso, pulsa «I understand and want to continue» y después «Create as a plugin».",
+      "start": "Instala el plugin. Para usarlo, escribe @ en un chat nuevo y elige Techie.",
+      "note": "Solo funciona en ChatGPT en la web, no en su aplicación del móvil. En una cuenta de empresa, puede que tenga que añadirlo un administrador. Techie está pensado para Claude, así que algo puede fallar con ChatGPT."
+    },
+    "other": {
+      "name": "Otra IA",
+      "open": "Busca en sus ajustes dónde añadir un servidor MCP remoto. Puede llamarlo conector, plugin o integración.",
+      "paste": "Pega la dirección. Si pide el tipo, es «HTTP», y la forma de entrar es «OAuth». Techie no da claves.",
+      "note": "Si solo admite servidores que se ejecutan en tu ordenador, o solo claves, no se puede conectar."
+    }
+  },
+  "TimeZoneOffer": {
+    "label": "Zona horaria",
+    "other": "Tus fechas van con la hora de {account}. Este dispositivo, con la de {device}.",
+    "use": "Usar la hora de {device}",
+    "keep": "Seguir con la de {account}"
+  },
+  "CodeEmail": {
+    "tooMany": "Si Techie dice que se han pedido demasiados códigos, abre este enlace en ese mismo navegador y pide otro:\n{link}",
+    "sign-in": {
+      "subject": "{code} es tu código de Techie",
+      "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, puedes ignorar este correo."
+    },
+    "change-email": {
+      "subject": "{code} es tu código para cambiar tu correo de Techie",
+      "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste, para cambiar el correo de tu cuenta. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, alguien ha entrado en tu cuenta. Sin este código no puede quedársela: no se lo des a nadie y cierra en Ajustes la sesión de los dispositivos que no reconozcas:\n{settings}"
+    },
+    "link-google": {
+      "subject": "{code} es tu código para vincular Google a Techie",
+      "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste, para vincular una cuenta de Google a la tuya. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, alguien ha entrado en tu cuenta. Sin este código no puede quedársela: no se lo des a nadie y cierra en Ajustes la sesión de los dispositivos que no reconozcas:\n{settings}"
+    },
+    "new-email": {
+      "subject": "{code} es tu código para usar este correo en Techie",
+      "text": "{code}\n\nEscríbelo en el navegador en el que lo pediste, para que esta dirección sea el correo de tu cuenta. Vale durante 10 minutos y una sola vez.\n\nSi no lo has pedido, puedes ignorar este correo, y no le des el código a nadie."
+    }
+  },
+  "EmailChangedEmail": {
+    "subject": "El correo de tu cuenta de Techie ha cambiado",
+    "text": "{publicName}, esta dirección ya no abre tu cuenta de Techie. Hemos cerrado la sesión en tus otros dispositivos.\n\nTus IA conectadas siguen conectadas. Aquí puedes verlas y desconectar cualquiera:\n{ais}\n\nSi lo has hecho tú, no tienes que hacer nada más.\n\nSi no has sido tú, {google, select, true {entra con Google, vuelve a cambiar el correo y cierra la sesión en los dispositivos y desconecta las IA que no reconozcas:\n{settings}} other {es probable que otra persona pueda leer los correos de esta dirección, así que cambia su contraseña. No podemos recuperar la cuenta a mano.}}\n"
+  },
+  "Layer": {
+    "close": "Cerrar"
+  },
+  "Opportunity": {
+    "details": "Detalles",
+    "notFound": "Esta Oportunidad no existe.",
+    "opens": "Abre",
+    "closes": "Cierra",
+    "starts": "Empieza",
+    "ends": "Termina",
+    "left": {
+      "opens": "{days, plural, =0 {Abre <word>hoy</word>} =1 {Abre <word>mañana</word>} other {Abre en <number>#</number> días}}",
+      "closes": "{days, plural, =0 {Cierra <word>hoy,</word> {time}} =1 {Cierra <word>mañana</word>} other {Quedan <number>#</number> días}}",
+      "starts": "{days, plural, =0 {Empieza <word>hoy</word>} =1 {Empieza <word>mañana</word>} other {Empieza en <number>#</number> días}}",
+      "ends": "{days, plural, =0 {En curso, termina <word>hoy</word>} =1 {En curso, termina <word>mañana</word>} other {En curso, termina en <number>#</number> días}}"
+    },
+    "notBegun": {
+      "closes": "{days, plural, =0 {Cierra <word>hoy</word>} =1 {Cierra <word>mañana</word>} other {Cierra en <number>#</number> días}}",
+      "ends": "{days, plural, =0 {Termina <word>hoy</word>} =1 {Termina <word>mañana</word>} other {Termina en <number>#</number> días}}"
+    },
+    "closedOn": "Cerró el {day}",
+    "endedOn": "Terminó el {day}",
+    "source": "{day}, {time} en {place}",
+    "sourceAnywhere": "{day}, {time} en cualquier lugar del mundo",
+    "website": "Web",
+    "category": "Categoría",
+    "mode": "Modalidad",
+    "place": "Lugar",
+    "addedBy": "La añadió",
+    "ai": "{name}, {day}",
+    "unnamedAi": "Una IA sin nombre, {day}",
+    "categories": {
+      "scholarship": "Beca",
+      "internship": "Prácticas",
+      "job": "Empleo",
+      "hackathon": "Hackathon",
+      "course": "Curso",
+      "talk": "Congreso o charla",
+      "meetup": "Encuentro",
+      "other": "Otro"
+    },
+    "modes": {
+      "in-person": "Presencial",
+      "online": "En línea",
+      "both": "Ambas"
+    },
+    "discarded": "Descartada",
+    "didYouApply": "¿La solicitaste?",
+    "comesBack": "El plazo ya cerró, pero el evento aún no ha terminado.",
+    "iApplied": "La solicité",
+    "edit": "Editar",
+    "more": "Más",
+    "duplicate": "Duplicar",
+    "delete": "Eliminar",
+    "deleteThis": "¿Eliminar «{title}»?",
+    "permanent": "Es definitivo y no se puede deshacer.",
+    "cancel": "Cancelar",
+    "notDeleted": "No se ha eliminado. Prueba otra vez."
+  },
+  "Status": {
+    "label": "Estado",
+    "pending": "Pendiente",
+    "applied": "Solicitada",
+    "discarded": "Descartada",
+    "changed": {
+      "pending": "Vuelve a estar pendiente.",
+      "applied": "Solicitada.",
+      "appliedWithEvent": "Solicitada. El evento sigue a la vista.",
+      "discarded": "Descartada. Puedes recuperarla desde Ajustes."
+    },
+    "undo": "Deshacer",
+    "notSaved": "No se ha guardado. Prueba otra vez."
+  },
+  "OpportunityForm": {
+    "new": "Añadir una Oportunidad",
+    "edit": "Editar",
+    "duplicate": "Duplicar",
+    "notSavedYet": "Es una copia y aún no se ha guardado. Cambia las fechas para la próxima ronda.",
+    "title": "Título",
+    "applicationWindow": "Plazo, cuándo se puede solicitar",
+    "event": "Evento, cuándo se celebra",
+    "dates": "Fechas",
+    "opens": "Abre",
+    "closes": "Cierra",
+    "starts": "Empieza",
+    "ends": "Termina",
+    "time": "Hora",
+    "timeOf": "{date}: hora",
+    "timeZone": "Zona horaria",
+    "anywhereOnEarth": "Cualquier lugar del mundo (AoE)",
+    "addTime": "Añadir hora",
+    "removeTime": "Quitar hora",
+    "forYou": "Para ti: {day}, {time}",
+    "oneDateIsEnough": "Basta con el día en que cierra o el día en que empieza.",
+    "moreDetails": "Más datos",
+    "link": "Enlace",
+    "category": "Categoría",
+    "mode": "Modalidad",
+    "place": "Lugar",
+    "description": "Descripción",
+    "notSet": "Sin indicar",
+    "upTo": "Hasta {characters, number} caracteres.",
+    "add": "Añadir",
+    "save": "Guardar",
+    "notSaved": "No se ha guardado. Tu texto sigue aquí, prueba otra vez.",
+    "problems": {
+      "title-missing": "Ponle un título.",
+      "title-too-long": "El título puede tener hasta 120 caracteres.",
+      "dates-missing": "Falta una fecha: añade cuándo cierra el plazo, cuándo empieza el evento o las dos.",
+      "not-a-date": "Esta fecha está incompleta o no existe.",
+      "not-a-time": "Esta hora está incompleta. Complétala o quítala.",
+      "not-a-time-zone": "Esa zona horaria no existe. Elige otra.",
+      "closing-missing": "Falta el día en que cierra.",
+      "closes-before-opening": "Cierra antes de abrir. Revisa las dos fechas.",
+      "start-missing": "Falta el día en que empieza.",
+      "ends-before-starting": "Termina antes de empezar. Revisa las dos fechas.",
+      "not-a-link": "El enlace tiene que ser una dirección web completa, como https://ejemplo.com.",
+      "not-a-category": "Elige una Categoría de la lista.",
+      "not-a-mode": "Elige una modalidad de la lista.",
+      "description-too-long": "La descripción puede tener hasta 2000 caracteres."
+    },
+    "warnings": {
+      "date-passed": "Esta fecha ya pasó.",
+      "closes-after-start": "Cierra después de que empiece el evento. Puede ser correcto, pero revisa las dos fechas.",
+      "far-away": "Falta más de año y medio. ¿Es {year} el año correcto?",
+      "same-link": "{status, select, discarded {Ya tienes una con este enlace, descartada: «{title}».} other {Ya tienes una con este enlace: «{title}».}}",
+      "same-title": "{status, select, discarded {Ya tienes una con este título y alguna de estas fechas, descartada.} other {Ya tienes una con este título y alguna de estas fechas.}}",
+      "moveIt": "Pasarla a {year}",
+      "moveBoth": "{years, plural, =1 {Pasar las dos fechas al año siguiente} other {Pasar las dos fechas # años más tarde}}",
+      "see": "Verla",
+      "seeApart": "Verla, en otra pestaña"
+    }
+  },
+  "Calendar": {
+    "label": "Calendario",
+    "previous": "Mes anterior",
+    "next": "Mes siguiente",
+    "which": "La fecha que eliges",
+    "pick": {
+      "opens": "Elige el día en que abre",
+      "closes": "Elige el día en que cierra",
+      "starts": "Elige el día en que empieza el evento",
+      "ends": "Elige el día en que termina el evento"
+    },
+    "names": {
+      "opens": "Abre",
+      "closes": "Cierra",
+      "starts": "Empieza",
+      "ends": "Termina"
+    },
+    "key": {
+      "window": "Plazo",
+      "closes": "Cierra",
+      "event": "Evento"
+    },
+    "marks": {
+      "window": "dentro del plazo",
+      "opens": "apertura del plazo",
+      "closes": "cierre del plazo",
+      "event": "evento",
+      "starts": "primer día del evento",
+      "ends": "último día del evento"
+    }
+  },
+  "Discarded": {
+    "title": "Descartadas",
+    "none": "No hay nada descartado.",
+    "recover": "Recuperar",
+    "recovered": "«{title}» vuelve a estar pendiente."
+  },
+  "Passed": {
+    "title": "Lo que ya pasó",
+    "none": "Todavía no ha pasado nada."
+  },
+  "UnusedAccountEmail": {
+    "subject": "Entra antes del {day} para conservar tu cuenta de Techie",
+    "text": "Entra una vez y tu cuenta seguirá como está:\n{link}\n\nSi nadie la usa antes del {day}, la borraremos con todo lo que hay en ella. Después nadie podrá recuperarla.\n\nTechie lo hace con las cuentas que nadie usa durante 24 meses, y la tuya no se usa desde el {lastUse}.\n\nSi ya no la quieres, no tienes que hacer nada.\n"
+  },
+  "AlmostOutEmail": {
+    "subject": "Techie ha enviado el {percentage} % de los correos del día",
+    "text": "En las últimas 24 horas Techie ha enviado el {percentage} % de los correos que acepta su servidor.\n\nLos que quedan son para quien ya ha entrado antes desde ese navegador, o abre el enlace de un correo con un código. Quien no tenga cuenta podrá crearla mañana.\n\nSi esto no es normal, puede que un bot esté pidiendo códigos.\n"
   }
 }

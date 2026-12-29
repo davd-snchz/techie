@@ -1,0 +1,24 @@
+.list {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  border-top: var(--border-hairline) solid var(--role-border);
+  padding: var(--space-3) 0;
+}
+
+.list a {
+  display: grid;
+  flex: 1 1 200px;
+  align-content: center;
+  min-width: 0;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}

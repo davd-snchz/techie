@@ -1,0 +1,15 @@
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: var(--border-outline) solid var(--role-text);
+  padding: var(--space-4) var(--space-6);
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

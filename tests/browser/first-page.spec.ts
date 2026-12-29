@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import tokens from '../../brand/tokens.json' with { type: 'json' };
+import { rgb } from './colour';
 
 test.describe('a browser that asks for Spanish', () => {
   test.use({ locale: 'es-ES', timezoneId: 'Europe/Madrid' });
@@ -42,9 +43,3 @@ test('day and night are drawn with the colours of the brand', async ({ page }) =
   await expect(night).toHaveCSS('background-color', rgb(tokens.color.ink.$value));
   await expect(night).toHaveCSS('color', rgb(tokens.color.paper.$value));
 });
-
-/** `#0B0B0C` as the browser says it: `rgb(11, 11, 12)`. */
-function rgb(hex: string) {
-  const channels = [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
-  return `rgb(${channels.join(', ')})`;
-}

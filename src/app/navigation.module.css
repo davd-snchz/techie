@@ -1,0 +1,118 @@
+/* On a wide screen it is part of the header; on a phone it is a bar at the bottom, always in sight. */
+.wide {
+  display: flex;
+  flex: 1;
+  gap: var(--space-6);
+  align-items: center;
+  margin-left: var(--space-8);
+}
+
+.wide .add {
+  margin-left: auto;
+}
+
+.link {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  color: var(--role-text-muted);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-body-s);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+
+.link:hover,
+.link[aria-current] {
+  color: var(--role-text);
+}
+
+/* The blade under the current one. */
+.link[aria-current]::after,
+.bar [aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto -10px 2px 0;
+  height: 7px;
+  background: var(--role-text);
+  clip-path: polygon(0 0, 100% 50%, 4px 100%);
+}
+
+.bar {
+  display: none;
+}
+
+@media (width <= 640px) {
+  .wide {
+    display: none;
+  }
+
+  .bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    border-top: var(--border-hairline) solid var(--role-border);
+    padding: var(--space-1) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
+    background: var(--role-bg);
+  }
+
+  .bar a {
+    position: relative;
+    display: grid;
+    gap: var(--space-1);
+    align-content: center;
+    justify-items: center;
+    min-height: 56px;
+    color: var(--role-text-muted);
+    font-size: var(--font-size-meta);
+    line-height: 1.2;
+    text-decoration: none;
+  }
+
+  .bar [aria-current] {
+    color: var(--role-text);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .bar [aria-current]::after {
+    inset: auto auto 0;
+    width: 56px;
+    height: 5px;
+  }
+
+  .bar .main {
+    isolation: isolate;
+    color: var(--role-on-action);
+  }
+
+  .bar .main::before {
+    content: '';
+    position: absolute;
+    inset: 0 var(--space-2);
+    z-index: -1;
+    background: var(--role-action);
+    transform: skewX(calc(-1 * atan2(var(--cut-large), 56px)));
+  }
+
+  .bar :focus-visible {
+    outline-offset: -2px;
+  }
+
+  .bar .main:focus-visible {
+    outline-offset: 3px;
+  }
+
+  /* Nothing is left under the bar, neither at the end of the page nor when it gets the focus. */
+  :global(body):has(.bar) {
+    padding-bottom: calc(69px + env(safe-area-inset-bottom));
+  }
+
+  :global(html):has(.bar) {
+    scroll-padding-bottom: calc(69px + var(--space-6) + env(safe-area-inset-bottom));
+  }
+}

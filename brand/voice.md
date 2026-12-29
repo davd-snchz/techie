@@ -58,6 +58,8 @@ is feminine in Spanish: "la Timeline".
 | Not open yet | Opens in 12 days | Abre en 12 días |
 | Event ahead | Starts in 24 days | Empieza en 24 días |
 | Event under way | Under way, ends tomorrow | En curso, termina mañana |
+| Closing date, before it opens | Closes in 20 days | Cierra en 20 días |
+| End of an Event that has not started | Ends in 18 days | Termina en 18 días |
 | Passed | Closed on 6 Mar | Cerró el 6 mar |
 
 - Count in days. Use hours only on the last day.
@@ -69,10 +71,25 @@ is feminine in Spanish: "la Timeline".
 | Moment | English | Spanish |
 |---|---|---|
 | Empty Timeline | Nothing here yet. Add the first thing you don't want to miss. | Aquí no hay nada todavía. Añade lo primero que no quieras perderte. |
+| Timeline where all has passed | Nothing ahead. What was here has passed. Add what comes next. | No hay nada por delante. Lo que había aquí ya pasó. Añade lo que venga ahora. |
+| Filter with nothing in it | Nothing pending ahead. Nothing applied to ahead. | No hay ninguna pendiente por delante. No hay ninguna solicitada por delante. |
+| Empty stretch | Nothing for 7 weeks | Nada en 7 semanas |
+| What goes after all the others, on a phone | No rush | Sin prisa |
 | Marked as applied, with an Event ahead | Applied. We'll keep the event in sight. | Solicitada. El evento sigue a la vista. |
 | Marked as applied, with no Event ahead | Applied. | Solicitada. |
+| Marked as discarded | Discarded. You can recover it from Settings. | Descartada. Puedes recuperarla desde Ajustes. |
+| Back to pending | Pending again. | Vuelve a estar pendiente. |
+| Pending, with its Application Window closed and its Event ahead | Did you apply? Applications have closed, but the event is not over. | ¿La solicitaste? El plazo ya cerró, pero el evento aún no ha terminado. |
+| Deleting | Delete “Drone contest”? It is permanent and cannot be undone. | ¿Eliminar «Concurso de drones»? Es definitivo y no se puede deshacer. |
+| Duplicating | This is a copy, not saved yet. Change the dates for the next round. | Es una copia y aún no se ha guardado. Cambia las fechas para la próxima ronda. |
+| A date that has passed, in the form | This date has already passed. Move it to 2028 | Esta fecha ya pasó. Pasarla a 2028 |
+| Applications that close once the Event has started | It closes after the event starts. That can be right, but check both dates. | Cierra después de que empiece el evento. Puede ser correcto, pero revisa las dos fechas. |
+| A date very far away | It is more than a year and a half away. Is 2029 the right year? | Falta más de año y medio. ¿Es 2029 el año correcto? |
+| A possible duplicate, by its link | You already have one with this link: “Drone contest”. See it | Ya tienes una con este enlace: «Concurso de drones». Verla |
+| A possible duplicate, by its title | You already have one with this title and one of these dates. See it | Ya tienes una con este título y alguna de estas fechas. Verla |
 | Nothing close | Nothing closes this week. | Esta semana no cierra nada. |
 | Black Hole | What has passed. | Lo que ya pasó. |
+| Nothing in the list of what has passed | Nothing has passed. | Todavía no ha pasado nada. |
 | Published | Published in the Feed. | Publicado en el Feed. |
 | Error | That didn't save. Your text is still here, try again. | No se ha guardado. Tu texto sigue aquí, prueba otra vez. |
 
@@ -93,6 +110,33 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 | On a Post, without an account | Techie shows you what's next, and how long you have. | Techie te enseña lo que viene y cuánto te queda. |
 | Empty Timeline, ways out | Look at the Feed, Connect your AI | Mirar el Feed, Conectar tu IA |
 | Settings | What Techie is, Go to your Timeline | Qué es Techie, Ir a tu Timeline |
+
+## Connecting an AI
+
+| Moment | English | Spanish |
+|---|---|---|
+| Who asks | It says it is **Claude**, and it wants to use the account of **Ada**, ada@example.com. | Dice que es **Claude** y quiere usar la cuenta de **Ada**, ada@example.com. |
+| What it can do | See, create and edit your Opportunities. | Ver, crear y editar tus Oportunidades. |
+| What it cannot do | Delete or publish them, see your email or change your account. | Borrarlas ni publicarlas, ver tu correo ni cambiar tu cuenta. |
+| Where the access goes | The access is sent to **claude.ai**. | El acceso se envía a **claude.ai**. |
+| A program on the device | Techie cannot check which program it is. Connect only if you have just started it yourself. | Techie no puede comprobar qué programa es. Conéctalo solo si acabas de abrirlo tú. |
+| Signed in too long ago | To connect it, you need to have signed in within the last 10 minutes, so that nobody can do it from a session you left open. Sign in again and you will come back here. | Para conectarla tienes que haber entrado en los últimos 10 minutos, para que nadie pueda hacerlo desde una sesión que te hayas dejado abierta. Vuelve a entrar y seguirás desde aquí. |
+| Buttons | Connect, Sign in again, Cancel | Conectar, Volver a entrar, Cancelar |
+| In the details of an Opportunity that it added | Added by: Claude, Sat 6 Mar 2027 | La añadió: Claude, sáb 6 mar 2027 |
+| The same, if it gives no name | Added by: An AI with no name, Sat 6 Mar 2027 | La añadió: Una IA sin nombre, sáb 6 mar 2027 |
+
+- The name is what the AI says of itself, so the line begins with "It says". No logo is shown.
+
+In Settings, the list of Connected AIs ("IA conectadas"):
+
+| Moment | English | Spanish |
+|---|---|---|
+| About the names | Each AI chooses its own name, and another one can use the same. Look at where its access can be sent, and since when. If you do not recognise one, disconnect it. | Cada IA elige su nombre, y otra puede usar el mismo. Fíjate en adónde puede enviarse su acceso y desde cuándo. Si no reconoces alguna, desconéctala. |
+| Each one | Its access can be sent to **claude.ai**. | Su acceso puede enviarse a **claude.ai**. |
+| Button | Disconnect | Desconectar |
+| Afterwards | Claude is disconnected. It can no longer use your account. | Claude está desconectada. Ya no puede usar tu cuenta. |
+
+- The steps for each AI name its buttons as that AI writes them, in English in both languages.
 
 ## Formatting
 

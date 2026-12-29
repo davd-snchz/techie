@@ -1,0 +1,53 @@
+.form {
+  display: grid;
+  gap: var(--space-6);
+  justify-items: start;
+}
+
+.form > div {
+  width: 100%;
+}
+
+.code {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-heading);
+  letter-spacing: var(--font-tracking-code);
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.age {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.age label {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 44px;
+}
+
+/* The box of the browser has round corners. */
+.age input {
+  appearance: none;
+  display: grid;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: var(--border-outline) solid var(--role-text);
+  border-radius: var(--radius-none);
+  background: var(--role-panel);
+}
+
+.age input:checked::before {
+  content: '';
+  margin: var(--space-1);
+  background: var(--role-text);
+  clip-path: polygon(0 48%, 35% 90%, 100% 0, 35% 56%);
+}

@@ -7,6 +7,15 @@ x-techie: &techie
   environment:
     DATABASE_URL: postgres://techie:techie@db:5432/techie
     SMTP_URL: smtp://mail:1025
+    MAIL_FROM: Techie <techie@example.com>
+    ALERT_EMAIL: david@example.com
+    CONTROLLER_NAME: David
+    CONTACT_EMAIL: privacy@example.com
+    PUBLIC_URL: http://localhost:${APP_PORT:-3210}
+    AUTH_SECRET: only-for-development-and-known-by-everyone
+    # Only to try Google, from `.env`. Without them Techie does not offer it.
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
 
 services:
   app:
@@ -31,6 +40,21 @@ services:
         - { action: sync, path: src, target: /app/src }
         - { action: sync, path: messages, target: /app/messages }
         - { action: sync, path: brand, target: /app/brand, ignore: [templates/] }
+
+  # What Techie does by itself once a day.
+  jobs:
+    <<: *techie
+    command: npm run jobs
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mail:
+        condition: service_healthy
+    develop:
+      watch:
+        - { action: rebuild, path: package-lock.json }
+        - { action: sync+restart, path: src, target: /app/src }
+        - { action: sync+restart, path: messages, target: /app/messages }
 
   migrate:
     <<: *techie

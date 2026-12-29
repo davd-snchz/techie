@@ -1,0 +1,85 @@
+.button {
+  --height: 44px;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  min-height: var(--height);
+  padding: 0 var(--space-6);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-body);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+
+/* The slanted ends: the bottom edge is shifted left by the cut. */
+.button::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--cut-small) / 2);
+  z-index: -1;
+  border: var(--border-outline) solid var(--role-text);
+  transform: skewX(calc(-1 * atan2(var(--cut-small), var(--height))));
+}
+
+.button:hover::before {
+  border-width: 3px;
+}
+
+.main {
+  color: var(--role-on-action);
+}
+
+.main::before {
+  border-color: var(--role-action);
+  background: var(--role-action);
+}
+
+.main:hover::before {
+  inset: 0;
+}
+
+.quiet:not(:hover)::before {
+  border-color: transparent;
+}
+
+.button svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentcolor;
+}
+
+/* The star takes the place of its icon. */
+.button[aria-busy='true'] svg:not(:first-child) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button[aria-busy='true'] svg {
+    animation: turn var(--motion-loading) steps(8) infinite;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.button:disabled {
+  cursor: default;
+}
+
+.button:disabled:not([aria-busy='true']) {
+  color: var(--role-text-muted);
+}
+
+.button:disabled:not([aria-busy='true'])::before {
+  border: var(--border-outline) dashed var(--role-text-muted);
+  background: none;
+}

@@ -1,0 +1,64 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+import { signUp } from './account';
+import { testNow } from './now';
+
+test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid' });
+
+for (const { locale, title, controller, settings, unused } of [
+  { locale: 'en-GB', title: 'Privacy', controller: 'David is the controller of your data in Techie', settings: 'Settings', unused: 'nobody uses for 24 months' },
+  { locale: 'es-ES', title: 'Privacidad', controller: 'David es responsable del tratamiento de tus datos en Techie', settings: 'Ajustes', unused: 'nadie usa durante 24 meses' },
+]) {
+  test.describe(`a visitor whose browser is in ${locale}`, () => {
+    test.use({ locale });
+
+    test('reads who handles the data, from the foot of the front page', async ({ page, context }) => {
+      await page.goto('/');
+      await page.getByRole('contentinfo').getByRole('link', { name: title }).click();
+
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+      await expect(page.getByText(controller)).toBeVisible();
+      await expect(page.getByText(unused)).toBeVisible();
+      await expect(page.getByText(/el número que identifica tu cuenta de Google|the number that identifies your Google account/)).toBeVisible();
+      await expect(page.getByRole('link', { name: 'privacy@example.com' })).toHaveAttribute('href', 'mailto:privacy@example.com');
+      for (const provider of ['Cloudflare', 'Resend']) await expect(page.getByText(provider, { exact: true })).toBeVisible();
+      // There are no backups yet: they arrive with issue #68.
+      await expect(page.getByText(/Backblaze|backup|copias de seguridad/)).toHaveCount(0);
+      await expect(page.getByRole('main').getByRole('link', { name: settings })).toHaveAttribute('href', '/settings');
+
+      // Reading leaves nothing in the browser, so there is nothing to ask permission for.
+      expect(await context.cookies()).toEqual([]);
+    });
+  });
+}
+
+test('a person takes their data away, and then deletes the account', async ({ page, context }) => {
+  await page.goto('/sign-in?next=/settings');
+  await signUp(page, 'iris@example.com', 'Iris');
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download my data' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe('techie-2027-03-06.json');
+  expect(JSON.parse(await readFile(await download.path(), 'utf8'))).toMatchObject({
+    // Opening a page has counted as a use of the account.
+    account: { email: 'iris@example.com', publicName: 'Iris', lastUsedAt: new Date(testNow).toISOString() },
+    opportunities: [],
+  });
+
+  await page.getByRole('link', { name: 'Delete account' }).click();
+  await expect(page.getByText('This is the account of Iris, iris@example.com')).toBeVisible();
+  await page.getByRole('link', { name: 'Keep my account' }).click();
+  await expect(page).toHaveURL('/settings');
+
+  await page.getByRole('link', { name: 'Delete account' }).click();
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your account no longer exists');
+  expect((await context.cookies()).map(({ name }) => name)).toEqual([]);
+  await page.goto('/settings');
+  await expect(page).toHaveURL('/sign-in?next=%2Fsettings');
+});
+
+test('the data is not given without a session', async ({ page }) => {
+  await page.goto('/settings/download');
+  await expect(page).toHaveURL('/sign-in?next=%2Fsettings');
+});

@@ -1,0 +1,70 @@
+.page {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100dvh;
+}
+
+.page > * {
+  padding: var(--space-6);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media (width <= 640px) {
+  .header {
+    padding-block: var(--space-3);
+  }
+}
+
+.link {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-body-s);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* A narrow column: a form, or a list of a few things. */
+.slim {
+  display: grid;
+  gap: var(--space-6);
+  align-content: center;
+  width: 100%;
+  max-width: calc(440px + 2 * var(--space-6));
+  margin-inline: auto;
+  /* An address may be longer than a phone. */
+  overflow-wrap: anywhere;
+}
+
+.slim h1 {
+  font-family: var(--font-family-display);
+  /* On a phone, a long word such as "Descartadas" still fits. */
+  font-size: min(var(--font-size-count), 10.5vw);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-display);
+  line-height: var(--font-leading-display);
+  text-wrap: balance;
+}
+
+/* The one heavy block of the view, with its top edge cut. */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  align-items: center;
+  justify-content: space-between;
+  padding-top: calc(var(--cut-large) + var(--space-6));
+  clip-path: polygon(0 var(--cut-large), 100% 0, 100% 100%, 0 100%);
+}

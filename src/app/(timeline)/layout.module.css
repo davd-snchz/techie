@@ -1,17 +1,8 @@
-.page {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  min-height: 100dvh;
-}
-
-.page > * {
-  padding: var(--space-6);
-}
-
 .main {
   display: grid;
   gap: var(--space-6);
   align-content: center;
+  justify-items: start;
   max-width: 1100px;
 }
 
@@ -32,8 +23,15 @@
   font-size: var(--font-size-meta);
 }
 
-/* The one heavy block of the view, with its top edge cut. */
-.footer {
-  padding-top: calc(var(--cut-large) + var(--space-6));
-  clip-path: polygon(0 var(--cut-large), 100% 0, 100% 100%, 0 100%);
+/* The Timeline is drawn for a phone. On a wide screen it keeps the same column. */
+.timeline {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+@media (width <= 640px) {
+  .timeline {
+    padding: var(--space-2) var(--space-4) var(--space-6);
+  }
 }

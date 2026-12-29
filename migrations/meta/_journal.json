@@ -8,6 +8,69 @@
       "when": 1798549347214,
       "tag": "0000_start",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798552282451,
+      "tag": "0001_accounts-and-sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798552968442,
+      "tag": "0002_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798553347426,
+      "tag": "0003_opportunities",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798553531303,
+      "tag": "0004_sent-emails",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798554065140,
+      "tag": "0005_opportunity-facts",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798554425961,
+      "tag": "0006_times-and-zones",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798555620162,
+      "tag": "0007_unused-accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798555849326,
+      "tag": "0008_connected-ais",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798569229702,
+      "tag": "0009_added-by-ai",
+      "breakpoints": true
     }
   ]
 }

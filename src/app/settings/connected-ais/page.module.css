@@ -1,0 +1,112 @@
+.note {
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+}
+
+/* It stays there while it is empty, so that what comes to it is heard. Only its gap goes away. */
+.answer:not(:empty) {
+  margin-bottom: var(--space-6);
+}
+
+.list {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  border-top: var(--border-hairline) solid var(--role-border);
+  padding: var(--space-4) 0;
+}
+
+.list li > div {
+  display: grid;
+  flex: 1 1 220px;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.list h2,
+.connect h2 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-body-l);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+}
+
+.connect {
+  display: grid;
+  gap: var(--space-4);
+  border-top: var(--border-hairline) solid var(--role-border);
+  padding-top: var(--space-6);
+}
+
+.copy {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.copy code {
+  border: var(--border-hairline) solid var(--role-border);
+  padding: var(--space-3);
+  user-select: all;
+}
+
+.copy > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+
+.connect code {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-body-s);
+}
+
+.steps details {
+  border-top: var(--border-hairline) solid var(--role-border);
+}
+
+.steps details:last-child {
+  border-bottom: var(--border-hairline) solid var(--role-border);
+}
+
+.steps summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 48px;
+  font-family: var(--font-family-display);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  list-style: none;
+  cursor: pointer;
+}
+
+.steps summary::-webkit-details-marker {
+  display: none;
+}
+
+.steps details[open] summary svg {
+  rotate: 90deg;
+}
+
+.steps ol {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-4) var(--space-6);
+}
+
+.steps li > div {
+  margin-top: var(--space-2);
+}
+
+.steps details > p {
+  padding-bottom: var(--space-4);
+}
