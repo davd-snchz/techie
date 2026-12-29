@@ -1,0 +1,54 @@
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--font-size-body-s);
+  font-weight: var(--font-weight-medium);
+}
+
+.input {
+  width: 100%;
+  min-height: 48px;
+  border: var(--border-hairline) solid var(--role-text-muted);
+  border-radius: var(--radius-none);
+  padding: var(--space-3);
+  background: var(--role-panel);
+  color: inherit;
+  font: inherit;
+}
+
+.input:hover {
+  border-color: var(--role-text);
+}
+
+.input::placeholder {
+  color: var(--role-text-muted);
+  opacity: 1;
+}
+
+/* An error is a heavy lower edge, an icon and how to fix it. Never red. */
+.input[aria-invalid='true'] {
+  border: var(--border-outline) solid var(--role-text);
+  border-bottom-width: 5px;
+}
+
+.note {
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+}
+
+.problem {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--font-size-body-s);
+  font-weight: var(--font-weight-medium);
+}
+
+.problem svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentcolor;
+}

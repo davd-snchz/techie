@@ -1,0 +1,52 @@
+.button {
+  --height: 44px;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--height);
+  padding: 0 var(--space-6);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-body);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+}
+
+/* The slanted ends: the bottom edge is shifted left by the cut. */
+.button::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--cut-small) / 2);
+  z-index: -1;
+  border: var(--border-outline) solid var(--role-text);
+  transform: skewX(calc(-1 * atan2(var(--cut-small), var(--height))));
+}
+
+.button:hover::before {
+  border-width: 3px;
+}
+
+.main {
+  color: var(--role-on-action);
+}
+
+.main::before {
+  border-color: var(--role-action);
+  background: var(--role-action);
+}
+
+.main:hover::before {
+  inset: 0;
+}
+
+.button:disabled {
+  color: var(--role-text-muted);
+  cursor: default;
+}
+
+.button:disabled::before {
+  border: var(--border-outline) dashed var(--role-text-muted);
+  background: none;
+}
