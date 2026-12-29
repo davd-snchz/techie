@@ -9,7 +9,7 @@ test('what looks odd is said next to its field, can be fixed, and never prevents
   const form = page.getByRole('dialog', { name: 'Add an Opportunity' });
   const details = page.getByRole('dialog', { name: 'Details' });
   const title = form.getByLabel('Title');
-  const [opens, closes, starts] = ['Opens', 'Closes', 'Starts'].map((name) => form.getByLabel(name)) as [typeof title, typeof title, typeof title];
+  const [opens, closes, starts] = ['Opens', 'Closes', 'Starts'].map((name) => form.getByLabel(name, { exact: true })) as [typeof title, typeof title, typeof title];
   const add = form.getByRole('button', { name: 'Add', exact: true });
 
   await test.step('a date that has passed moves to the next year, with the one that begins its part', async () => {
@@ -27,6 +27,19 @@ test('what looks odd is said next to its field, can be fixed, and never prevents
     await form.getByRole('button', { name: 'Move both dates to the next year' }).click();
     await expect(opens).toHaveValue('2027-04-01');
     await expect(closes).toHaveValue('2027-04-20');
+  });
+
+  await test.step('its time and its zone stay', async () => {
+    await form.getByRole('button', { name: 'Add time (Closes)' }).click();
+    const time = form.getByRole('group', { name: 'Closes: time' });
+    await time.getByLabel('Time', { exact: true }).fill('14:00');
+    await time.getByLabel('Time zone').selectOption('America/New_York');
+    await closes.fill('2026-04-20');
+    await form.getByRole('button', { name: 'Move it to 2027' }).click();
+    await expect(closes).toHaveValue('2027-04-20');
+    await expect(time.getByLabel('Time', { exact: true })).toHaveValue('14:00');
+    await expect(time.getByLabel('Time zone')).toHaveValue('America/New_York');
+    await form.getByRole('button', { name: 'Remove time (Closes)' }).click();
   });
 
   await test.step('the others are said too, and it is saved with them', async () => {
