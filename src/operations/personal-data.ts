@@ -2,7 +2,7 @@ import { isAPIError } from 'better-auth/api';
 import { eq } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Auth } from '@/auth/auth';
-import { account, opportunity, session, user } from '@/database/schema';
+import { account, oauthAccessToken, oauthConsent, oauthRefreshToken, opportunity, session, user } from '@/database/schema';
 import { personAsking, signOut } from './sign-in';
 
 /** Where to find what is of a person, and which columns would let someone else in as them. */
@@ -15,6 +15,13 @@ type Kept = { table: PgTable; person: PgColumn; secrets?: string[] };
 const everything = {
   waysToSignIn: { table: account, person: account.userId, secrets: ['accessToken', 'refreshToken', 'idToken', 'password'] },
   sessions: { table: session, person: session.userId, secrets: ['token'] },
+  connectedAis: { table: oauthConsent, person: oauthConsent.userId },
+  renewalsOfConnectedAis: {
+    table: oauthRefreshToken,
+    person: oauthRefreshToken.userId,
+    secrets: ['token', 'rotationReplayResponse'],
+  },
+  accessOfConnectedAis: { table: oauthAccessToken, person: oauthAccessToken.userId, secrets: ['token'] },
   opportunities: { table: opportunity, person: opportunity.userId },
 } satisfies Record<string, Kept>;
 
