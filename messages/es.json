@@ -12,6 +12,7 @@
   "Navigation": {
     "label": "Principal",
     "timeline": "Timeline",
+    "galaxy": "Galaxia",
     "add": "Añadir",
     "settings": "Ajustes",
     "feed": "Feed"
@@ -41,7 +42,30 @@
       "add": "Lo que había aquí ya pasó. Añade lo que venga ahora."
     },
     "add": "Añadir",
+    "today": "Hoy",
+    "spikes": "Oportunidades",
+    "further": "{howMany} más adelante",
+    "backToToday": "Volver a hoy",
     "connectAi": "Conectar tu IA"
+  },
+  "Galaxy": {
+    "period": "Cuánto tiempo cabe",
+    "periods": {
+      "week": "Semana",
+      "month": "Mes",
+      "year": "Año"
+    },
+    "closer": "Acercar",
+    "further": "Alejar",
+    "arms": {
+      "study": "Estudiar",
+      "work": "Trabajar",
+      "compete": "Competir",
+      "meet": "Conocer"
+    },
+    "distance": "{days, plural, =1 {mañana} =365 {1 año} other {# días}}",
+    "firstOnes": "Se muestran las {shown} primeras de {total}.",
+    "all": "Ver todas en la Timeline"
   },
   "SignIn": {
     "title": "Entrar",

@@ -1,0 +1,123 @@
+/* The line goes from one edge of the page to the other. */
+.window {
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  margin: var(--space-2) calc(-1 * var(--space-6)) 0;
+  scroll-padding-inline: 160px;
+  scrollbar-color: var(--role-text-muted) transparent;
+  scrollbar-width: thin;
+}
+
+.world {
+  position: relative;
+  overflow: hidden;
+  min-width: 100%;
+  user-select: none;
+}
+
+.dragging {
+  cursor: grabbing;
+}
+
+.world ol {
+  padding: 0;
+  list-style: none;
+}
+
+.drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* A blade that gets thinner as time goes. */
+.blade {
+  position: absolute;
+  inset-inline: 0;
+  height: 14px;
+  background: var(--role-text);
+  clip-path: polygon(0 0, var(--now) 0, 100% 44%, 100% 56%, var(--now) 100%, 0 100%);
+  transform: translateY(-50%);
+}
+
+/* From where the Events go down. */
+.edge {
+  position: absolute;
+  inset-inline: 0;
+  height: var(--border-outline);
+  background: var(--role-text);
+}
+
+.now {
+  fill: var(--role-text);
+  stroke: var(--role-bg);
+  stroke-width: 7px;
+  paint-order: stroke;
+}
+
+.tick {
+  fill: var(--role-text);
+}
+
+.date,
+.today {
+  position: absolute;
+  color: var(--role-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-meta);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.date {
+  transform: translateX(-50%);
+}
+
+.today {
+  left: var(--space-6);
+}
+
+.today strong {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: fit-content;
+  padding: 0 var(--space-3);
+  color: var(--role-bg);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-body-s);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  text-transform: uppercase;
+}
+
+.today strong::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--role-text);
+  transform: skewX(-20deg);
+}
+
+.today span {
+  display: block;
+  padding-top: var(--space-4);
+}
+
+.spike {
+  position: absolute;
+  pointer-events: none;
+}
+
+.ends {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  padding-top: var(--space-3);
+}
+
+.hidden {
+  visibility: hidden;
+}

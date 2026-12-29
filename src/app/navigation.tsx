@@ -4,7 +4,7 @@ import styles from './navigation.module.css';
 import { ButtonLink } from './ui/button-link';
 import { Icon } from './ui/icons';
 
-export type Place = 'timeline' | 'feed' | 'settings';
+export type Place = 'timeline' | 'galaxy' | 'feed' | 'settings';
 
 const newOpportunity = '/opportunities/new';
 
@@ -15,6 +15,9 @@ export function WideNavigation({ at }: { at: Place }) {
     <nav className={styles.wide} aria-label={t('label')}>
       <Link href="/" className={styles.link} aria-current={at === 'timeline' ? 'page' : undefined}>
         {t('timeline')}
+      </Link>
+      <Link href="/galaxy" className={styles.link} aria-current={at === 'galaxy' ? 'page' : undefined}>
+        {t('galaxy')}
       </Link>
       <FeedLink at={at} />
       <span className={styles.add}>
@@ -57,6 +60,10 @@ export function NavigationBar({ at }: { at: Place }) {
       <Link href="/" aria-current={at === 'timeline' ? 'page' : undefined}>
         <Icon name="timeline" />
         {t('timeline')}
+      </Link>
+      <Link href="/galaxy" aria-current={at === 'galaxy' ? 'page' : undefined}>
+        <Icon name="galaxy" />
+        {t('galaxy')}
       </Link>
       <Link href={newOpportunity} scroll={false} className={styles.main}>
         <Icon name="add" />

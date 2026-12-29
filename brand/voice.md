@@ -74,6 +74,7 @@ is feminine in Spanish: "la Timeline".
 | Timeline where all has passed | Nothing ahead. What was here has passed. Add what comes next. | No hay nada por delante. Lo que había aquí ya pasó. Añade lo que venga ahora. |
 | Filter with nothing in it | Nothing pending ahead. Nothing applied to ahead. | No hay ninguna pendiente por delante. No hay ninguna solicitada por delante. |
 | Empty stretch | Nothing for 7 weeks | Nada en 7 semanas |
+| Out of sight on the line, and the way back | 12 further on. Back to today | 12 más adelante. Volver a hoy |
 | What goes after all the others, on a phone | No rush | Sin prisa |
 | Marked as applied, with an Event ahead | Applied. We'll keep the event in sight. | Solicitada. El evento sigue a la vista. |
 | Marked as applied, with no Event ahead | Applied. | Solicitada. |

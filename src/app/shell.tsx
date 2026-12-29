@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import lockupDay from '@brand/assets/lockup-day.svg';
 import lockupNight from '@brand/assets/lockup-night.svg';
-import { surfaceOf } from '@/rules/day-or-night';
+import { surfaceOf, type Surface } from '@/rules/day-or-night';
 import { signInPath } from '@/rules/return-path';
 import { addressHeader } from './address-header';
 import { LanguageSwitch } from './language-switch';
@@ -19,21 +19,25 @@ type Props = {
   signIn?: boolean;
   slim?: boolean;
   foot?: boolean;
+  /** How the view is, unless the person has chosen one for all: day, except the Galaxy. */
+  ofTheView?: Surface;
+  /** Whether it takes just the screen, with what is inside filling what the header leaves. */
+  full?: boolean;
   children: React.ReactNode;
 };
 
 /** What surrounds a page. */
-export async function Shell({ at, signIn = false, slim = false, foot = true, children }: Props) {
+export async function Shell({ at, signIn = false, slim = false, foot = true, ofTheView = 'day', full = false, children }: Props) {
   const t = await getTranslations('Header');
   const privacy = await getTranslations('Privacy');
   const person = await currentPerson();
-  const surface = surfaceOf(person?.dayOrNight ?? 'by-view', 'day');
+  const surface = surfaceOf(person?.dayOrNight ?? 'by-view', ofTheView);
   const visitor = signIn || (at && !person);
   // From a view, a visitor comes back to where they were.
   const address = at && (await headers()).get(addressHeader);
 
   return (
-    <>
+    <div data-surface={surface} className={full ? styles.full : undefined}>
       <div className={styles.page}>
         <header className={styles.header}>
           <Link href="/">
@@ -60,6 +64,6 @@ export async function Shell({ at, signIn = false, slim = false, foot = true, chi
         )}
       </div>
       {at && person && <NavigationBar at={at} />}
-    </>
+    </div>
   );
 }
