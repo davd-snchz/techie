@@ -91,6 +91,11 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
     await expect(details.getByRole('heading', { name: 'Aurora grant, mine' })).toBeVisible();
     await details.getByRole('button', { name: 'More' }).click();
     await expect(page.getByRole('link', { name: 'Publish in the Feed' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Delete' }).click();
+    const question = page.getByRole('alertdialog');
+    await expect(question).toHaveAccessibleDescription('It is permanent and cannot be undone. Its Post stays in the Feed.');
+    await question.getByRole('button', { name: 'Cancel' }).click();
+    await details.getByRole('button', { name: 'More' }).click();
     await page.getByRole('link', { name: 'See your Post' }).click();
     await expect(page).toHaveURL(postAddress);
     await page.goto(`/opportunities/${opportunity}/publish`);

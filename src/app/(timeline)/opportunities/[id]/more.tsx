@@ -64,7 +64,10 @@ export function More({ opportunity: { id, title }, postId, canBePublished }: Pro
         onClose={() => opener.current?.focus()}
       >
         <h3 id={`${htmlId}-question`}>{t('deleteThis', { title })}</h3>
-        <p id={`${htmlId}-permanent`}>{t('permanent')}</p>
+        <p id={`${htmlId}-permanent`}>
+          {t('permanent')}
+          {postId && ` ${t('postStays')}`}
+        </p>
         {failed && <Problem>{t('notDeleted')}</Problem>}
         <form action={remove} className={styles.answers}>
           <input type="hidden" name="id" value={id} />
