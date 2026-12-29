@@ -92,6 +92,17 @@ test('30 days before the 24 months an email leaves, once, and then the account i
   expect(await accounts(auth)).toEqual([]);
 });
 
+test('an account from before its last use was noted is warned once too, and deleted', async () => {
+  const { auth, jobs } = await adaAlmostForgotten();
+  // The database wrote this one itself, with more decimals than JavaScript has.
+  await auth.database.$client.query(`update "user" set last_used_at = '2027-03-06T20:00:00.123456Z'`);
+
+  await jobs.run(31);
+  expect(jobs.received).toHaveLength(1);
+  await jobs.run(1);
+  expect(await accounts(auth)).toEqual([]);
+});
+
 test('the email is for each person in their language, and nobody else is touched', async () => {
   const auth = await createTestAuth();
   const [ada, bea, eve] = [new Visitor(auth), new Visitor(auth), new Visitor(auth)];

@@ -54,10 +54,11 @@ export async function warnUnusedAccounts(
       .set({ warnedAt: null, warnedOnDay: null })
       .where(gt(user.warnedAt, new Date(now.getTime() + day)));
 
+    const unused = lte(user.lastUsedAt, warningDueAt(now));
     const due = await database
       .select()
       .from(user)
-      .where(and(isNull(user.warnedAt), lte(user.lastUsedAt, warningDueAt(now))))
+      .where(and(isNull(user.warnedAt), unused))
       // In any order, so that addresses that always fail do not take the turn of the others for ever.
       .orderBy(sql`random()`)
       .limit(codes.warningsPerDay);
@@ -78,7 +79,7 @@ export async function warnUnusedAccounts(
           warnedOnDay: sql`coalesce((select ${runningDays.days} from ${runningDays}), 0)`,
         })
         // They may have used it while the email was leaving.
-        .where(and(eq(user.id, id), eq(user.lastUsedAt, lastUsedAt)));
+        .where(and(eq(user.id, id), unused));
       count.warned++;
     }
     return count;
