@@ -24,6 +24,21 @@
   line-height: var(--font-leading-display);
 }
 
+.publish {
+  display: flex;
+  gap: var(--space-6);
+  align-items: center;
+}
+
+.mine {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  font-family: var(--font-family-display);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+}
+
 .notice {
   display: flex;
   gap: var(--space-3);
@@ -68,5 +83,9 @@
 
   .header h1 {
     font-size: var(--font-size-heading);
+  }
+
+  .mine {
+    display: none;
   }
 }
