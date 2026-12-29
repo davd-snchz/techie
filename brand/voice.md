@@ -1,6 +1,6 @@
 # Voice
 
-> Status: draft v0.2. Techie speaks English and Spanish. Neither is a translation of the
+> Status: draft v0.3. Techie speaks English and Spanish. Neither is a translation of the
 > other: each line is written to sound natural in its own language.
 
 ## In one line
@@ -71,6 +71,24 @@ is feminine in Spanish: "la Timeline".
 | Black Hole | What has passed. | Lo que ya pasó. |
 | Published | Published in the Feed. | Publicado en el Feed. |
 | Error | That didn't save. Your text is still here, try again. | No se ha guardado. Tu texto sigue aquí, prueba otra vez. |
+
+## The landing
+
+The first line is the 5-second read of [`vision.md`](vision.md).
+
+| Moment | English | Spanish |
+|---|---|---|
+| What it is for | Scholarships, hackathons, internships, jobs: every date in one place. | Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio. |
+| Buttons | Get started, See the Feed, Sign in | Empezar, Ver el Feed, Entrar |
+| On the examples | An example, with invented dates. | Un ejemplo, con fechas inventadas. |
+| Your AI, title | Send your AI a screenshot. | Mándale una captura a tu IA. |
+| Your AI | Connect your assistant to Techie and send it a screenshot or a link. It reads the dates and adds the Opportunity to your Timeline. | Conecta tu asistente a Techie y pásale una captura o un enlace. Lee las fechas y añade la Oportunidad a tu Timeline. |
+| Your AI, limits | It can see, create and edit your Opportunities, but not delete or publish them. | Puede ver, crear y editar tus Oportunidades, pero no borrarlas ni publicarlas. |
+| Your AI, small | Works over MCP. | Funciona por MCP. |
+| Feed | Found something good? Publish it, so others hear about it in time. | ¿Has encontrado algo bueno? Publícalo y otros se enterarán a tiempo. |
+| On a Post, without an account | Techie shows you what's next, and how long you have. | Techie te enseña lo que viene y cuánto te queda. |
+| Empty Timeline, ways out | Look at the Feed, Connect your AI | Mirar el Feed, Conectar tu IA |
+| Settings | What Techie is, Go to your Timeline | Qué es Techie, Ir a tu Timeline |
 
 ## Formatting
 
