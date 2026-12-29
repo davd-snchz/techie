@@ -13,7 +13,7 @@ docker compose up --build --watch
 ```
 
 - Techie: <http://localhost:3210>. `/health` answers 200 only if the database answers too.
-- Every email it sends: <http://localhost:8125>. None leaves the computer.
+- Every email it sends, such as the codes to sign in: <http://localhost:8125>. None leaves the computer.
 - Changes in `src/`, `messages/` and `brand/` show at once. After adding a migration, run the command again.
 - The ports can be changed in `.env` (see [`.env.example`](.env.example)). Each worktree has its own containers and data, so two of them only need different ports.
 - `docker compose down` stops it, and with `--volumes` it also forgets the data.
@@ -49,6 +49,9 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 | `src/rules/` | Pure functions. The moment and the time zone are given to them |
 | `src/operations/` | Everything a person can do. They are given the database, who is asking and, if they need it, the moment |
 | `src/app/` | Edges: pages and addresses. They hold no rules |
+| `src/auth/` | Better Auth as Techie sets it up. The edges only pass it to the operations |
+| `src/mail/` | The emails that leave, over SMTP |
+| `src/proxy.ts` | Runs before each page: renews the session |
 | `src/clock.ts` | The only place that asks what time it is, for the edges. `TECHIE_NOW` stops it at a moment |
 | `src/database/`, `migrations/` | The tables, and the reviewed SQL that creates them |
 | `src/i18n/`, `messages/` | The languages, and the words of each one |
@@ -57,5 +60,6 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 | `tests/` | The browser tests, and what the tests share. The others are next to what they test |
 
 - **Colours** are asked for by role. `data-surface="day"` or `data-surface="night"` on an element gives the roles inside it their values.
-- **An operation test** starts with `await createTestDatabase()`: an empty, migrated database that no other test sees.
+- **A private page** starts with `await personOrSignIn()`, in `src/app/person.ts`: without a session it leads to sign-in and then back. A page for everyone asks `currentPerson()`.
+- **An operation test** starts with `await createTestDatabase()`: an empty, migrated database that no other test sees. A `Visitor`, in `tests/operations/visitor.ts`, signs in and keeps cookies like a browser.
 - **In a browser test** the server's clock is stopped at `testNow`, in `tests/browser/now.ts`.
