@@ -1,5 +1,6 @@
 .choice {
   display: flex;
+  margin-inline: calc(var(--cut-small) / 2);
 }
 
 .option {
@@ -13,6 +14,7 @@
   font-size: var(--font-size-body-s);
   font-stretch: calc(var(--font-stretch-bold) * 1%);
   font-weight: var(--font-weight-bold);
+  white-space: nowrap;
 }
 
 /* The slanted ends: the bottom edge is shifted left by the cut. */
@@ -36,4 +38,10 @@
 .option[aria-pressed='true']::before {
   border-color: var(--role-action);
   background: var(--role-action);
+}
+
+@media (width < 480px) {
+  .option {
+    padding: 0 var(--space-4);
+  }
 }
