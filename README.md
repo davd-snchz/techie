@@ -57,6 +57,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 | `src/proxy.ts` | Runs before each page: renews the session, and notes that the account is used |
 | `src/server.ts` | Serves the built app, and says which IP each visitor has. `next dev` does not use it |
 | `src/clock.ts` | The only place that asks what time it is, for the edges. `TECHIE_NOW` stops it at a moment |
+| `src/public-url.ts` | The address people open, from `PUBLIC_URL`, for the links that leave Techie |
 | `src/database/`, `migrations/` | The tables, and the reviewed SQL that creates them |
 | `src/i18n/`, `messages/` | The languages, and the words of each one |
 | `src/brand/tokens.ts` | Offers `brand/tokens.json` as CSS variables: `var(--space-4)`, `var(--role-text)` |
@@ -84,7 +85,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **The navigation** is in `src/app/navigation.tsx`, and a page has it when it gives `at` to its `Shell`. A view is added there when it exists.
 - **After a change** to the Opportunities, its action calls `revalidatePath('/', 'layout')`. Without it, the Timeline under the layer stays as it was.
 - **A table that holds something of a person** points at `user` with `onDelete: 'cascade'`, so deleting the account reaches it, and is added to `everything` in `src/operations/personal-data.ts`, so the download has it. Its columns come by themselves; only a secret is left out by name. The tests of that file fail until both are done and `everythingOf()` gives the table a row. If it changes what Techie keeps or who sees it, the words of `src/app/privacy/` change too.
-- **An operation test** starts with `await createTestDatabase()`: an empty, migrated database that no other test sees. A `Visitor`, in `tests/operations/visitor.ts`, signs in and keeps cookies like a browser.
+- **An operation test** starts with `await createTestAuth()`, or with `await createTestDatabase()` if nobody signs in: an empty, migrated database that no other test sees. A `Visitor`, in `tests/operations/visitor.ts`, signs in and keeps cookies like a browser, and an `Ai`, in `tests/operations/ai.ts`, connects to an account.
 - **What changes who can get into an account**, or closes its sessions, goes through `onOwnAccount`, in `src/operations/own-account.ts`, so that two at once leave one result. An open session may be stolen, so changing a way in also needs a `Purpose` of its own in `src/operations/proof.ts`.
 - **A daily job** is one more line in `daily`, in `src/jobs/main.ts`. It may be repeated or miss a day, so its operation must do nothing twice.
 - **A use of an account** that does not come through `src/proxy.ts` calls `noteUse`, in `src/operations/unused-accounts.ts`: otherwise the account is deleted after 24 months.
