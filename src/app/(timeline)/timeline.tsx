@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { inGroups, type Group, type Limb } from '@/rules/branches';
 import { dayInWords, monthOver } from '@/rules/day';
-import type { Status } from '@/rules/opportunity';
+import type { OpportunityFacts, Status } from '@/rules/opportunity';
 import { ButtonLink } from '../ui/button-link';
 import { Choice } from '../ui/choice';
 import { Icon } from '../ui/icons';
@@ -15,7 +15,7 @@ import { BranchShape, star } from './branch-shape';
 import styles from './timeline.module.css';
 
 /** What a branch says of its Opportunity. */
-export type Shown = { id: string; title: string; status: Status };
+export type Shown = { id: string; title: string; status: Status } & Pick<OpportunityFacts, 'link' | 'category' | 'mode' | 'place'>;
 
 type Placed = Group<Shown>['branches'][number];
 
@@ -102,7 +102,7 @@ function First({ branch, isAnotherDate, touch }: FirstProps) {
         </Link>
       </p>
       <p className={styles.date}>{dayInWords(date.day, language)}</p>
-      <Actions opportunity={opportunity} />
+      <About opportunity={opportunity} first />
     </div>
   );
 }
@@ -133,19 +133,48 @@ function OneBranch({ branch, isOpen, isAnotherDate, toggle }: BranchProps) {
       </button>
       {isOpen && (
         <div id={id} className={styles.more}>
-          <Actions opportunity={opportunity} />
+          <About opportunity={opportunity} />
         </div>
       )}
     </div>
   );
 }
 
-function Actions({ opportunity }: { opportunity: Shown }) {
+/** What an open branch adds: the Category, the place and the buttons. Only the first one has the main button. */
+function About({ opportunity: { id, link, category, mode, place }, first = false }: { opportunity: Shown; first?: boolean }) {
   const t = useTranslations('Timeline');
+  const words = useTranslations('Opportunity');
+  const online = mode === 'online';
   return (
-    <ButtonLink href={`/opportunities/${opportunity.id}`} scroll={false}>
-      {t('details')}
-    </ButtonLink>
+    <div className={styles.about}>
+      {(category || place || online) && (
+        <p className={styles.facts}>
+          {category && (
+            <span>
+              <Icon name={category} />
+              {words(`categories.${category}`)}
+            </span>
+          )}{' '}
+          {(place || online) && (
+            <span>
+              <Icon name={online ? 'online' : 'place'} />
+              {place ?? words('modes.online')}
+            </span>
+          )}
+        </p>
+      )}
+      <div className={styles.buttons}>
+        {link && (
+          <ButtonLink main={first} href={link} rel="noreferrer">
+            <Icon name="open" />
+            {t('website')}
+          </ButtonLink>
+        )}
+        <ButtonLink href={`/opportunities/${id}`} scroll={false}>
+          {t('details')}
+        </ButtonLink>
+      </div>
+    </div>
   );
 }
 

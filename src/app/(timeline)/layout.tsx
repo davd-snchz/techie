@@ -31,11 +31,15 @@ export default async function FrontPageLayout({ children }: { children: React.Re
 
 function OwnTimeline({ person: { timeZone }, opportunities, now }: { person: Person; opportunities: Opportunity[]; now: Date }) {
   const t = useTranslations('Navigation');
-  const limbs = inOrder(opportunities, now, timeZone).map(({ opportunity, ...ahead }) => ({
-    ...ahead,
-    branches: branchesOf({ opportunity, ...ahead }, now, timeZone),
-    opportunity: { id: opportunity.id, title: opportunity.title, status: opportunity.status },
-  }));
+  const limbs = inOrder(opportunities, now, timeZone).map(({ opportunity, ...ahead }) => {
+    // Only what a branch says travels to the browser.
+    const { id, title, status, link, category, mode, place } = opportunity;
+    return {
+      ...ahead,
+      branches: branchesOf({ opportunity, ...ahead }, now, timeZone),
+      opportunity: { id, title, status, link, category, mode, place },
+    };
+  });
   const today = <Today now={now.toISOString()} accountTimeZone={timeZone} />;
 
   return (

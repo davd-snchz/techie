@@ -8,10 +8,16 @@ const red = rgb(tokens.color.edge.$value);
 test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 
 /** Adds an Opportunity from the bar and goes back to the Timeline. */
-async function add(page: Page, title: string, dates: Partial<Record<'Opens' | 'Closes' | 'Starts' | 'Ends', string>>) {
+async function add(page: Page, title: string, dates: Partial<Record<'Opens' | 'Closes' | 'Starts' | 'Ends', string>>, facts?: { link: string; category: string; place: string }) {
   await page.getByRole('link', { name: 'Add' }).last().click();
   await page.getByLabel('Title').fill(title);
   for (const [field, day] of Object.entries(dates)) await page.getByLabel(field, { exact: true }).fill(day);
+  if (facts) {
+    await page.getByText('More details').click();
+    await page.getByLabel('Link').fill(facts.link);
+    await page.getByLabel(facts.category).check();
+    await page.getByLabel('Place').fill(facts.place);
+  }
   await page.getByRole('dialog').getByRole('button', { name: 'Add' }).click();
   await expect(page.getByRole('dialog', { name: 'Details' })).toBeVisible();
   await page.getByRole('link', { name: 'Close' }).click();
@@ -32,7 +38,7 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
     await expect(bar.getByRole('link', { name: 'Timeline' })).toHaveAttribute('aria-current', 'page');
   });
 
-  await add(page, 'Summer school', { Closes: '2027-05-10' });
+  await add(page, 'Summer school', { Closes: '2027-05-10' }, { link: 'https://www.example.com/summer', category: 'Course', place: 'Turin' });
   await add(page, 'Hack the North', { Closes: '2027-03-10', Starts: '2027-04-10', Ends: '2027-04-12' });
 
   await test.step('what is saved is there at once, the one with the least time left first', async () => {
@@ -42,6 +48,7 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
     await expect(main.getByRole('heading', { level: 2 })).toHaveText(['This week', 'April', 'May']);
     await expect(main.getByText('Nothing for 4 weeks')).toHaveCount(2);
     await expect(main.getByRole('link', { name: 'See details' })).toHaveCount(1);
+    await expect(main.getByText('Turin')).toHaveCount(0);
   });
 
   await test.step('touching a branch opens it in place, and its details open over the Timeline', async () => {
@@ -60,8 +67,12 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
     await expect(summer).toHaveAttribute('aria-expanded', 'false');
     await summer.tap();
 
+    const opened = main.getByRole('listitem').filter({ hasText: 'Summer school' });
+    await expect(opened.getByText('Course')).toBeVisible();
+    await expect(opened.getByText('Turin')).toBeVisible();
+    await expect(opened.getByRole('link', { name: 'Open website' })).toHaveAttribute('href', 'https://www.example.com/summer');
     const at = await page.evaluate(() => window.scrollY);
-    await main.getByRole('listitem').filter({ hasText: 'Summer school' }).getByRole('link', { name: 'See details' }).tap();
+    await opened.getByRole('link', { name: 'See details' }).tap();
     const details = page.getByRole('dialog', { name: 'Details' });
     await expect(details.getByRole('heading', { name: 'Summer school' })).toBeVisible();
 
