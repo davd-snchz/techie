@@ -43,7 +43,7 @@ let postAddress = '';
 
 test('a person publishes an Opportunity after changing its preview, and anyone reads the Post and nothing private', async ({ page, browser }) => {
   await page.goto('/opportunities/new');
-  await signUp(page, 'grace.feed@example.com', 'Grace');
+  await signUp(page, 'shafi@example.com', 'Shafi');
   await page.getByLabel('Title').fill('Aurora grant, mine');
   await page.getByLabel('Closes').fill('2027-03-10');
   await page.getByLabel('Starts').fill('2027-04-10');
@@ -60,7 +60,7 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
     await details.getByRole('button', { name: 'More' }).click();
     await page.getByRole('link', { name: 'Publish in the Feed' }).click();
     const preview = page.getByRole('dialog', { name: 'Publish in the Feed' });
-    await expect(preview.getByText('Anyone will be able to see it, with your Public Name, Grace.')).toBeVisible();
+    await expect(preview.getByText('Anyone will be able to see it, with your Public Name, Shafi.')).toBeVisible();
     await expect(preview.getByLabel('Title')).toHaveValue('Aurora grant, mine');
     await expect(preview.getByLabel('Link')).toBeVisible();
 
@@ -77,7 +77,7 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
     await expect(page.getByText('Published in the Feed.')).toBeVisible();
     const first = main(page).getByRole('listitem').first();
     await expect(first).toContainText(sneaky);
-    await expect(first).toContainText('Grace · 6 Mar');
+    await expect(first).toContainText('Shafi · 6 Mar');
     await expect(first).toContainText('Your Post');
     await expect(first).toContainText('Wed 10 Mar 2027');
     await expect(seen(first, '4 days left')).toHaveCSS('color', red);
@@ -129,8 +129,8 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
     await visitor.goto(postAddress);
     await visitor.goto('/feed');
     const all = sent.join('\n');
-    expect(all).toContain('Grace');
-    for (const secret of ['grace.feed@example.com', opportunity, account.id, 'Aurora grant, mine', '"status":"', 'userId', 'opportunityId']) {
+    expect(all).toContain('Shafi');
+    for (const secret of ['shafi@example.com', opportunity, account.id, 'Aurora grant, mine', '"status":"', 'userId', 'opportunityId']) {
       expect(all.includes(secret), `"${secret}" was sent to a visitor`).toBe(false);
     }
   });
@@ -138,7 +138,7 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
 
 test('from the Feed a person chooses an Opportunity or writes one, and is told that a link is already there', async ({ page }) => {
   await page.goto('/feed/publish');
-  await signUp(page, 'katherine.feed@example.com', 'Katherine');
+  await signUp(page, 'lynn@example.com', 'Lynn');
   // With nothing to choose, it goes to the form.
   await expect(page).toHaveURL('/feed/publish/new');
   const form = page.getByRole('dialog', { name: 'Publish in the Feed' });
@@ -233,7 +233,7 @@ test('on a phone the Feed is thin rows, and only one is open', async ({ browser 
 test('the Feed gives twenty at a time, is as long as it was on coming back, and stops who publishes too much', async ({ page, browser }) => {
   test.setTimeout(120_000);
   await page.goto('/feed/publish/new');
-  await signUp(page, 'dorothy.feed@example.com', 'Dorothy');
+  await signUp(page, 'barbara@example.com', 'Barbara');
   const form = page.getByRole('dialog', { name: 'Publish in the Feed' });
   const publish = async (title: string) => {
     await form.getByLabel('Title').fill(title);
@@ -269,7 +269,7 @@ test('the Feed gives twenty at a time, is as long as it was on coming back, and 
 
 test('deleting the account takes its Posts away, and their addresses no longer exist', async ({ page, browser }) => {
   await page.goto('/feed/publish/new');
-  await signUp(page, 'radia.feed@example.com', 'Radia');
+  await signUp(page, 'karen@example.com', 'Karen');
   const form = page.getByRole('dialog', { name: 'Publish in the Feed' });
   await form.getByLabel('Title').fill('Soon gone');
   await form.getByLabel('Starts').fill('2027-06-10');
