@@ -77,7 +77,8 @@ export function warningsBrought(
   after: OpportunityDraft & { status: Status },
   { others = [], now, timeZone }: Given,
 ): Warning[] {
-  const already = warningsAbout({ ...before, status: after.status }, { now, timeZone });
+  // As if it were pending, which hides nothing: a window that had closed was there, even if nothing was said of it.
+  const already = warningsAbout({ ...before, status: 'pending' }, { now, timeZone });
   const [old, written] = [datesByName(before, timeZone), datesByName(after, timeZone)];
   const isNew = (warning: Warning) =>
     warning.code === 'possible-duplicate' ||

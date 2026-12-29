@@ -644,6 +644,26 @@ describe('update_opportunity', () => {
     expect((await update({ application_window: { closes: { date: '2027-05-03' } } })).warnings).toMatchObject([{ code: 'closes_after_start' }]);
   });
 
+  test('once applied, says that a window has passed only if the change writes it and nothing else says that its year is right', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const update = (id: string, given: Record<string, unknown>) => ai.use('update_opportunity', { id, ...given });
+    const lastYear = { application_window: { closes: { date: '2026-03-20' } } };
+
+    const grant = await has('Grant', closes('2027-03-20'), 'applied');
+    const refused = await update(grant, lastYear);
+    expect(refused.failed).toBe(true);
+    expect(refused.answer.errors).toMatchObject([{ code: 'date_passed', field: 'application_window.closes' }]);
+    expect((await ai.use('get_opportunity', { id: grant })).answer).toMatchObject({ application_window: { closes: { date: '2027-03-20' } } });
+    expect((await update(grant, { ...lastYear, allow_passed: true })).failed).toBe(false);
+
+    const course = await has('Course', { ...closes('2027-03-20'), ...starts('2027-04-01') }, 'applied');
+    expect((await update(course, { application_window: { closes: { date: '2027-03-01' } } })).failed).toBe(false);
+    // The window was already there, and it is the Event that goes.
+    const without = await update(course, { event: null });
+    expect(without.failed).toBe(false);
+    expect(without.answer).not.toHaveProperty('warnings');
+  });
+
   test('loses nothing of what is changed at once, and always leaves a part', async () => {
     const { ai, has } = await someone(await start(), 'Ada');
     const id = await has('Grant', whole);
