@@ -17,7 +17,19 @@ flock --nonblock 9 || fail 'Another deploy is running.'
 previous=$(cat .version 2> /dev/null || true)
 
 compose() { TECHIE_VERSION=$1 docker compose "${@:2}"; }
-start() { compose "$1" up --detach --no-deps --wait --wait-timeout 60 app; }
+start() { compose "$1" up --detach --no-deps --wait --wait-timeout 60 "$2"; }
+
+# Versions from before `jobs` existed do not have it. With one of them, the `jobs` of another must not go on.
+start_jobs() {
+  local has
+  has=$(compose "$1" --progress quiet run --rm --no-deps -T --entrypoint sh jobs \
+    -c 'if [ -f src/jobs/main.ts ]; then echo yes; else echo no; fi' < /dev/null)
+  case $has in
+    yes) start "$1" jobs ;;
+    no) compose "$1" rm --stop --force jobs ;;
+    *) return 1 ;;
+  esac
+}
 
 say "Downloading $version"
 compose "$version" pull app || fail 'It could not be downloaded. Nothing has changed.'
@@ -30,12 +42,19 @@ compose "$version" run --rm --no-deps migrate ||
   fail "The migration failed, so $version was not started. ${previous:+$previous is still running.}"
 
 say "Starting $version"
-if ! start "$version"; then
-  compose "$version" logs --no-log-prefix --tail 30 app >&2
+broken=
+if ! start "$version" app; then
+  broken=app problem='does not answer'
+elif ! start_jobs "$version"; then
+  broken=jobs problem='answers, but its jobs do not start'
+fi
+if [[ $broken ]]; then
+  compose "$version" logs --no-log-prefix --tail 30 "$broken" >&2
   [[ $previous && $previous != "$version" ]] ||
-    fail "$version does not answer, and there is no previous version to go back to."
-  say "$version does not answer. Going back to $previous"
-  start "$previous" || fail "$previous does not answer either. Techie is down."
+    fail "$version $problem, and there is no previous version to go back to."
+  say "$version $problem. Going back to $previous"
+  start "$previous" app || fail "$previous does not answer either. Techie is down."
+  start_jobs "$previous" || fail "$previous is running again, but its jobs do not start: docker compose logs jobs"
   fail "$previous is running again. $version was not deployed."
 fi
 echo "$version" > .version

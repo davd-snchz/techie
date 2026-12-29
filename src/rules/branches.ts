@@ -1,0 +1,94 @@
+import { datesOf, type DateName, type DateSeen } from './next-date';
+import type { OpportunityDates, Status } from './opportunity';
+import type { Ahead } from './who-speaks-first';
+
+/** A date of an Opportunity in the Timeline of a phone. */
+export type Branch = {
+  date: DateSeen;
+  /** Whether it is the Next Date. The others are quieter. */
+  isNext: boolean;
+  /** For a closing date or an end: whether applications are already open, or the Event under way. */
+  begun: boolean;
+  /** For a start: whether the Event goes on for more days. */
+  lasts: boolean;
+};
+
+/** An Opportunity with its branches. */
+export type Limb<Dated> = Ahead<Dated> & { branches: Branch[] };
+
+const inTime: DateName[] = ['opens', 'closes', 'starts', 'ends'];
+
+/** One branch for each date still ahead: first the Next Date, and then what comes after it in the Opportunity. */
+export function branchesOf(
+  { opportunity, next }: Pick<Ahead<OpportunityDates & { status: Status }>, 'opportunity' | 'next'>,
+  now: Date,
+  timeZone: string,
+): Branch[] {
+  const dates = datesOf(opportunity, now, timeZone);
+  const dateOf = (name: DateName) => dates.find((date) => date.name === name);
+  const [opens, starts, ends] = [dateOf('opens'), dateOf('starts'), dateOf('ends')];
+  const lasts = !!starts && !!ends && ends.day !== starts.day;
+
+  const others = dates.filter(
+    ({ name, passed }) => !passed && inTime.indexOf(name) > inTime.indexOf(next.name) && (name !== 'ends' || lasts),
+  );
+  return [next, ...others].map((date) => ({
+    date,
+    isNext: date === next,
+    begun: (date.name === 'closes' && (!opens || opens.passed)) || (date.name === 'ends' && !!starts?.passed),
+    lasts: date.name === 'starts' && lasts,
+  }));
+}
+
+/** `week` is this week, a month is as `2027-03`, and `last` holds what goes after all the others. */
+export type Group<Dated> = {
+  /** None for the branch at the top when another date comes sooner. */
+  name: string | null;
+  branches: (Branch & {
+    opportunity: Dated;
+    /** How many whole weeks before it have nothing, if they are three or more. */
+    emptyWeeks: number;
+  })[];
+};
+
+const aWeek = 7;
+const longStretch = 3 * aWeek;
+
+/**
+ * The branches of the Timeline from top to bottom. The Opportunities come in the order of who speaks first: the
+ * first one stays at the top, and the rest of the dates go in order of time.
+ */
+export function inGroups<Dated>(limbs: readonly Limb<Dated>[]): Group<Dated>[] {
+  const all = limbs.flatMap(({ opportunity, goesLast, branches }) => branches.map((branch) => ({ ...branch, opportunity, goesLast })));
+  const [top] = all;
+  if (!top) return [];
+
+  const sorted = all.toSorted(
+    (one, other) => Number(one.goesLast) - Number(other.goesLast) || one.date.moment.getTime() - other.date.moment.getTime(),
+  );
+  let before = 0;
+  const placed = sorted.map(({ goesLast, ...branch }): { name: string | null; branch: Group<Dated>['branches'][number] } => {
+    const { daysLeft, day } = branch.date;
+    const empty = goesLast ? 0 : daysLeft - before;
+    before = daysLeft;
+    return {
+      name: goesLast ? 'last' : daysLeft <= aWeek ? 'week' : day.slice(0, 7),
+      branch: { ...branch, emptyWeeks: empty >= longStretch ? Math.floor(empty / aWeek) : 0 },
+    };
+  });
+
+  const isTop = ({ branch }: (typeof placed)[number]) => branch.date === top.date;
+  if (!isTop(placed[0]!)) {
+    const [first] = placed.splice(placed.findIndex(isTop), 1);
+    // What is empty before it is not next to it.
+    placed.unshift({ name: null, branch: { ...first!.branch, emptyWeeks: 0 } });
+  }
+
+  const groups: Group<Dated>[] = [];
+  for (const { name, branch } of placed) {
+    const group = groups.at(-1);
+    if (group?.name === name) group.branches.push(branch);
+    else groups.push({ name, branches: [branch] });
+  }
+  return groups;
+}

@@ -67,6 +67,12 @@ export function weekdays(language: Language): { letter: string; name: string }[]
   });
 }
 
+/** A month over what happens in it: `April`, or `April 2028` when it is not of the year of `today`. */
+export function monthOver(month: string, today: string, language: Language): string {
+  const words = monthInWords(month, language);
+  return month.slice(0, 4) === today.slice(0, 4) ? words.split(' ')[0]! : words;
+}
+
 function dateParts(language: string, moment: Date, options: Intl.DateTimeFormatOptions) {
   const parts = new Intl.DateTimeFormat(language, options).formatToParts(moment);
   return Object.fromEntries(parts.map(({ type, value }) => [type, value]));

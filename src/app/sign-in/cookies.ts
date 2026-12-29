@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { parseSetCookieHeader, toCookieOptions } from 'better-auth/cookies';
 import { cookies } from 'next/headers';
-import { publicUrl } from '@/auth/app';
+import { publicUrl } from '@/public-url';
 
 const minute = 60;
 const year = 365 * 24 * 60 * minute;

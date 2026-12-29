@@ -1,15 +1,45 @@
 {
   "FirstPage": {
     "purpose": "Scholarships, hackathons, internships, jobs: every date in one place.",
-    "today": "Today, {day}",
-    "add": "Add"
+    "today": "Today, {day}"
   },
   "LanguageSwitch": {
     "label": "Language"
   },
   "Header": {
-    "signIn": "Sign in",
+    "signIn": "Sign in"
+  },
+  "Navigation": {
+    "label": "Main",
+    "timeline": "Timeline",
+    "add": "Add",
     "settings": "Settings"
+  },
+  "Timeline": {
+    "show": "Show",
+    "filters": {
+      "all": "All",
+      "pending": "Pending",
+      "applied": "Applied"
+    },
+    "none": {
+      "pending": "Nothing pending ahead.",
+      "applied": "Nothing applied to ahead."
+    },
+    "week": "This week",
+    "last": "No rush",
+    "empty": "Nothing for {weeks} weeks",
+    "website": "Open website",
+    "details": "See details",
+    "nothing": {
+      "title": "Nothing here yet.",
+      "add": "Add the first thing you don't want to miss."
+    },
+    "allPassed": {
+      "title": "Nothing ahead.",
+      "add": "What was here has passed. Add what comes next."
+    },
+    "add": "Add"
   },
   "SignIn": {
     "title": "Sign in",
@@ -107,7 +137,7 @@
     "title": "Privacy",
     "controller": "{name} is the controller of your data in Techie. For anything about it, write to <email></email>.",
     "kept": "What we keep",
-    "account": "Your email, to send you codes, and your Public Name.",
+    "account": "Your email, to send you codes and to write before deleting an account that nobody uses. Your Public Name, and when you last used Techie.",
     "google": "If you sign in with Google, the number that identifies your Google account. We do not ask for your name or photo. Google knows that you sign in to Techie.",
     "settings": "What you choose in Settings: language, day or night, and time zones.",
     "opportunities": "Your Opportunities, with all you write in them.",
@@ -122,7 +152,8 @@
     "onlyNeeded": "Only the ones Techie needs: to keep you signed in, to send you codes and to remember your language. None is for ads or to follow you.",
     "leaving": "How to take it or delete it",
     "inSettings": "In <settings>Settings</settings> you can change it, download it and delete your account. The download is a JSON file with all of it, except the keys that keep you signed in.",
-    "deleting": "Deleting your account is immediate and permanent. The backups still have it for about 4 weeks, until newer ones replace them."
+    "deleting": "Deleting your account is immediate and permanent. The backups still have it for about 4 weeks, until newer ones replace them.",
+    "unused": "An account that nobody uses for 24 months is deleted too. We write to you at least 30 days before, and signing in once keeps it."
   },
   "TimeZoneOffer": {
     "label": "Time zone",
@@ -149,6 +180,10 @@
       "closes": "{days, plural, =0 {Closes <word>today</word> {time}} =1 {Closes <word>tomorrow</word>} other {<number>#</number> days left}}",
       "starts": "{days, plural, =0 {Starts <word>today</word>} =1 {Starts <word>tomorrow</word>} other {Starts in <number>#</number> days}}",
       "ends": "{days, plural, =0 {Under way, ends <word>today</word>} =1 {Under way, ends <word>tomorrow</word>} other {Under way, ends in <number>#</number> days}}"
+    },
+    "notBegun": {
+      "closes": "{days, plural, =0 {Closes <word>today</word>} =1 {Closes <word>tomorrow</word>} other {Closes in <number>#</number> days}}",
+      "ends": "{days, plural, =0 {Ends <word>today</word>} =1 {Ends <word>tomorrow</word>} other {Ends in <number>#</number> days}}"
     },
     "closedOn": "Closed on {day}",
     "endedOn": "Ended on {day}",
@@ -300,6 +335,10 @@
     "none": "Nothing is discarded.",
     "recover": "Recover",
     "recovered": "“{title}” is pending again."
+  },
+  "UnusedAccountEmail": {
+    "subject": "Sign in before {day} to keep your Techie account",
+    "text": "Sign in once and your account stays as it is:\n{link}\n\nIf nobody uses it before {day}, we will delete it with all that is in it. Nobody can bring it back after that.\n\nTechie does this with the accounts that nobody uses for 24 months, and yours has not been used since {lastUse}.\n\nIf you no longer want it, you do not need to do anything.\n"
   },
   "AlmostOutEmail": {
     "subject": "Techie has sent {percentage}% of the emails of the day",

@@ -5,7 +5,7 @@ import type { Database } from '@/database/client';
 import { opportunity } from '@/database/schema';
 import { datesOf } from '@/rules/next-date';
 import type { OpportunityDraft } from '@/rules/opportunity';
-import { comparableOpportunities, createOpportunity, deleteOpportunity, discardedOpportunities, duplicateOpportunity, openOpportunity, updateOpportunity } from './opportunities';
+import { comparableOpportunities, createOpportunity, deleteOpportunity, discardedOpportunities, duplicateOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
 import { changeSettings } from './settings';
 import type { Person } from './sign-in';
 
@@ -300,6 +300,19 @@ test('a person sees only what they discarded, the last one first, until they rec
 
   await updateOpportunity(database, ada, first, { status: 'pending' }, day(4));
   expect(await ids(ada)).toEqual([second]);
+});
+
+test('the Timeline has what the person keeps, pending or applied, and nothing of anyone else', async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const [pending, applied, discarded] = [await created(database, ada), await created(database, ada), await created(database, ada)];
+  await updateOpportunity(database, ada, applied, { status: 'applied' }, now);
+  await updateOpportunity(database, ada, discarded, { status: 'discarded' }, now);
+  const hers = await created(database, eve);
+
+  const timeline = await timelineOpportunities(database, ada);
+  expect(timeline.map(({ id }) => id).toSorted()).toEqual([pending, applied].toSorted());
+  expect(timeline).toContainEqual(await openOpportunity(database, ada, applied));
+  expect((await timelineOpportunities(database, eve)).map(({ id }) => id)).toEqual([hers]);
 });
 
 test('what a new Opportunity is compared with is all that the person has, discarded or not, except the original of a duplicate', async () => {

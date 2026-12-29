@@ -1,15 +1,45 @@
 {
   "FirstPage": {
     "purpose": "Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio.",
-    "today": "Hoy, {day}",
-    "add": "Añadir"
+    "today": "Hoy, {day}"
   },
   "LanguageSwitch": {
     "label": "Idioma"
   },
   "Header": {
-    "signIn": "Entrar",
+    "signIn": "Entrar"
+  },
+  "Navigation": {
+    "label": "Principal",
+    "timeline": "Timeline",
+    "add": "Añadir",
     "settings": "Ajustes"
+  },
+  "Timeline": {
+    "show": "Mostrar",
+    "filters": {
+      "all": "Todas",
+      "pending": "Pendientes",
+      "applied": "Solicitadas"
+    },
+    "none": {
+      "pending": "No hay ninguna pendiente por delante.",
+      "applied": "No hay ninguna solicitada por delante."
+    },
+    "week": "Esta semana",
+    "last": "Sin prisa",
+    "empty": "Nada en {weeks} semanas",
+    "website": "Abrir web",
+    "details": "Ver detalles",
+    "nothing": {
+      "title": "Aquí no hay nada todavía.",
+      "add": "Añade lo primero que no quieras perderte."
+    },
+    "allPassed": {
+      "title": "No hay nada por delante.",
+      "add": "Lo que había aquí ya pasó. Añade lo que venga ahora."
+    },
+    "add": "Añadir"
   },
   "SignIn": {
     "title": "Entrar",
@@ -107,7 +137,7 @@
     "title": "Privacidad",
     "controller": "{name} es responsable del tratamiento de tus datos en Techie. Para cualquier cosa sobre ellos, escribe a <email></email>.",
     "kept": "Qué guardamos",
-    "account": "Tu correo, para enviarte códigos, y tu nombre público.",
+    "account": "Tu correo, para enviarte códigos y para avisarte antes de borrar una cuenta que nadie usa. Tu nombre público y cuándo usaste Techie por última vez.",
     "google": "Si entras con Google, el número que identifica tu cuenta de Google. No pedimos tu nombre ni tu foto. Google sabe que entras en Techie.",
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
     "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas.",
@@ -122,7 +152,8 @@
     "onlyNeeded": "Solo las que Techie necesita: para mantener tu sesión abierta, enviarte códigos y recordar tu idioma. Ninguna es para anuncios ni para seguirte.",
     "leaving": "Cómo llevártelo o borrarlo",
     "inSettings": "En <settings>Ajustes</settings> puedes cambiarlo, descargarlo y borrar tu cuenta. La descarga es un archivo JSON con todo, menos las claves que mantienen tu sesión abierta.",
-    "deleting": "Borrar la cuenta es inmediato y para siempre. Las copias de seguridad la conservan unas 4 semanas, hasta que otras más nuevas las sustituyen."
+    "deleting": "Borrar la cuenta es inmediato y para siempre. Las copias de seguridad la conservan unas 4 semanas, hasta que otras más nuevas las sustituyen.",
+    "unused": "También se borra la cuenta que nadie usa durante 24 meses. Te escribimos al menos 30 días antes, y basta con entrar una vez para conservarla."
   },
   "TimeZoneOffer": {
     "label": "Zona horaria",
@@ -149,6 +180,10 @@
       "closes": "{days, plural, =0 {Cierra <word>hoy</word> {time}} =1 {Cierra <word>mañana</word>} other {Quedan <number>#</number> días}}",
       "starts": "{days, plural, =0 {Empieza <word>hoy</word>} =1 {Empieza <word>mañana</word>} other {Empieza en <number>#</number> días}}",
       "ends": "{days, plural, =0 {En curso, termina <word>hoy</word>} =1 {En curso, termina <word>mañana</word>} other {En curso, termina en <number>#</number> días}}"
+    },
+    "notBegun": {
+      "closes": "{days, plural, =0 {Cierra <word>hoy</word>} =1 {Cierra <word>mañana</word>} other {Cierra en <number>#</number> días}}",
+      "ends": "{days, plural, =0 {Termina <word>hoy</word>} =1 {Termina <word>mañana</word>} other {Termina en <number>#</number> días}}"
     },
     "closedOn": "Cerró el {day}",
     "endedOn": "Terminó el {day}",
@@ -300,6 +335,10 @@
     "none": "No hay nada descartado.",
     "recover": "Recuperar",
     "recovered": "«{title}» vuelve a estar pendiente."
+  },
+  "UnusedAccountEmail": {
+    "subject": "Entra antes del {day} para conservar tu cuenta de Techie",
+    "text": "Entra una vez y tu cuenta seguirá como está:\n{link}\n\nSi nadie la usa antes del {day}, la borraremos con todo lo que hay en ella. Después nadie podrá recuperarla.\n\nTechie lo hace con las cuentas que nadie usa durante 24 meses, y la tuya no se usa desde el {lastUse}.\n\nSi ya no la quieres, no tienes que hacer nada.\n"
   },
   "AlmostOutEmail": {
     "subject": "Techie ha enviado el {percentage} % de los correos del día",
