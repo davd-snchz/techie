@@ -65,7 +65,7 @@ function Panel({ opportunity, branch: { date } }: { opportunity: Shown; branch: 
           </Link>
         </h2>
         <p className={styles.date}>{exactDate(date, language)}</p>
-        <Facts opportunity={opportunity} />
+        <Facts opportunity={opportunity} inOneLine />
       </div>
       <Ways to={opportunity} main />
     </section>

@@ -8,13 +8,13 @@ export const perDay = { weeks: 30 };
 export const nowAt = 160;
 
 const shortest = 50;
-const longest = 128;
+const longest = 120;
 
 /** They lean to the right as they leave the line, this many pixels for each one of height. */
 export const slant = 0.2;
 
 /** How far the one that speaks reaches from the line, and how long the blade at its tip is. */
-export const speaking = { length: 150, blade: 110 };
+export const speaking = { length: 140, blade: 110 };
 
 /** An Opportunity in the Timeline of a wide screen, standing on the line. */
 export type Spike<Dated> = {
@@ -30,7 +30,10 @@ export type Spike<Dated> = {
 };
 
 /** As far as the line is true to time: five years. What is later stands after it, however late it is. */
-const lastDay = 5 * 365;
+const lastDay = 5 * 52 * 7;
+
+/** Clear of the last date that is written. */
+const afterTheDates = lastDay + 10;
 
 /** Between those of one day, while they fit in it. */
 const together = 10;
@@ -41,7 +44,7 @@ export function plant<Dated>(limbs: readonly Limb<Dated>[], scale: number): Spik
     const branch = branches[0]!;
     const { name, daysLeft } = branch.date;
     const side: Spike<Dated>['side'] = name === 'starts' || name === 'ends' ? 'down' : 'up';
-    const day = Math.min(daysLeft, lastDay + 1);
+    const day = Math.min(daysLeft, afterTheDates);
     return { opportunity, branch, side, day, place: `${side} ${day}` };
   });
   const sharing = Map.groupBy(standing, ({ place }) => place);

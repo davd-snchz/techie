@@ -13,7 +13,7 @@ import { SpeakingSpike, SpikesAtRest } from './spike-shape';
 /** What the one that speaks needs beyond the end of its spike. */
 const aroundTheTip = 30;
 /** Where the dates are written. No spike enters it: the ones that go down leave the line from under it. */
-const strip = 48;
+const strip = 50;
 const base = { up: speaking.length + aroundTheTip, down: speaking.length + aroundTheTip + strip };
 const height = base.down + speaking.length + aroundTheTip;
 /** After the last spike there is room for the blade of one that has not opened. */
@@ -90,6 +90,7 @@ export function SpikeLine({ spikes, spoken, selected, today, scale, point, focus
             </svg>
           )}
           <div className={styles.blade} style={{ '--now': `${nowAt}px`, top: base.up } as React.CSSProperties} />
+          <div className={styles.edge} style={{ top: base.down }} />
           <svg className={styles.drawing} aria-hidden="true">
             <path className={styles.now} d={star(nowAt, 40, { points: 4, waist: 0.16, minor: 0.5, y: base.up })} />
           </svg>
@@ -130,16 +131,15 @@ const Drawing = memo(function Drawing({ spikes, today, scale }: Pick<Props, 'spi
         <pattern id={ticks} x={nowAt + scale / 2} y={base.up} width={7 * scale} height={strip} patternUnits="userSpaceOnUse">
           {Array.from({ length: 7 }, (_, day) => {
             const x = (day + 0.5) * scale;
-            const [half, long] = day === 6 ? [2, 18] : [0.8, 11];
+            const [half, long] = day === 6 ? [2, 21] : [0.8, 14];
             return <path key={day} className={styles.tick} d={`M${x - half} 0L${x} ${long}L${x + half} 0Z`} />;
           })}
         </pattern>
         <rect x={nowAt + scale / 2} y={base.up} width="100%" height={strip} fill={`url(#${ticks})`} />
         <SpikesAtRest spikes={spikes} base={base} />
       </svg>
-      <div className={styles.edge} style={{ top: base.down }} />
       {datesWritten(spikes, today, scale).map(({ day, x }) => (
-        <span key={day} className={styles.date} style={{ left: x, top: base.up + 20 }}>
+        <span key={day} className={styles.date} style={{ left: x, top: base.up + 23 }}>
           {shortDay(day, language)}
           {day.slice(0, 4) !== today.slice(0, 4) && ` ${day.slice(0, 4)}`}
         </span>
@@ -152,7 +152,7 @@ function Today({ day }: { day: string }) {
   const t = useTranslations('Timeline');
   const language = useLocale();
   return (
-    <p className={styles.today} style={{ top: base.up + 18 }}>
+    <p className={styles.today} style={{ top: base.up + 20 }}>
       <strong>{t('today')}</strong> <span>{dayInWords(day, language)}</span>
     </p>
   );

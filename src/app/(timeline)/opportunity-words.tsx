@@ -15,22 +15,22 @@ export type Shown = { id: string; title: string; status: Status } & Pick<Opportu
 export const exactDate = ({ day, time }: DateSeen, language: Language) => dayInWords(day, language) + (time ? `, ${time}` : '');
 
 /** The Category and the place. */
-export function Facts({ opportunity: { category, mode, place } }: { opportunity: Shown }) {
+export function Facts({ opportunity: { category, mode, place }, inOneLine = false }: { opportunity: Shown; inOneLine?: boolean }) {
   const t = useTranslations('Opportunity');
   const online = mode === 'online';
   if (!category && !place && !online) return null;
   return (
-    <p className={styles.facts}>
+    <p className={`${styles.facts} ${inOneLine ? styles.inOneLine : ''}`}>
       {category && (
         <span>
           <Icon name={category} />
-          {t(`categories.${category}`)}
+          <span className={styles.fact}>{t(`categories.${category}`)}</span>
         </span>
       )}{' '}
       {(place || online) && (
         <span>
           <Icon name={online ? 'online' : 'place'} />
-          {place ?? t('modes.online')}
+          <span className={styles.fact}>{place ?? t('modes.online')}</span>
         </span>
       )}
     </p>

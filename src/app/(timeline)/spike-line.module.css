@@ -35,7 +35,7 @@
 .blade {
   position: absolute;
   inset-inline: 0;
-  height: 16px;
+  height: 14px;
   background: var(--role-text);
   clip-path: polygon(0 0, var(--now) 0, 100% 44%, 100% 56%, var(--now) 100%, 0 100%);
   transform: translateY(-50%);

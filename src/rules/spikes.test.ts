@@ -70,11 +70,13 @@ test('those of one day stand together without covering each other, and never rea
 
 test('what is beyond five years stands together after the end of the scale', () => {
   const [inFive, beyond, farBeyond] = spikes(
-    ...['2032-03-05', '2033-01-01', '2950-01-01'].map((closes) => opportunity(closes, { closes })),
+    ...['2032-02-01', '2033-01-01', '2950-01-01'].map((closes) => opportunity(closes, { closes })),
   );
   expect(beyond!.x).toBeGreaterThan(inFive!.x);
   expect(farBeyond!.x).toBeGreaterThan(beyond!.x);
   expect(farBeyond!.x).toBeLessThan(60_000);
+  // No date is written where they stand, which would be another one.
+  expect(beyond!.x - datesWritten([beyond!], '2027-03-06', perDay.weeks).at(-1)!.x).toBeGreaterThan(100);
 });
 
 test('a date is written every week, as far as the last spike and at least across the widest screen', () => {
@@ -112,7 +114,7 @@ test('pointing takes the nearest spike of that side, along its slant', () => {
   expect(at('up', one!.x + 36, 180)).toBeUndefined();
 
   // The one that speaks is longer, and the blade at its tip is a part of it.
-  const besideTheTip = { side: 'up' as const, x: one!.x - 40, away: 150 };
+  const besideTheTip = { side: 'up' as const, x: one!.x - 40, away: 140 };
   expect(spikeAt(besideTheTip, planted)).toBeUndefined();
   expect(spikeAt(besideTheTip, planted, one)).toBe(one);
 });
