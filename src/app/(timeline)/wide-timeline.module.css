@@ -1,0 +1,94 @@
+.view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* It stands on the background, with no box, and keeps its size. */
+.panel {
+  display: grid;
+  grid-template-columns: minmax(300px, max-content) minmax(0, 1fr) auto;
+  gap: var(--space-8);
+  align-items: center;
+  height: 176px;
+}
+
+.count {
+  white-space: nowrap;
+}
+
+.none {
+  align-content: center;
+  color: var(--role-text-muted);
+}
+
+.words {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.words h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  /* Room for the outline of the link, which would be cut. */
+  margin: -5px;
+  padding: 5px;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-heading);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-display);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.words .long {
+  font-size: var(--font-size-body-l);
+}
+
+.words h2 a {
+  text-decoration: none;
+}
+
+.words h2 a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+.words h2 svg {
+  margin-right: var(--space-2);
+}
+
+.date {
+  color: var(--role-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-meta);
+}
+
+.options {
+  display: flex;
+  padding-top: var(--space-6);
+}
+
+/* The words go under the count when they do not fit beside it. */
+@media (width < 1100px) {
+  .panel {
+    grid-template: 144px 1fr / minmax(0, 1fr) auto;
+    gap: var(--space-4) var(--space-6);
+    height: 300px;
+  }
+
+  .count {
+    grid-column: 1 / -1;
+  }
+
+  .none {
+    display: grid;
+  }
+
+  .words {
+    align-self: start;
+  }
+}

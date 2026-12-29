@@ -1,0 +1,11 @@
+@media (width > 640px) {
+  .phone {
+    display: none;
+  }
+}
+
+@media (width <= 640px) {
+  .wide {
+    display: none;
+  }
+}

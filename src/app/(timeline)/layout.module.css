@@ -23,11 +23,9 @@
   font-size: var(--font-size-meta);
 }
 
-/* The Timeline is drawn for a phone. On a wide screen it keeps the same column. */
+/* What is as wide as the line does not make the page wider. */
 .timeline {
-  width: 100%;
-  max-width: 640px;
-  margin-inline: auto;
+  min-width: 0;
 }
 
 @media (width <= 640px) {

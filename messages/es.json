@@ -39,7 +39,11 @@
       "title": "No hay nada por delante.",
       "add": "Lo que había aquí ya pasó. Añade lo que venga ahora."
     },
-    "add": "Añadir"
+    "add": "Añadir",
+    "today": "Hoy",
+    "spikes": "Oportunidades",
+    "further": "{howMany} más adelante",
+    "backToToday": "Volver a hoy"
   },
   "SignIn": {
     "title": "Entrar",

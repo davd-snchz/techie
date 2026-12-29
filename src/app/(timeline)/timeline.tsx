@@ -4,8 +4,11 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { Limb } from '@/rules/branches';
 import { Choice } from '../ui/choice';
+import { usePhone } from './opportunities/use-phone';
 import type { Shown } from './opportunity-words';
 import { PhoneTimeline } from './phone-timeline';
+import styles from './timeline.module.css';
+import { WideTimeline } from './wide-timeline';
 
 const filters = ['all', 'pending', 'applied'] as const;
 type Filter = (typeof filters)[number];
@@ -20,8 +23,13 @@ export type ViewProps = {
   none: React.ReactNode;
 };
 
+/**
+ * A person's own Opportunities, in the view that suits their screen. The server cannot know which one, so it sends
+ * both and the styles hide one, which goes away as soon as the page answers. That way nothing jumps.
+ */
 export function Timeline({ limbs, today, todayInWords }: Pick<ViewProps, 'limbs' | 'today' | 'todayInWords'>) {
   const t = useTranslations('Timeline');
+  const phone = usePhone();
   const [filter, setFilter] = useState<Filter>('all');
   const view = {
     limbs: limbs.filter(({ opportunity }) => filter === 'all' || opportunity.status === filter),
@@ -38,5 +46,18 @@ export function Timeline({ limbs, today, todayInWords }: Pick<ViewProps, 'limbs'
     ),
     none: filter !== 'all' && t(`none.${filter}`),
   };
-  return <PhoneTimeline {...view} />;
+  return (
+    <>
+      {phone !== false && (
+        <div className={styles.phone}>
+          <PhoneTimeline {...view} />
+        </div>
+      )}
+      {phone !== true && (
+        <div className={styles.wide}>
+          <WideTimeline {...view} />
+        </div>
+      )}
+    </>
+  );
 }

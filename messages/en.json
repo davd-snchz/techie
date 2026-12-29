@@ -39,7 +39,11 @@
       "title": "Nothing ahead.",
       "add": "What was here has passed. Add what comes next."
     },
-    "add": "Add"
+    "add": "Add",
+    "today": "Today",
+    "spikes": "Opportunities",
+    "further": "{howMany} further on",
+    "backToToday": "Back to today"
   },
   "SignIn": {
     "title": "Sign in",
