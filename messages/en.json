@@ -1,15 +1,45 @@
 {
   "FirstPage": {
     "purpose": "Scholarships, hackathons, internships, jobs: every date in one place.",
-    "today": "Today, {day}",
-    "add": "Add"
+    "today": "Today, {day}"
   },
   "LanguageSwitch": {
     "label": "Language"
   },
   "Header": {
-    "signIn": "Sign in",
+    "signIn": "Sign in"
+  },
+  "Navigation": {
+    "label": "Main",
+    "timeline": "Timeline",
+    "add": "Add",
     "settings": "Settings"
+  },
+  "Timeline": {
+    "show": "Show",
+    "filters": {
+      "all": "All",
+      "pending": "Pending",
+      "applied": "Applied"
+    },
+    "none": {
+      "pending": "Nothing pending ahead.",
+      "applied": "Nothing applied to ahead."
+    },
+    "week": "This week",
+    "last": "No rush",
+    "empty": "Nothing for {weeks} weeks",
+    "website": "Open website",
+    "details": "See details",
+    "nothing": {
+      "title": "Nothing here yet.",
+      "add": "Add the first thing you don't want to miss."
+    },
+    "allPassed": {
+      "title": "Nothing ahead.",
+      "add": "What was here has passed. Add what comes next."
+    },
+    "add": "Add"
   },
   "SignIn": {
     "title": "Sign in",
@@ -150,6 +180,10 @@
       "closes": "{days, plural, =0 {Closes <word>today</word> {time}} =1 {Closes <word>tomorrow</word>} other {<number>#</number> days left}}",
       "starts": "{days, plural, =0 {Starts <word>today</word>} =1 {Starts <word>tomorrow</word>} other {Starts in <number>#</number> days}}",
       "ends": "{days, plural, =0 {Under way, ends <word>today</word>} =1 {Under way, ends <word>tomorrow</word>} other {Under way, ends in <number>#</number> days}}"
+    },
+    "notBegun": {
+      "closes": "{days, plural, =0 {Closes <word>today</word>} =1 {Closes <word>tomorrow</word>} other {Closes in <number>#</number> days}}",
+      "ends": "{days, plural, =0 {Ends <word>today</word>} =1 {Ends <word>tomorrow</word>} other {Ends in <number>#</number> days}}"
     },
     "closedOn": "Closed on {day}",
     "endedOn": "Ended on {day}",

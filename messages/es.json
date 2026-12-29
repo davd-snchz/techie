@@ -1,15 +1,45 @@
 {
   "FirstPage": {
     "purpose": "Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio.",
-    "today": "Hoy, {day}",
-    "add": "Añadir"
+    "today": "Hoy, {day}"
   },
   "LanguageSwitch": {
     "label": "Idioma"
   },
   "Header": {
-    "signIn": "Entrar",
+    "signIn": "Entrar"
+  },
+  "Navigation": {
+    "label": "Principal",
+    "timeline": "Timeline",
+    "add": "Añadir",
     "settings": "Ajustes"
+  },
+  "Timeline": {
+    "show": "Mostrar",
+    "filters": {
+      "all": "Todas",
+      "pending": "Pendientes",
+      "applied": "Solicitadas"
+    },
+    "none": {
+      "pending": "No hay ninguna pendiente por delante.",
+      "applied": "No hay ninguna solicitada por delante."
+    },
+    "week": "Esta semana",
+    "last": "Sin prisa",
+    "empty": "Nada en {weeks} semanas",
+    "website": "Abrir web",
+    "details": "Ver detalles",
+    "nothing": {
+      "title": "Aquí no hay nada todavía.",
+      "add": "Añade lo primero que no quieras perderte."
+    },
+    "allPassed": {
+      "title": "No hay nada por delante.",
+      "add": "Lo que había aquí ya pasó. Añade lo que venga ahora."
+    },
+    "add": "Añadir"
   },
   "SignIn": {
     "title": "Entrar",
@@ -150,6 +180,10 @@
       "closes": "{days, plural, =0 {Cierra <word>hoy</word> {time}} =1 {Cierra <word>mañana</word>} other {Quedan <number>#</number> días}}",
       "starts": "{days, plural, =0 {Empieza <word>hoy</word>} =1 {Empieza <word>mañana</word>} other {Empieza en <number>#</number> días}}",
       "ends": "{days, plural, =0 {En curso, termina <word>hoy</word>} =1 {En curso, termina <word>mañana</word>} other {En curso, termina en <number>#</number> días}}"
+    },
+    "notBegun": {
+      "closes": "{days, plural, =0 {Cierra <word>hoy</word>} =1 {Cierra <word>mañana</word>} other {Cierra en <number>#</number> días}}",
+      "ends": "{days, plural, =0 {Termina <word>hoy</word>} =1 {Termina <word>mañana</word>} other {Termina en <number>#</number> días}}"
     },
     "closedOn": "Cerró el {day}",
     "endedOn": "Terminó el {day}",

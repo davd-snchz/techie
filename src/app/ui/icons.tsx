@@ -5,7 +5,12 @@ import type { Category } from '@/rules/opportunity';
  * not `icon.tsx`, which Next.js would take for the icon of the site.
  */
 const paths = {
+  account: 'M12 2L17 7.5L12 13L7 7.5ZM2.5 22L6 14.5L12 17.5L18 14.5L21.5 22Z',
+  add: 'M10.7 2H13.7L13.3 10.5H22V13.5H13.2L12.8 22H10.2L10.5 13.5H2V10.5H10.6Z',
+  applied: 'M2 13L9 21L22 3L9 14.5Z',
+  online: 'M2 4H22V17H14L15.5 21H8.5L10 17H2ZM4.2 6.2V14.8H19.8V6.2Z',
   open: 'M9 3H21V15L18.2 12.2L18 8.2L5 21L3 19L15.8 6L11.8 5.8Z',
+  place: 'M12 23L4 9L8 2H16L20 9ZM12 5.5L8.8 9L12 12.5L15.2 9Z',
   previous: 'M17 2V22L4 12Z',
   next: 'M7 2V22L20 12Z',
   scholarship: 'M12 3L23 9L12 15L1 9ZM5 13L12 17L19 13V18L12 22L5 18Z',
@@ -23,6 +28,7 @@ const paths = {
   more: 'M12 1.5L14.6 4.5L12 7.5L9.4 4.5ZM12 9L14.6 12L12 15L9.4 12ZM12 16.5L14.6 19.5L12 22.5L9.4 19.5Z',
   remove: 'M8.5 2H15.5L16.5 5H22V7.5H20L18.5 22H5.5L4 7.5H2V5H7.5ZM8.5 9L9.3 19H11L10.6 9ZM13.4 9L13 19H14.7L15.5 9Z',
   restore: 'M2 3L4.5 7.5A9.5 9.5 0 1 1 3 15.5L5.6 14.6A6.8 6.8 0 1 0 6.6 9.5L10.5 11.5L1.5 13Z',
+  timeline: 'M1 11L23 12L1 13.5ZM5 11L8 4L20 5L9 7L7 11ZM10 13L13 20L22 19L14 17L12 13Z',
 } satisfies Record<Category, string> & Record<string, string>;
 
 export type IconName = keyof typeof paths;

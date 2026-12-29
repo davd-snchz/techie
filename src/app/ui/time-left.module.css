@@ -37,7 +37,8 @@
     font-size: 96px;
   }
 
+  /* "tomorrow" still fits on a narrow phone. */
   .count .word {
-    font-size: 58px;
+    font-size: min(58px, 13.4vw);
   }
 }

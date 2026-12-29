@@ -23,7 +23,7 @@ function Settings({ person }: { person: Person }) {
   const t = useTranslations('Settings');
   return (
     // Without the foot, which would offer the language a second time.
-    <Shell slim foot={false}>
+    <Shell at="settings" slim foot={false}>
       <h1>{t('title')}</h1>
       <NameForm publicName={person.publicName} />
       <section className={styles.setting}>
