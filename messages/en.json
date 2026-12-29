@@ -271,7 +271,6 @@
   },
   "Discarded": {
     "title": "Discarded",
-    "back": "Settings",
     "none": "Nothing is discarded.",
     "recover": "Recover",
     "recovered": "“{title}” is pending again."

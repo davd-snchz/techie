@@ -271,7 +271,6 @@
   },
   "Discarded": {
     "title": "Descartadas",
-    "back": "Ajustes",
     "none": "No hay nada descartado.",
     "recover": "Recuperar",
     "recovered": "«{title}» vuelve a estar pendiente."
