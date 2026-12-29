@@ -71,16 +71,27 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
     await expect(opened.getByText('Course')).toBeVisible();
     await expect(opened.getByText('Turin')).toBeVisible();
     await expect(opened.getByRole('link', { name: 'Open website' })).toHaveAttribute('href', 'https://www.example.com/summer');
-    const at = await page.evaluate(() => window.scrollY);
-    await opened.getByRole('link', { name: 'See details' }).tap();
+    const seeDetails = opened.getByRole('link', { name: 'See details' });
     const details = page.getByRole('dialog', { name: 'Details' });
-    await expect(details.getByRole('heading', { name: 'Summer school' })).toBeVisible();
+    const close = details.getByRole('link', { name: 'Close' });
 
+    // While the branch is still opening, Playwright scrolls the page to look for the button, which a finger does not.
+    await page.evaluate(() => Promise.all(document.getAnimations().map(({ finished }) => finished)));
+    await seeDetails.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(0);
+    await seeDetails.tap();
+    await expect(details.getByRole('heading', { name: 'Summer school' })).toBeVisible();
+    await close.tap();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+
+    // Applying takes a heading and an empty stretch away, so from here the page is shorter.
+    await seeDetails.tap();
     await details.getByRole('button', { name: 'Applied' }).tap();
     await expect(page.getByRole('status')).toContainText('Applied.');
-    await details.getByRole('link', { name: 'Close' }).tap();
+    await close.tap();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    expect(Math.abs((await page.evaluate(() => window.scrollY)) - at)).toBeLessThan(80);
     await expect(main.getByRole('heading', { level: 2 })).toHaveText(['This week', 'April', 'No rush']);
     await expect(summer).toContainText('Applied');
   });
