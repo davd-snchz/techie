@@ -1,0 +1,31 @@
+.controller {
+  overflow-wrap: anywhere;
+}
+
+.part {
+  display: grid;
+  gap: var(--space-3);
+  border-top: var(--border-hairline) solid var(--role-border);
+  padding-top: var(--space-6);
+}
+
+.part h2 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-body-l);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+}
+
+.part ul {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+}
+
+.part dt {
+  font-weight: var(--font-weight-medium);
+}
+
+.part dd + dt {
+  margin-top: var(--space-2);
+}

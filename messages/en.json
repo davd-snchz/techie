@@ -79,6 +79,26 @@
     },
     "signOut": "Sign out"
   },
+  "Privacy": {
+    "title": "Privacy",
+    "controller": "{name} is the controller of your data in Techie. For anything about it, write to <email></email>.",
+    "kept": "What we keep",
+    "account": "Your email, to send you codes, and your Public Name.",
+    "settings": "What you choose in Settings: language, day or night, and time zones.",
+    "opportunities": "Your Opportunities, with all you write in them.",
+    "sessions": "Each session you have not closed: when it began, when you last used it, its browser and its IP address.",
+    "codes": "For about a day, each code you ask for, with your email and IP address. They are scrambled so that nobody can read them, and only serve to check the code and limit how many are sent.",
+    "seen": "Who can see it",
+    "onlyYou": "Nobody else who uses Techie can see any of this. There are no ads, and no other company measures what you do. These three make Techie work:",
+    "cloudflare": "Carries what travels between your browser and Techie.",
+    "resend": "Sends our emails, so it sees your address and what they say.",
+    "backblaze": "Keeps our backups, encrypted.",
+    "cookies": "Cookies",
+    "onlyNeeded": "Only the ones Techie needs: to keep you signed in, to send you codes and to remember your language. None is for ads or to follow you.",
+    "leaving": "How to take it or delete it",
+    "inSettings": "In <settings>Settings</settings> you can change it, download it and delete your account. The download is a JSON file with all of it, except the keys that keep you signed in.",
+    "deleting": "Deleting your account is immediate and permanent. The backups still have it for about 4 weeks, until newer ones replace them."
+  },
   "TimeZoneOffer": {
     "label": "Time zone",
     "other": "Your dates are on {account} time. This device is on {device} time.",
