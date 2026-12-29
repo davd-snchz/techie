@@ -11,6 +11,7 @@ import { timeZoneOrUtc } from '@/rules/time-zone';
 import { solvedChallenge } from './code-challenge';
 import { addressPass, knownBrowser, takeCodeRequest, type Asked, type Refused } from './code-limits';
 import { forgetAlert } from './email-quota';
+import { noteUse } from './unused-accounts';
 
 export type Person = {
   id: string;
@@ -194,10 +195,17 @@ export async function personAsking({ better }: Auth, headers: Headers): Promise<
   return { id, publicName: name, email, language, timeZone, dayOrNight, declinedTimeZones };
 }
 
-/** Counts a visit as a use of the session. Gives the cookies that the browser must keep, or forget. */
-export async function renewSession({ better }: Auth, headers: Headers): Promise<string[]> {
+/** Counts a visit as a use of the session and of the account. Gives the cookies that the browser must keep, or forget. */
+export async function renewSession({ better, database }: Auth, headers: Headers, now: Date): Promise<string[]> {
   const answer = await better.api.getSession({ headers, returnHeaders: true });
+  if (answer.response) await noteUse(database, answer.response.user.id, now);
   return answer.headers.getSetCookie();
+}
+
+/** Counts as a use of the account what a person does without opening a page. Their session stays as it is. */
+export async function noteAction(auth: Auth, headers: Headers, now: Date): Promise<void> {
+  const person = await personAsking(auth, headers);
+  if (person) await noteUse(auth.database, person.id, now);
 }
 
 export async function signOut({ better }: Auth, headers: Headers): Promise<string[]> {

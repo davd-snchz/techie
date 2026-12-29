@@ -3,6 +3,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { emailOTP } from 'better-auth/plugins';
 import type { Database } from '@/database/client';
 import * as schema from '@/database/schema';
+import { noteUse } from '@/operations/unused-accounts';
 import { visitorIpHeader } from '@/rules/visitor-ip';
 import { codeKey, codeOfNobody } from './code-key';
 import { codeSettings, type CodeSettings } from './code-settings';
@@ -26,7 +27,6 @@ export type AuthSettings = {
   /** The limits of the emailed codes, where they are not the usual ones. */
   codes?: Partial<CodeSettings>;
 };
-
 
 /** Better Auth as Techie uses it, with what the operations of signing in need beside it. */
 export function createAuth({ database, secret, publicUrl, codes }: AuthSettings) {
@@ -53,6 +53,8 @@ export function createAuth({ database, secret, publicUrl, codes }: AuthSettings)
     // Renewed at most once an hour, so that not every visit writes to the database.
     // `freshAge` is how recent a sign-in must be to delete the account.
     session: { expiresIn: 30 * day, updateAge: hour, freshAge: 10 * minute },
+    // Signing in is a use of the account, whatever the way in.
+    databaseHooks: { session: { create: { after: ({ userId, createdAt }) => noteUse(database, userId, createdAt) } } },
     verification: {
       storeIdentifier: {
         default: 'hashed',
