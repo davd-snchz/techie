@@ -10,8 +10,8 @@ import type { Person } from './sign-in';
 const now = new Date('2027-03-06T20:00:00Z');
 const draft = {
   title: ' Beca  Aurora ',
-  applicationWindow: { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20' } },
-  event: { starts: { date: '2027-04-01' }, ends: null },
+  applicationWindow: { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20', time: '23:59', timeZone: 'Etc/GMT+12' } },
+  event: { starts: { date: '2027-04-01', time: '09:00', timeZone: 'Asia/Tokyo' }, ends: null },
 };
 
 /** Techie with an account for each name. */
@@ -45,8 +45,8 @@ test('a person creates an Opportunity, which starts as pending, and opens it', a
     id: created.id,
     title: 'Beca Aurora',
     status: 'pending',
-    applicationWindow: { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20' } },
-    event: { starts: { date: '2027-04-01' }, ends: null },
+    applicationWindow: { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20', time: '23:59', timeZone: 'Etc/GMT+12' } },
+    event: { starts: { date: '2027-04-01', time: '09:00', timeZone: 'Asia/Tokyo' }, ends: null },
   });
 });
 
@@ -137,6 +137,20 @@ test('the Status changes in any direction, and nothing else does', async () => {
     expect(await updateOpportunity(database, ada, id, { status }, later)).toMatchObject({ is: 'updated', after: { status } });
     expect(await openOpportunity(database, ada, id)).toEqual({ ...before, status });
   }
+});
+
+test('the Status changes even if, after moving to another zone, the dates would no longer be saved', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  // Those 09:00 are still the 9th in Honolulu, and a day with no time is always the one of the person.
+  const applicationWindow = { opens: { date: '2027-03-10' }, closes: { date: '2027-03-10', time: '09:00', timeZone: 'Europe/Madrid' } };
+  const id = await created(database, ada, { ...draft, applicationWindow });
+  const moved = { ...ada, timeZone: 'Pacific/Honolulu' };
+
+  expect(await updateOpportunity(database, moved, id, { status: 'applied' }, later)).toMatchObject({ is: 'updated', after: { status: 'applied', applicationWindow } });
+  expect(await updateOpportunity(database, moved, id, { applicationWindow }, later)).toMatchObject({
+    is: 'wrong',
+    problems: [{ field: 'closes', code: 'closes-before-opening' }],
+  });
 });
 
 test('a change that would leave it wrong saves nothing', async () => {

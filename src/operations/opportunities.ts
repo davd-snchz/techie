@@ -50,11 +50,15 @@ export async function updateOpportunity(
     if (!row) return { is: 'not-found' };
 
     const before = fromRow(row);
-    const changed = { ...before, ...given(changes) };
-    const read = readOpportunity(changed, person.timeZone);
+    const { status = before.status, ...described } = given(changes);
+    // The Status alone judges nothing again: in another zone of the account, days without a time are other moments.
+    const read =
+      Object.keys(described).length > 0
+        ? readOpportunity({ ...before, ...described }, person.timeZone)
+        : { is: 'right' as const, opportunity: before };
     if (read.is === 'wrong') return read;
 
-    const after = { ...before, ...read.opportunity, status: changed.status };
+    const after = { ...before, ...read.opportunity, status };
     await transaction
       .update(opportunity)
       .set({ ...columns(after), status: after.status, updatedAt: now })
