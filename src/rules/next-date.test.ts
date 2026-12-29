@@ -296,3 +296,18 @@ test('an Event is ahead until it ends, whatever the Status', () => {
   expect(ahead(both, '2027-04-04')).toBe(false);
   expect(ahead(window, '2027-03-08')).toBe(false);
 });
+
+test('an Event of one day that starts at an hour is ahead until that day ends', () => {
+  const dated = { ...taking(at('2027-03-10', '14:00', madrid)), applicationWindow: { opens: null, closes: { date: '2027-03-08' } } };
+  const said = (now: string) => [eventAhead(dated, new Date(now), madrid), asksIfApplied(dated, new Date(now), madrid)];
+
+  expect(said('2027-03-10T14:00:00Z')).toEqual([true, true]);
+  expect(said('2027-03-10T22:59:00Z')).toEqual([false, false]);
+});
+
+test('an Event that starts on a day and ends at an hour of it is over at that hour', () => {
+  const dated = taking({ date: '2027-03-10' }, at('2027-03-10', '14:00', madrid));
+
+  expect(eventAhead(dated, new Date('2027-03-10T12:59:00Z'), madrid)).toBe(true);
+  expect(eventAhead(dated, new Date('2027-03-10T13:00:00Z'), madrid)).toBe(false);
+});

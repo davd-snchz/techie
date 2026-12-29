@@ -37,9 +37,7 @@ export function standing(opportunity: Dated, now: Date, timeZone: string): Stand
   if (status === 'discarded') return { is: 'discarded' };
 
   const byWindow = applicationWindow && (status === 'pending' || !event);
-  const dates = byWindow
-    ? windowDates(opportunity, now, timeZone)
-    : [...eventDates(opportunity, now, timeZone), ...unwrittenEnd(opportunity, now, timeZone)];
+  const dates = (byWindow ? windowDates : eventSpan)(opportunity, now, timeZone);
   const last = dates.at(-1);
   if (!last) throw new Error('An Opportunity has at least one date');
   if (last.passed) return { is: 'passed', last };
@@ -51,9 +49,10 @@ export function standing(opportunity: Dated, now: Date, timeZone: string): Stand
   return { is: 'ahead', next };
 }
 
-/** Whether something in its Event is still to come: its start or its end. */
+/** Whether its Event is not over yet. */
 export function eventAhead(opportunity: OpportunityDates, now: Date, timeZone: string): boolean {
-  return eventDates(opportunity, now, timeZone).some((date) => !date.passed);
+  const last = eventSpan(opportunity, now, timeZone).at(-1);
+  return !!last && !last.passed;
 }
 
 /** Whether to ask "Did you apply?": the Application Window has closed, but applying would bring its Event back. */
@@ -74,10 +73,15 @@ function eventDates({ event }: OpportunityDates, now: Date, timeZone: string): D
   return [seen('starts', event.starts, now, timeZone), ...optional('ends', event.ends, now, timeZone)];
 }
 
-/** An Event with no end lasts that one day, where it takes place. If it starts at an hour, then it is under way until the day ends. */
-function unwrittenEnd({ event }: Dated, now: Date, timeZone: string): DateSeen[] {
-  if (!event || event.ends || !hasTime(event.starts)) return [];
-  return [seen('ends', { ...event.starts, time: endOfDay }, now, timeZone)];
+/**
+ * What an Event counts by. With no end it lasts that one day, where it takes place: if it starts at an hour, it
+ * is under way from then until the day ends, even though nobody wrote it.
+ */
+function eventSpan(opportunity: OpportunityDates, now: Date, timeZone: string): DateSeen[] {
+  const { event } = opportunity;
+  const dates = eventDates(opportunity, now, timeZone);
+  if (!event || event.ends || !hasTime(event.starts)) return dates;
+  return [...dates, seen('ends', { ...event.starts, time: endOfDay }, now, timeZone)];
 }
 
 const optional = (name: DateName, date: ExactDate | null, now: Date, timeZone: string) => (date ? [seen(name, date, now, timeZone)] : []);
