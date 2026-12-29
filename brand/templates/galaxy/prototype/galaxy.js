@@ -162,7 +162,10 @@ const names = (visible) => {
   for (const s of visible.filter((s) => s.next && s !== shown).sort((a, b) => a.i - b.i).slice(0, V.names)) {
     const p = place(s), far = s.size * bulk() * 0.8 + 6, name = s.o.es.length > 30 ? `${s.o.es.slice(0, 28).trim()}…` : s.o.es; g.font = '700 14px Archivo';
     const W = Math.max(g.measureText(name).width, s.line.length * 7.3), all = { right: [p.x + far, p.y - 14], left: [p.x - far - W, p.y - 14], down: [p.x - W / 2, p.y + far], up: [p.x - W / 2, p.y - far - 32] }, box = ([x, y]) => [x, y, x + W, y + 32];
-    const last = sides.get(s.id), pick = [last, 'right', 'left', 'down', 'up'].find((n) => n && !hit(box(all[n])));
+    const last = sides.get(s.id), order = [last, 'right', 'left', 'down', 'up'].filter(Boolean), inside = (a) => a[0] > -w / 2 - cx && a[2] < w / 2 - cx, clear = (a) => a[2] < -HOLE * unit * zoom || a[0] > HOLE * unit * zoom || a[3] < -HOLE * unit * zoom || a[1] > HOLE * unit * zoom;
+    let pick = order.find((n) => !hit(box(all[n])));
+    // The one that speaks first always has its name, even over another Star.
+    if (!pick && s.i === 0) { pick = order.find((n) => inside(box(all[n])) && clear(box(all[n]))) ?? 'down'; const b = box(all[pick]); g.fillStyle = C.bg; g.fillRect(b[0] - 4, b[1] - 1, W + 8, 34); }
     if (!pick) { sides.delete(s.id); continue; }
     sides.set(s.id, pick); const [x, y] = all[pick]; boxes.push(box(all[pick]));
     g.globalAlpha = fixed ? 0.4 : 1; g.fillStyle = C.text; g.fillText(name, x, y + 13); g.font = '12px "Geist Mono"'; g.fillStyle = s.urgent ? C.urgent : C.muted; g.fillText(s.line, x, y + 28); g.globalAlpha = 1;
