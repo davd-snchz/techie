@@ -1,3 +1,5 @@
+import { numbersIn } from './numbers-in';
+
 /** The limits that protect the emailed codes. All can be changed without a new version: see `production/.env.example`. */
 export type CodeSettings = {
   /** For one address. The first two are shared only by who asks from the same IP. */
@@ -39,13 +41,5 @@ const names: Record<keyof CodeSettings, string> = {
 };
 
 /** The limits of the environment, with the usual ones where it says nothing. */
-export function codeSettingsIn(environment: Record<string, string | undefined>): CodeSettings {
-  const settings = { ...codeSettings };
-  for (const setting of Object.keys(names) as (keyof CodeSettings)[]) {
-    const given = environment[names[setting]];
-    if (!given) continue;
-    if (!/^[1-9]\d{0,8}$/.test(given)) throw new Error(`${names[setting]} must be a whole number from 1`);
-    settings[setting] = Number(given);
-  }
-  return settings;
-}
+export const codeSettingsIn = (environment: Record<string, string | undefined>): CodeSettings =>
+  numbersIn(environment, names, codeSettings);
