@@ -18,19 +18,27 @@ type Around = {
   closed: readonly Box[];
   /** The side that each name had. */
   before: readonly (Side | undefined)[];
+  /**
+   * While all of them move, how much more room a name needs around it to go where it was not. What has just enough
+   * would be written only for a moment.
+   */
+  spare?: number;
 };
 
 /**
  * Where each name is written, next to its Star. They come in the order of who speaks first, and a name that does not
  * fit is left out, except the first: it is always written, at the edge if its Star is out of the screen.
  */
-export function placeNames(names: readonly Name[], { screen, stars, lines = [], closed, before }: Around): (PlacedName | null)[] {
+export function placeNames(names: readonly Name[], { screen, stars, lines = [], closed, before, spare = 0 }: Around): (PlacedName | null)[] {
   const taken = [...closed, ...stars, ...lines];
   return names.map((name, index) => {
     const last = before[index];
     const options = [...(last ? [last] : []), ...sides].map((side) => ({ side, box: boxAt(side, name) }));
-    const free = options.find(({ box }) => isInside(box, screen) && !taken.some((other) => overlap(box, other)));
-    const placed = free ?? (index === 0 ? squeezed(options, screen, [...closed, itsStar(name)], stars) : null);
+    const free = options.find(({ side, box }) => {
+      const needed = side === last ? box : widened(box, spare);
+      return isInside(needed, screen) && !taken.some((other) => overlap(needed, other));
+    });
+    const placed = free ?? (index === 0 ? squeezed(options, screen, [...closed, itsStar(name)], stars, spare > 0 ? last : undefined) : null);
     if (placed) taken.push(placed.box);
     return placed;
   });
@@ -45,8 +53,8 @@ export const isInside = (box: Box, screen: Box): boolean =>
 /** What a Star takes, which its own name never covers. */
 const itsStar = ({ x, y, gap }: Name): Box => ({ left: x - gap / 2, top: y - gap / 2, right: x + gap / 2, bottom: y + gap / 2 });
 
-/** Inside the screen, over nothing closed if it can be, and over as few Stars as it can. */
-function squeezed(options: PlacedName[], screen: Box, closed: readonly Box[], stars: readonly Box[]): PlacedName {
+/** Inside the screen, over nothing closed if it can be, and over as few Stars as it can, or one more on the side to `keep`. */
+function squeezed(options: PlacedName[], screen: Box, closed: readonly Box[], stars: readonly Box[], keep: Side | undefined): PlacedName {
   const over = (box: Box, others: readonly Box[]) => others.filter((other) => overlap(box, other));
   const within = options.map(({ side, box }) => ({ side, box: pushedInto(screen, box) }));
   // At an edge, the place of all of them may be closed. Beside what closes it there may be room.
@@ -55,9 +63,11 @@ function squeezed(options: PlacedName[], screen: Box, closed: readonly Box[], st
     .map((places) => places.filter(({ box }) => isInside(box, screen) && over(box, closed).length === 0))
     .find((places) => places.length > 0);
 
-  const covers = ({ box }: PlacedName) => over(box, stars).length;
+  const covers = ({ side, box }: PlacedName) => over(box, stars).length - (side === keep ? 1.5 : 0);
   return (open ?? within).reduce((best, place) => (covers(place) < covers(best) ? place : best));
 }
+
+const widened = ({ left, top, right, bottom }: Box, by: number): Box => ({ left: left - by, top: top - by, right: right + by, bottom: bottom + by });
 
 function boxAt(side: Side, { x, y, gap, width, height }: Name): Box {
   // Nothing reaches as far on the corners of a Star.
