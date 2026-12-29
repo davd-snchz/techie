@@ -237,7 +237,6 @@
     "disconnected": "{name} is disconnected. It can no longer use your account.",
     "connect": "Connect your AI",
     "how": "Send your AI a screenshot or a link, and it adds the Opportunity to your Timeline. Give it this address:",
-    "address": "Address of Techie",
     "copy": "Copy",
     "copyAddress": "Copy the address",
     "copyCommand": "Copy the command",
