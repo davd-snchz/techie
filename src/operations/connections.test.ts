@@ -2,7 +2,7 @@ import { createServer } from 'node:net';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import type { AiSettings } from '@/auth/ai-settings';
-import { oauthClient, oauthConsent } from '@/database/schema';
+import { oauthClient, oauthConsent, user } from '@/database/schema';
 import { visitorIpHeader } from '@/rules/visitor-ip';
 import { Ai, answers, claude, connect, follow, open, question, readClaude } from '../../tests/operations/ai';
 import { authOver, createTestAuth, Visitor } from '../../tests/operations/visitor';
@@ -376,6 +376,17 @@ describe('a connection', () => {
     expect(await enters(ai)).toBe(false);
     // It learns that it has to ask the person.
     expect(await ai.renews()).toEqual({ status: 400, error: 'invalid_grant' });
+  });
+
+  test('counts as a use of the account, which stays while the AI is used', async () => {
+    const auth = await start();
+    const ai = await connect(await ada(auth), new Ai(auth));
+    const lastUse = async () => (await auth.database.select().from(user))[0]!.lastUsedAt;
+    vi.advanceTimersByTime(60 * day);
+    await ai.renews();
+    expect(await lastUse()).toEqual(now);
+    expect(await enters(ai)).toBe(true);
+    expect(await lastUse()).toEqual(clock());
   });
 
   test('begins anew when it is made again after it ended', async () => {

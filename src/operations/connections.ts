@@ -17,6 +17,7 @@ import { signInPath } from '@/rules/return-path';
 import { visitorIpHeader } from '@/rules/visitor-ip';
 import type { Transaction } from './email-quota';
 import { personAsking, type Person } from './sign-in';
+import { noteUse } from './unused-accounts';
 
 const minute = 60 * 1000;
 const day = 24 * 60 * minute;
@@ -178,6 +179,8 @@ export async function connectionOf(
   if (now.getTime() - found.lastUsedAt!.getTime() >= minute) {
     await database.update(oauthConsent).set({ lastUsedAt: now }).where(mine);
   }
+  // Whoever only talks to their AI also uses Techie.
+  await noteUse(database, found.person.id, now);
   return found.person;
 }
 
