@@ -57,6 +57,8 @@ services:
     user: postgres
     mem_limit: 512m
     shm_size: 128m
+    # Its errors repeat the row that failed, emails included, unless they are brief.
+    command: [postgres, -c, log_error_verbosity=terse]
     stop_grace_period: 1m
     environment:
       POSTGRES_USER: techie
