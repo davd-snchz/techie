@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
-import { createOpportunity, deleteOpportunity, discardedOpportunities, duplicateOpportunity, openOpportunity, updateOpportunity } from './opportunities';
+import { comparableOpportunities, createOpportunity, deleteOpportunity, discardedOpportunities, duplicateOpportunity, openOpportunity, updateOpportunity } from './opportunities';
 import type { Database } from '@/database/client';
 import type { OpportunityDraft } from '@/rules/opportunity';
 import type { Person } from './sign-in';
@@ -244,4 +244,21 @@ test('a person sees only what they discarded, the last one first, until they rec
 
   await updateOpportunity(database, ada, first, { status: 'pending' }, day(4));
   expect(await ids(ada)).toEqual([second]);
+});
+
+test('what a new Opportunity is compared with is all that the person has, discarded or not, except the original of a duplicate', async () => {
+  const { database, people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const [id, discarded] = [await created(database, ada), await created(database, ada, { ...draft, title: 'Beca Boreal' })];
+  await updateOpportunity(database, ada, discarded, { status: 'discarded' }, later);
+  await created(database, eve);
+
+  const { applicationWindow, event, link } = draft;
+  const [first, second] = [
+    { id, title: 'Beca Aurora', status: 'pending', applicationWindow, event, link },
+    { id: discarded, title: 'Beca Boreal', status: 'discarded', applicationWindow, event, link },
+  ];
+  const all = await comparableOpportunities(database, ada);
+  expect(all).toHaveLength(2);
+  expect(all).toEqual(expect.arrayContaining([first, second]));
+  expect(await comparableOpportunities(database, ada, { except: id })).toEqual([second]);
 });
