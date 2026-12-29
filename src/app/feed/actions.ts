@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { feedPage, postWithLink, publishNew, publishOpportunity, type FeedPage, type Published } from '@/operations/feed';
+import { readFeedSearch, type FeedSearch } from '@/rules/feed-search';
 import { timeZoneOrUtc } from '@/rules/time-zone';
 import { draftIn } from '../(timeline)/opportunities/draft';
 import type { Refused } from '../(timeline)/opportunities/opportunity-form';
@@ -13,13 +14,13 @@ import { currentPerson, personOrSignIn } from '../person';
 import { feedLimits } from './limits';
 import { inTheList } from './in-the-list';
 
-/** The Posts that follow one, for whoever looks. Anyone can call it, with anything. */
-export async function moreOfTheFeed(after: { id: string; publishedAt: Date }, browserTimeZone: string): Promise<FeedPage> {
+/** The Posts that follow one in a search, for whoever looks. Anyone can call it, with anything. */
+export async function moreOfTheFeed(after: { id: string; publishedAt: Date }, browserTimeZone: string, search: FeedSearch): Promise<FeedPage> {
   const { id, publishedAt } = after ?? {};
   if (typeof id !== 'string' || !(publishedAt instanceof Date) || Number.isNaN(publishedAt.getTime())) return { posts: [], more: false };
   const person = await currentPerson();
   const timeZone = person?.timeZone ?? timeZoneOrUtc(browserTimeZone);
-  return inTheList(await feedPage(appDatabase(), { person, timeZone, now: now(), after: { id, publishedAt } }));
+  return inTheList(await feedPage(appDatabase(), { person, timeZone, now: now(), search: readFeedSearch(search ?? {}), after: { id, publishedAt } }));
 }
 
 /** The Post that already has a link, to say so while someone writes theirs. */

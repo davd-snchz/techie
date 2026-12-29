@@ -3,6 +3,7 @@ import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { feedPage, type FeedPage } from '@/operations/feed';
 import type { Person } from '@/operations/sign-in';
+import { addressOfFeed, wholeFeed, type FeedSearch } from '@/rules/feed-search';
 import { currentPerson } from '../person';
 import { Shell } from '../shell';
 import { ButtonLink } from '../ui/button-link';
@@ -10,26 +11,32 @@ import { Icon } from '../ui/icons';
 import styles from './feed-view.module.css';
 import { inTheList } from './in-the-list';
 import { PostList } from './post-list';
+import { ClearSearch, SearchForm } from './search-form';
 
-/** The Feed, for anyone. `published` is the Post that has just brought its author here. */
-export async function FeedView({ published }: { published?: string | string[] | undefined }) {
+/** The Feed, or what a search finds in it, for anyone. `published` is the Post that has just brought its author here. */
+export async function FeedView({ published, search = wholeFeed }: { published?: string | string[] | undefined; search?: FeedSearch }) {
   const person = await currentPerson();
   const timeZone = person?.timeZone ?? null;
   const moment = now();
-  const page = inTheList(await feedPage(appDatabase(), { person, timeZone, now: moment }));
+  const page = inTheList(await feedPage(appDatabase(), { person, timeZone, now: moment, search }));
   const isNew = page.posts.some(({ id, mine }) => mine && id === published);
-  return <Feed person={person} page={page} now={moment} isNew={isNew} />;
+  return <Feed person={person} search={search} page={page} now={moment} isNew={isNew} />;
 }
 
-function Feed({ person, page, now, isNew }: { person: Person | null; page: FeedPage; now: Date; isNew: boolean }) {
+type Props = { person: Person | null; search: FeedSearch; page: FeedPage; now: Date; isNew: boolean };
+
+function Feed({ person, search, page, now, isNew }: Props) {
   const t = useTranslations('Feed');
+  const address = addressOfFeed(search);
+  const isSearch = address !== '/feed';
   const isEmpty = page.posts.length === 0;
+  const nothing = isSearch ? <NothingMatches /> : <Nothing />;
   return (
     <Shell at="feed">
       <main className={styles.feed}>
         <header className={styles.header}>
-          <h1>{t('title')}</h1>
-          {!isEmpty && <Publish />}
+          <h1 tabIndex={-1}>{t('title')}</h1>
+          {(isSearch || !isEmpty) && <Publish />}
         </header>
         {isNew && (
           <p role="status" className={styles.notice}>
@@ -37,7 +44,8 @@ function Feed({ person, page, now, isNew }: { person: Person | null; page: FeedP
             {t('published')}
           </p>
         )}
-        {isEmpty ? <Nothing /> : <PostList first={page} now={now} timeZone={person?.timeZone ?? null} nothing={<Nothing />} />}
+        {(isSearch || !isEmpty) && <SearchForm search={search} nothingMatches={isEmpty} />}
+        {isEmpty ? nothing : <PostList key={address} first={page} search={search} now={now} timeZone={person?.timeZone ?? null} nothing={nothing} />}
       </main>
     </Shell>
   );
@@ -50,6 +58,18 @@ function Publish() {
       <Icon name="feed" />
       {t('publish')}
     </ButtonLink>
+  );
+}
+
+/** There are others, but none like the ones looked for. */
+function NothingMatches() {
+  const t = useTranslations('Feed');
+  return (
+    <div className={styles.nothing}>
+      <h2>{t('nothingMatches')}</h2>
+      <p>{t('tryOthers')}</p>
+      <ClearSearch />
+    </div>
   );
 }
 
