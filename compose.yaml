@@ -2,7 +2,7 @@
 # The project takes the name of the folder, so each worktree has its own containers and data.
 
 x-techie: &techie
-  build: .
+  build: { context: ., target: development }
   init: true
   environment:
     DATABASE_URL: postgres://techie:techie@db:5432/techie
