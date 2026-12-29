@@ -36,7 +36,7 @@ test('a new person signs up with Google and lands where they were going', async 
   await page.getByLabel('I am 14 or older').check();
   await page.getByRole('button', { name: 'Create my account' }).click();
   await expect(page).toHaveURL('/settings');
-  await expect(page.getByText('Emmy N.')).toBeVisible();
+  await expect(page.getByLabel('Public Name')).toHaveValue('Emmy N.');
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
@@ -44,7 +44,7 @@ test('a new person signs up with Google and lands where they were going', async 
   await page.getByRole('button', { name: 'Continue with Google' }).click();
   await page.getByRole('link', { name: 'Accept' }).click();
   await expect(page).toHaveURL('/settings');
-  await expect(page.getByText('Emmy N.')).toBeVisible();
+  await expect(page.getByLabel('Public Name')).toHaveValue('Emmy N.');
 });
 
 test.describe('someone who reads Spanish, with an email that Google does not vouch for', () => {
