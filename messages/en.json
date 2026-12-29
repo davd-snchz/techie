@@ -1,7 +1,8 @@
 {
   "FirstPage": {
     "purpose": "Scholarships, hackathons, internships, jobs: every date in one place.",
-    "today": "Today, {day}"
+    "today": "Today, {day}",
+    "add": "Add"
   },
   "LanguageSwitch": {
     "label": "Language"
@@ -51,11 +52,85 @@
     "title": "Settings",
     "publicName": "Public Name",
     "email": "Email",
+    "saveName": "Save name",
+    "saved": "Saved.",
+    "recovery": "Nobody can recover an account by hand. If you lose this email, you lose the account, so link a second way in.",
+    "language": "Language",
+    "dayOrNight": "Day or night",
+    "by-view": "By view",
+    "day": "Day",
+    "night": "Night",
+    "byViewMeans": "By view: each view chooses between day and night.",
+    "timeZone": "Time zone",
+    "timeZoneMeans": "Your dates are worked out in this zone, on every device.",
+    "saveTimeZone": "Save time zone",
+    "regions": {
+      "Africa": "Africa",
+      "America": "America",
+      "Antarctica": "Antarctica",
+      "Arctic": "Arctic",
+      "Asia": "Asia",
+      "Atlantic": "Atlantic",
+      "Australia": "Australia",
+      "Europe": "Europe",
+      "Indian": "Indian Ocean",
+      "Pacific": "Pacific",
+      "other": "Other"
+    },
     "signOut": "Sign out"
+  },
+  "TimeZoneOffer": {
+    "label": "Time zone",
+    "other": "Your dates are on {account} time. This device is on {device} time.",
+    "use": "Use {device} time",
+    "keep": "Keep {account} time"
   },
   "CodeEmail": {
     "subject": "{code} is your Techie code",
     "text": "{code}\n\nType it in the browser where you asked for it. It works for 10 minutes, once.\n\nIf you did not ask for it, you can ignore this email.\n\nIf Techie says that too many codes were asked for, open this link in the browser where you want to sign in, and ask again:\n{link}\n"
+  },
+  "Layer": {
+    "close": "Close"
+  },
+  "Opportunity": {
+    "details": "Details",
+    "notFound": "This Opportunity does not exist.",
+    "opens": "Opens",
+    "closes": "Closes",
+    "starts": "Starts",
+    "ends": "Ends",
+    "left": {
+      "opens": "{days, plural, =0 {Opens <word>today</word>} =1 {Opens <word>tomorrow</word>} other {Opens in <number>#</number> days}}",
+      "closes": "{days, plural, =0 {Closes <word>today</word> 23:59} =1 {Closes <word>tomorrow</word>} other {<number>#</number> days left}}",
+      "starts": "{days, plural, =0 {Starts <word>today</word>} =1 {Starts <word>tomorrow</word>} other {Starts in <number>#</number> days}}",
+      "ends": "{days, plural, =0 {Under way, ends <word>today</word>} =1 {Under way, ends <word>tomorrow</word>} other {Under way, ends in <number>#</number> days}}"
+    },
+    "closedOn": "Closed on {day}",
+    "endedOn": "Ended on {day}"
+  },
+  "OpportunityForm": {
+    "new": "Add an Opportunity",
+    "title": "Title",
+    "applicationWindow": "Applications, when you can apply",
+    "event": "Event, when it takes place",
+    "dates": "Dates",
+    "opens": "Opens",
+    "closes": "Closes",
+    "starts": "Starts",
+    "ends": "Ends",
+    "oneDateIsEnough": "The day it closes, or the day it starts, is enough.",
+    "add": "Add",
+    "notSaved": "That didn't save. Your text is still here, try again.",
+    "problems": {
+      "title-missing": "Give it a title.",
+      "title-too-long": "The title can have up to 120 characters.",
+      "dates-missing": "Add when applications close, when the event starts, or both.",
+      "not-a-date": "This date is not complete, or does not exist.",
+      "closing-missing": "Add the day it closes.",
+      "closes-before-opening": "It closes before it opens. Check both dates.",
+      "start-missing": "Add the day it starts.",
+      "ends-before-starting": "It ends before it starts. Check both dates."
+    }
   },
   "AlmostOutEmail": {
     "subject": "Techie has sent {percentage}% of the emails of the day",

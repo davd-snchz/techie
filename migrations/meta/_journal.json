@@ -19,8 +19,22 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1798553103142,
-      "tag": "0002_sent-emails",
+      "when": 1798552968442,
+      "tag": "0002_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798553347426,
+      "tag": "0003_opportunities",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798553531303,
+      "tag": "0004_sent-emails",
       "breakpoints": true
     }
   ]

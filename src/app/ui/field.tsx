@@ -28,9 +28,10 @@ export function Field({ label, note, problem, className = '', ...input }: Props)
   );
 }
 
-export function Problem({ id, children }: { id?: string; children: React.ReactNode }) {
+/** `quiet` is for what a screen reader has already been told somewhere else. */
+export function Problem({ id, quiet = false, children }: { id?: string; quiet?: boolean; children: React.ReactNode }) {
   return (
-    <p id={id} className={styles.problem} role="alert">
+    <p id={id} className={styles.problem} role={quiet ? undefined : 'alert'}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path
           fillRule="evenodd"
