@@ -41,8 +41,9 @@ services:
       ONLY_ACCOUNTS_AT_PERCENT: &only-accounts-at ${ONLY_ACCOUNTS_AT_PERCENT:-}
       ALMOST_OUT_AT_PERCENT: &almost-out-at ${ALMOST_OUT_AT_PERCENT:-}
       CODE_WORK: ${CODE_WORK:-}
-      # The limit of the Feed, the same way.
+      # The limits of the Feed, the same way.
       POSTS_PER_DAY: ${POSTS_PER_DAY:-}
+      REPORTS_PER_DAY: ${REPORTS_PER_DAY:-}
       # The limits of the Connected AIs. Empty means the usual one.
       AI_CALLS_PER_MINUTE: ${AI_CALLS_PER_MINUTE:-}
       AI_CREATIONS_PER_DAY: ${AI_CREATIONS_PER_DAY:-}
