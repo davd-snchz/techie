@@ -397,7 +397,7 @@ test('a person publishes and another one adds it: a visitor comes back from sign
     await expect(details.getByRole('button', { name: 'Discarded' })).toHaveAttribute('aria-pressed', 'true');
     await details.getByRole('button', { name: 'More' }).click();
     await other.getByRole('button', { name: 'Delete' }).click();
-    await other.getByRole('dialog', { name: 'Delete “Drones, with Ana”?' }).getByRole('button', { name: 'Delete' }).click();
+    await other.getByRole('alertdialog', { name: 'Delete “Drones, with Ana”?' }).getByRole('button', { name: 'Delete' }).click();
     await expect(other.getByRole('dialog')).toHaveCount(0);
     await other.goto(post);
     await main(other).getByRole('link', { name: 'Add', exact: true }).click();
