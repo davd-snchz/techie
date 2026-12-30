@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signUp } from './account';
+import { startAtTimeline } from './account';
 import { atRest, placeOf, stopTheTurn, timesDrawn, wordsDrawn } from './canvas';
 import { starsDrawn, watchStars } from './falling-stars';
 import { visitorAt } from './known-proxy';
@@ -15,13 +15,6 @@ const closing = (title: string, closes: string, starts?: string) => ({
   event: starts ? { starts: { date: starts }, ends: null } : null,
 });
 
-/** Leaves the page at the Timeline of a new account. */
-async function start(page: Page, email: string, publicName: string) {
-  await page.goto('/sign-in');
-  await signUp(page, email, publicName);
-  await expect(page.getByRole('heading', { name: 'Timeline', level: 1 })).toBeAttached();
-}
-
 const before = new Date('2027-02-01T10:00:00Z');
 
 /** In the middle of the drawing. */
@@ -33,7 +26,7 @@ async function holeOf(page: Page) {
 test('what passed while the person was away falls once, on whatever device', async ({ page, browser }) => {
   const email = 'karl@example.com';
   await watchStars(page);
-  await start(page, email, 'Karl');
+  await startAtTimeline(page, email, 'Karl');
   await giveMany(
     email,
     [
@@ -117,7 +110,7 @@ test('what passed while the person was away falls once, on whatever device', asy
 test('the Black Hole says how many have passed, opens the list, and gives a Star back', async ({ page }) => {
   const email = 'roy@example.com';
   await watchStars(page);
-  await start(page, email, 'Roy');
+  await startAtTimeline(page, email, 'Roy');
   await giveMany(email, [closing('Aurora congress', '2027-03-05', '2027-03-11'), closing('Old grant', '2027-03-04'), closing('Ahead', '2027-03-12')], before);
   await page.goto('/galaxy');
   await stopTheTurn(page);
@@ -150,7 +143,7 @@ test('the Black Hole says how many have passed, opens the list, and gives a Star
 test('an Opportunity that passes while the Galaxy is open falls then, without a reload', async ({ page }) => {
   const email = 'vesto@example.com';
   await watchStars(page);
-  await start(page, email, 'Vesto');
+  await startAtTimeline(page, email, 'Vesto');
   // It closes at 15:00 in Lima, which is 21:00 in Madrid.
   await giveMany(email, [{ ...closing('Aurora grant', '2027-03-06'), applicationWindow: { opens: null, closes: { date: '2027-03-06', time: '15:00', timeZone: 'America/Lima' } } }, closing('Ahead', '2027-03-12')], before);
   const techie = await startWithOwnClock('2027-03-06T19:59:57Z');
@@ -177,7 +170,7 @@ test('an Opportunity that passes while the Galaxy is open falls then, without a 
 test('what another device has already seen fall leaves an open Galaxy too, and does not fall again', async ({ page, browser }) => {
   const email = 'edwin@example.com';
   await watchStars(page);
-  await start(page, email, 'Edwin');
+  await startAtTimeline(page, email, 'Edwin');
   await giveMany(email, [{ ...closing('Aurora grant', '2027-03-06'), applicationWindow: { opens: null, closes: { date: '2027-03-06', time: '15:00', timeZone: 'America/Lima' } } }, closing('Ahead', '2027-03-12')], before);
   const techie = await startWithOwnClock('2027-03-06T19:59:51Z');
   try {
@@ -227,7 +220,7 @@ test.describe('on a phone, with less motion', () => {
   test('a line says how many have passed since the last visit, and touching the Black Hole opens the list', async ({ page }) => {
     const email = 'vera.black@example.com';
     await watchStars(page);
-    await start(page, email, 'Vera Black');
+    await startAtTimeline(page, email, 'Vera Black');
     await giveMany(email, [closing('Aurora grant', '2027-03-04'), closing('Night bursary', '2027-03-05'), closing('Long ago', '2027-02-10'), closing('Ahead', '2027-03-12')], before);
     await visitedOn(email, new Date('2027-03-01T10:00:00Z'));
 
@@ -247,7 +240,7 @@ test.describe('on a phone, with less motion', () => {
 });
 
 test('adding, and what has passed, open over the Galaxy and lead back to it', async ({ page }) => {
-  await start(page, 'chandra@example.com', 'Chandra');
+  await startAtTimeline(page, 'chandra@example.com', 'Chandra');
   const list = page.getByRole('dialog', { name: 'What has passed' });
   const details = page.getByRole('dialog', { name: 'Details' });
   const galaxy = page.getByRole('heading', { name: 'Galaxy', level: 1, includeHidden: true });

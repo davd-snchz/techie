@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signUp } from './account';
+import { startAtTimeline } from './account';
 import { atRest, listenToCanvas, ringDrawn, shapesDrawn, stopTheTurn, timesDrawn, wordsDrawn } from './canvas';
 import { visitorAt } from './known-proxy';
 import { giveMany } from './many';
@@ -24,9 +24,7 @@ type Given = Parameters<typeof giveMany>[1];
 /** Leaves the page at the Timeline of a new account. */
 async function signUpWith(page: Page, email: string, publicName: string, given: Given, added?: Date) {
   await listenToCanvas(page);
-  await page.goto('/sign-in');
-  await signUp(page, email, publicName);
-  await expect(page.getByRole('heading', { name: 'Timeline', level: 1 })).toBeAttached();
+  await startAtTimeline(page, email, publicName);
   await giveMany(email, given, added);
 }
 

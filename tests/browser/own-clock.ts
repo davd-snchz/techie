@@ -1,5 +1,6 @@
 import { fork } from 'node:child_process';
 import { createServer } from 'node:net';
+import { testDatabaseUrl } from './database';
 
 /**
  * The same Techie, over the same data and for the same sessions, with a clock of its own that the test can move. The
@@ -14,7 +15,7 @@ export async function startWithOwnClock(now: string) {
       ...process.env,
       PORT: String(port),
       TECHIE_NOW: now,
-      DATABASE_URL: `postgres://test:test@localhost:${process.env.POSTGRES_TEST_PORT}/test`,
+      DATABASE_URL: testDatabaseUrl(),
       AUTH_SECRET: 'only-for-the-browser-tests-and-long-enough',
       PUBLIC_URL: url,
       // It sends none.

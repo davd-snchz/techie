@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import tokens from '../../brand/tokens.json' with { type: 'json' };
-import { signUp } from './account';
+import { startAtTimeline } from './account';
 import { atRest, listenToCanvas, pixelsOf, stopTheTurn, timesDrawn, wordsDrawn } from './canvas';
 import { rgb } from './colour';
 import { visitorAt } from './known-proxy';
@@ -29,9 +29,7 @@ async function add(page: Page, title: string, dates: Dates, category?: string) {
 /** Leaves the page at the Timeline of a new account. */
 async function start(page: Page, email: string, publicName: string) {
   await listenToCanvas(page);
-  await page.goto('/sign-in');
-  await signUp(page, email, publicName);
-  await expect(page.getByRole('heading', { name: 'Timeline', level: 1 })).toBeAttached();
+  await startAtTimeline(page, email, publicName);
 }
 
 const openGalaxy = async (page: Page) => {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import tokens from '../../brand/tokens.json' with { type: 'json' };
-import { signUp } from './account';
+import { startAtTimeline } from './account';
 import { atRest, listenToCanvas, pixelsOf, placeOf, stopTheTurn, timesDrawn, wordsDrawn } from './canvas';
 import { rgb } from './colour';
 import { visitorAt } from './known-proxy';
@@ -30,9 +30,7 @@ const opportunities = [
 /** Leaves the page at the Galaxy of a new account that has them. */
 async function start(page: Page, email: string, publicName: string) {
   await listenToCanvas(page);
-  await page.goto('/sign-in');
-  await signUp(page, email, publicName);
-  await expect(page.getByRole('heading', { name: 'Timeline', level: 1 })).toBeAttached();
+  await startAtTimeline(page, email, publicName);
   await giveMany(email, opportunities);
   await page.goto('/galaxy');
   await expect(page.getByRole('heading', { name: 'Galaxy', level: 1 })).toBeAttached();
