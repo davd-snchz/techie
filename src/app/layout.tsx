@@ -7,11 +7,12 @@ import { surfaceOf } from '@/rules/day-or-night';
 import './fonts.css';
 import './globals.css';
 import { currentPerson } from './person';
+import { described } from './preview';
 import { TimeZoneOffer } from './time-zone-offer';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('FirstPage');
-  return { title: 'Techie', description: t('purpose'), icons: { icon: markDay.src } };
+  return { ...(await described({ language: await getLocale(), title: 'Techie', description: t('purpose') })), icons: { icon: markDay.src } };
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

@@ -8,6 +8,7 @@ import { publicUrl } from '@/public-url';
 import { landingPath, languages, type Language } from '@/rules/language';
 import { signInPath } from '@/rules/return-path';
 import { currentPerson } from '../person';
+import { described } from '../preview';
 import { Shell } from '../shell';
 import { ButtonLink } from '../ui/button-link';
 import { ExampleTimeline } from './example-timeline';
@@ -31,9 +32,9 @@ export async function LandingAt({ language }: { language: Language }) {
 export async function landingMetadata(language: Language): Promise<Metadata> {
   const t = await getTranslations({ locale: language, namespace: 'FirstPage' });
   const at = (path: string) => publicUrl() + path;
+  const title = `Techie · ${t.markup('line', { then: (words) => words, end: (words) => words })}`;
   return {
-    title: `Techie · ${t.markup('line', { then: (words) => words, end: (words) => words })}`,
-    description: t('purpose'),
+    ...(await described({ language, title, description: t('purpose'), path: landingPath(language) })),
     alternates: {
       canonical: at(landingPath(language)),
       languages: { ...Object.fromEntries(languages.map((one) => [one, at(landingPath(one))])), 'x-default': at('/') },

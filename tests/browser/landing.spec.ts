@@ -3,6 +3,7 @@ import tokens from '../../brand/tokens.json' with { type: 'json' };
 import { signUp } from './account';
 import { rgb } from './colour';
 import { visitorAt } from './known-proxy';
+import { imageAt, previewOf } from './preview';
 
 const red = rgb(tokens.color.edge.$value);
 const inMadrid = { locale: 'en-GB', timezoneId: 'Europe/Madrid' };
@@ -178,6 +179,34 @@ test('search engines find each language at its own address', async ({ request, b
   const { status, headers } = await request.get('/', { headers: { 'accept-language': 'es' }, maxRedirects: 0 }).then((answer) => ({ status: answer.status(), headers: answer.headers() }));
   expect([status, headers.location]).toEqual([307, '/es']);
   expect((await request.get('/fr')).status()).toBe(404);
+});
+
+test('a shared link has a preview in the language of its address, or of whoever asks if it has none', async ({ request, baseURL }) => {
+  const images = new Set<string>();
+  for (const [language, { line, alt, feed }] of Object.entries({
+    en: { line: words.en.line, alt: /Stars around a Black Hole/, feed: /others hear about it in time/ },
+    es: { line: words.es.line, alt: /Estrellas alrededor de un Agujero negro/, feed: /otros se enterarán a tiempo/ },
+  })) {
+    const { says } = await previewOf(request, `/${language}`, 'fr');
+    expect(says).toMatchObject({ 'og:title': `Techie · ${line}`, 'og:url': `${baseURL}/${language}`, 'og:locale': language, 'og:site_name': 'Techie', 'og:type': 'website', 'twitter:card': 'summary_large_image' });
+    expect(says['og:image:alt']).toMatch(alt);
+    expect([says['og:image:width'], says['og:image:height']]).toEqual(['1200', '630']);
+    // Whoever shows it asks for it from outside, so its address is whole.
+    const image = says['og:image']!;
+    expect(image).toMatch(new RegExp(`^${baseURL}/`));
+    const { bytes, ...file } = await imageAt(request, image);
+    expect(file).toEqual({ status: 200, type: 'image/png', format: 'PNG', width: 1200, height: 630 });
+    // Some programs leave out the ones that weigh more.
+    expect(bytes).toBeLessThan(300_000);
+    images.add(image);
+
+    const { says: ofTheFeed } = await previewOf(request, '/feed?order=most-voted', language);
+    expect(ofTheFeed).toMatchObject({ 'og:title': 'Feed · Techie', 'og:url': `${baseURL}/feed`, 'og:image': image });
+    expect(ofTheFeed['og:description']).toMatch(feed);
+    const { says: ofAnother } = await previewOf(request, '/privacy', language);
+    expect(ofAnother).toMatchObject({ 'og:title': 'Techie', 'og:image': image });
+  }
+  expect(images.size).toBe(2);
 });
 
 test('a visitor who opens the landing in another language goes on in it, and can change it', async ({ page }) => {
