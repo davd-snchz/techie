@@ -106,6 +106,10 @@ is feminine in Spanish: "la Timeline".
 | My Posts, with none | You have not published anything yet. | Todavía no has publicado nada. |
 | My Posts, over those that have passed | They are no longer in the Feed. Correct the date of one and it comes back. | Ya no están en el Feed. Corrige la fecha de una y volverá. |
 | A Post that was deleted, or never was | This Post does not exist. It was deleted, or the link is not complete. | Esta publicación no existe. Se eliminó, o el enlace no está completo. |
+| An Upvote that was not saved | That didn't save. Try again. | No se ha guardado. Prueba otra vez. |
+| An Upvote to a Post that has just passed | This Post has passed. It can no longer be upvoted. | Esta publicación ya pasó. Ya no se puede votar. |
+| An Upvote to a Post that has just been deleted | This Post no longer exists. | Esta publicación ya no existe. |
+| The order of the Feed | Newest, Most voted | Recientes, Más votadas |
 | A Post without a link | This Post has no link. | Esta publicación no tiene enlace. |
 | Error | That didn't save. Your text is still here, try again. | No se ha guardado. Tu texto sigue aquí, prueba otra vez. |
 
