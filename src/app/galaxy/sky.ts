@@ -1,6 +1,7 @@
 import { closer, hole, movedApart, periods, radiusOf, type Spot } from '@/rules/galaxy';
 import { isInside, type Box } from '@/rules/galaxy-names';
 import { longestThread, swing, type Pull } from '@/rules/galaxy-pull';
+import { atFirst, droppedBy, keepUp, startAgain, turnAgain, type Dropped } from '@/rules/galaxy-smooth';
 import { dragged, turnSpeed } from '@/rules/galaxy-turn';
 import { isPhone, starScale, unitOf, usualSlant, type View } from './camera';
 import { createFalls, type Fallen } from './falls';
@@ -17,7 +18,11 @@ type Options = {
   onFit: (days: number) => void;
   /** Whether pressing the Black Hole does something. */
   opensHole: boolean;
+  /** Told of each frame that counts: how long after the one before it came, in milliseconds, and what is dropped. Only to measure it. */
+  onFrame?: OnFrame;
 };
+
+export type OnFrame = (milliseconds: number, dropped: readonly Dropped[]) => void;
 
 export type Sky = {
   /** The words that are not of any Star, or none when there is nothing to say, and what the Black Hole says. */
@@ -82,6 +87,8 @@ const chosen = { larger: 1.4, least: 20, leastOfOthers: 14 };
 const justBefore = 1;
 /** How many days fit, at most, for a date that is very far away. Everything is then next to the Black Hole. */
 const furthestAway = 100_000;
+/** Without its sharpness, the canvas has at most these pixels in each one of the page. The names are still read well. */
+const leastSharp = 1.5;
 /** How many times the heavy part is done, at most, to see how far away is enough. */
 const mostTries = 10;
 
@@ -102,7 +109,7 @@ const untouched: InSight = { zoomed: false, turnedWith: null };
  * The Galaxy on its canvas, over time. It holds where each Star is and where it is going, and it asks for a frame
  * only while something moves: at rest, in a hidden tab, and out of sight in a longer page, nothing runs.
  */
-export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole }: Options): Sky {
+export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole, onFrame: tell }: Options): Sky {
   const look = readLook(canvas);
   const painter = createPainter(canvas, look);
   const falls = createFalls(look);
@@ -156,6 +163,12 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole }: 
   let isInSight = true;
   let frame: number | null = null;
   let lastFrame: number | null = null;
+  /** Something has to be drawn in the next frame. */
+  let isDue = false;
+  /** The frame before, drawn or not, if they come one after another. */
+  let lastBeat: number | null = null;
+  let pace = atFirst;
+  const isDropped = (what: Dropped) => droppedBy(pace).includes(what);
 
   /** How much a Star takes in the disc for what it reaches. The disc leans, and what is one behind the other looks closer than it is. */
   const reachInDisc = () => starScale(view) / unitOf(view) / Math.cos(usualSlant(view.width));
@@ -189,7 +202,7 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole }: 
   const floatingAt = ({ star, date, reach }: Moving, push: number, days: number): Floating => ({ star, date, reach, radius: radiusOf(date.daysLeft, days) + push });
   const nowAt = (each: Moving): Floating => ({ ...floatingAt(each, each.push, daysThatFit), pulled: each.pull });
 
-  const turnsByItself = () => minutesPerTurn !== null && !still();
+  const turnsByItself = () => minutesPerTurn !== null && !still() && !isDropped('turn');
 
   /** The zoom that is asked for or, if an Opportunity cannot be seen with it, just far enough: all its dates if it is the one that is selected, or only its Star. */
   function daysNeeded(own: number, id: string, whole: boolean): number {
@@ -270,7 +283,7 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole }: 
       speed = 0;
       return false;
     }
-    const goal = minutesPerTurn === null ? 0 : turnSpeed(minutesPerTurn, !!(selected || held || seen?.pointed || starFocused()));
+    const goal = minutesPerTurn === null || isDropped('turn') ? 0 : turnSpeed(minutesPerTurn, !!(selected || held || seen?.pointed || starFocused()));
     speed += (goal - speed) * (1 - Math.exp(-seconds * calming));
     if (goal === 0 && speed < stopped) speed = 0;
     view = { ...view, turned: view.turned + speed * seconds };
@@ -292,7 +305,7 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole }: 
     const { home } = tied[index] ?? {};
     const hand = held?.pulled && fromCentre(held.pulled.spot);
     const to = home && hand && { x: hand.x - held!.pulled!.grip.x - home.x, y: hand.y - held!.pulled!.grip.y - home.y };
-    const pulls = swing(tied, to ? { index, to } : null, seconds, longestThread * starScale(view));
+    const pulls = swing(tied, to ? { index, to } : null, seconds, longestThread * starScale(view), !isDropped('collisions'));
     // One that has gone out of the Galaxy with the zoom has no thread to come back on.
     for (const each of moving()) each.pull = null;
     stars.forEach((each, index) => (each.pull = pulls[index]!));
@@ -351,11 +364,30 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole }: 
 
   function onFrame(time: number) {
     frame = null;
-    const falling = fall(time);
-    const moves = advance(time) || falling;
-    lastFrame = moves ? time : null;
-    draw();
-    if (moves) wake();
+    if (lastBeat !== null) followPace(time - lastBeat);
+    if (isDue) {
+      isDue = false;
+      const falling = fall(time);
+      const moves = advance(time) || falling;
+      lastFrame = moves ? time : null;
+      draw();
+      if (moves) wake();
+    }
+    // A hand that turns it may stop at any moment, so the frames go on, with nothing drawn, to know how long each one takes.
+    if (dragging) ask();
+    lastBeat = frame === null ? null : time;
+  }
+
+  /** Drops something if it cannot keep up. While the page is loading, it is slow for other reasons. */
+  function followPace(milliseconds: number) {
+    const before = pace;
+    pace = document.readyState === 'complete' ? keepUp(pace, milliseconds) : startAgain(pace);
+    if (pace.settling <= 0) tell?.(milliseconds, droppedBy(pace));
+    if (pace.dropped === before.dropped) return;
+    if (isDropped('sharpness') && density > leastSharp) {
+      sharpen();
+      isDue = true;
+    }
   }
 
   /** Moves on the Stars that fall, and says whether there are more. */
@@ -366,6 +398,11 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole }: 
   }
 
   function wake() {
+    isDue = true;
+    ask();
+  }
+
+  function ask() {
     if (!isClosed && isSeenNow() && frame === null) frame = requestAnimationFrame(onFrame);
   }
 
@@ -374,14 +411,20 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole }: 
   function onVisibility() {
     if (isSeenNow()) return wake();
     if (frame !== null) cancelAnimationFrame(frame);
-    frame = lastFrame = null;
+    frame = lastFrame = lastBeat = null;
+    pace = startAgain(pace);
+  }
+
+  /** Gives the canvas its pixels, which empties it. */
+  function sharpen() {
+    density = isDropped('sharpness') ? Math.min(leastSharp, window.devicePixelRatio) : window.devicePixelRatio;
+    canvas.width = Math.round(canvas.clientWidth * density);
+    canvas.height = Math.round(canvas.clientHeight * density);
   }
 
   function resize() {
     const { clientWidth: width, clientHeight: height } = canvas;
-    density = window.devicePixelRatio;
-    canvas.width = Math.round(width * density);
-    canvas.height = Math.round(height * density);
+    sharpen();
     apart.clear();
     if (isPhone({ width }) !== isPhone(view)) leaned = false;
     view = { ...view, width, height, slant: leaned ? view.slant : usualSlant(width) };
@@ -449,6 +492,7 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole }: 
 
   return {
     set(options) {
+      if (minutesPerTurn === null && options.minutesPerTurn !== null) pace = turnAgain(pace);
       ({ minutesPerTurn, lines } = options);
       wake();
     },
