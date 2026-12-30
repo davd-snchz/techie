@@ -7,6 +7,8 @@ home=/var/lib/postgresql
 settings=$home/settings
 # With it, /tmp/copied says when the last good copy of this container ended. The health of the service looks at it.
 copied=/tmp/copied
+# What `alerts` looks at, to tell David.
+signs=/signs
 # What marks a copy that `deploy` or a person asked for, such as the one before a migration. The next hourly one
 # would take its place otherwise.
 asked_for=asked-for
@@ -74,13 +76,15 @@ every_hour() {
   # What a computer that was turned off suddenly left half done.
   find "$home" -maxdepth 1 -name 'work.*' -mmin +1440 -exec rm -rf {} +
   while :; do
+    [[ ! -f $home/rehearsed ]] || cp -p "$home/rehearsed" "$signs/rehearsed"
     # In a process of its own, so that the first error stops it.
     if backup hour; then
-      touch "$copied"
+      touch "$copied" "$signs/copied"
       say "$(date -u +%FT%TZ) Copied."
       next=$(($(date +%s) + 3600))
     else
       say "$(date -u +%FT%TZ) THE BACKUP FAILED. It is tried again in 10 minutes."
+      touch "$signs/copy-failed"
       next=$(($(date +%s) + 600))
     fi
     # Looking at the clock, because a computer that sleeps does not count that time.
@@ -133,8 +137,8 @@ rehearse() {
   createdb --maintenance-db postgres techie
   restore_database || fail 'THE REHEARSAL FAILED: the database of the copy cannot be restored.'
   say "It has $(what_is_in_it), and version $(cat "$work/settings/.version" 2> /dev/null || echo unknown)."
-  # When the last good rehearsal was, for whatever watches that the next one is not late.
-  touch "$home/rehearsed"
+  # When the last good rehearsal was, because `alerts` tells when the next one is late.
+  touch "$home/rehearsed" "$signs/rehearsed"
   say 'THE REHEARSAL WORKED.'
 }
 

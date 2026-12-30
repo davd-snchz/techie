@@ -54,11 +54,22 @@ else
   [[ $values == 0 ]] || fail 'There are values of BACKUP_ in .env, but no `backup` in COMPOSE_PROFILES. Nothing has changed.'
   backups=
 fi
+alerts_url=$(compose "$version" config --environment | grep -E '^ALERTS_URL=.' || true)
+if grep -qx alerts <<< "$services"; then
+  [[ $alerts_url ]] || fail 'COMPOSE_PROFILES asks for alerts, but ALERTS_URL is missing in .env. Nothing has changed.'
+  alerts=yes
+else
+  [[ ! $alerts_url ]] || fail 'There is an ALERTS_URL in .env, but no `alerts` in COMPOSE_PROFILES. Nothing has changed.'
+  alerts=
+fi
 
 say "Downloading $version"
 compose "$version" pull app || fail 'It could not be downloaded. Nothing has changed.'
 if [[ $backups ]]; then
   compose "$version" build --quiet backup || fail 'What makes the backups could not be prepared. Nothing has changed.'
+fi
+if [[ $alerts ]]; then
+  compose "$version" build --quiet alerts || fail 'What sends the alerts could not be prepared. Nothing has changed.'
 fi
 compose "$version" up --detach --wait --wait-timeout 60 db || fail 'The database does not answer.'
 
@@ -105,7 +116,20 @@ else
   compose "$version" --profile backup rm --stop --force backup > /dev/null 2>&1 ||
     problems+=('the copies of before may go on: docker compose --profile backup ps')
 fi
+if [[ $alerts ]]; then
+  # A new one each time, so that it has the values of today.
+  { compose "$version" up --detach --no-deps --force-recreate --wait --wait-timeout 60 alerts &&
+    compose "$version" --progress quiet run --rm --no-deps -T alerts reach < /dev/null; } ||
+    problems+=('the alerts do not leave: docker compose logs alerts')
+else
+  compose "$version" --profile alerts rm --stop --force alerts > /dev/null 2>&1 ||
+    problems+=('the alerts of before may go on: docker compose --profile alerts ps')
+fi
+# How long the logs stay is a setting of the computer, not of Docker.
+logs_kept=$(systemd-analyze cat-config systemd/journald.conf 2> /dev/null | sed -n 's/^MaxRetentionSec=//p' | tail -n 1)
 
 say "$version is running."
+[[ $logs_kept ]] || say 'THE LOGS ARE NEVER DELETED FOR BEING OLD. README.md says how to keep them 14 days.'
+[[ $alerts ]] || say 'THERE ARE NO ALERTS: nobody will tell you if Techie stops working. README.md says how to have them.'
 [[ $backups ]] || say 'THERE ARE NO BACKUPS: losing this computer would lose the data of everyone. README.md says how to have them.'
 ((${#problems[@]} == 0)) || fail "$(printf 'But %s\n' "${problems[@]}")"
