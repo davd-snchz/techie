@@ -622,5 +622,14 @@
     },
     "tooMany": "You have already reported {most} Posts in the last 24 hours, and that is the most you can. Try again later.",
     "notSent": "That didn't get sent. Your text is still here, try again."
+  },
+  "Notices": {
+    "deleted": {
+      "spam": "We deleted your Post “{title}”. Reason: spam.",
+      "misleading": "We deleted your Post “{title}”. Reason: misleading or fraudulent.",
+      "offensive": "We deleted your Post “{title}”. Reason: offensive.",
+      "other": "We deleted your Post “{title}”. The reason:"
+    },
+    "understood": "Understood"
   }
 }
