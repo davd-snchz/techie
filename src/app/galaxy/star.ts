@@ -23,5 +23,8 @@ export type Star = Shown &
     others: StarDate[];
   };
 
+/** What has the keyboard: an Opportunity, by its `id`, or the Black Hole. */
+export type Focused = { id: string } | 'hole';
+
 /** Its dates still ahead, first the Next Date. */
 export const datesIn = (star: Star): StarDate[] => [star, ...star.others];

@@ -227,6 +227,16 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
     }
   }
 
+  /** It is round, because no Star is. */
+  function paintFocus({ x, y, reach }: NonNullable<Scene['focused']>) {
+    const { width, offset } = look.focus;
+    pen.beginPath();
+    pen.arc(x, y, reach + offset + width / 2, 0, 2 * Math.PI);
+    pen.lineWidth = width;
+    pen.strokeStyle = colours.focus;
+    pen.stroke();
+  }
+
   function paintName({ star, box, clear, quiet }: Scene['names'][number]) {
     // Over a Star its words can be read, and as much of the Star as possible is seen.
     const put = clear ? writeClear : write;
@@ -300,6 +310,7 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
       }
       // Only for a moment, so it is no trouble for the words.
       for (const star of scene.falling) paintFalling(star);
+      if (scene.focused) paintFocus(scene.focused);
       if (scene.snippet) paintSnippet(scene.snippet);
       if (scene.passed) paintPassed(scene.passed);
     },

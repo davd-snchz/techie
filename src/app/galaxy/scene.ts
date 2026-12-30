@@ -3,7 +3,7 @@ import { isInside, overlap, placeNames, widened, type Box, type Side } from '@/r
 import { alongTheArm, starsOf, type Along } from '@/rules/galaxy-thread';
 import type { DateName } from '@/rules/next-date';
 import { lookAt, starScale, unitOf, type Seen, type View } from './camera';
-import { datesIn, type Star, type StarDate } from './star';
+import { datesIn, type Focused, type Star, type StarDate } from './star';
 
 /** The words of the Galaxy that are not of any Star. */
 export type Signs = { arms: Record<Arm, string>; distances: { days: number; words: string }[] };
@@ -47,10 +47,14 @@ export type Scene = {
   check: Spot | null;
   /** The Star under the pointer. */
   pointed: StarSeen | null;
-  /** What it says. The Next Date of the one that is selected has a whole panel, and says nothing here. */
+  /** Whether the pointer is over the Black Hole. */
+  overHole: boolean;
+  /** What has the ring of the focus around it, and how far it reaches. */
+  focused: (Spot & { reach: number }) | null;
+  /** What the Star under the pointer says or, without any, the one that is focused. The Next Date of the one that is selected has a whole panel, and says nothing here. */
   snippet: { star: Star; date: StarDate; side: Side; box: Box } | null;
   falling: (Spot & Pick<Falling, 'date' | 'reach' | 'long' | 'wide'>)[];
-  /** What the Black Hole says while it is under the pointer. */
+  /** What the Black Hole says while it is under the pointer, or is focused. */
   passed: { words: string; side: Side; box: Box } | null;
   signs: Sign[];
 };
@@ -85,6 +89,8 @@ type Given = {
   passed: string;
   /** Where the mouse is. */
   pointer: Spot | null;
+  /** What has the keyboard. It speaks when the mouse is over nothing. */
+  focused: Focused | null;
   /** The Star that the mouse holds. It speaks, wherever the mouse is. */
   held: StarKey | null;
   /** Whether the curves of the Arms are drawn. */
@@ -100,7 +106,7 @@ type Given = {
 };
 
 /** Works out what is seen. It draws nothing, and remembers nothing. */
-export function compose({ view, daysThatFit, floating, selected, falling, passed, pointer, held, lines, turns, signs, measure, covered, before }: Given): Scene {
+export function compose({ view, daysThatFit, floating, selected, falling, passed, pointer, focused, held, lines, turns, signs, measure, covered, before }: Given): Scene {
   const unit = unitOf(view);
   const spare = turns ? spareWhileItTurns : 0;
   const screen = screenOf(view);
@@ -127,8 +133,10 @@ export function compose({ view, daysThatFit, floating, selected, falling, passed
   const inHand = there.find(isHeld);
   const inHole = !inHand && !!pointer && isInHole({ hole: holeReach, stars: there }, pointer);
   const pointed = inHand ?? (pointer && !inHole ? pointedAt(there, pointer) : null);
-  if (pointed) pointed.quiet = false;
-  const speaks = pointed && !(pointed.isChosen && isNext(pointed)) ? pointed : null;
+  const starFocused = there.find((one) => isFocused(one, focused)) ?? null;
+  const looked = pointed ?? (inHole ? null : starFocused);
+  for (const one of [looked, starFocused]) if (one) one.quiet = false;
+  const speaks = looked && !(looked.isChosen && isNext(looked)) ? looked : null;
 
   const chosen = seen.find(isSelected);
   const check = chosen?.isThere && chosen.star.status === 'applied' ? besideStar(chosen) : null;
@@ -157,7 +165,7 @@ export function compose({ view, daysThatFit, floating, selected, falling, passed
   });
   const names = placedNames.map(({ pulled, ...name }) => ({ ...name, box: movedBy(name.box, pulled) }));
 
-  const holeSnippet = inHole ? passedSnippet(passed, { screen, closed, measure, before, holeReach, taken: [...starBoxes, ...names.map(({ box }) => box)] }) : null;
+  const holeSnippet = inHole || (focused === 'hole' && !pointed) ? passedSnippet(passed, { screen, closed, measure, before, holeReach, taken: [...starBoxes, ...names.map(({ box }) => box)] }) : null;
 
   return {
     arms: lines ? arms.map((arm) => curve(arm, view)) : [],
@@ -174,6 +182,8 @@ export function compose({ view, daysThatFit, floating, selected, falling, passed
     names: names.filter(({ star }) => !(speaks && isNext(speaks) && star.id === speaks.star.id)),
     check,
     pointed,
+    overHole: inHole,
+    focused: focused === 'hole' ? { x: 0, y: 0, reach: holeReach } : starFocused,
     snippet: speaks && snippetOf(speaks, { screen, closed, measure, before }),
     falling: falling.map(({ arm, radius, reach, ...one }) => {
       const spot = lookAt(spotOn(arm, radius), view);
@@ -192,6 +202,10 @@ export function homeOf({ star, radius, reach }: Pick<Floating, 'star' | 'radius'
 
 /** Further than this there is nothing. */
 export const isWithinTheArms = ({ radius }: Pick<Floating, 'radius'>): boolean => radius <= reachOfArms;
+
+/** It is the Star of its Next Date that has the focus, also when the others appear. */
+const isFocused = ({ star, date }: { star: Star; date: StarDate }, focused: Focused | null) =>
+  focused !== null && focused !== 'hole' && star.id === focused.id && isNext({ star, date });
 
 const isNext = ({ star, date }: { star: Star; date: StarDate }) => star.name === date.name;
 
@@ -278,19 +292,21 @@ function joined(star: Star, stars: readonly Floating[], view: View, { daysThatFi
   });
 }
 
+type Sight = Pick<Given, 'view' | 'daysThatFit' | 'covered'>;
+
 /** Whether every date of an Opportunity is on the screen, with nothing over it. */
-export function areSeen(stars: readonly Floating[], { view, daysThatFit, covered }: Pick<Given, 'view' | 'daysThatFit' | 'covered'>): boolean {
+export function areSeen(stars: readonly Floating[], sight: Sight): boolean {
   const { star } = stars[0]!;
-  const radius = radiusIn(stars, daysThatFit);
-  const screen = screenOf(view);
-  const over = covered.map((box) => fromCentre(box, view));
-  return datesIn(star).every(({ name }) => {
-    if (radius(name) > reachOfArms) return false;
-    const spot = lookAt(spotOn(star.arm, radius(name)), view);
-    const reach = stars.find(({ date }) => date.name === name)?.reach ?? 0;
-    const box = around(spot, reach * starScale(view) * spot.scale);
-    return isInside(box, screen) && !over.some((other) => overlap(box, other));
-  });
+  const radius = radiusIn(stars, sight.daysThatFit);
+  return datesIn(star).every(({ name }) => isSeen({ star, radius: radius(name), reach: stars.find(({ date }) => date.name === name)?.reach ?? 0 }, sight));
+}
+
+/** Whether a Star is on the screen, with nothing over it. */
+export function isSeen(one: Pick<Floating, 'star' | 'radius' | 'reach'>, { view, covered }: Pick<Sight, 'view' | 'covered'>): boolean {
+  if (!isWithinTheArms(one)) return false;
+  const spot = homeOf(one, view);
+  const box = around(spot, spot.reach);
+  return isInside(box, screenOf(view)) && !covered.some((other) => overlap(box, fromCentre(other, view)));
 }
 
 /** What is seen of the disc, without what is next to the edge of the screen. */
