@@ -7,7 +7,7 @@ import type { Opportunity } from '@/operations/opportunities';
 import type { Person } from '@/operations/sign-in';
 import { isAhead } from '@/rules/post';
 import { OpportunityForm } from '../../(timeline)/opportunities/opportunity-form';
-import type { SamePost } from '../../(timeline)/opportunities/use-same-post';
+import { samePost, type SamePost } from '../../(timeline)/opportunities/same-post';
 import { DateZones } from '../../(timeline)/opportunities/zones';
 import { Layer } from '../../ui/layer';
 import { findSamePost, publishChosen } from '../actions';
@@ -25,7 +25,7 @@ export async function PublishPreview({ person, opportunity, under }: Props) {
   if (!isAhead(opportunity, moment, person.timeZone)) return <CannotBePublished under={under} why="passed" />;
   if (original) return <CannotBePublished under={under} why="copy" />;
   const same = await postWithLink(appDatabase(), person, opportunity.link, moment);
-  return <Preview person={person} opportunity={opportunity} under={under} now={moment} same={same && { id: same.id, title: same.title }} />;
+  return <Preview person={person} opportunity={opportunity} under={under} now={moment} same={same && samePost(same)} />;
 }
 
 function Preview({ person: { publicName, timeZone }, opportunity, under, now, same }: Props & { now: Date; same: SamePost | null }) {

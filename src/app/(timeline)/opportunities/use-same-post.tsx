@@ -1,11 +1,12 @@
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useId, useState } from 'react';
 import { comparableLink } from '@/rules/possible-duplicate';
+import { UpvoteButton, UpvoteProblem, useUpvote } from '../../feed/upvote';
 import type { FieldWarning } from '../../ui/field';
 import { Icon } from '../../ui/icons';
-
-/** A Post that already has the link of what someone is going to publish. */
-export type SamePost = { id: string; title: string };
+import type { SamePost } from './same-post';
+import styles from './use-same-post.module.css';
 
 export type SamePostSearch = {
   /** The one of the link that the form has at the start. */
@@ -41,20 +42,31 @@ export function useSamePost(link: string | null | undefined, startLink: string |
   return known.link === written ? known.post : null;
 }
 
-/** Said under the link, with the way to the other Post. */
+/** Said under the link, with the other Post. */
 export function useSamePostWarning(post: SamePost | null): FieldWarning[] {
   const t = useTranslations('OpportunityForm.warnings');
-  if (!post) return [];
-  return [
-    {
-      words: t('same-post'),
-      // In another tab, because leaving the form would lose what is written in it.
-      help: (
+  return post ? [{ words: t('same-post'), help: <OtherPost key={post.id} post={post} /> }] : [];
+}
+
+/** The way to it, and its Upvote. Whoever has this form open has an account, and it was not blocked. */
+function OtherPost({ post }: { post: SamePost }) {
+  const t = useTranslations('OpportunityForm.warnings');
+  const id = useId();
+  const upvote = useUpvote(post, usePathname());
+  return (
+    <>
+      <div className={styles.post}>
+        {/* In another tab, because leaving the form would lose what is written in it. */}
         <a href={`/feed/${post.id}`} target="_blank" aria-label={t('seePostApart', { title: post.title })}>
-          <span>{post.title}</span>
+          <span id={id}>{post.title}</span>
           <Icon name="open" />
         </a>
-      ),
-    },
-  ];
+        {/* The warnings are read out when they change, and a number that the person changes is not one of them. */}
+        <div aria-live="off">
+          <UpvoteButton post={post} upvote={upvote} hasAccount blocked={false} flat inForm describedBy={id} />
+        </div>
+      </div>
+      <UpvoteProblem upvote={upvote} />
+    </>
+  );
 }

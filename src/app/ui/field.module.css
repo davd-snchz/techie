@@ -80,8 +80,9 @@
 }
 
 /* What helps is under the words, and high enough to be touched. */
+/* A button deeper than that has its own look. */
 .warning a,
-.warning button {
+.warning > div > button {
   display: inline-flex;
   gap: var(--space-1);
   align-items: center;
@@ -93,6 +94,6 @@
 }
 
 .warning a:hover,
-.warning button:hover {
+.warning > div > button:hover {
   text-decoration-thickness: 2px;
 }

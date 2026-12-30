@@ -16,7 +16,7 @@ import { returnPath } from '@/rules/return-path';
 import { timeZoneOrUtc } from '@/rules/time-zone';
 import { draftIn } from '../(timeline)/opportunities/draft';
 import type { Refused } from '../(timeline)/opportunities/opportunity-form';
-import type { SamePost } from '../(timeline)/opportunities/use-same-post';
+import { samePost, type SamePost } from '../(timeline)/opportunities/same-post';
 import { currentPerson, personOrSignIn } from '../person';
 import { afterUpvote, signInToUpvote } from '../sign-in/arrive';
 import { step } from '../sign-in/steps';
@@ -33,7 +33,7 @@ export async function moreOfTheFeed(had: Had, browserTimeZone: string, search: F
 /** The Post that already has a link, to say so while someone writes theirs. */
 export async function findSamePost(link: string): Promise<SamePost | null> {
   const found = await postWithLink(appDatabase(), await personOrSignIn(), String(link), now());
-  return found && { id: found.id, title: found.title };
+  return found && samePost(found);
 }
 
 /** Publishes an Opportunity as its preview says and goes to the Feed, or says what prevents it. */

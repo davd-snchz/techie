@@ -215,6 +215,16 @@ test('from the Feed a person chooses an Opportunity or writes one, and is told t
   await form.getByLabel('Link').fill('http://example.com/aurora/');
   await expect(form.getByText('There is already a Post with this link.')).toHaveCount(2);
   await expect(form.getByRole('link', { name: 'See “<img' })).toHaveAttribute('href', new URL(postAddress).pathname);
+  // Its Upvote is there too, and pressing it neither publishes nor loses what is written.
+  const upvote = form.getByRole('button', { name: /^Upvote/ });
+  await expect(upvote).toHaveAccessibleDescription(sneaky);
+  await pressAndSave(page, upvote);
+  await expect(upvote).toHaveAttribute('aria-pressed', 'true');
+  await expect(upvote).toHaveText('Upvote 1');
+  await expect(form.getByLabel('Title', { exact: true })).toHaveValue('Aurora again');
+  await pressAndSave(page, upvote);
+  await expect(upvote).toHaveText('Upvote 0');
+  await expect(upvote).toHaveAttribute('aria-pressed', 'false');
   await form.getByLabel('Link').fill('');
   await expect(form.getByText('There is already a Post with this link.')).toHaveCount(0);
   await form.getByRole('button', { name: 'Publish', exact: true }).click();

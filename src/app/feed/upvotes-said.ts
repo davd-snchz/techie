@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import type { Post } from '@/operations/feed';
 import type { Upvotes } from '@/operations/upvotes';
+
+/** A Post as it arrived, with the Upvotes that it had then. */
+type Known = Upvotes & { id: string };
 
 /**
  * What the server said last on giving an Upvote or taking it back, only in this browser and until the page is loaded
@@ -8,12 +10,12 @@ import type { Upvotes } from '@/operations/upvotes';
  * had, from before the Upvote. A Post that arrives later already has it, and knows more.
  */
 const said = new Map<string, Upvotes & { order: number }>();
-const arrived = new WeakMap<Post, number>();
+const arrived = new WeakMap<Known, number>();
 const listeners = new Set<() => void>();
 let order = 0;
 
 /** The Upvotes of a Post by the last that is known of them. */
-export const useUpvotesOf = (post: Post): Upvotes =>
+export const useUpvotesOf = (post: Known): Upvotes =>
   useSyncExternalStore(
     subscribe,
     () => lastOf(post),
@@ -30,7 +32,7 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
-function lastOf(post: Post): Upvotes {
+function lastOf(post: Known): Upvotes {
   if (!arrived.has(post)) arrived.set(post, ++order);
   const last = said.get(post.id);
   return last && last.order > arrived.get(post)! ? last : post;

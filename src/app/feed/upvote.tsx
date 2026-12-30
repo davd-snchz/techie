@@ -1,6 +1,6 @@
 import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useOptimistic, useState } from 'react';
+import { startTransition, useOptimistic, useState } from 'react';
 import type { Post } from '@/operations/feed';
 import type { Upvotes } from '@/operations/upvotes';
 import { Problem } from '../ui/field';
@@ -19,8 +19,11 @@ export type Upvote = Upvotes & {
   refused: 'passed' | 'gone' | 'hidden' | 'blocked' | 'not-saved' | null;
 };
 
+/** What an Upvote needs to know of its Post. */
+export type Upvotable = Pick<Post, 'id' | 'mine' | 'upvotes' | 'upvoted'>;
+
 /** The Upvotes of a Post, with the one of whoever looks as they want it: if the server refuses, it goes back to how it was. `refusedBefore` is why it was not given on signing in. */
-export function useUpvote(post: Post, from: string, refusedBefore: Upvote['refused'] = null): Upvote {
+export function useUpvote(post: Upvotable, from: string, refusedBefore: Upvote['refused'] = null): Upvote {
   const router = useRouter();
   const known = useUpvotesOf(post);
   const [upvoted, want] = useOptimistic(known.upvoted);
@@ -45,7 +48,7 @@ export function useUpvote(post: Post, from: string, refusedBefore: Upvote['refus
 }
 
 type Props = {
-  post: Post;
+  post: Upvotable;
   upvote: Upvote;
   hasAccount: boolean;
   /** Whether whoever looks is blocked, and only sees the number. */
@@ -53,12 +56,14 @@ type Props = {
   passed?: boolean;
   /** In a single line, to go with other buttons. */
   flat?: boolean;
+  /** Whether it is inside a form of something else, which it neither sends nor changes. */
+  inForm?: boolean;
   /** The id of its title, where there are several. */
   describedBy?: string;
 };
 
 /** The button that upvotes a Post. On one's own, or while blocked, it is only the number, and without an account it leads to sign-in, and then gives it. */
-export function UpvoteButton({ post, upvote: { from, upvotes, upvoted, change }, hasAccount, blocked, passed = false, flat = false, describedBy }: Props) {
+export function UpvoteButton({ post, upvote: { from, upvotes, upvoted, change }, hasAccount, blocked, passed = false, flat = false, inForm = false, describedBy }: Props) {
   const t = useTranslations('Upvote');
   const look = `${styles.upvote} ${flat ? styles.flat : ''}`;
   if (post.mine || blocked) return <UpvoteCount upvotes={upvotes} className={look} />;
@@ -81,11 +86,17 @@ export function UpvoteButton({ post, upvote: { from, upvotes, upvoted, change },
       </form>
     );
   }
-  return (
-    <form action={change}>
-      <button className={`${look} ${styles.button}`} aria-pressed={upvoted} aria-describedby={describedBy} disabled={passed}>
+  const button = { className: `${look} ${styles.button}`, 'aria-pressed': upvoted, 'aria-describedby': describedBy, disabled: passed };
+  if (inForm) {
+    return (
+      <button {...button} type="button" onClick={() => startTransition(change)}>
         {words}
       </button>
+    );
+  }
+  return (
+    <form action={change}>
+      <button {...button}>{words}</button>
     </form>
   );
 }
