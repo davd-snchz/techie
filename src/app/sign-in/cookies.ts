@@ -50,10 +50,10 @@ export async function forgetAll(): Promise<void> {
   for (const kept of Object.keys(lasts) as Kept[]) await forget(kept);
 }
 
-/** The secret of this browser. It is made the first time it asks for a code. */
-export async function browserSecret(): Promise<string> {
-  const secret = (await read('browser')) || randomBytes(32).toString('base64url');
-  await keep('browser', secret);
+/** The secret of this browser that its codes belong to, or the one of what was pressed. It is made the first time. */
+export async function browserSecret(kept: 'browser' | 'asked' = 'browser'): Promise<string> {
+  const secret = (await read(kept)) || randomBytes(32).toString('base64url');
+  await keep(kept, secret);
   return secret;
 }
 

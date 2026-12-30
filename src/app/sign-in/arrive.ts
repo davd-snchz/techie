@@ -1,18 +1,16 @@
-import { randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { appAuth } from '@/auth/app';
 import { now } from '@/clock';
 import { askForUpvote, giveAskedUpvote } from '@/operations/asked-upvote';
 import { personAsking } from '@/operations/sign-in';
 import { takeTicket, withTicket } from '@/rules/return-path';
-import { forget, keep, read } from './cookies';
+import { browserSecret, forget, read } from './cookies';
 import { step } from './steps';
 
 /** Where someone without an account goes when they press Upvote: to sign in, with the ticket that gives it afterwards. */
 export async function signInToUpvote(postId: string, from: string): Promise<string> {
   // One for all that is pressed until someone signs in, so that each tab goes on with its own.
-  const browser = (await read('asked')) || randomBytes(32).toString('base64url');
-  await keep('asked', browser);
+  const browser = await browserSecret('asked');
   return step('email', withTicket(from, askForUpvote(appAuth(), { postId, browser, now: now() })));
 }
 
