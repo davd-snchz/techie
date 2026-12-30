@@ -22,6 +22,8 @@ type Props = {
   post: Post;
   now: Date;
   timeZone: string | null;
+  /** Whether whoever looks is blocked. If the Post is theirs, only they see it. */
+  blocked: boolean;
   /** What whoever looks has of it in their Timeline, and whether they have just added it. */
   copy: Copy | undefined;
   added: boolean;
@@ -31,32 +33,38 @@ type Props = {
 };
 
 /** All that a Post says. What depends on the zone of a visitor is written by their browser. */
-export function WholePost({ post, now, timeZone, copy, added, reported, justReported }: Props) {
+export function WholePost({ post, now, timeZone, blocked, copy, added, reported, justReported }: Props) {
   const t = useTranslations('Post');
   const words = useTranslations('Opportunity');
   const viewer = useViewer(now, timeZone);
   const stands = viewer && standingFor(post, viewer, copy);
   const upvote = useUpvote(post);
-  const button = { post, upvote, hasAccount: !!timeZone, passed: stands?.is === 'passed' };
+  const button = { post, upvote, hasAccount: !!timeZone, blocked, passed: stands?.is === 'passed' };
   const canAdd = !!copy || stands?.is === 'ahead';
   const { title, category, mode, place, description, link } = post;
 
   return (
     <main className={styles.post}>
-      {/* Once it has passed, its author only finds it among theirs. */}
-      {post.mine && stands?.is === 'passed' ? (
+      {/* Once it has passed, or while it is hidden, its author only finds it among theirs. */}
+      {post.mine && (blocked || stands?.is === 'passed') ? (
         <BackLink href="/feed/mine">{t('mine')}</BackLink>
       ) : (
         <BackLink href="/feed">{t('back')}</BackLink>
       )}
       {reported && justReported && <ReportedNotice />}
       {added && copy && <AddedNotice />}
+      {post.mine && blocked && (
+        <p className={styles.passed}>
+          <Icon name="block" />
+          {t('onlyYou')}
+        </p>
+      )}
       {stands?.is === 'passed' && (
         <p className={styles.passed}>
           <Icon name="date" />
           <span>
             {t('passed')}
-            {post.mine && ` ${t('comesBack')}`}
+            {post.mine && !blocked && ` ${t('comesBack')}`}
           </span>
         </p>
       )}
@@ -108,7 +116,7 @@ export function WholePost({ post, now, timeZone, copy, added, reported, justRepo
         </p>
       )}
       {post.mine ? (
-        <OwnPost post={post} />
+        <OwnPost post={post} canEdit={!blocked} />
       ) : (
         <div className={styles.ways}>
           <div className={canAdd ? styles.add : styles.upvote}>
@@ -117,7 +125,7 @@ export function WholePost({ post, now, timeZone, copy, added, reported, justRepo
               <UpvoteButton {...button} flat />
             </div>
           </div>
-          <PostMore reported={reported} report={`/feed/${post.id}/report`} atStart />
+          {(reported || !blocked) && <PostMore reported={reported} report={`/feed/${post.id}/report`} atStart />}
         </div>
       )}
     </main>

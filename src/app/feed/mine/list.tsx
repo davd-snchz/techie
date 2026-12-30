@@ -10,8 +10,8 @@ import { Byline } from '../post-words';
 import { standingFor, type Viewer } from '../viewer';
 import styles from './page.module.css';
 
-/** Posts of whoever looks, each one with the way to correct it. */
-export function MyPostList({ posts, viewer }: { posts: Post[]; viewer: Viewer }) {
+/** Posts of whoever looks, each one with the way to correct it, unless they are blocked. */
+export function MyPostList({ posts, viewer, canEdit = true }: { posts: Post[]; viewer: Viewer; canEdit?: boolean }) {
   const t = useTranslations('MyPosts');
   const language = useLocale();
   return (
@@ -39,10 +39,12 @@ export function MyPostList({ posts, viewer }: { posts: Post[]; viewer: Viewer })
               <Byline post={post} viewer={viewer} />
               <p className={styles.upvotes}>{t('upvotes', { upvotes: post.upvotes })}</p>
             </div>
-            <ButtonLink href={`/feed/${post.id}/edit`} prefetch={false} aria-describedby={`post-${post.id}`}>
-              <Icon name="edit" />
-              {t('edit')}
-            </ButtonLink>
+            {canEdit && (
+              <ButtonLink href={`/feed/${post.id}/edit`} prefetch={false} aria-describedby={`post-${post.id}`}>
+                <Icon name="edit" />
+                {t('edit')}
+              </ButtonLink>
+            )}
           </li>
         );
       })}

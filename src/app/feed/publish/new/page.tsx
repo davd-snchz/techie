@@ -10,10 +10,20 @@ import { personOrSignIn } from '../../../person';
 import { Layer } from '../../../ui/layer';
 import { findSamePost, publishWritten } from '../../actions';
 import { FeedView } from '../../feed-view';
+import { amBlocked } from '../../own-block';
+import { CannotBePublished } from '../preview';
 
 /** Writes an Opportunity to publish it. It enters the Timeline too, so its possible duplicates there are said. */
 export default async function PublishNewPage() {
   const person = await personOrSignIn();
+  if (await amBlocked()) {
+    return (
+      <>
+        <FeedView />
+        <CannotBePublished under="/feed" why="blocked" />
+      </>
+    );
+  }
   const others = await comparableOpportunities(appDatabase(), person);
   return (
     <>

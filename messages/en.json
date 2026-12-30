@@ -269,7 +269,7 @@
     "title": "Privacy",
     "controller": "{name} is the controller of your data in Techie. For anything about it, write to <email></email>.",
     "kept": "What we keep",
-    "account": "Your email, to send you codes, to tell you if it changes and to write before deleting an account that nobody uses. Your Public Name, when you last used Techie and when you last saw the Galaxy.",
+    "account": "Your email, to send you codes, to tell you if it changes and to write before deleting an account that nobody uses. Your Public Name, when you last used Techie and when you last saw the Galaxy. If the Administrator blocks your account, since when, and when you closed the notice.",
     "google": "If you sign in with Google, the number that identifies your Google account. We do not ask for your name or photo. Google knows that you sign in to Techie.",
     "settings": "What you choose in Settings: language, day or night, and time zones.",
     "opportunities": "Your Opportunities, with all that you or your AI write in them. If an AI adds or changes one, also its name and when, even after you disconnect it. If you add one from the Feed, also from which Post and when. If that Post is deleted, only that it came from the Feed and when. A duplicate also keeps that its words came from there.",
@@ -542,7 +542,8 @@
       "seePostApart": "See “{title}”, in another tab"
     },
     "publish": "Publish",
-    "tooManyPosts": "You have already published {atMost, plural, one {# Post} other {# Posts}} in the last 24 hours, and that is the most you can. Your text is still here, try again later."
+    "tooManyPosts": "You have already published {atMost, plural, one {# Post} other {# Posts}} in the last 24 hours, and that is the most you can. Your text is still here, try again later.",
+    "blocked": "Your account is blocked, so you cannot publish or edit Posts."
   },
   "Calendar": {
     "label": "Calendar",
@@ -634,7 +635,9 @@
     "editedOn": "edited on {day}",
     "comesBack": "Correct its date and it comes back.",
     "onlyThePost": "What you change here only changes the Post. Anyone will see that you edited it, and when.",
-    "timelineStays": "What you have in your Timeline stays."
+    "timelineStays": "What you have in your Timeline stays.",
+    "hidden": "This Post is not available",
+    "onlyYou": "Only you can see it while your account is blocked."
   },
   "Upvote": {
     "upvote": "Upvote",
@@ -642,7 +645,9 @@
     "refused": {
       "passed": "This Post has passed. It can no longer be upvoted.",
       "gone": "This Post no longer exists.",
-      "not-saved": "That didn't save. Try again."
+      "not-saved": "That didn't save. Try again.",
+      "hidden": "This Post is not available.",
+      "blocked": "Your account is blocked, so you cannot upvote."
     }
   },
   "Publish": {
@@ -655,7 +660,8 @@
     "title": "Publish in the Feed",
     "public": "Anyone will be able to see it, with your Public Name, {name}. What you change here only changes the Post.",
     "publicAndSaved": "Anyone will be able to see it, with your Public Name, {name}. It is saved in your Timeline too.",
-    "passed": "This Opportunity has passed, so it cannot be published."
+    "passed": "This Opportunity has passed, so it cannot be published.",
+    "blocked": "Your account is blocked, so you cannot publish or edit Posts."
   },
   "MyPosts": {
     "title": "My Posts",
@@ -666,7 +672,10 @@
     "passed": "Passed",
     "comeBack": "They are no longer in the Feed. Correct the date of one and it comes back.",
     "edit": "Edit",
-    "upvotes": "{upvotes, plural, one {# Upvote} other {# Upvotes}}"
+    "upvotes": "{upvotes, plural, one {# Upvote} other {# Upvotes}}",
+    "blocked": "Your account is blocked, so you cannot publish.",
+    "hidden": "Hidden",
+    "onlyYou": "Only you can see them while your account is blocked."
   },
   "DeleteQuestion": {
     "deleteThis": "Delete “{title}”?",
@@ -704,7 +713,8 @@
       "words-too-long": "It can have up to {most} characters."
     },
     "tooMany": "You have already reported {most} Posts in the last 24 hours, and that is the most you can. Try again later.",
-    "notSent": "That didn't get sent. Your text is still here, try again."
+    "notSent": "That didn't get sent. Your text is still here, try again.",
+    "blocked": "Your account is blocked, so you cannot report Posts."
   },
   "Notices": {
     "deleted": {
@@ -713,7 +723,9 @@
       "offensive": "We deleted your Post “{title}”. Reason: offensive.",
       "other": "We deleted your Post “{title}”. The reason:"
     },
-    "understood": "Understood"
+    "understood": "Understood",
+    "blocked": "We blocked your account.",
+    "whatItMeans": "Nobody else can see your Posts, and your Upvotes do not count. You cannot publish, edit Posts, upvote or report. Your Timeline is as it was, and you can still add Posts and delete yours."
   },
   "Reports": {
     "title": "Reports",
@@ -733,7 +745,15 @@
       "deleted": "Deleted. Its author will find the reason in My Posts.",
       "dismissed": "Dismissed. The Post stays as it is.",
       "changed": "Its author has edited this Post since you opened the list, so nothing has been done. Look at it again.",
-      "gone": "That Post no longer exists, so there was nothing left to do."
-    }
+      "gone": "That Post no longer exists, so there was nothing left to do.",
+      "blocked": "Blocked. Its Posts are hidden and its Upvotes do not count. You can undo it below.",
+      "unblocked": "Unblocked. Its Posts and its Upvotes are back.",
+      "administrator": "That account is also the Administrator, so it cannot be blocked.",
+      "accountGone": "That account no longer exists, so there was nothing left to do."
+    },
+    "block": "Block account",
+    "unblock": "Unblock",
+    "blockedAccounts": "Blocked accounts",
+    "blockedOn": "Blocked on {day} · {count, plural, =0 {no Posts} one {# hidden Post} other {# hidden Posts}}"
   }
 }

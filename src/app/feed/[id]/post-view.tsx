@@ -2,6 +2,7 @@ import { now } from '@/clock';
 import type { Post } from '@/operations/feed';
 import { currentPerson } from '../../person';
 import { Shell } from '../../shell';
+import { amBlocked } from '../own-block';
 import { ownCopies } from '../own-copies';
 import { ownReports } from '../report/own-reports';
 import { WholePost } from './whole-post';
@@ -24,6 +25,7 @@ export async function PostView({ post, added = false, justReported = false }: Pr
         post={post}
         now={now()}
         timeZone={person?.timeZone ?? null}
+        blocked={await amBlocked()}
         copy={copy}
         added={added}
         reported={reported}

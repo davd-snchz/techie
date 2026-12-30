@@ -34,8 +34,8 @@ import { useSamePost, useSamePostWarning, type SamePostSearch } from './use-same
 import { useWarningWords } from './warning-words';
 
 type FieldName = Exclude<Problem['field'], 'dates' | DateName>;
-/** What prevents saving: what is wrong in the form, or that no more can be published today. */
-export type Refused = Problem[] | { refused: 'too-many-posts'; atMost: number };
+/** What prevents saving: what is wrong in the form, that no more can be published today, or that the account is blocked in the Feed. */
+export type Refused = Problem[] | { refused: 'too-many-posts'; atMost: number } | { refused: 'blocked' };
 
 type Answer = { written: FormData; refused: Refused } | { written: FormData; failed: true };
 
@@ -71,7 +71,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
   /** What is wrong as the form is now. There is nothing until the person tries to save. */
   const [found, setFound] = useState<Problem[]>();
   const problems = found ?? (answer && 'refused' in answer && Array.isArray(answer.refused) ? answer.refused : []);
-  const tooMany = answer && 'refused' in answer && !Array.isArray(answer.refused) ? answer.refused : null;
+  const notAllowed = answer && 'refused' in answer && !Array.isArray(answer.refused) ? answer.refused : null;
   const start = answer ? fieldsIn(answer.written) : filledWith ? fieldsOf(filledWith) : () => undefined;
   const form = useRef<HTMLFormElement>(null);
   /** What the calendar draws. The fields keep what was written. */
@@ -226,7 +226,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
             {t(`problems.${code}`)}
           </Notice>
         ))}
-        {tooMany && <Notice>{t('tooManyPosts', { atMost: tooMany.atMost })}</Notice>}
+        {notAllowed && <Notice>{notAllowed.refused === 'blocked' ? t('blocked') : t('tooManyPosts', { atMost: notAllowed.atMost })}</Notice>}
         {answer && 'failed' in answer && problems.length === 0 && <Notice>{t('notSaved')}</Notice>}
         <Button main>{t(to)}</Button>
       </div>

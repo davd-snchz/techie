@@ -76,6 +76,8 @@ type Props = {
   reader: string | null;
   /** The one of the account. Without it, the one of the browser counts. */
   timeZone: string | null;
+  /** Whether they can neither upvote nor report. */
+  blocked: boolean;
   /** What they have in their Timeline of each Post, and the one that they have just added. */
   copies: Copies;
   added: string | null;
@@ -90,7 +92,7 @@ type Props = {
 };
 
 /** The Posts, as a list on a wide screen and as thin rows on a phone: the styles leave the one that fits. */
-export function PostList({ first, search, now, reader, timeZone, copies, added, reports, isBack, covered, nothing }: Props) {
+export function PostList({ first, search, now, reader, timeZone, blocked, copies, added, reports, isBack, covered, nothing }: Props) {
   const t = useTranslations('Feed');
   const viewer = useViewer(now, timeZone);
   const address = addressOfFeed(search);
@@ -152,6 +154,7 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
     post,
     viewer,
     hasAccount: !!timeZone,
+    blocked,
     copy: copies[post.id],
     preview: addressOfFeed(search, `/feed/add/${post.id}`),
     report: addressOfFeed(search, `/feed/report/${post.id}`),
@@ -181,7 +184,7 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
 
 type PostProps = { post: Post; viewer: Viewer | null; copy: Copy | undefined };
 /** `preview` is where it is added, and `report` where it is reported. */
-type ItemProps = PostProps & { hasAccount: boolean; preview: string; report: string; reported: boolean };
+type ItemProps = PostProps & { hasAccount: boolean; blocked: boolean; preview: string; report: string; reported: boolean };
 
 /** The Next Date of a Post of the list. None of them has passed. */
 function nextOf({ post, viewer, copy }: PostProps) {
@@ -189,7 +192,7 @@ function nextOf({ post, viewer, copy }: PostProps) {
   return stands?.is === 'ahead' ? stands.next : null;
 }
 
-function WidePost({ post, viewer, hasAccount, copy, preview, report, reported }: ItemProps) {
+function WidePost({ post, viewer, hasAccount, blocked, copy, preview, report, reported }: ItemProps) {
   const t = useTranslations('Feed');
   const language = useLocale();
   const id = useId();
@@ -198,7 +201,7 @@ function WidePost({ post, viewer, hasAccount, copy, preview, report, reported }:
   return (
     <article className={styles.wide}>
       <div className={styles.upvote}>
-        <UpvoteButton post={post} upvote={upvote} hasAccount={hasAccount} describedBy={id} />
+        <UpvoteButton post={post} upvote={upvote} hasAccount={hasAccount} blocked={blocked} describedBy={id} />
       </div>
       <h2 id={id} className={styles.title}>
         <Link href={`/feed/${post.id}`} prefetch={false}>
@@ -224,7 +227,7 @@ function WidePost({ post, viewer, hasAccount, copy, preview, report, reported }:
       ) : (
         <div className={styles.add}>
           <AddButton copy={copy} preview={preview} describedBy={id} />
-          <PostMore reported={reported} report={report} describedBy={id} />
+          {(reported || !blocked) && <PostMore reported={reported} report={report} describedBy={id} />}
         </div>
       )}
     </article>
@@ -234,7 +237,7 @@ function WidePost({ post, viewer, hasAccount, copy, preview, report, reported }:
 type RowProps = ItemProps & { isOpen: boolean; toggle: () => void };
 
 /** A thin row that opens in place. Only then it has the very large count. */
-function Row({ post, viewer, hasAccount, copy, preview, report, reported, isOpen, toggle }: RowProps) {
+function Row({ post, viewer, hasAccount, blocked, copy, preview, report, reported, isOpen, toggle }: RowProps) {
   const t = useTranslations('Feed');
   const add = useTranslations('AddPost');
   const id = useId();
@@ -265,7 +268,7 @@ function Row({ post, viewer, hasAccount, copy, preview, report, reported, isOpen
           <UpvoteProblem upvote={upvote} />
           <div className={styles.buttons}>
             {!post.mine && <AddButton main copy={copy} preview={preview} />}
-            {!post.mine && <UpvoteButton post={post} upvote={upvote} hasAccount={hasAccount} flat />}
+            {!post.mine && <UpvoteButton post={post} upvote={upvote} hasAccount={hasAccount} blocked={blocked} flat />}
             {post.link && (
               <ButtonLink href={post.link} rel={writtenByPeople}>
                 <Icon name="open" />
@@ -275,7 +278,7 @@ function Row({ post, viewer, hasAccount, copy, preview, report, reported, isOpen
             <ButtonLink href={`/feed/${post.id}`} prefetch={false}>
               {t('readAll')}
             </ButtonLink>
-            {!post.mine && <PostMore reported={reported} report={report} />}
+            {!post.mine && (reported || !blocked) && <PostMore reported={reported} report={report} />}
           </div>
         </div>
       )}

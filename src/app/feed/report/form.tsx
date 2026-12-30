@@ -18,7 +18,7 @@ type Props = {
   done: string;
 };
 
-type Answer = Extract<ReportAnswer, { is: 'wrong' | 'too-many' }> | { is: 'not-sent' } | null;
+type Answer = Extract<ReportAnswer, { is: 'wrong' | 'too-many' | 'blocked' }> | { is: 'not-sent' } | null;
 
 /** Asks for the reason, sends the Report and leaves the person where they were. */
 export function ReportForm({ id, seenEdits, under, done }: Props) {
@@ -29,7 +29,7 @@ export function ReportForm({ id, seenEdits, under, done }: Props) {
   async function send(_: Answer, form: FormData): Promise<Answer> {
     try {
       const sent = await sendReport(id, seenEdits, form);
-      if (sent.is === 'wrong' || sent.is === 'too-many') return sent;
+      if (sent.is === 'wrong' || sent.is === 'too-many' || sent.is === 'blocked') return sent;
       // If the action itself led there, it would go up to the top.
       router.push(sent.is === 'reported' ? done : `/feed/${id}`, { scroll: false });
       router.refresh();
@@ -45,6 +45,7 @@ export function ReportForm({ id, seenEdits, under, done }: Props) {
       <p>{t('anonymous')}</p>
       <ReasonFields label={t('why')} words={() => ({ label: t('anythingElse') })} problem={answer?.is === 'wrong' ? answer.problem : null} />
       {answer?.is === 'too-many' && <Problem>{t('tooMany', { most: answer.atMost })}</Problem>}
+      {answer?.is === 'blocked' && <Problem>{t('blocked')}</Problem>}
       {answer?.is === 'not-sent' && <Problem>{t('notSent')}</Problem>}
       <div className={styles.ways}>
         <Button main>{t('report')}</Button>

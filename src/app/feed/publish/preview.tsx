@@ -11,6 +11,7 @@ import type { SamePost } from '../../(timeline)/opportunities/use-same-post';
 import { DateZones } from '../../(timeline)/opportunities/zones';
 import { Layer } from '../../ui/layer';
 import { findSamePost, publishChosen } from '../actions';
+import { amBlocked } from '../own-block';
 
 type Props = { person: Person; opportunity: Opportunity; under: string };
 
@@ -19,7 +20,8 @@ export async function PublishPreview({ person, opportunity, under }: Props) {
   const moment = now();
   const already = (await postOf(appDatabase(), person, opportunity.id)) ?? (await originalOf(appDatabase(), person, opportunity, moment));
   if (already) redirect(`/feed/${already}`);
-  if (!isAhead(opportunity, moment, person.timeZone)) return <CannotBePublished under={under} />;
+  if (await amBlocked()) return <CannotBePublished under={under} why="blocked" />;
+  if (!isAhead(opportunity, moment, person.timeZone)) return <CannotBePublished under={under} why="passed" />;
   const same = await postWithLink(appDatabase(), person, opportunity.link, moment);
   return <Preview person={person} opportunity={opportunity} under={under} now={moment} same={same && { id: same.id, title: same.title }} />;
 }
@@ -42,11 +44,12 @@ function Preview({ person: { publicName, timeZone }, opportunity, under, now, sa
   );
 }
 
-function CannotBePublished({ under }: { under: string }) {
+/** Why it is not published: the Opportunity has passed, or the account is blocked. */
+export function CannotBePublished({ under, why }: { under: string; why: 'passed' | 'blocked' }) {
   const t = useTranslations('Publish');
   return (
     <Layer title={t('title')} under={under}>
-      <p>{t('passed')}</p>
+      <p>{t(why)}</p>
     </Layer>
   );
 }

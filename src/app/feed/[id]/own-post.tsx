@@ -8,16 +8,18 @@ import { Icon } from '../../ui/icons';
 import { removePost } from '../actions';
 import styles from './whole-post.module.css';
 
-/** What its author can do with a Post. */
-export function OwnPost({ post: { id, title } }: { post: Post }) {
+/** What its author can do with a Post. While they are blocked, only deleting it. */
+export function OwnPost({ post: { id, title }, canEdit }: { post: Post; canEdit: boolean }) {
   const t = useTranslations('Post');
   const question = useRef<HTMLDialogElement>(null);
   return (
     <div className={styles.own}>
-      <ButtonLink main href={`/feed/${id}/edit`} scroll={false}>
-        <Icon name="edit" />
-        {t('edit')}
-      </ButtonLink>
+      {canEdit && (
+        <ButtonLink main href={`/feed/${id}/edit`} scroll={false}>
+          <Icon name="edit" />
+          {t('edit')}
+        </ButtonLink>
+      )}
       <Button type="button" quiet onClick={() => question.current?.showModal()}>
         <Icon name="remove" />
         {t('delete')}

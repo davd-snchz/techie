@@ -8,6 +8,7 @@ import { monthToOpen } from '@/rules/calendar';
 import { calendarDay, dayInWords } from '@/rules/day';
 import { asksIfApplied, datesOf, eventAhead, standing } from '@/rules/next-date';
 import { isAhead } from '@/rules/post';
+import { amBlocked } from '../../../feed/own-block';
 import { Button } from '../../../ui/button';
 import { ButtonLink } from '../../../ui/button-link';
 import { Dates, Fact, Facts } from '../../../ui/facts';
@@ -30,21 +31,23 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
   const post = postId ? await openPost(appDatabase(), person, postId) : null;
   const moment = now();
   const originalId = await originalOf(appDatabase(), person, opportunity, moment);
+  const blocked = await amBlocked();
   return (
     <Details
       under={await viewAsked()}
       opportunity={opportunity}
       post={post}
       originalId={originalId}
+      blocked={blocked}
       now={moment}
       timeZone={person.timeZone}
     />
   );
 }
 
-type Props = { under: View; opportunity: Opportunity; post: Post | null; originalId: string | null; now: Date; timeZone: string };
+type Props = { under: View; opportunity: Opportunity; post: Post | null; originalId: string | null; blocked: boolean; now: Date; timeZone: string };
 
-function Details({ under, opportunity, post, originalId, now, timeZone }: Props) {
+function Details({ under, opportunity, post, originalId, blocked, now, timeZone }: Props) {
   const t = useTranslations('Opportunity');
   const { link, category, mode, place, description, addedByAi, editedByAi, fromFeed } = opportunity;
   const dates = datesOf(opportunity, now, timeZone);
@@ -59,9 +62,9 @@ function Details({ under, opportunity, post, originalId, now, timeZone }: Props)
         </ButtonLink>
         <More
           opportunity={opportunity}
-          post={post && { id: post.id, passed: !isAhead(post, now, timeZone) }}
+          post={post && { id: post.id, inTheFeed: !blocked && isAhead(post, now, timeZone) }}
           originalId={originalId}
-          canBePublished={isAhead(opportunity, now, timeZone)}
+          canBePublished={!blocked && isAhead(opportunity, now, timeZone)}
         />
       </div>
     </div>

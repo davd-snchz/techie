@@ -11,7 +11,8 @@ export type ReportAnswer =
   | { is: 'reported' }
   | { is: 'wrong'; problem: ReasonProblem }
   | { is: 'too-many'; atMost: number }
-  /** Its page says why: it no longer exists, or the person had already reported it. */
+  | { is: 'blocked' }
+  /** Its page says why: it no longer exists, it is hidden, or the person had already reported it. */
   | { is: 'not-reportable' };
 
 /** Reports a Post, or says what prevents it. Anyone can call it, with anything. */
@@ -22,6 +23,7 @@ export async function sendReport(id: string, seenEdits: number, form: FormData):
   switch (sent.is) {
     case 'reported':
     case 'wrong':
+    case 'blocked':
       return sent;
     case 'too-many':
       return { is: 'too-many', atMost: limits.reportsPerDay };

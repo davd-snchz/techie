@@ -13,8 +13,8 @@ import { removeOpportunity } from '../actions';
 
 type Props = {
   opportunity: Opportunity;
-  /** Its Post, if it has one, and whether it has left the Feed. */
-  post: { id: string; passed: boolean } | null;
+  /** Its Post, if it has one, and whether others find it in the Feed. */
+  post: { id: string; inTheFeed: boolean } | null;
   /** The Post that it is a copy of, while it is not worth publishing it again. */
   originalId: string | null;
   canBePublished: boolean;
@@ -62,7 +62,7 @@ export function More({ opportunity: { id, title }, post, originalId, canBePublis
         id={id}
         title={title}
         remove={removeOpportunity}
-        also={post ? t(post.passed ? 'passedPostStays' : 'postStays') : undefined}
+        also={post ? t(post.inTheFeed ? 'postStays' : 'passedPostStays') : undefined}
         onClose={() => opener.current?.focus()}
       />
     </>
