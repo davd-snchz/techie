@@ -4,7 +4,8 @@ import { notice, post, report } from '@/database/schema';
 import { readReport, type Reason, type ReasonDraft, type ReasonProblem } from '@/rules/report';
 import { isBlocked, notHidden } from './block';
 import type { Transaction } from './email-quota';
-import { aDayBefore, lockAccount } from './feed';
+import { aDayBefore } from './feed';
+import { lockAccount } from './lock-account';
 import type { Person } from './sign-in';
 
 export type ReportLimits = {

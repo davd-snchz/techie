@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, ne } from 'drizzle-orm';
 import type { Database } from '@/database/client';
-import { opportunity } from '@/database/schema';
+import { opportunity, post } from '@/database/schema';
 import {
   readChanges,
   readOpportunity,
@@ -16,6 +16,7 @@ import {
 import type { Comparable } from '@/rules/possible-duplicate';
 import { contentColumns, contentOf } from './content';
 import type { Transaction } from './email-quota';
+import { lockAccount } from './lock-account';
 import type { Person } from './sign-in';
 
 export type Opportunity = OpportunityContent & {
@@ -155,8 +156,13 @@ export async function duplicateOpportunity(
 
 /** Deletes an Opportunity of the person for good. Asking first is for whoever calls it. */
 export async function deleteOpportunity(database: Database, person: Person, id: string): Promise<'deleted' | 'not-found'> {
-  const deleted = await database.delete(opportunity).where(ownedBy(person, id)).returning({ id: opportunity.id });
-  return deleted.length > 0 ? 'deleted' : 'not-found';
+  return database.transaction(async (transaction) => {
+    // Postgres takes it away from its Post, which is locked first, in the same order as `deleteAccounts`.
+    await lockAccount(transaction, person.id);
+    await transaction.select({ id: post.id }).from(post).where(and(eq(post.opportunityId, id), eq(post.userId, person.id))).for('no key update');
+    const deleted = await transaction.delete(opportunity).where(ownedBy(person, id)).returning({ id: opportunity.id });
+    return deleted.length > 0 ? 'deleted' : 'not-found';
+  });
 }
 
 /** An Opportunity of the person. The answer is the same for someone else's as for one that does not exist. */

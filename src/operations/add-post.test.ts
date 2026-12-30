@@ -1,14 +1,15 @@
-import { eq } from 'drizzle-orm';
-import { expect, test } from 'vitest';
+import { eq, sql } from 'drizzle-orm';
+import { expect, test, vi } from 'vitest';
 import { techieWith } from '../../tests/operations/people';
 import type { Database } from '@/database/client';
 import { post } from '@/database/schema';
 import type { OpportunityDraft } from '@/rules/opportunity';
 import { addPost, copiesOf, type AddedPost } from './add-post';
-import { openPost, publishNew } from './feed';
+import { openPost, publishNew, publishOpportunity } from './feed';
 import { deleteOpportunity, duplicateOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
 import { deleteAccount, personalData } from './personal-data';
 import type { Person } from './sign-in';
+import { setUpvote } from './upvotes';
 
 const now = new Date('2027-03-06T20:00:00Z');
 const later = new Date('2027-03-08T20:00:00Z');
@@ -190,4 +191,30 @@ test('a duplicate of a copy has no Post nor origin, but its words still came fro
   const ofOwn = await duplicateOpportunity(database, ada, own!.id, {}, later);
   if (ofOwn.is !== 'created') throw new Error('It was not duplicated');
   expect(await openOpportunity(database, ada, ofOwn.id)).toMatchObject({ fromFeed: null, textFromFeed: false });
+});
+
+test('deleting an account and an Opportunity that was copied from it and published, both at once, does both', async () => {
+  const { auth, database, visitors: [adaVisits], people: [ada, eve] } = await techieWith('Ada', 'Eve');
+  const soon = { applicationWindow: { opens: null, closes: day('2027-03-07') }, event: null };
+  const copy = idOf(await addPost(database, eve, await posted(database, ada, soon), draft, now));
+  const published = await publishOpportunity(database, eve, copy, draft, later, { postsPerDay: 100 });
+  if (published.is !== 'published') throw new Error('It was not published');
+  await setUpvote(database, ada, published.id, true, later);
+
+  const waiting = (count: number) =>
+    vi.waitFor(async () => {
+      const { rows } = await database.execute(sql`select from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`);
+      expect(rows).toHaveLength(count);
+    });
+  const both: Promise<unknown>[] = [];
+  await database.transaction(async (blocking) => {
+    // The two of them wait for this Post, with what each one has locked before.
+    await blocking.select().from(post).where(eq(post.id, published.id)).for('update');
+    both.push(deleteAccount(auth, adaVisits.headers, ada.id));
+    await waiting(1);
+    both.push(deleteOpportunity(database, eve, copy));
+    await waiting(2);
+  });
+  expect(await Promise.all(both)).toMatchObject([{ is: 'deleted' }, 'deleted']);
+  expect(await openPost(database, null, published.id)).toMatchObject({ author: 'Eve', upvotes: 0 });
 });

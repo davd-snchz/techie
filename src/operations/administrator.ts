@@ -5,7 +5,8 @@ import { emailAddress } from '@/rules/email';
 import { readRemoval, type Reason, type ReasonDraft, type ReasonProblem } from '@/rules/report';
 import { notHidden, setBlocked } from './block';
 import type { Transaction } from './email-quota';
-import { deleteForGood, lockAccount, postsById, type Post } from './feed';
+import { deleteForGood, postsById, type Post } from './feed';
+import { lockAccount } from './lock-account';
 import type { Person } from './sign-in';
 
 /** Gives an account the mark of the Administrator, unless it is blocked, or takes it away. Only a command on the server calls it. */

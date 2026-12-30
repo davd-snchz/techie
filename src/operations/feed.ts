@@ -15,6 +15,7 @@ import { hidden, isBlocked, notHidden } from './block';
 import { contentColumns, contentOf } from './content';
 import type { Transaction } from './email-quota';
 import { lookingFor } from './feed-search';
+import { lockAccount } from './lock-account';
 import { fromRow as opportunityFromRow, insertOpportunity, type Opportunity } from './opportunities';
 import type { Person } from './sign-in';
 import type { Upvotes } from './upvotes';
@@ -112,12 +113,6 @@ async function reasonNotToPublish(transaction: Transaction, person: Person, now:
     today += await transaction.$count(one, and(eq(one.userId, person.id), gt(one.publishedAt, aDayBefore(now))));
   }
   return today >= postsPerDay ? { is: 'too-many' } : null;
-}
-
-/** Locks an account until the transaction ends. Says whether it still exists. */
-export async function lockAccount(transaction: Transaction, userId: string): Promise<boolean> {
-  const locked = await transaction.select({ id: user.id }).from(user).where(eq(user.id, userId)).for('no key update');
-  return locked.length > 0;
 }
 
 /** When something stops counting for a limit of a day. */
