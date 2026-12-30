@@ -267,7 +267,7 @@ test('while the Galaxy turns, the one that is focused stays in sight and the pag
   test.slow();
   await page.setViewportSize({ width: 390, height: 780 });
   await page.clock.install();
-  await start(page, 'antonia.maury@example.com', 'Antonia Maury');
+  await start(page, 'sky.turner@example.com', 'Sky Turner');
   await star(page, 'Night of science').focus();
   await expect.poll(() => ringDrawn(page)).not.toBeNull();
   const canvas = (await page.locator('canvas').boundingBox())!;
