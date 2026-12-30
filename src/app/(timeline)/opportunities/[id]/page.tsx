@@ -15,6 +15,7 @@ import { Dates, Fact, Facts } from '../../../ui/facts';
 import { Icon } from '../../../ui/icons';
 import { Layer } from '../../../ui/layer';
 import { TimeLeft } from '../../../ui/time-left';
+import { domainOf } from '../../../ui/web-link';
 import { over, type View } from '../../../view';
 import { viewAsked } from '../../../view-asked';
 import beside from '../beside-calendar.module.css';
@@ -94,7 +95,7 @@ function Details({ under, opportunity, post, originalId, blocked, now, timeZone 
               {link && (
                 <Fact name={t('website')}>
                   <a href={link} rel="noreferrer">
-                    {new URL(link).host}
+                    {domainOf(link)}
                   </a>
                   <Icon name="open" />
                 </Fact>
