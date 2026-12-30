@@ -68,7 +68,7 @@ Optional: without it people sign in with codes, and no button of Google is shown
 
 ### Who answers for the data
 
-The privacy page names who is responsible for the data of people and where to write to them. In `.env`, write `CONTROLLER_NAME` and `CONTACT_EMAIL`, an address of Techie and not of a person. Resend only sends, so that address needs a mailbox, or a service that forwards it to one. Write to it once and see that it arrives.
+The privacy page names who is responsible for the data of people and where to write to them. In `.env`, write `CONTROLLER_NAME` and `CONTACT_EMAIL`, an address of Techie and not of a person. Resend only sends, so that address needs a mailbox, or a service that forwards it to one. Write to it once and see that it arrives. The page also says which companies the message goes through, Cloudflare and Gmail today: with another mailbox, change `mailbox` and `outsideEurope`, in `Privacy` of both files of `messages/`.
 
 ### The way in
 

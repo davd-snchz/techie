@@ -294,6 +294,7 @@
   "Privacy": {
     "title": "Privacy",
     "controller": "{name} is the controller of your data in Techie. For anything about it, write to <email></email>.",
+    "mailbox": "If you write to us, your message goes through Cloudflare and arrives at a Gmail mailbox, from Google.",
     "kept": "What we keep",
     "account": "Your email, to send you codes, to tell you if it changes and to write before deleting an account that nobody uses. Your Public Name, when you last used Techie and when you last saw the Galaxy. If the Administrator blocks your account, since when, and when you closed the Notice.",
     "google": "If you sign in with Google, the number that identifies your Google account. We do not ask for your name or photo. Google knows that you sign in to Techie.",
@@ -313,7 +314,7 @@
     "cloudflare": "Carries what travels between your browser and Techie.",
     "resend": "Sends our emails, so it sees your address and what they say.",
     "backblaze": "Keeps our backups, encrypted: it cannot read them.",
-    "outsideEurope": "These companies are from the United States, so your data may be handled there. They say that they follow the EU-US Data Privacy Framework, which the European Commission accepts, and their contracts also carry the clauses that it has approved.",
+    "outsideEurope": "These companies and Google are from the United States, so your data may be handled there. They all say that they follow the EU-US Data Privacy Framework, which the European Commission accepts. The contracts of these companies also carry the clauses that it has approved, and Google says that it uses them where they are required.",
     "yourAi": "If you connect an AI, it sees your Opportunities and your time zone, and so does the company behind it. We do not tell it your name or your email.",
     "cookies": "Cookies",
     "onlyNeeded": "Only the ones Techie needs: to keep you signed in, to send you codes, to give the Upvote you pressed once you sign in, and to remember your language and how you like to see the Timeline and the Galaxy. None is for ads or to follow you. Your session stays open even if you close the browser, until you sign out or go 30 days without using Techie. No cookie lasts more than a year.",

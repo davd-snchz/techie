@@ -20,6 +20,7 @@ function Privacy({ name, email, google, backups }: { name: string; email: string
     <Shell slim>
       <h1>{t('title')}</h1>
       <p className={styles.controller}>{t.rich('controller', { name, email: address })}</p>
+      <p>{t('mailbox')}</p>
       <section className={styles.part}>
         <h2>{t('kept')}</h2>
         <ul>
