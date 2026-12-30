@@ -23,7 +23,8 @@ type Props = {
   /** What has the keyboard, or nothing once it leaves. */
   focus: (on: Focused | null) => void;
   press: (id: string) => void;
-  openHole: () => void;
+  /** Without it the Black Hole is only said, because there is nothing to open. */
+  openHole?: () => void;
 };
 
 /**
@@ -34,7 +35,7 @@ type Props = {
 export const StarList = memo(function StarList({ ref, stars, selectedId, passed, focus, press, openHole }: Props) {
   const t = useTranslations('Galaxy');
   const list = useRef<HTMLOListElement>(null);
-  const keys = [...stars.map(({ id }) => id), hole];
+  const keys = [...stars.map(({ id }) => id), ...(openHole ? [hole] : [])];
   const { stop, setStop } = useStop(keys, selectedId);
 
   const buttonOf = (key: string) => list.current?.querySelectorAll('button')[keys.indexOf(key)] ?? null;
@@ -71,9 +72,13 @@ export const StarList = memo(function StarList({ ref, stars, selectedId, passed,
         </li>
       ))}
       <li>
-        <button type="button" onClick={openHole} {...onFocus(hole)}>
-          {t('hole')}. {passed}
-        </button>
+        {openHole ? (
+          <button type="button" onClick={openHole} {...onFocus(hole)}>
+            {t('hole')}. {passed}
+          </button>
+        ) : (
+          `${t('hole')}. ${passed}`
+        )}
       </li>
     </ol>
   );

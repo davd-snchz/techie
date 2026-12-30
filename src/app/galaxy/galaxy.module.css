@@ -16,6 +16,11 @@ main.stage {
   user-select: none;
 }
 
+/* In a longer page, the page goes first: only a finger that goes sideways is for the Galaxy. */
+.canvas.inPage {
+  touch-action: pan-y pinch-zoom;
+}
+
 .top {
   position: absolute;
   inset: var(--space-4) 0 auto;

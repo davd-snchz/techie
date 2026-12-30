@@ -5,8 +5,8 @@ export type Hand = 'mouse' | 'touch';
 
 /** Every spot is from the corner of the canvas. */
 type Answers = {
-  /** Comes closer by a factor: 2 puts everything twice as far from the Black Hole. */
-  zoom: (factor: number) => void;
+  /** Comes closer by a factor: 2 puts everything twice as far from the Black Hole. Without it the page goes first: the wheel, two fingers and one that goes down more than across are for it. */
+  zoom?: (factor: number) => void;
   /** Where the mouse is, or that it has left. */
   point: (spot: Spot | null) => void;
   /** Pressing and letting go in the same place. */
@@ -27,9 +27,10 @@ const still: Record<Hand, number> = { mouse: 6, touch: 10 };
 
 /**
  * What the hand is doing, from when it touches until it leaves. It begins as a press and, once it moves, it is one
- * other thing until the end. After two fingers, the one that is left does nothing: nobody lifts both at once.
+ * other thing until the end. After two fingers, the one that is left does nothing: nobody lifts both at once. What is
+ * `leaving` is for the page.
  */
-type Doing = { is: 'pressing' | 'pulling' | 'turning'; pointerId: number; from: Spot; last: Spot; hasStar: boolean } | { is: 'zooming' };
+type Doing = { is: 'pressing' | 'pulling' | 'turning'; pointerId: number; from: Spot; last: Spot; hasStar: boolean } | { is: 'zooming' | 'leaving' };
 
 /** What a mouse or the fingers do on the canvas. */
 export function listenToHands(canvas: HTMLCanvasElement, { zoom, point, press, take, pull, turn, letGo }: Answers): () => void {
@@ -44,6 +45,7 @@ export function listenToHands(canvas: HTMLCanvasElement, { zoom, point, press, t
   const handOf = ({ pointerType }: PointerEvent): Hand => (pointerType === 'touch' ? 'touch' : 'mouse');
 
   function onWheel(event: WheelEvent) {
+    if (!zoom) return;
     event.preventDefault();
     const pixels = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY : event.deltaY * aLine;
     zoom(Math.exp(-pixels * 0.0015));
@@ -57,7 +59,7 @@ export function listenToHands(canvas: HTMLCanvasElement, { zoom, point, press, t
     canvas.setPointerCapture(pointerId);
     if (doing) {
       finish();
-      doing = { is: 'zooming' };
+      doing = { is: zoom ? 'zooming' : 'leaving' };
       return;
     }
     doing = { is: 'pressing', pointerId, from: { x, y }, last: { x, y }, hasStar: handOf(event) === 'mouse' && take({ x, y }) };
@@ -73,14 +75,15 @@ export function listenToHands(canvas: HTMLCanvasElement, { zoom, point, press, t
     }
     const before = apart();
     if (fingers.has(pointerId)) fingers.set(pointerId, { x, y });
-    if (doing?.is === 'zooming') {
-      if (fingers.size === 2) zoom(apart() / before);
-      return;
-    }
-    if (doing?.pointerId !== pointerId) return;
+    if (doing?.is === 'zooming' && fingers.size === 2) zoom?.(apart() / before);
+    if (!doing || !('pointerId' in doing) || doing.pointerId !== pointerId) return;
     const { from, last, hasStar } = doing;
     if (doing.is === 'pressing') {
       if (Math.hypot(x - from.x, y - from.y) <= still[hand]) return;
+      if (!zoom && hand === 'touch' && Math.abs(y - from.y) > Math.abs(x - from.x)) {
+        doing = { is: 'leaving' };
+        return;
+      }
       doing.is = hasStar ? 'pulling' : 'turning';
       if (hasStar) pull(from);
       else {
@@ -95,13 +98,13 @@ export function listenToHands(canvas: HTMLCanvasElement, { zoom, point, press, t
   }
 
   function finish() {
-    if (doing && doing.is !== 'zooming' && (doing.hasStar || doing.is === 'turning')) letGo();
+    if (doing && 'pointerId' in doing && (doing.hasStar || doing.is === 'turning')) letGo();
     doing = null;
   }
 
   function onUp(event: PointerEvent) {
     fingers.delete(event.pointerId);
-    if (doing?.is === 'zooming') {
+    if (doing && !('pointerId' in doing)) {
       if (fingers.size === 0) doing = null;
       return;
     }
@@ -113,7 +116,8 @@ export function listenToHands(canvas: HTMLCanvasElement, { zoom, point, press, t
 
   const stop = new AbortController();
   const { signal } = stop;
-  canvas.addEventListener('wheel', onWheel, { passive: false, signal });
+  // One that is listened to makes the page wait for it.
+  if (zoom) canvas.addEventListener('wheel', onWheel, { passive: false, signal });
   canvas.addEventListener('pointerdown', onDown, { signal });
   canvas.addEventListener('pointermove', onMove, { signal });
   canvas.addEventListener('pointerup', onUp, { signal });

@@ -32,7 +32,10 @@ type Props = {
   choose: Dispatch<SetStateAction<string | null>>;
   options: Pick<GalaxyOptions, 'minutes' | 'lines' | 'turn'>;
   turnOrStop: () => void;
-  openHole: () => void;
+  /** Without it, the Black Hole says how many have passed but does not open. */
+  openHole?: () => void;
+  /** It is a part of a longer page, which goes first: the wheel, a vertical finger and two of them are for the page. */
+  inPage?: boolean;
   /** Under how much time fits. */
   lines?: React.ReactNode;
   /** Over the other buttons. */
@@ -43,7 +46,7 @@ type Props = {
  * The Galaxy to look at and to touch, with its panel and its buttons. Whoever shows it says which Stars there are and
  * keeps what is chosen. Without any Star, only its curves.
  */
-export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minutes, lines: curves, turn }, turnOrStop, openHole, lines, moreButtons }: Props) {
+export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minutes, lines: curves, turn }, turnOrStop, openHole, inPage = false, lines, moreButtons }: Props) {
   const t = useTranslations('Galaxy');
   const canvas = useRef<HTMLCanvasElement>(null);
   const sky = useRef<Sky>(null);
@@ -52,7 +55,14 @@ export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minu
   const [days, setDays] = useState(periods.week);
   /** Pressing the one that is selected lets go of it. */
   const press = useCallback((id: string | null) => choose((before) => (id === before ? null : id)), [choose]);
-  const focus = useCallback((on: Focused | null) => sky.current?.focus(on), []);
+  const focus = useCallback(
+    (on: Focused | null) => {
+      // The page only follows the button, which nobody sees, and the ring is in the drawing.
+      if (on && inPage) canvas.current?.scrollIntoView({ block: 'nearest' });
+      sky.current?.focus(on);
+    },
+    [inPage],
+  );
   const selected = stars.find(({ id }) => id === chosen);
   const selectedId = selected?.id ?? null;
   const isEmpty = stars.length === 0;
@@ -61,12 +71,13 @@ export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minu
   /** What was in the Black Hole the last time that the Stars were shown. */
   const wasInHole = useRef(new Set<string>());
 
+  const opensHole = !!openHole;
   useEffect(() => {
     const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    const opened = openSky(canvas.current!, { still: () => lessMotion.matches, onFit: setDays });
+    const opened = openSky(canvas.current!, { still: () => lessMotion.matches, onFit: setDays, opensHole });
     sky.current = opened;
     return () => opened.close();
-  }, []);
+  }, [opensHole]);
 
   useImperativeHandle(ref, () => ({
     swallow: (fallen, done) => sky.current?.swallow(fallen, done),
@@ -105,10 +116,10 @@ export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minu
   useEffect(() => {
     if (isEmpty && isHoleEmpty) return;
     return listenToHands(canvas.current!, {
-      zoom: (factor) => sky.current?.zoom(factor),
+      ...(inPage ? {} : { zoom: (factor) => sky.current?.zoom(factor) }),
       point: (spot) => sky.current?.point(spot),
       press: (spot, hand) => {
-        if (sky.current?.isHole(spot)) return openHole();
+        if (openHole && sky.current?.isHole(spot)) return openHole();
         press(sky.current?.at(spot, hand) ?? null);
       },
       take: (spot) => sky.current?.take(spot) ?? false,
@@ -116,7 +127,7 @@ export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minu
       turn: (across, down) => sky.current?.turn(across, down),
       letGo: () => sky.current?.letGo(),
     });
-  }, [isEmpty, isHoleEmpty, press, openHole]);
+  }, [isEmpty, isHoleEmpty, inPage, press, openHole]);
 
   useEffect(() => {
     const letGo = (event: KeyboardEvent) => {
@@ -135,7 +146,7 @@ export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minu
 
   return (
     <>
-      <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
+      <canvas ref={canvas} className={`${styles.canvas} ${inPage ? styles.inPage : ''}`} aria-hidden="true" />
       <div className={styles.top}>
         {!isEmpty && (
           <Choice
