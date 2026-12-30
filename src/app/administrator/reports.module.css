@@ -1,0 +1,116 @@
+.reports {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-content: start;
+  width: 100%;
+  max-width: calc(800px + 2 * var(--space-6));
+  margin-inline: auto;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header h1 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-count);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-display);
+  line-height: var(--font-leading-display);
+}
+
+.count {
+  border: var(--border-hairline) solid var(--role-text-muted);
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-meta);
+}
+
+.answer {
+  border: var(--border-outline) solid var(--role-text);
+  padding: var(--space-3) var(--space-4);
+}
+
+.reports ul {
+  display: grid;
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.reported {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  border: var(--border-hairline) solid var(--role-border);
+  padding: var(--space-6);
+  background: var(--role-panel);
+}
+
+.reported h2 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-body-l);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.reported summary {
+  display: list-item;
+  width: fit-content;
+  padding-block: calc((44px - 1lh) / 2);
+  cursor: pointer;
+}
+
+.description,
+.said p {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.reports .why {
+  gap: var(--space-3);
+}
+
+.reason {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-meta);
+}
+
+.said {
+  margin-top: var(--space-2);
+  border-left: var(--border-outline) solid var(--role-border);
+  padding-left: var(--space-3);
+}
+
+.before {
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (width <= 640px) {
+  .reports {
+    padding: var(--space-2) var(--space-4) var(--space-6);
+  }
+
+  .header h1 {
+    font-size: var(--font-size-heading);
+  }
+
+  .reported {
+    padding: var(--space-4);
+  }
+}

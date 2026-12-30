@@ -631,5 +631,26 @@
       "other": "Hemos eliminado tu publicación «{title}». El motivo:"
     },
     "understood": "Entendido"
+  },
+  "Reports": {
+    "title": "Denuncias",
+    "toReview": "{count, plural, =0 {Nada por revisar.} other {# por revisar}}",
+    "see": "Ver las denuncias",
+    "none": "No hay nada por revisar.",
+    "ofReason": "{reason} · {count, plural, one {# denuncia} other {# denuncias}}",
+    "beforeEdit": "Antes de su última edición",
+    "whatItSays": "Qué dice",
+    "delete": "Eliminar publicación",
+    "dismiss": "{count, plural, one {Descartar denuncia} other {Descartar denuncias}}",
+    "reason": "Motivo",
+    "tellAuthor": "Qué quieres decirle a su autor (opcional)",
+    "tellAuthorWhy": "Qué quieres decirle a su autor",
+    "authorReads": "Lo leerá en Mis publicaciones. No escribas nada que diga quién la denunció.",
+    "answers": {
+      "deleted": "Eliminada. Su autor verá el motivo en Mis publicaciones.",
+      "dismissed": "Hecho. La publicación se queda como está.",
+      "changed": "Su autor ha editado esta publicación desde que abriste la lista, así que no se ha hecho nada. Vuelve a mirarla.",
+      "gone": "Esa publicación ya no existe, así que no quedaba nada por hacer."
+    }
   }
 }

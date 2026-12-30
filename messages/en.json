@@ -631,5 +631,26 @@
       "other": "We deleted your Post “{title}”. The reason:"
     },
     "understood": "Understood"
+  },
+  "Reports": {
+    "title": "Reports",
+    "toReview": "{count, plural, =0 {Nothing to review.} other {# to review}}",
+    "see": "See the Reports",
+    "none": "There is nothing to review.",
+    "ofReason": "{reason} · {count, plural, one {# report} other {# reports}}",
+    "beforeEdit": "Before its last edit",
+    "whatItSays": "What it says",
+    "delete": "Delete Post",
+    "dismiss": "{count, plural, one {Dismiss report} other {Dismiss reports}}",
+    "reason": "Reason",
+    "tellAuthor": "What you want to tell its author (optional)",
+    "tellAuthorWhy": "What you want to tell its author",
+    "authorReads": "They will read it in My Posts. Write nothing that says who reported it.",
+    "answers": {
+      "deleted": "Deleted. Its author will find the reason in My Posts.",
+      "dismissed": "Dismissed. The Post stays as it is.",
+      "changed": "Its author has edited this Post since you opened the list, so nothing has been done. Look at it again.",
+      "gone": "That Post no longer exists, so there was nothing left to do."
+    }
   }
 }

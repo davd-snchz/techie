@@ -2,11 +2,13 @@ import { useTranslations } from 'next-intl';
 import { headers } from 'next/headers';
 import { appAuth } from '@/auth/app';
 import { now } from '@/clock';
+import { postsToReview } from '@/operations/administrator';
 import { connectedAis } from '@/operations/connected-ais';
 import { devices, type SignedInDevice } from '@/operations/devices';
 import { opensWithGoogle } from '@/operations/google-trip';
 import type { Person } from '@/operations/sign-in';
 import { dayOrNightChoices } from '@/rules/day-or-night';
+import { reportsPath } from '../administrator/path';
 import { LanguageSwitch } from '../language-switch';
 import { personOrSignIn } from '../person';
 import { Shell } from '../shell';
@@ -26,8 +28,9 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
   const asked = await headers();
   const google = !appAuth().offersGoogle ? 'other' : (await opensWithGoogle(appAuth(), asked)) ? 'linked' : 'possible';
   const ais = (await connectedAis(appAuth().database, person, now())).length;
+  const toReview = await postsToReview(appAuth().database, person);
   return (
-    <Settings person={person} google={google} ais={ais} devices={(await devices(appAuth(), asked)) ?? []} done={(await searchParams).done} />
+    <Settings person={person} google={google} ais={ais} toReview={toReview} devices={(await devices(appAuth(), asked)) ?? []} done={(await searchParams).done} />
   );
 }
 
@@ -37,13 +40,16 @@ type Props = {
   google: 'linked' | 'possible' | 'other';
   /** How many are connected. */
   ais: number;
+  /** How many Posts wait for the Administrator. For anyone else, nothing. */
+  toReview: number | null;
   devices: SignedInDevice[];
   /** What has just been changed in another page. */
   done: unknown;
 };
 
-function Settings({ person, google, ais, devices, done }: Props) {
+function Settings({ person, google, ais, toReview, devices, done }: Props) {
   const t = useTranslations('Settings');
+  const reports = useTranslations('Reports');
   return (
     // Without the foot, which would offer the language a second time.
     <Shell at="settings" slim foot={false}>
@@ -108,6 +114,15 @@ function Settings({ person, google, ais, devices, done }: Props) {
           <ButtonLink href={connectedAisPath}>{t('aisLink', { count: ais })}</ButtonLink>
         </div>
       </section>
+      {toReview !== null && (
+        <section className={styles.setting}>
+          <h2>{reports('title')}</h2>
+          <p className={styles.note}>{reports('toReview', { count: toReview })}</p>
+          <div>
+            <ButtonLink href={reportsPath}>{reports('see')}</ButtonLink>
+          </div>
+        </section>
+      )}
       <Devices devices={devices} timeZone={person.timeZone} />
       <YourData />
     </Shell>
