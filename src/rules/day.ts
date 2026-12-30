@@ -103,6 +103,12 @@ export function momentAt(calendarDay: string, time: string, timeZone: string): D
   return new Date(Math.max(...(exact.length > 0 ? exact : possible)));
 }
 
+/** How many milliseconds are left of the day that a moment falls on, in a time zone. */
+export function untilTomorrow(now: Date, timeZone: string): number {
+  const aMinute = 60 * 1000;
+  return momentAt(calendarDay(now, timeZone), endOfDay, timeZone).getTime() + aMinute - now.getTime();
+}
+
 /** How far ahead of UTC the clocks of a time zone are at a moment, in milliseconds. */
 function offset(moment: number, timeZone: string): number {
   const { year, month, day, hour, minute, second } = dateParts('en-US', new Date(moment), {

@@ -12,6 +12,7 @@ import { currentPerson } from '../person';
 import { described } from '../preview';
 import { Shell } from '../shell';
 import { ButtonLink } from '../ui/button-link';
+import { AiPart } from './ai-part';
 import { ExampleGalaxy } from './example-galaxy';
 import { ExampleTimeline } from './example-timeline';
 import { FeedPart } from './feed-part';
@@ -62,7 +63,7 @@ function Landing({ signedIn, ofTheGalaxy }: { signedIn: boolean; ofTheGalaxy: Su
         </section>
         <ExampleTimeline now={moment} />
         <ExampleGalaxy now={moment} surface={ofTheGalaxy} />
-        {/* Here goes "Your AI". */}
+        <AiPart now={moment} />
         <FeedPart now={moment} />
         <Start signedIn={signedIn} />
       </main>

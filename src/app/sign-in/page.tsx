@@ -6,6 +6,7 @@ import { Shell } from '../shell';
 import { Problem } from '../ui/field';
 import { EmailForm } from './email-form';
 import { GoogleForm } from './google-button';
+import form from './form.module.css';
 import styles from './google-button.module.css';
 import { googleWay, type GoogleWay } from './google-way';
 
@@ -24,7 +25,10 @@ function SignIn({ next, google, googleFailed }: { next: string; google: GoogleWa
       {googleFailed && <Problem>{t('googleFailed')}</Problem>}
       {google.offered && (
         <>
-          <GoogleForm sent={{ next }} />
+          <div className={form.google}>
+            <GoogleForm sent={{ next }} />
+            <p className={form.note}>{t('stays')}</p>
+          </div>
           <p className={styles.or}>{t('or')}</p>
         </>
       )}

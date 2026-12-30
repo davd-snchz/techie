@@ -1,0 +1,98 @@
+/* After `.words p`, which is larger. */
+.small.small {
+  color: var(--role-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.example {
+  container-type: inline-size;
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-6);
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+
+.label {
+  color: var(--role-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-meta);
+}
+
+/* A piece of a page, cut out by its four corners. */
+.screenshot {
+  --corner: linear-gradient(var(--role-text) 0 0);
+  --long: var(--space-4) var(--border-focus);
+  --tall: var(--border-focus) var(--space-4);
+
+  display: grid;
+  gap: var(--space-1);
+  max-width: 400px;
+  padding: var(--space-4) var(--space-6);
+  background:
+    var(--corner) 0 0 / var(--long),
+    var(--corner) 0 0 / var(--tall),
+    var(--corner) 100% 0 / var(--long),
+    var(--corner) 100% 0 / var(--tall),
+    var(--corner) 0 100% / var(--long),
+    var(--corner) 0 100% / var(--tall),
+    var(--corner) 100% 100% / var(--long),
+    var(--corner) 100% 100% / var(--tall),
+    var(--role-panel);
+  background-repeat: no-repeat;
+}
+
+/* What else that page says, which does not matter. */
+.lines {
+  height: var(--space-6);
+  margin-block: var(--space-1);
+  background:
+    linear-gradient(var(--role-border) 0 0) 0 0 / 100% var(--space-2),
+    linear-gradient(var(--role-border) 0 0) 0 100% / 64% var(--space-2);
+  background-repeat: no-repeat;
+}
+
+.name {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-title);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+}
+
+.closes {
+  font-weight: var(--font-weight-medium);
+}
+
+/* Slanted as the buttons are, but it is not one: only the main ones are filled. */
+.message {
+  justify-self: start;
+  padding: var(--space-2) var(--space-6);
+  background: var(--role-border);
+  clip-path: polygon(var(--cut-large) 0, 100% 0, calc(100% - var(--cut-large)) 100%, 0 100%);
+}
+
+/* As in the Timeline of a phone: the line at the left, and what leaves it. */
+.branch {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  border-left: var(--space-1) solid var(--role-text);
+  padding-block: var(--space-2);
+}
+
+/* A phone, and a tablet with the words beside it. */
+@container (width <= 480px) {
+  .steps li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

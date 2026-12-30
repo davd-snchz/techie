@@ -4,14 +4,13 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useOver } from '../use-over';
-import { viewUnder } from '../view';
+import { useKeptFocus } from '../use-kept-focus';
+import { over } from '../view';
 import styles from './galaxy.module.css';
 import { GalaxyView, type GalaxyHandle } from './galaxy-view';
 import { Options } from './options';
 import type { Star } from './star';
 import { useGalaxyOptions } from './use-galaxy-options';
-import { useKeptFocus } from './use-kept-focus';
 import { usePassing, type InTheHole } from './use-passing';
 
 type Props = {
@@ -36,20 +35,19 @@ export function Galaxy({ stars: all, total, passed, kept }: Props) {
   const stars = useMemo(() => (amount === 'all' ? all : all.slice(0, Number(amount))), [all, amount]);
   const [chosen, choose] = useChosen();
   const router = useRouter();
-  const list = useOver()('/passed');
   const openHole = useCallback(() => {
     // What opens the layer has the focus, so that it comes back here.
     view.current?.hole()?.focus({ preventScroll: true, focusVisible: false });
-    router.push(list, { scroll: false });
-  }, [router, list]);
+    router.push(over('/galaxy', '/passed'), { scroll: false });
+  }, [router]);
 
   const swallowed = usePassing(view, passed);
   // The line takes room from the names.
   useEffect(() => view.current?.measureAgain(), [swallowed]);
 
-  const address = usePathname();
+  const isInSight = usePathname() === '/galaxy';
   // Without a list, the name of the view says where the person is.
-  useKeptFocus(address === viewUnder(address), () => view.current?.stop() ?? document.querySelector<HTMLElement>('main h1'));
+  useKeptFocus(isInSight, () => view.current?.stop() ?? document.querySelector<HTMLElement>('main h1'));
 
   return (
     <GalaxyView

@@ -9,6 +9,7 @@ import { createOpportunity, duplicateOpportunity, insertOpportunity, openOpportu
 import { deleteAccount, personalData } from '@/operations/personal-data';
 import type { OpportunityDraft, Status } from '@/rules/opportunity';
 import { Ai, connect, readClaude } from '../../tests/operations/ai';
+import { watchFailures } from '../../tests/operations/signs';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
 
 // Saturday, already Sunday further east.
@@ -912,5 +913,33 @@ describe('the limit of an account', () => {
     vi.advanceTimersByTime(40_000);
     expect((await ada.ai.use('find_opportunities')).failed).toBe(false);
     expect((await ada.ai.use('find_opportunities')).failed).toBe(true);
+  });
+});
+
+describe('a failure that nobody expects', () => {
+  const failed = 'Something failed inside Techie, and it is not known whether anything was saved. Tell the person, and look with find_opportunities before trying again.';
+
+  test('leaves a sign and a line in the logs, and nothing of whoever asked, and the AI is only told that it failed', async () => {
+    const auth = await start();
+    const { ai } = await someone(auth, 'Ada');
+    const { signs, logs } = watchFailures();
+    await auth.database.$client.query(`alter table opportunity add constraint nothing check (title = 'Nothing')`);
+
+    const answer = await ai.use('create_opportunity', { title: 'A secret grant', application_window: { closes: { date: '2027-03-20' } } });
+    expect(answer).toMatchObject({ failed: true, answer: { failed } });
+    expect(Object.keys(answer.answer)).toEqual(['failed']);
+    expect(signs()).toEqual(['error']);
+    expect(logs()).toEqual([expect.stringContaining('23514, nothing: insert into "opportunity"')]);
+    expect(logs()[0]).not.toMatch(/\n|secret grant|ada/i);
+  });
+
+  test('is not what an AI is refused', async () => {
+    const { ai } = await someone(await start({ callsPerMinute: 3 }), 'Ada');
+    const { signs, logs } = watchFailures();
+    expect((await ai.use('get_opportunity', { id: 'none' })).failed).toBe(true);
+    expect((await ai.use('create_opportunity', { title: 'No date' })).failed).toBe(true);
+    expect((await ai.use('get_opportunity', { id: 7 })).failed).toBe(true);
+    expect((await ai.use('find_opportunities')).answer.errors[0].code).toBe('too_many_calls');
+    expect([...signs(), ...logs()]).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import { account, oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken
 import { visitorIpHeader } from '@/rules/visitor-ip';
 import { Ai, answers, claude, connect, follow, open, question, readClaude } from '../../tests/operations/ai';
 import { fetchWithPretendGoogle, refuseAtGoogle } from '../../tests/google';
+import { watchFailures } from '../../tests/operations/signs';
 import { authOver, createTestAuth, Visitor } from '../../tests/operations/visitor';
 import { answerConnection, askedConnection } from './connections';
 import { disconnect, forgetUnusedConnections } from './disconnect';
@@ -728,5 +729,48 @@ describe('cleaning up', () => {
     await visitor.signIn('ada@example.com');
     expect(await enters(await connect(visitor, new Ai(auth)))).toBe(true);
     expect(await auth.database.$count(oauthClient, eq(oauthClient.clientId, claude))).toBe(1);
+  });
+});
+
+describe('a failure of the OAuth server', () => {
+  test('that nobody expects leaves a sign and a line in the logs, with nothing of the program', async () => {
+    const auth = await start();
+    const { signs, logs } = watchFailures();
+    await auth.database.$client.query(`alter table oauth_client add constraint nothing check (name = 'Nothing')`);
+    const asked = { client_name: 'The AI of Ada', redirect_uris: ['http://localhost:53682/callback'], token_endpoint_auth_method: 'none' };
+    const answer = await new Ai(auth).fetch(`${techie}/api/auth/oauth2/register`, { method: 'POST', body: JSON.stringify(asked) });
+    expect(answer.status).toBe(500);
+    expect(await answer.json()).toEqual({ error: 'server_error', error_description: 'Something failed inside Techie. Try again later.' });
+    expect(signs()).toEqual(['error']);
+    expect(logs()).toEqual([expect.stringContaining('/api/auth/oauth2/register: 23514, nothing: insert into "oauth_client"')]);
+    expect(logs()[0]).not.toContain('Ada');
+  });
+
+  test('is not what it refuses', async () => {
+    const auth = await start();
+    const ai = await connect(await ada(auth), new Ai(auth));
+    const { signs, logs } = watchFailures();
+    expect((await ai.renews('made-up')).error).toBe('invalid_grant');
+    expect((await ai.fetch(`${techie}/api/auth/oauth2/register`, { method: 'POST', body: '{}' })).status).toBe(400);
+    expect([...signs(), ...logs()]).toEqual([]);
+  });
+
+  test('with another AUTH_SECRET is that no AI renews its access, unless the keys of before were deleted', async () => {
+    const auth = await start();
+    const person = await ada(auth);
+    const [early, late] = [await connect(person, new Ai(auth)), await connect(person, new Ai(auth, {}))];
+    const after = authOver(auth.database, undefined, { readProgram: readClaude, secret: 'another-one-for-the-tests-long-enough' });
+    const withAnother = ({ tokens, program, kind }: Ai) => Object.assign(new Ai(after, kind), { tokens, program });
+    const { signs, logs } = watchFailures();
+    expect(await withAnother(early).renews()).toEqual({ status: 500, error: 'server_error' });
+    expect(signs()).toEqual(['error']);
+    expect(logs()).toEqual(['Better Auth failed at /api/auth/oauth2/token: BetterAuthError']);
+
+    // What `production/README.md` says to do. The one that tried before has to connect again.
+    await auth.database.$client.query('delete from jwks');
+    const same = withAnother(late);
+    expect(await same.renews()).toEqual({ status: 200 });
+    expect(await enters(same)).toBe(true);
+    expect(await withAnother(early).renews()).toEqual({ status: 400, error: 'invalid_grant' });
   });
 });

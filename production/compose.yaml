@@ -7,6 +7,8 @@ x-safe: &safe
   restart: unless-stopped
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
+  # The journal of the computer deletes what is old, which the files of Docker cannot do. README.md says how.
+  logging: { driver: journald }
 
 x-techie: &techie
   <<: *safe
@@ -19,6 +21,10 @@ services:
     <<: *techie
     mem_limit: 512m
     environment:
+      # `/health` says it.
+      TECHIE_VERSION: ${TECHIE_VERSION:-}
+      # Where it leaves a sign when something fails, for `alerts`.
+      SIGNS_FOLDER: /app/signs
       DATABASE_URL: &database postgres://techie:${POSTGRES_PASSWORD:?is missing in .env}@db:5432/techie
       NODE_OPTIONS: --max-old-space-size=384
       PUBLIC_URL: &public-url ${PUBLIC_URL:?is missing in .env}
@@ -53,6 +59,7 @@ services:
     # Only this computer reaches it here. Visitors come in through whatever stands in front, such as `tunnel`.
     ports:
       - 127.0.0.1:${APP_PORT:-3220}:3000
+    volumes: [signs:/app/signs]
     networks: [entrance, data]
     depends_on:
       migrate:
@@ -72,6 +79,7 @@ services:
     # It finishes the job it is doing, which may be sending emails.
     stop_grace_period: 1m
     environment:
+      SIGNS_FOLDER: /app/signs
       DATABASE_URL: *database
       NODE_OPTIONS: --max-old-space-size=160
       PUBLIC_URL: *public-url
@@ -81,6 +89,7 @@ services:
       ONLY_ACCOUNTS_AT_PERCENT: *only-accounts-at
       ALMOST_OUT_AT_PERCENT: *almost-out-at
       WARNINGS_PER_DAY: ${WARNINGS_PER_DAY:-}
+    volumes: [signs:/app/signs]
     tmpfs: [/tmp]
     # Nobody comes in through `entrance`: it is the way out to the mail server.
     networks: [entrance, data]
@@ -142,6 +151,8 @@ services:
     volumes:
       # The settings that `deploy` leaves to be copied, and what restic remembers of the repository.
       - backup:/var/lib/postgresql
+      # When the last copy was made, when one failed and when one was rehearsed, for `alerts`.
+      - signs:/signs
     tmpfs: [/tmp]
     # Nobody comes in through `entrance`: it is the way out to where the copies are.
     networks: [entrance, data]
@@ -152,6 +163,29 @@ services:
       start_period: 3m
       start_interval: 1s
 
+  # Optional: it starts only with `alerts` in COMPOSE_PROFILES. It tells an outside service how everything goes, and
+  # knows nothing else of Techie: neither its database nor its secrets.
+  alerts:
+    <<: *safe
+    profiles: [alerts]
+    build: ./alerts
+    mem_limit: 32m
+    environment:
+      PUBLIC_URL: *public-url
+      BACKUPS: ${BACKUP_REPOSITORY:+yes}
+      DISK_FREE_GB: ${DISK_FREE_GB:-}
+    secrets: [alerts_url]
+    volumes:
+      - signs:/signs:ro
+    tmpfs: [/tmp]
+    networks: [entrance]
+    healthcheck:
+      # It touches this file each minute, after looking at everything.
+      test: [CMD-SHELL, find /tmp/alive -mmin -5 | grep -q .]
+      interval: 1m
+      start_period: 60s
+      start_interval: 1s
+
   # Optional: it starts only with `tunnel` in COMPOSE_PROFILES, in `.env`.
   tunnel:
     <<: *safe
@@ -159,7 +193,8 @@ services:
     image: cloudflare/cloudflared:2026.12.2
     read_only: true
     mem_limit: 128m
-    command: [tunnel, --metrics, '127.0.0.1:20241', run]
+    # With its other protocol, each visit that fails would leave its whole address in the logs, with the codes in it.
+    command: [tunnel, --metrics, '127.0.0.1:20241', --protocol, http2, run]
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
     networks: [entrance]
@@ -179,8 +214,10 @@ networks:
 volumes:
   db:
   backup:
+  # Empty files: the moment of the last error and of what happens to the backups.
+  signs:
 
-# Only `backup` is given them.
+# Only `backup` is given them, and `alerts` the last one.
 secrets:
   repository:
     environment: BACKUP_REPOSITORY
@@ -192,3 +229,5 @@ secrets:
     environment: BACKUP_PASSWORD
   postgres_password:
     environment: POSTGRES_PASSWORD
+  alerts_url:
+    environment: ALERTS_URL

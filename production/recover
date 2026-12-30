@@ -14,7 +14,7 @@ notes=()
 
 # A new computer: the settings are in the copy too.
 if [[ ! -f .env ]]; then
-  say 'There is no .env here, so it comes from the copy. What you write is not shown.'
+  say 'There is no .env here, so it comes from the copy. The key and the password are not shown.'
   read -rp 'Repository (s3:https://<endpoint>/<bucket>): ' repository
   read -rp 'keyID: ' key_id
   read -rsp 'applicationKey: ' key; echo

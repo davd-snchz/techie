@@ -3,22 +3,25 @@ import { useTranslations } from 'next-intl';
 import { connection } from 'next/server';
 import { appAuth } from '@/auth/app';
 import { Shell } from '../shell';
+import { ContactAddress } from './contact-address';
 import { controller } from './controller';
 import styles from './page.module.css';
 
 export default async function PrivacyPage() {
   // `next build` does not know who runs Techie.
   await connection();
-  return <Privacy {...controller()} google={appAuth().offersGoogle} backups={!!process.env.BACKUPS} />;
+  return <Privacy name={controller().name} google={appAuth().offersGoogle} backups={!!process.env.BACKUPS} />;
 }
 
 /** It only says what is true today: whatever changes what is kept, or who sees it, changes this page too. */
-function Privacy({ name, email, google, backups }: { name: string; email: string; google: boolean; backups: boolean }) {
+function Privacy({ name, google, backups }: { name: string; google: boolean; backups: boolean }) {
   const t = useTranslations('Privacy');
+  const address = () => <ContactAddress />;
   return (
     <Shell slim>
       <h1>{t('title')}</h1>
-      <p className={styles.controller}>{t.rich('controller', { name, email: () => <a href={`mailto:${email}`}>{email}</a> })}</p>
+      <p className={styles.controller}>{t.rich('controller', { name, email: address })}</p>
+      <p>{t('mailbox')}</p>
       <section className={styles.part}>
         <h2>{t('kept')}</h2>
         <ul>
@@ -34,6 +37,8 @@ function Privacy({ name, email, google, backups }: { name: string; email: string
           <li>{t('connectedAis')}</li>
           <li>{t('codes')}</li>
         </ul>
+        <p>{t('needed')}</p>
+        <p>{t('basis')}</p>
       </section>
       <section className={styles.part}>
         <h2>{t('seen')}</h2>
@@ -50,7 +55,9 @@ function Privacy({ name, email, google, backups }: { name: string; email: string
             </>
           )}
         </dl>
+        <p>{t('outsideEurope')}</p>
         <p>{t('yourAi')}</p>
+        <p>{t.rich('feedRules', { rules: (words) => <Link href="/feed/rules">{words}</Link> })}</p>
       </section>
       <section className={styles.part}>
         <h2>{t('cookies')}</h2>
@@ -62,6 +69,11 @@ function Privacy({ name, email, google, backups }: { name: string; email: string
         <p>{t('deleting')}</p>
         {backups && <p>{t('inBackups')}</p>}
         <p>{t('unused')}</p>
+      </section>
+      <section className={styles.part}>
+        <h2>{t('rights')}</h2>
+        <p>{t.rich('whatYouCanAsk', { email: address })}</p>
+        <p>{t.rich('complain', { aepd: (words) => <a href="https://www.aepd.es">{words}</a> })}</p>
       </section>
     </Shell>
   );

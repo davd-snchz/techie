@@ -18,7 +18,7 @@ const title = (page: Page) => page.getByRole('heading', { level: 1 });
 
 const words = {
   en: { line: 'What\'s next, and how long you have.', purpose: 'every date in one place', start: 'Get started', feed: 'See the Feed', signIn: 'Sign in', skip: 'Skip the example Galaxy', note: 'An example, with invented dates.', left: '4 days left' },
-  es: { line: 'Lo que viene, y cuánto te queda.', purpose: 'todas las fechas en un sitio', start: 'Empezar', feed: 'Ver el Feed', signIn: 'Entrar', skip: 'Saltar la Galaxia de ejemplo', note: 'Un ejemplo, con fechas inventadas.', left: 'Quedan 4 días' },
+  es: { line: 'Lo que viene, y cuánto te queda.', purpose: 'todas las fechas en un solo sitio', start: 'Empezar', feed: 'Ver el Feed', signIn: 'Entrar', skip: 'Saltar la Galaxia de ejemplo', note: 'Un ejemplo, con fechas inventadas.', left: 'Quedan 4 días' },
 };
 
 for (const [name, screen] of Object.entries({ 'a small phone': phone, 'a usual phone': { ...phone, viewport: { width: 390, height: 844 } }, 'a laptop': {} })) {
@@ -119,7 +119,8 @@ test('only what exists is announced, and both ways in lead to the same screen', 
   for (const language of ['en', 'es'] as const) {
     await page.goto(`/${language}`);
     const { start, feed, signIn, skip } = words[language];
-    await expect(page.locator('body')).not.toContainText(/MCP|\bAI\b|\bIA\b/);
+    // Only the assistants that have been tried.
+    await expect(page.locator('body')).not.toContainText(/ChatGPT|OpenAI|Gemini|Copilot/i);
     await expect(page.getByRole('link')).toHaveText(['', 'Feed', signIn, start, feed, skip, start, feed, language === 'en' ? 'Privacy' : 'Privacidad']);
     for (const way of [signIn, start]) {
       await page.getByRole('link', { name: way }).first().click();
@@ -130,10 +131,49 @@ test('only what exists is announced, and both ways in lead to the same screen', 
   }
 });
 
+test('your AI is shown with a screenshot, a message and the Opportunity, which has the date of the example Timeline', async ({ page }) => {
+  for (const [language, { title: send, connect, limits, small, steps, left, name, day }] of Object.entries({
+    en: {
+      title: 'Send your AI a screenshot.',
+      connect: 'Connect your assistant to Techie and send it a screenshot or a link. It reads the dates and adds the Opportunity to your Timeline.',
+      limits: 'It can see, create and edit your Opportunities, but not delete or publish them.',
+      small: 'Tried with Claude. Works over MCP.',
+      steps: [/^Your screenshot.*Research grant.*Applications close on Fri 19 Mar 2027/, /^Your message.*Add it to Techie/, /^Your Timeline.*13 days left.*Research grant.*Fri 19 Mar 2027/],
+      left: '13 days left',
+      name: 'Research grant',
+      day: 'Fri 19 Mar 2027',
+    },
+    es: {
+      title: 'Mándale una captura a tu IA.',
+      connect: 'Conecta tu asistente a Techie y pásale una captura o un enlace. Lee las fechas y añade la Oportunidad a tu Timeline.',
+      limits: 'Puede ver, crear y editar tus Oportunidades, pero no eliminarlas ni publicarlas.',
+      small: 'Probado con Claude. Funciona por MCP.',
+      steps: [/^Tu captura.*Beca de investigación.*El plazo cierra el vie 19 mar 2027/, /^Tu mensaje.*Añádela a Techie/, /^Tu Timeline.*Quedan 13 días.*Beca de investigación.*vie 19 mar 2027/],
+      left: 'Quedan 13 días',
+      name: 'Beca de investigación',
+      day: 'vie 19 mar 2027',
+    },
+  })) {
+    await page.goto(`/${language}`);
+    const part = main(page).getByRole('region', { name: send });
+    for (const said of [connect, limits, small, words[language as 'en' | 'es'].note]) await expect(part.getByText(said, { exact: true })).toBeVisible();
+    // Whoever does not see the drawing is told the same, in the same order.
+    await expect(part.getByRole('listitem')).toHaveText(steps);
+    await expect(part.getByText(left)).not.toHaveCSS('color', red);
+    // It is only a drawing.
+    for (const role of ['link', 'button', 'textbox', 'img'] as const) await expect(part.getByRole(role)).toHaveCount(0);
+
+    const ofTheTimeline = example(page).getByRole('list').getByRole('button', { name });
+    await ofTheTimeline.focus();
+    await page.keyboard.press('Enter');
+    await expect(example(page).getByRole('region')).toContainText(day);
+  }
+});
+
 test('the Feed is found from the header and from both buttons, and its part shows invented Posts that nobody signs', async ({ page }) => {
   for (const [language, { title: found, text }] of Object.entries({
     en: { title: 'Found something good?', text: 'Publish it, so others hear about it in time.' },
-    es: { title: '¿Has encontrado algo bueno?', text: 'Publícalo y otros se enterarán a tiempo.' },
+    es: { title: '¿Has encontrado algo bueno?', text: 'Publícalo, para que otros se enteren a tiempo.' },
   })) {
     await page.goto(`/${language}`);
     const { note, feed } = words[language as 'en' | 'es'];
@@ -176,7 +216,7 @@ test('a shared link has a preview in the language of its address, or of whoever 
   const images = new Set<string>();
   for (const [language, { line, alt, feed }] of Object.entries({
     en: { line: words.en.line, alt: /Stars around a Black Hole/, feed: /others hear about it in time/ },
-    es: { line: words.es.line, alt: /Estrellas alrededor de un Agujero negro/, feed: /otros se enterarán a tiempo/ },
+    es: { line: words.es.line, alt: /Estrellas alrededor de un Agujero negro/, feed: /otros se enteren a tiempo/ },
   })) {
     const { says } = await previewOf(request, `/${language}`, 'fr');
     expect(says).toMatchObject({ 'og:title': `Techie · ${line}`, 'og:url': `${baseURL}/${language}`, 'og:locale': language, 'og:site_name': 'Techie', 'og:type': 'website', 'twitter:card': 'summary_large_image' });

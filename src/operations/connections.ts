@@ -8,6 +8,7 @@ import { accessTarget, nameOfAi, type AccessTarget } from '@/rules/access-target
 import { isOver } from '@/rules/connection';
 import { signInPath } from '@/rules/return-path';
 import { visitorIpHeader } from '@/rules/visitor-ip';
+import { reportServerError } from '@/server-error';
 import { disconnect } from './disconnect';
 import { signedInRecently } from './personal-data';
 import { alreadyUsed, personAsking, type Person } from './sign-in';
@@ -22,7 +23,8 @@ export const startPath = '/api/auth/oauth2/authorize';
  * Someone arrives from their AI to connect it. It leads to sign-in and back here if they have no session, and then
  * to the question. What cannot be asked goes back to the AI, or to a page that says so if it is not known where.
  */
-export async function startConnection({ better, publicUrl }: Auth, request: Request): Promise<Response> {
+export async function startConnection(auth: Auth, request: Request): Promise<Response> {
+  const { publicUrl } = auth;
   const asked = new URL(request.url).searchParams;
   // Always asked again: any program can say that it is one already connected.
   asked.set('prompt', 'consent');
@@ -34,7 +36,7 @@ export async function startConnection({ better, publicUrl }: Auth, request: Requ
 
   // Only what it needs, so that it always answers as to a browser that opens a page.
   const headers = only(request.headers, ['cookie', visitorIpHeader]);
-  const answer = await better.handler(new Request(`${publicUrl}${startPath}?${asked}`, { headers }));
+  const answer = await answerOf(auth, new Request(`${publicUrl}${startPath}?${asked}`, { headers }));
 
   const leading = new Headers({ 'cache-control': 'no-store' });
   for (const cookie of answer.headers.getSetCookie()) leading.append('set-cookie', cookie);
@@ -73,19 +75,32 @@ export async function registerProgram(auth: Auth, request: Request, now: Date): 
   return pass(auth, 'register', headers, JSON.stringify(kept));
 }
 
-function pass({ better, publicUrl }: Auth, what: string, given: Headers, body: string): Promise<Response> {
+function pass(auth: Auth, what: string, given: Headers, body: string): Promise<Response> {
   // Without the cookies: with a session, whatever signs up would belong to that person.
   const headers = only(given, ['content-type', 'authorization', 'dpop', 'accept', visitorIpHeader]);
-  return better.handler(new Request(`${publicUrl}/api/auth/oauth2/${what}`, { method: 'POST', headers, body }));
+  return answerOf(auth, new Request(`${auth.publicUrl}/api/auth/oauth2/${what}`, { method: 'POST', headers, body }));
 }
 
 /** What Techie publishes so that an AI finds out how to connect. */
-export async function describeServer({ better, publicUrl }: Auth, path: string): Promise<Response> {
-  const answer = await better.handler(new Request(`${publicUrl}${path}`));
+export async function describeServer(auth: Auth, path: string): Promise<Response> {
+  const answer = await answerOf(auth, new Request(`${auth.publicUrl}${path}`));
   if (!answer.ok) return answer;
   // Better Auth also announces what Techie keeps closed.
   const described = Object.entries((await answer.json()) as object).filter(([name]) => !/^(introspection|backchannel)_/.test(name));
   return Response.json(Object.fromEntries(described), { headers: only(answer.headers, ['cache-control']) });
+}
+
+/** Better Auth answers, also when it fails, so Next.js never sees it and the alerts are told here. */
+async function answerOf({ better }: Auth, request: Request): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  try {
+    const answer = await better.handler(request);
+    if (answer.status >= 500) reportServerError(`Better Auth answered ${answer.status} at ${pathname}`);
+    return answer;
+  } catch (error) {
+    reportServerError(`Better Auth failed at ${pathname}`, error);
+    return refusal(500, 'server_error', 'Something failed inside Techie. Try again later.');
+  }
 }
 
 export type AskedConnection =

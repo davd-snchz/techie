@@ -271,9 +271,10 @@ test('adding, and what has passed, open over the Galaxy and lead back to it', as
     await page.goto('/galaxy/passed');
     await expect(galaxy).toBeAttached();
     await list.getByRole('link', { name: 'Old grant' }).click();
-    await expect(page).toHaveURL(/\/galaxy\/opportunities\//);
+    await expect(page).toHaveURL(/\/galaxy\/passed\/opportunities\//);
     await expect(details.getByText('Closed on 1 Mar')).toBeVisible();
-    await page.goBack();
+    await details.getByRole('link', { name: 'Close' }).click();
+    await expect(page).toHaveURL('/galaxy/passed');
     await list.getByRole('link', { name: 'Close' }).click();
     await expect(page).toHaveURL('/galaxy');
   });

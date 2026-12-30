@@ -1,6 +1,5 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { viewUnder } from '../view';
 import { noteVisit, whatFalls } from './actions';
 import { followPassing } from './passing';
 import type { Sky } from './sky';
@@ -11,8 +10,7 @@ export type InTheHole = { at: Date; ids: string[]; next: number | null };
 /** Has the Black Hole swallow what passes, and gives how many it has swallowed since the last visit that are still in it. */
 export function usePassing(sky: RefObject<Pick<Sky, 'swallow'> | null>, passed: InTheHole): number {
   const router = useRouter();
-  const address = usePathname();
-  const isInSight = address === viewUnder(address);
+  const isInSight = usePathname() === '/galaxy';
   const passing = useRef<ReturnType<typeof followPassing>>(null);
   /** What the page says now. */
   const drawn = useRef(passed);

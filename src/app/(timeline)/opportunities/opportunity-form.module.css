@@ -58,6 +58,19 @@
   font-size: var(--font-size-body-s);
 }
 
+.rules {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--font-size-body-s);
+}
+
+.rules svg {
+  width: 16px;
+  height: 16px;
+}
+
 .intro {
   display: grid;
   gap: var(--space-2);

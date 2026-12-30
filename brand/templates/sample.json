@@ -8,7 +8,7 @@
     {"id": "jam", "core": true, "en": "Winter game jam", "es": "Game jam de invierno", "event": [33, 35], "category": "hackathon", "mode": "online"},
     {"id": "grant", "core": true, "en": "Research grant", "es": "Beca de investigación", "window": [12, 45], "place": {"en": "Granada", "es": "Granada"}, "category": "scholarship", "mode": "in-person"},
     {"id": "conference", "core": true, "en": "Student conference", "es": "Congreso de estudiantes", "window": [-20, 4], "status": "applied", "event": [74, 76], "place": {"en": "Madrid", "es": "Madrid"}, "category": "talk", "mode": "in-person"},
-    {"id": "master", "core": true, "en": "Robotics master", "es": "Máster en robótica", "window": [20, 88], "place": {"en": "Málaga", "es": "Málaga"}, "category": "course", "mode": "in-person"},
+    {"id": "master", "core": true, "en": "Master's in robotics", "es": "Máster en robótica", "window": [20, 88], "place": {"en": "Málaga", "es": "Málaga"}, "category": "course", "mode": "in-person"},
     {"id": "languages", "en": "Language grant", "es": "Beca de idiomas", "window": [-9, 0], "category": "scholarship", "mode": "online"},
     {"id": "data", "en": "Online data course", "es": "Curso de datos en línea", "window": [-10, 2], "event": [-1, 18], "category": "course", "mode": "online"},
     {"id": "marathon", "en": "Code marathon", "es": "Maratón de código", "event": [-1, 1], "category": "hackathon", "mode": "online"},

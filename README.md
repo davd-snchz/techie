@@ -52,7 +52,9 @@ The page is `src/app/measure/page.measure.tsx`, a name that only this build take
 
 ## Deploy it
 
-Each commit of `main` that passes every check leaves an image in GHCR, and `production/deploy <commit>` puts it in production. [`production/README.md`](production/README.md) says how, how to install Techie on a new computer, and how its backups are made, rehearsed and restored.
+Each commit of `main` that passes every check leaves an image in GHCR, and `production/deploy <commit>` puts it in production. [`production/README.md`](production/README.md) says how, how to install Techie on a new computer, how its backups are made, rehearsed and restored, how it warns when something fails, and how soon to update.
+
+Before opening a version to people, go through [`docs/before-opening.md`](docs/before-opening.md): what the automatic tests cannot see.
 
 ## Where things go
 
@@ -68,13 +70,15 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 | `src/proxy.ts` | Runs before each page: renews the session, and notes that the account is used |
 | `src/server.ts` | Serves the built app, and says which IP each visitor has. `next dev` does not use it |
 | `src/clock.ts` | The only place that asks what time it is, for the edges. `TECHIE_NOW` stops it at a moment |
+| `src/instrumentation.ts` | Next.js tells it each error of a page or an action |
+| `src/server-error.ts` | Leaves a sign of an error, for the alerts of production, and says it in the logs with nothing personal |
 | `src/public-url.ts` | The address people open, from `PUBLIC_URL`, for the links that leave Techie |
 | `src/database/`, `migrations/` | The tables, and the reviewed SQL that creates them |
 | `src/i18n/`, `messages/` | The languages, and the words of each one |
 | `src/brand/tokens.ts` | Offers `brand/tokens.json` as CSS variables: `var(--space-4)`, `var(--role-text)` |
-| `production/` | What runs Techie for real: its Compose file, `deploy`, `backup/`, which makes the encrypted copies, and `recover` |
-| `scripts/` | What is run by hand or on starting: the migrations, which of them are waiting, the mark of the Administrator, what measures the Galaxy and the tests of a previous version |
-| `tests/` | The browser tests, and what the tests share. The others are next to what they test |
+| `production/` | What runs Techie for real: its Compose file, `deploy`, `backup/`, which makes the encrypted copies, `alerts/`, which tells when something fails, and `recover` |
+| `scripts/` | What is run by hand or on starting: the migrations, which of them are waiting, the mark of the Administrator, what measures the Galaxy, the tests of a previous version and the scan of the images |
+| `tests/` | The browser tests, and what the tests share. The others are next to what they test, except those that need a database: they are in `src/operations/` or `src/mcp/`, whatever they test |
 
 - **Colours** are asked for by role. `data-surface="day"` or `data-surface="night"` on an element gives the roles inside it their values.
 - **A private page** starts with `await personOrSignIn()`, in `src/app/person.ts`: without a session it leads to sign-in and then back. A page for everyone asks `currentPerson()`.
@@ -85,7 +89,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **Which AI added or last edited** an Opportunity is a copy of its name and the moment, so it stays after disconnecting it and after the person edits by hand.
 - **What a person chose** in Settings comes with `currentPerson()`. Their `timeZone` is the only one for their dates; the one of the browser is only for whoever has no account. `surfaceOf(person.dayOrNight, 'night')` says how a view that is its own by night is drawn.
 - **An Opportunity** opens in a `Layer`, `src/app/ui/layer.tsx`, at its own address. The pages in `src/app/(timeline)/` share the view under it, which is their layout.
-- **Over the Galaxy**, the same pages have the same addresses under `/galaxy`: each is one line in `src/app/galaxy/` that takes the page of `src/app/(timeline)/`. `viewAsked()` says on the server which view is under, `over(view, path)` gives an address over it, and `useOver()` does both in the browser. A link or a `redirect` from one layer to another goes through them.
+- **Over the Galaxy**, the same pages have the same addresses under `/galaxy`: each is one line in `src/app/galaxy/` that takes the page of `src/app/(timeline)/`. `viewAsked()` says on the server which view is under, `over(view, path)` gives an address over it, and `useOver()` does both in the browser. A link or a `redirect` from one layer to another goes through them. The lists of what has passed, `/passed` and `/galaxy/passed`, and of the discarded ones, `/settings/discarded`, work the same way: each is a layout that stays under what is opened from it, and `useKeptFocus()` takes the focus back to its place.
 - **The Galaxy** is drawn from `scene.ts`, which works out what is seen, by `paint.ts`. `sky.ts` holds what changes over time: what fits, where the disc is and which Star is selected. What is beside the canvas, such as the panel, covers it: nothing is written there. What appears with a selected Star comes from `alongTheArm()`, in `src/rules/galaxy-thread.ts`.
 - **What the Black Hole swallows** comes from `passedSinceVisit()`, in `src/operations/galaxy-visit.ts`: what has passed since `user.lastGalaxyVisitAt`, which every device shares. `followPassing()`, in `src/app/galaxy/passing.ts`, decides when the browser asks: when the person comes, when they come back to the tab and when the next one passes, with one timer. A visit counts once all of them have fallen, with nothing over the Galaxy. What another device has already seen fall leaves an open Galaxy without falling: the page is asked for again when the moment of its next one has come.
 - **What moves in the Galaxy**: how fast it turns comes from `src/rules/galaxy-turn.ts`, and how a Star is pulled, pushes and springs back from `swing()`, in `src/rules/galaxy-pull.ts`. `gestures.ts` decides whether the hand presses, pulls, turns or zooms. `sky.ts` asks for frames only while something moves: whatever starts to move calls `wake()`, and says in `advance()` until when. While it turns, the words keep their place with `spare` and `before`.
@@ -121,10 +125,12 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **What has passed** is one list, `WhatHasPassed`, in `src/app/(timeline)/passed/`. `PassedLink` is the quiet link of the Timeline, and in the Galaxy the Black Hole opens it. What is in it, and in which order, comes from `whatPassed()`, in `src/rules/passed.ts`.
 - **The Timeline of a phone** takes its branches from `branchesOf()` and its groups from `inGroups()`, in `src/rules/branches.ts`. The server works out the dates; the browser only filters and groups them.
 - **The Timeline of a wide screen** takes its measures from `rulerOf()` and its spikes from `plant()`, in `src/rules/spikes.ts`, and how they bend from `src/rules/bend.ts`. `use-bend.ts` draws the bend without React and runs only while something moves.
+- **A Timeline left open** is asked for again when its day ends, and when the person comes back to it later: `NewDay`, in `src/app/(timeline)/new-day.tsx`.
 - **What a browser remembers** of a view is a cookie, through `keptOptions()`, in `src/app/use-kept-options.ts`, so that the server already sends what was chosen and nothing jumps. The scale and the zoom are not remembered.
 - **The landing** is `src/app/landing/`, at one address per language, `landingPath()`: `src/app/en/` and `src/app/es/`. `/` leads a visitor there. A part is added in `landing.tsx` when what it is about exists.
 - **The invented Opportunities** of the landing come from `exampleOpportunities()`, in `src/rules/example.ts`, dated from today, with their words in `FirstPage.examples`. `invented` in what a view is given takes away what leads to the details.
 - **The example Galaxy** of the landing is the real one: `GalaxyView`, in `src/app/galaxy/galaxy-view.tsx`, holds nothing that is only of a person's own, which `galaxy.tsx` adds. `inPage` lets the page go first: the wheel, a vertical finger and a pinch are for it. `when-seen.tsx` asks for its code only when it is about to be seen, so nothing that is always on the landing may import from `src/app/galaxy/`.
+- **Your AI on the landing**, `ai-part.tsx`, is a drawing made of words, with one of the invented Opportunities, so it needs no other text for whoever does not see it. An assistant is named there, in `FirstPage.yourAi.small`, once it has been tried with its real client.
 - **The Feed on the landing**, `feed-part.tsx`, shows invented Posts and never real ones, because nobody reviews what people write before it is published. They have no author and no Upvotes.
 - **The preview of a shared link** comes from `described()`, in `src/app/preview.ts`, with the title and the description of the page. Its image is one for each language, drawn beforehand by `npm run previews` in `brand/templates/`. A Post adds only its title: whoever shows a link keeps its image after the Post is deleted or hidden.
 - **How long is left**, in words and with its verb, is `TimeLeftInWords`, in `src/app/ui/time-left.tsx`. `TimeLeft` is the very large count.
@@ -135,6 +141,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **What changes who can get into an account**, or closes its sessions, goes through `onOwnAccount`, in `src/operations/own-account.ts`, so that two at once leave one result. Only signing in does not, because there is no session yet: `joinGoogle` and `stillOpens` look at the account by themselves. An open session may be stolen, so changing a way in also needs a `Purpose` of its own in `src/operations/proof.ts`.
 - **A daily job** is one more line in `daily`, in `src/jobs/main.ts`. It may be repeated or miss a day, so its operation must do nothing twice.
 - **A use of an account** that does not come through `src/proxy.ts` calls `noteUse`, in `src/operations/unused-accounts.ts`: otherwise the account is deleted after 24 months.
+- **What fails and is caught**, so that Next.js does not see it, calls `reportServerError()`, in `src/server-error.ts`, if David should know: it writes a line in the logs, and an alert leaves, at most once a day. `noteServerError()` is only the alert, for who has already written the line. The tools of the AIs go through it in `counted()`, and the addresses of Better Auth in `answerOf()`. The logs say what failed and never whose data it was: `src/database/query-failed.ts` and `logs.test.ts` see to the queries.
 - **An email** that leaves counts in the ones of the day: see `src/operations/email-quota.ts`. One that Techie sends by itself asks for its place with `takeEmailThatWaits()`, which gives way to the codes.
 - **The IP of a visitor** is in the header `visitorIpHeader`, of `src/rules/visitor-ip.ts`. No other header can be believed.
 - **In a browser test** the server's clock is stopped at `testNow`, in `tests/browser/now.ts`. `startWithOwnClock()`, in `tests/browser/own-clock.ts`, starts another server whose clock the test moves. `signUp`, in `tests/browser/account.ts`, creates an account.

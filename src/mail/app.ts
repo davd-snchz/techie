@@ -1,4 +1,5 @@
 import { createTransport } from 'nodemailer';
+import { noteServerError } from '@/server-error';
 
 /** The server has not said that it takes the email. Why is already in the logs. */
 export class NotSent extends Error {}
@@ -14,8 +15,10 @@ export async function sendEmail(email: { to: string; subject: string; text: stri
     await transport.sendMail({ from, to: { name: '', address: email.to }, subject: email.subject, text: email.text });
   } catch (error) {
     // The whole error may carry the address, which never goes to the logs.
-    const { code: reason = 'unknown', responseCode = '' } = error as { code?: string; responseCode?: number };
+    const { code: reason = 'unknown', responseCode = '', command } = error as { code?: string; responseCode?: number; command?: string };
     console.error('An email could not be sent:', reason, responseCode);
+    // An address that is refused is a mistake of whoever wrote it. Anything else leaves people without codes.
+    if (reason !== 'EENVELOPE' || command === 'MAIL FROM') noteServerError();
     throw new NotSent();
   }
 }

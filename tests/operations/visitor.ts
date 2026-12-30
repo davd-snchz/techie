@@ -15,7 +15,7 @@ import { createTestDatabase } from './database';
 /** Almost no work, and no limits in the way of a test that is about something else. */
 const easy = { perMinute: 1000, perHour: 1000, perDay: 1000, perVisitorHour: 1000, emailsPerDay: 10_000, work: 2 };
 
-type Different = Partial<Pick<AuthSettings, 'ais' | 'readProgram'>>;
+type Different = Partial<Pick<AuthSettings, 'ais' | 'readProgram' | 'secret'>>;
 
 export async function createTestAuth(codes: Partial<CodeSettings> = easy, different: Different = {}): Promise<Auth> {
   return authOver(await createTestDatabase(), codes, different);

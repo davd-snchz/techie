@@ -84,11 +84,15 @@ is feminine in Spanish: "la Timeline".
 | Pending, with its Application Window closed and its Event ahead | Did you apply? Applications have closed, but the event is not over. | ¿La solicitaste? El plazo ya cerró, pero el evento aún no ha terminado. |
 | Deleting | Delete “Drone contest”? It is permanent and cannot be undone. | ¿Eliminar «Concurso de drones»? Es definitivo y no se puede deshacer. |
 | Duplicating | This is a copy, not saved yet. Change the dates for the next round. | Es una copia y aún no se ha guardado. Cambia las fechas para la próxima ronda. |
-| A date that has passed, in the form | This date has already passed. Move it to 2028 | Esta fecha ya pasó. Pasarla a 2028 |
+| A date that has passed, in the form | This date has already passed. Move it to 2028 | Esta fecha ya pasó. Moverla a 2028 |
 | Applications that close once the Event has started | It closes after the event starts. That can be right, but check both dates. | Cierra después de que empiece el evento. Puede ser correcto, pero revisa las dos fechas. |
 | A date very far away | It is more than a year and a half away. Is 2029 the right year? | Falta más de año y medio. ¿Es 2029 el año correcto? |
 | A possible duplicate, by its link | You already have one with this link: “Drone contest”. See it | Ya tienes una con este enlace: «Concurso de drones». Verla |
 | A possible duplicate, by its title | You already have one with this title and one of these dates. See it | Ya tienes una con este título y alguna de estas fechas. Verla |
+| The same, when that one is discarded | You already have one with this link, and it is discarded: “Drone contest”. See it | Ya tienes una descartada con este enlace: «Concurso de drones». Verla |
+| Both dates, a year behind | Move both dates to the next year | Mover las dos fechas al año siguiente |
+| Both dates, several years behind | Move both dates 2 years later | Mover las dos fechas 2 años más adelante |
+| A link that is not one | The link has to be a full web address, such as https://example.com. | El enlace tiene que ser una dirección web completa, como https://ejemplo.com. |
 | Nothing close | Nothing closes this week. | Esta semana no cierra nada. |
 | Black Hole | What has passed. | Lo que ya pasó. |
 | Nothing in the list of what has passed | Nothing has passed. | Todavía no ha pasado nada. |
@@ -121,6 +125,7 @@ is feminine in Spanish: "la Timeline".
 | Too many Reports | You have already reported 20 Posts in the last 24 hours, and that is the most you can. Try again later. | Ya has denunciado 20 publicaciones en las últimas 24 horas, y es el máximo. Prueba más tarde. |
 | A Post that the Administrator deleted, for its author | We deleted your Post “Win money from home”. Reason: misleading or fraudulent. | Hemos eliminado tu publicación «Gana dinero desde casa». Motivo: engañosa o fraudulenta. |
 | A blocked account, for whoever it is of | We blocked your account. Nobody else can see your Posts, and your Upvotes do not count. You cannot publish, edit Posts, upvote or report. Your Timeline is as it was, and you can still add Posts and delete yours. | Hemos bloqueado tu cuenta. Nadie más puede ver tus publicaciones, y tus votos no cuentan. No puedes publicar, editar publicaciones, votar ni denunciar. Tu Timeline sigue como estaba, y todavía puedes añadir publicaciones y eliminar las tuyas. |
+| At the end of both | If you do not agree, write to privacy@example.com. | Si no estás de acuerdo, escribe a privacy@example.com. |
 | A Post of a blocked account, for anyone else | This Post is not available | Esta publicación no está disponible |
 | The same, for its author | Only you can see it while your account is blocked. | Solo tú puedes verla mientras tu cuenta esté bloqueada. |
 | Publishing a copy of it, for anyone else | This is a copy of a Post that has not passed yet, so it cannot be published. | Es una copia de una publicación que todavía no ha pasado y no se puede publicar. |
@@ -145,6 +150,20 @@ is feminine in Spanish: "la Timeline".
 | The same, once that Post is gone | The Feed, Sat 6 Mar 2027. That Post no longer exists. | El Feed, sáb 6 mar 2027. Esa publicación ya no existe. |
 | Error | That didn't save. Your text is still here, try again. | No se ha guardado. Tu texto sigue aquí, prueba otra vez. |
 
+## The rules of the Feed
+
+One page, short, with its own words in each language, in `FeedRules` of `messages/`. The link to it, next to "Publish" and in the privacy page:
+
+| Moment | English | Spanish |
+|---|---|---|
+| Its name | Rules of the Feed | Normas del Feed |
+| What fits | Something that others can apply to or attend, and that has not passed yet. | Algo que otras personas puedan solicitar o a lo que puedan asistir, y que aún no haya pasado. |
+| What is deleted | We delete a Post for one of these reasons, the same ones that a Report has. | Eliminamos una publicación por uno de estos motivos, los mismos que tiene una denuncia. |
+| Who decides | A person, the Administrator, looks at each reported Post and decides. | Una persona, la Administración, mira cada publicación denunciada y decide. |
+| If you do not agree | Write to privacy@example.com. A person reads it. | Escribe a privacy@example.com. Lo lee una persona. |
+
+- It promises nothing that is not done: no deadline and no form.
+
 ## The landing
 
 The first line is the 5-second read of [`vision.md`](vision.md).
@@ -152,22 +171,29 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 | Moment | English | Spanish |
 |---|---|---|
 | The line of the brand | What's next, and how long you have. | Lo que viene, y cuánto te queda. |
-| What it is for | Scholarships, hackathons, internships, jobs: every date in one place. | Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio. |
+| What it is for | Scholarships, hackathons, internships, jobs: every date in one place. | Becas, hackathons, prácticas, empleos: todas las fechas en un solo sitio. |
 | Buttons | Get started, See the Feed, Sign in | Empezar, Ver el Feed, Entrar |
 | On the examples | An example, with invented dates. | Un ejemplo, con fechas inventadas. |
 | On the Galaxy, title | The same dates, in a Galaxy. | Las mismas fechas, en una Galaxia. |
 | On the Galaxy | Each one is a Star. The closer it is to the Black Hole, the less time is left. | Cada una es una Estrella. Cuanto más cerca está del Agujero negro, menos tiempo queda. |
 | The link that skips it | Skip the example Galaxy | Saltar la Galaxia de ejemplo |
-| Names in the examples | City hackathon, Robotics talk, Research grant, Lab internship, Junior backend job, Student conference, Online data course, Robotics master | Hackathon de la ciudad, Charla de robótica, Beca de investigación, Prácticas en un laboratorio, Oferta de backend junior, Congreso de estudiantes, Curso de datos en línea, Máster en robótica |
+| Names in the examples | City hackathon, Robotics talk, Research grant, Lab internship, Junior backend job, Student conference, Online data course, Master's in robotics | Hackathon de la ciudad, Charla de robótica, Beca de investigación, Prácticas en un laboratorio, Oferta de backend junior, Congreso de estudiantes, Curso de datos en línea, Máster en robótica |
 | Your AI, title | Send your AI a screenshot. | Mándale una captura a tu IA. |
 | Your AI | Connect your assistant to Techie and send it a screenshot or a link. It reads the dates and adds the Opportunity to your Timeline. | Conecta tu asistente a Techie y pásale una captura o un enlace. Lee las fechas y añade la Oportunidad a tu Timeline. |
-| Your AI, limits | It can see, create and edit your Opportunities, but not delete or publish them. | Puede ver, crear y editar tus Oportunidades, pero no borrarlas ni publicarlas. |
-| Your AI, small | Works over MCP. | Funciona por MCP. |
-| Feed | Found something good? Publish it, so others hear about it in time. | ¿Has encontrado algo bueno? Publícalo y otros se enterarán a tiempo. |
+| Your AI, limits | It can see, create and edit your Opportunities, but not delete or publish them. | Puede ver, crear y editar tus Oportunidades, pero no eliminarlas ni publicarlas. |
+| Your AI, small | Tried with Claude. Works over MCP. | Probado con Claude. Funciona por MCP. |
+| Your AI, the drawing | Your screenshot: Applications close on Fri 19 Mar 2027. Your message: Add it to Techie. Your Timeline. | Tu captura: El plazo cierra el vie 19 mar 2027. Tu mensaje: Añádela a Techie. Tu Timeline. |
+| Feed | Found something good? Publish it, so others hear about it in time. | ¿Has encontrado algo bueno? Publícalo, para que otros se enteren a tiempo. |
 | On a Post, without an account | Techie shows you what's next, and how long you have. | Techie te enseña lo que viene y cuánto te queda. |
 | The image of a shared link, for a screen reader | What's next, and how long you have. The Galaxy of Techie: dates as Stars around a Black Hole. | Lo que viene, y cuánto te queda. La Galaxia de Techie: fechas como Estrellas alrededor de un Agujero negro. |
 | Empty Timeline, ways out | Look at the Feed, Connect your AI | Mirar el Feed, Conectar tu IA |
 | Settings | What Techie is, Go to your Timeline | Qué es Techie, Ir a tu Timeline |
+
+## Signing in
+
+| Moment | English | Spanish |
+|---|---|---|
+| Under "Continue with Google", and under the button of the code | You stay signed in on this device until you go 30 days without using Techie. | Tu sesión seguirá abierta en este dispositivo hasta que pases 30 días sin usar Techie. |
 
 ## Connecting an AI
 
@@ -175,7 +201,7 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 |---|---|---|
 | Who asks | It says it is **Claude**, and it wants to use the account of **Ada**, ada@example.com. | Dice que es **Claude** y quiere usar la cuenta de **Ada**, ada@example.com. |
 | What it can do | See, create and edit your Opportunities. | Ver, crear y editar tus Oportunidades. |
-| What it cannot do | Delete or publish them, see your email or change your account. | Borrarlas ni publicarlas, ver tu correo ni cambiar tu cuenta. |
+| What it cannot do | Delete or publish them, see your email or change your account. | Eliminarlas ni publicarlas, ver tu correo ni cambiar tu cuenta. |
 | Where the access goes | The access is sent to **claude.ai**. | El acceso se envía a **claude.ai**. |
 | A program on the device | Techie cannot check which program it is. Connect only if you have just started it yourself. | Techie no puede comprobar qué programa es. Conéctalo solo si acabas de abrirlo tú. |
 | Signed in too long ago | To connect it, you need to have signed in within the last 10 minutes, so that nobody can do it from a session you left open. Sign in again and you will come back here. | Para conectarla tienes que haber entrado en los últimos 10 minutos, para que nadie pueda hacerlo desde una sesión que te hayas dejado abierta. Vuelve a entrar y seguirás desde aquí. |
