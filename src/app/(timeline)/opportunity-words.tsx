@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { OpportunityFacts, Status } from '@/rules/opportunity';
 import { ButtonLink } from '../ui/button-link';
@@ -7,7 +8,20 @@ import { useOver } from '../use-over';
 import styles from './opportunity-words.module.css';
 
 /** What the Timeline says of an Opportunity. */
-export type Shown = { id: string; title: string; status: Status } & Pick<OpportunityFacts, 'link' | 'category' | 'mode' | 'place'>;
+export type Shown = { id: string; title: string; status: Status } & Pick<OpportunityFacts, 'link' | 'category' | 'mode' | 'place'> & {
+    /** It is of an example, so it has no details to open. */
+    invented?: true;
+  };
+
+/** Its name, which opens the details. */
+export function Title({ of: { id, title, invented } }: { of: Shown }) {
+  if (invented) return title;
+  return (
+    <Link href={`/opportunities/${id}`} scroll={false}>
+      {title}
+    </Link>
+  );
+}
 
 /** The Category and the place. */
 export function Facts({ opportunity: { category, mode, place }, inOneLine = false }: { opportunity: Shown; inOneLine?: boolean }) {
@@ -33,9 +47,10 @@ export function Facts({ opportunity: { category, mode, place }, inOneLine = fals
 }
 
 /** The buttons that lead to its website and to its details. */
-export function Ways({ to: { id, link }, main }: { to: Shown; main: boolean }) {
+export function Ways({ to: { id, link, invented }, main }: { to: Shown; main: boolean }) {
   const t = useTranslations('Timeline');
   const over = useOver();
+  if (invented) return null;
   return (
     <div className={styles.buttons}>
       {link && (
