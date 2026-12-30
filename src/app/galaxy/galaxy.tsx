@@ -111,7 +111,7 @@ export function Galaxy({ stars: all, total, passed, kept }: Props) {
       press: (spot, hand) => {
         if (sky.current?.isHole(spot)) {
           // What opens the layer has the focus, so that it comes back here.
-          buttons.current?.hole()?.focus({ preventScroll: true });
+          buttons.current?.hole()?.focus({ preventScroll: true, focusVisible: false });
           return openHole();
         }
         press(sky.current?.at(spot, hand) ?? null);
