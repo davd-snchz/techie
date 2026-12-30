@@ -4,6 +4,7 @@ import { signUp } from './account';
 import { setAdministrator } from './administrator';
 import { rgb } from './colour';
 import { visitorAt } from './known-proxy';
+import { codeIn, lastEmail } from './mail';
 
 const red = rgb(tokens.color.edge.$value);
 const inMadrid = { locale: 'en-GB', timezoneId: 'Europe/Madrid' };
@@ -794,6 +795,21 @@ test('a person reports a Post, and the Administrator deletes it or leaves it, wi
     await setAdministrator('nora@example.com');
     await administrator.reload();
     await expect(administrator.getByText('2 to review')).toBeVisible();
+
+    await test.step('the link of the daily summary leads to the list, with a session and without one', async () => {
+      const fromTheEmail = '/sign-in?next=/settings/reports';
+      await administrator.goto(fromTheEmail);
+      await expect(administrator).toHaveURL('/settings/reports');
+      await administrator.context().clearCookies();
+      await administrator.goto(fromTheEmail);
+      await administrator.getByLabel('Email').fill('nora@example.com');
+      await administrator.getByRole('button', { name: 'Send code' }).click();
+      await administrator.getByLabel('Code').fill(codeIn(await lastEmail('nora@example.com', 2)));
+      await administrator.getByRole('button', { name: 'Continue', exact: true }).click();
+      await expect(administrator).toHaveURL('/settings/reports');
+      await expect(administrator.getByRole('article')).toHaveCount(2);
+      await administrator.goto('/settings');
+    });
     await administrator.getByRole('link', { name: 'See the Reports' }).click();
     const reported = (title: string) => administrator.getByRole('article', { name: title });
     await expect(reported('Win money from home')).toContainText('Misleading or fraudulent · 1 report');
