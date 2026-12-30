@@ -3,35 +3,72 @@ import { useTranslations } from 'next-intl';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { feedPage, type FeedPage } from '@/operations/feed';
+import type { Copies } from '@/operations/add-post';
 import type { Person } from '@/operations/sign-in';
 import { addressOfFeed, wholeFeed, type FeedSearch } from '@/rules/feed-search';
 import { currentPerson } from '../person';
 import { Shell } from '../shell';
 import { ButtonLink } from '../ui/button-link';
 import { Icon } from '../ui/icons';
+import { AddedNotice } from './add/notice';
 import styles from './feed-view.module.css';
 import { inTheList } from './in-the-list';
+import { ownCopies } from './own-copies';
 import { PostList } from './post-list';
 import { ReportedNotice } from './report/notice';
 import { ownReports } from './report/own-reports';
 import { ClearSearch, SearchForm } from './search-form';
 
-type Asked = string | string[] | undefined;
+type Given = {
+  search?: FeedSearch;
+  /** The Post that the person has just published, added or reported, as the address says. */
+  published?: string | string[] | undefined;
+  added?: string | string[] | undefined;
+  reported?: string | string[] | undefined;
+  /** Whether it is under a layer about one of its Posts. */
+  covered?: boolean;
+};
 
-/** The Feed, or what a search finds in it, for anyone. `published` and `reported` are the Post with which the person has just done that. */
-export async function FeedView({ published, reported, search = wholeFeed }: { published?: Asked; reported?: Asked; search?: FeedSearch }) {
+/** The Feed, or what a search finds in it, for anyone. */
+export async function FeedView({ search = wholeFeed, published, added, reported, covered = false }: Given) {
   const person = await currentPerson();
   const timeZone = person?.timeZone ?? null;
   const moment = now();
   const page = inTheList(await feedPage(appDatabase(), { person, timeZone, now: moment, search }));
   const isNew = page.posts.some(({ id, mine }) => mine && id === published);
+  const copies = await ownCopies();
+  const justAdded = typeof added === 'string' && added in copies ? added : null;
   const reports = await ownReports();
-  return <Feed person={person} search={search} page={page} now={moment} isNew={isNew} reports={reports} isReported={reports.some((id) => id === reported)} />;
+  return (
+    <Feed
+      person={person}
+      search={search}
+      page={page}
+      now={moment}
+      isNew={isNew}
+      copies={copies}
+      added={justAdded}
+      reports={reports}
+      isReported={reports.some((id) => id === reported)}
+      covered={covered}
+    />
+  );
 }
 
-type Props = { person: Person | null; search: FeedSearch; page: FeedPage; now: Date; isNew: boolean; reports: string[]; isReported: boolean };
+type Props = {
+  person: Person | null;
+  search: FeedSearch;
+  page: FeedPage;
+  now: Date;
+  isNew: boolean;
+  copies: Copies;
+  added: string | null;
+  reports: string[];
+  isReported: boolean;
+  covered: boolean;
+};
 
-function Feed({ person, search, page, now, isNew, reports, isReported }: Props) {
+function Feed({ person, search, page, now, isNew, copies, added, reports, isReported, covered }: Props) {
   const t = useTranslations('Feed');
   const address = addressOfFeed(search);
   const isSearch = address !== '/feed';
@@ -51,11 +88,25 @@ function Feed({ person, search, page, now, isNew, reports, isReported }: Props) 
           </p>
         )}
         {isReported && <ReportedNotice />}
+        {added && <AddedNotice />}
         {(isSearch || !isEmpty) && <SearchForm search={search} nothingMatches={isEmpty} />}
         {isEmpty ? (
           nothing
         ) : (
-          <PostList key={address} first={page} search={search} now={now} timeZone={person?.timeZone ?? null} reports={reports} nothing={nothing} />
+          <PostList
+            key={address}
+            first={page}
+            search={search}
+            now={now}
+            reader={person?.publicName ?? null}
+            timeZone={person?.timeZone ?? null}
+            copies={copies}
+            added={added}
+            reports={reports}
+            isBack={covered || !!added || isReported}
+            covered={covered}
+            nothing={nothing}
+          />
         )}
       </main>
     </Shell>

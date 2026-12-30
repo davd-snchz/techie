@@ -7,7 +7,8 @@ import { PostView } from './post-view';
 export default async function PostPage({ params, searchParams }: PageProps<'/feed/[id]'>) {
   const post = await postAt((await params).id);
   if (!post) notFound();
-  return <PostView post={post} justReported={'reported' in (await searchParams)} />;
+  const asked = await searchParams;
+  return <PostView post={post} added={'added' in asked} justReported={'reported' in asked} />;
 }
 
 export async function generateMetadata({ params }: PageProps<'/feed/[id]'>): Promise<Metadata> {
