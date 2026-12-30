@@ -161,7 +161,7 @@ The logs stay 14 days, also those of what no longer exists, such as each `migrat
 docker compose exec alerts alerts try
 ```
 
-It sets off the 6 at once, waits for you to see the emails, and then says that all is well. In less than an hour each one says again how things really are, except `security`, which waits for the next scan. To set one off for real:
+It sets off the 6 at once, waits for you to see the emails, and then says that all is well. In less than an hour each one says again how things really are, except `security`, which waits for the next scan: if it was already on, run the scan after the test. To set one off for real:
 
 | Check | How |
 |---|---|

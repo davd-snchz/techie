@@ -140,7 +140,7 @@ reach() {
   done
 }
 
-# Sets off every alert, and then leaves them as they were.
+# Sets off every alert, and then says that all goes well, also of one that was on before.
 try() {
   for check in $checks; do
     send "$check/fail" 'This is only a test: nothing is wrong.' || fail "The outside service does not take what is said about: $check"
