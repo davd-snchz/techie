@@ -162,6 +162,7 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 | Your AI, small | Works over MCP. | Funciona por MCP. |
 | Feed | Found something good? Publish it, so others hear about it in time. | ¿Has encontrado algo bueno? Publícalo y otros se enterarán a tiempo. |
 | On a Post, without an account | Techie shows you what's next, and how long you have. | Techie te enseña lo que viene y cuánto te queda. |
+| The image of a shared link, for a screen reader | What's next, and how long you have. The Galaxy of Techie: dates as Stars around a Black Hole. | Lo que viene, y cuánto te queda. La Galaxia de Techie: fechas como Estrellas alrededor de un Agujero negro. |
 | Empty Timeline, ways out | Look at the Feed, Connect your AI | Mirar el Feed, Conectar tu IA |
 | Settings | What Techie is, Go to your Timeline | Qué es Techie, Ir a tu Timeline |
 

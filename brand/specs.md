@@ -181,7 +181,7 @@ It is day or night like the view under it, so over the Galaxy it is night by def
 - **Empty**: "Nothing has been published yet", with speed lines and "Publish", is not the same as "Nothing matches", with a button that clears the search and the filters.
 - **Without an account** everything can be read. Upvoting, adding or reporting asks to sign in and then goes on with it.
 - **My Posts** is next to "Publish", and on a phone inside Account.
-- **Arriving from a link**: without an account, the page of a Post has one quiet line saying what Techie is, which leads to the landing. Nothing ever covers the Post.
+- **Arriving from a link**: without an account, the page of a Post has one quiet line saying what Techie is, which leads to the landing. It is the first thing under the header, small and in grey. Nothing ever covers the Post.
 
 ### The landing
 
@@ -192,6 +192,7 @@ What a visitor without an account finds first. It was agreed in
 - **Addresses**: `/en` and `/es`. The front page leads a visitor to the one of their language. With an account it is always in the language of the account.
 - **Buttons**: "Get started" is the main one, with "See the Feed" outlined beside it. "Sign in" is quiet, at the top right. "Get started" and "Sign in" lead to the same screen.
 - **Examples**: the real views with invented Opportunities, the same ones in both. They say that they are an example, and their dates are counted from today. They can be pointed at and selected, never edited or saved.
+- **The Feed**: its words beside three invented Posts, from the same examples, with their time left and their shape. They say that they are an example. They have no author and no Upvotes, so as not to make up people, and none is red. Real Posts never come here: nobody reviews them before they are published.
 - **Scrolling comes first**: the wheel and a vertical finger always move the page. The Galaxy turns by dragging with a mouse or with a horizontal finger, and its zoom only has buttons. The Galaxy is drawn when it is about to be seen, turns only while it is in sight, and a link that appears with the keyboard skips it. The Timeline follows the same rule. On a phone it shows only a few branches.
 - **The example Galaxy** goes from one side of the screen to the other, with its words over it and four fifths of the screen for the drawing. It is at night, unless the person has chosen Day for all. Its options are not there, and nothing that is chosen in it is remembered, not even that the turn is stopped. The Black Hole says that nothing has passed, and does not open. Without JavaScript the whole part is left out.
 - **Your AI**: a drawn example beside the words: a screenshot of an invented scholarship, the message "add it to Techie" and the Opportunity in the Timeline. "MCP" is written small. Only assistants that have been tried are named. It says that the AI can see, create and edit, but not delete or publish.
@@ -252,6 +253,8 @@ Rendered by `templates/`. Platform sizes change: check them again on the day you
 | post | Instagram, LinkedIn | 1080×1350 px | Red in the last week, night before |
 | story | Instagram | 1080×1920 px | Night; nothing in the top and bottom 250 px |
 | timeline, galaxy | Reference drawings | 1600 px wide | Both |
+
+- The `og` of each language is also in `assets/`, written by `npm run previews`. It is the preview of every page, a Post too: its title goes as text and never in the image, because whoever shows a link keeps the image after the Post is deleted or hidden.
 
 ## Motion
 
