@@ -1,7 +1,44 @@
 {
   "FirstPage": {
+    "line": "What's next, <then>and how long <end>you have.</end></then>",
     "purpose": "Scholarships, hackathons, internships, jobs: every date in one place.",
-    "today": "Today, {day}"
+    "start": "Get started",
+    "toTimeline": "Go to your Timeline",
+    "example": "An example, with invented dates.",
+    "today": "Today, {day}",
+    "examples": {
+      "hackathon": {
+        "title": "City hackathon",
+        "place": "Valencia"
+      },
+      "talk": {
+        "title": "Robotics talk",
+        "place": "Córdoba"
+      },
+      "grant": {
+        "title": "Research grant",
+        "place": "Granada"
+      },
+      "internship": {
+        "title": "Lab internship",
+        "place": "Málaga"
+      },
+      "job": {
+        "title": "Junior backend job",
+        "place": "Seville"
+      },
+      "conference": {
+        "title": "Student conference",
+        "place": "Madrid"
+      },
+      "course": {
+        "title": "Online data course"
+      },
+      "master": {
+        "title": "Robotics master",
+        "place": "Barcelona"
+      }
+    }
   },
   "LanguageSwitch": {
     "label": "Language"
@@ -166,7 +203,8 @@
     "deviceDates": "Signed in on {signedIn}. Last used on {lastUsed}.",
     "signOut": "Sign out",
     "signOutDevice": "Sign out {device}",
-    "signOutOthers": "Sign out the others"
+    "signOutOthers": "Sign out the others",
+    "whatTechieIs": "What Techie is"
   },
   "WaysIn": {
     "change-email": "Change your email",

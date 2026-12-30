@@ -1,7 +1,44 @@
 {
   "FirstPage": {
+    "line": "Lo que viene, <then>y cuánto te queda.</then>",
     "purpose": "Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio.",
-    "today": "Hoy, {day}"
+    "start": "Empezar",
+    "toTimeline": "Ir a tu Timeline",
+    "example": "Un ejemplo, con fechas inventadas.",
+    "today": "Hoy, {day}",
+    "examples": {
+      "hackathon": {
+        "title": "Hackathon de la ciudad",
+        "place": "Valencia"
+      },
+      "talk": {
+        "title": "Charla de robótica",
+        "place": "Córdoba"
+      },
+      "grant": {
+        "title": "Beca de investigación",
+        "place": "Granada"
+      },
+      "internship": {
+        "title": "Prácticas en un laboratorio",
+        "place": "Málaga"
+      },
+      "job": {
+        "title": "Oferta de backend junior",
+        "place": "Sevilla"
+      },
+      "conference": {
+        "title": "Congreso de estudiantes",
+        "place": "Madrid"
+      },
+      "course": {
+        "title": "Curso de datos en línea"
+      },
+      "master": {
+        "title": "Máster en robótica",
+        "place": "Barcelona"
+      }
+    }
   },
   "LanguageSwitch": {
     "label": "Idioma"
@@ -166,7 +203,8 @@
     "deviceDates": "Entraste el {signedIn}. Último uso: {lastUsed}.",
     "signOut": "Cerrar sesión",
     "signOutDevice": "Cerrar sesión en {device}",
-    "signOutOthers": "Cerrar las demás sesiones"
+    "signOutOthers": "Cerrar las demás sesiones",
+    "whatTechieIs": "Qué es Techie"
   },
   "WaysIn": {
     "change-email": "Cambia tu correo",

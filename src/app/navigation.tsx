@@ -35,7 +35,7 @@ export function WideNavigation({ at }: { at: Place }) {
 }
 
 /** For whoever has no account: only what they can see, at the top on a phone too. */
-export function VisitorNavigation({ at }: { at?: Place | undefined }) {
+export function VisitorNavigation({ at }: { at: Place }) {
   const t = useTranslations('Navigation');
   return (
     <nav className={styles.visitor} aria-label={t('label')}>
@@ -44,7 +44,7 @@ export function VisitorNavigation({ at }: { at?: Place | undefined }) {
   );
 }
 
-function FeedLink({ at }: { at: Place | undefined }) {
+function FeedLink({ at }: { at: Place }) {
   const t = useTranslations('Navigation');
   return (
     <Link href="/feed" className={styles.link} aria-current={at === 'feed' ? 'page' : undefined}>

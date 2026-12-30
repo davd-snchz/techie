@@ -24,9 +24,7 @@ const main = (page: Page) => page.getByRole('main');
 const seen = (where: Locator, words: string) => where.getByText(words).filter({ visible: true });
 
 test('before anyone publishes the Feed says so, and it is in the navigation without an account', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('navigation').getByRole('link', { name: 'Feed' }).click();
-  await expect(page).toHaveURL('/feed');
+  await page.goto('/feed');
   await expect(main(page).getByRole('heading', { name: 'Nothing has been published yet' })).toBeVisible();
   await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Feed']);
   await expect(page.getByRole('navigation').getByRole('link', { name: 'Feed' })).toHaveAttribute('aria-current', 'page');
@@ -233,8 +231,7 @@ test('on a phone the Feed is thin rows, and only one is open', async ({ browser 
   await asVisitor(
     browser,
     async (visitor) => {
-      await visitor.goto('/');
-      await visitor.getByRole('navigation').getByRole('link', { name: 'Feed' }).click();
+      await visitor.goto('/feed');
       const [aurora, again] = ['Aurora grant', 'Aurora again'].map((name) => main(visitor).getByRole('button', { name }));
       await aurora!.click();
       await expect(aurora!).toHaveAttribute('aria-expanded', 'true');
