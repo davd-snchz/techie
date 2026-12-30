@@ -1,4 +1,5 @@
 import { slant, speaking, type Spike } from './spikes';
+import { hasArrived, inSteps, inTheHand, speedAfter, type Spring } from './spring';
 
 /** How a spike bends in the hand, like grass, and how it comes back. */
 
@@ -64,19 +65,14 @@ function howMuch(one: Standing, other: { x: number; line: ReturnType<typeof bent
   );
 }
 
-/** What pulls a spike towards where it goes, and what slows it down: firmly in the hand, softly on its own. */
-const [inTheHand, onItsOwn] = [
-  { pull: 900, drag: 55 },
-  { pull: 150, drag: 15 },
-];
-/** In seconds. However slow the screen is, the sway is the same one. */
+/** Softly, once the hand lets go of it. */
+const onItsOwn: Spring = { pull: 150, drag: 15 };
+/** In seconds. */
 const longestStep = 1 / 480;
 
 /** The bends some seconds later. Those with no goal go back to rest. When nothing moves, it gives back the same ones. */
 export function sway<One extends Standing>(bends: Bends<One>, goals: ReadonlyMap<One, number>, seconds: number, held?: One): Bends<One> {
-  const passed = Math.min(seconds, 0.05);
-  const steps = Math.ceil(passed / longestStep);
-  const step = passed / steps;
+  const { steps, step } = inSteps(seconds, longestStep);
   const after = new Map<One, Bend>();
   let moves = false;
   for (const one of new Set([...bends.keys(), ...goals.keys()])) {
@@ -88,13 +84,12 @@ export function sway<One extends Standing>(bends: Bends<One>, goals: ReadonlyMap
     }
     moves = true;
     let { by, speed } = before;
-    const { pull, drag } = one === held ? inTheHand : onItsOwn;
+    const spring = one === held ? inTheHand : onItsOwn;
     for (let done = 0; done < steps; done++) {
-      speed += ((goal - by) * pull - speed * drag) * step;
+      speed = speedAfter(speed, goal - by, spring, step);
       by += speed * step;
     }
-    const arrived = Math.abs(goal - by) < 0.3 && Math.abs(speed) < 3;
-    if (!arrived) after.set(one, { by, speed });
+    if (!hasArrived(goal - by, speed)) after.set(one, { by, speed });
     else if (goal !== 0) after.set(one, { by: goal, speed: 0 });
   }
   return moves ? after : bends;

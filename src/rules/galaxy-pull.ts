@@ -1,4 +1,5 @@
 import type { Spot } from './galaxy';
+import { hasArrived, inSteps, inTheHand, speedAfter, type Spring } from './spring';
 
 /** How a Star is pulled from its place, pushes the others and springs back. Its date never changes, nor does its place. */
 
@@ -13,17 +14,14 @@ type Tied = { home: Spot; reach: number; pull: Pull | null };
 /** The one in the hand, and where the hand takes it, from its place. */
 type Held = { index: number; to: Spot };
 
-/** What pulls a Star towards where it goes, and what slows it down: firmly in the hand, and softly on its own thread. */
-const inTheHand = { pull: 900, drag: 55 };
-const onItsThread = { pull: 130, drag: 16.5 };
+/** Softly, once the hand lets go of it. */
+const onItsThread: Spring = { pull: 130, drag: 16.5 };
 
 /** Slower than the first, a Star only pushes the others aside. From there to the second, it hits them harder and harder. */
 const hits = { from: 250, to: 900 };
 
-/** In seconds. However slow the screen is, they move the same way, and none goes through another. */
+/** In seconds. None goes through another. */
 const longestStep = 1 / 240;
-/** After a pause, such as that of a slow screen, no more than this goes by. */
-const mostSeconds = 0.05;
 
 /** Up to this part of its thread, a Star is where the hand is. From there on, the thread resists. */
 const slack = 0.7;
@@ -37,21 +35,20 @@ export function swing(stars: readonly Tied[], held: Held | null, seconds: number
   if (!pulls.some(Boolean)) return pulls;
 
   const goal = held && within(held.to, longest);
-  const passed = Math.min(seconds, mostSeconds);
-  const steps = Math.ceil(passed / longestStep);
-  for (let step = 0; step < steps; step++) {
-    for (const [index, pull] of pulls.entries()) if (pull) move(pull, index === held?.index ? goal : null, passed / steps);
+  const { steps, step } = inSteps(seconds, longestStep);
+  for (let done = 0; done < steps; done++) {
+    for (const [index, pull] of pulls.entries()) if (pull) move(pull, index === held?.index ? goal : null, step);
     for (let one = 0; one < stars.length; one++) if (pulls[one]) hitAll(one, stars, pulls, held);
     for (const pull of pulls) if (pull) stop(pull, longest);
   }
-  return pulls.map((pull, index) => (pull && index !== held?.index && Math.hypot(pull.x, pull.y) < 0.3 && Math.hypot(pull.vx, pull.vy) < 3 ? null : pull));
+  return pulls.map((pull, index) => (pull && index !== held?.index && hasArrived(Math.hypot(pull.x, pull.y), Math.hypot(pull.vx, pull.vy)) ? null : pull));
 }
 
 function move(pull: Pull, goal: Spot | null, seconds: number) {
   const { x, y } = goal ?? { x: 0, y: 0 };
-  const by = goal ? inTheHand : onItsThread;
-  pull.vx += ((x - pull.x) * by.pull - pull.vx * by.drag) * seconds;
-  pull.vy += ((y - pull.y) * by.pull - pull.vy * by.drag) * seconds;
+  const spring = goal ? inTheHand : onItsThread;
+  pull.vx = speedAfter(pull.vx, x - pull.x, spring, seconds);
+  pull.vy = speedAfter(pull.vy, y - pull.y, spring, seconds);
   pull.x += pull.vx * seconds;
   pull.y += pull.vy * seconds;
 }
