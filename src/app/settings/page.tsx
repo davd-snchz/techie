@@ -52,6 +52,7 @@ type Props = {
 function Settings({ person, google, ais, toReview, devices, done }: Props) {
   const t = useTranslations('Settings');
   const reports = useTranslations('Reports');
+  const mine = useTranslations('MyPosts');
   return (
     // Without the foot, which would offer the language a second time.
     <Shell at="settings" slim foot={false}>
@@ -106,7 +107,7 @@ function Settings({ person, google, ais, toReview, devices, done }: Props) {
       <section className={`${styles.setting} ${styles.onPhone}`}>
         <h2>{t('posts')}</h2>
         <div>
-          <ButtonLink href="/feed/mine">{t('myPosts')}</ButtonLink>
+          <ButtonLink href="/feed/mine">{mine('title')}</ButtonLink>
         </div>
       </section>
       <section className={styles.setting}>

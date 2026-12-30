@@ -40,6 +40,7 @@ type Props = {
 /** All that a Post says. What depends on the zone of a visitor is written by their browser. */
 export function WholePost({ post, now, timeZone, blocked, copy, added, reported, justReported, upvoteRefused }: Props) {
   const t = useTranslations('Post');
+  const mine = useTranslations('MyPosts');
   const language = useLocale();
   const viewer = useViewer(now, timeZone);
   const stands = viewer && standingFor(post, viewer, copy);
@@ -57,7 +58,7 @@ export function WholePost({ post, now, timeZone, blocked, copy, added, reported,
       )}
       {/* Once it has passed, or while it is hidden, its author only finds it among theirs. */}
       {post.mine && (blocked || stands?.is === 'passed') ? (
-        <BackLink href="/feed/mine">{t('mine')}</BackLink>
+        <BackLink href="/feed/mine">{mine('title')}</BackLink>
       ) : (
         <BackLink href="/feed">{t('back')}</BackLink>
       )}

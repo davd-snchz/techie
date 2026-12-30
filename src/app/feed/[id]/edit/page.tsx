@@ -30,7 +30,7 @@ function NoEditing({ id }: { id: string }) {
   const t = useTranslations();
   return (
     <Layer title={t('Post.editTitle')} under={`/feed/${id}`}>
-      <p>{t('Publish.blocked')}</p>
+      <p>{t('OpportunityForm.blocked')}</p>
     </Layer>
   );
 }

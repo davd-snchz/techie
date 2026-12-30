@@ -225,7 +225,6 @@
     "opportunities": "Your Opportunities",
     "discarded": "See what is discarded",
     "posts": "Feed",
-    "myPosts": "My Posts",
     "connectedAis": "Connected AIs",
     "aisConnected": "{count, plural, =0 {No AI is connected.} one {One AI is connected.} other {# AIs are connected.}}",
     "aisLink": "{count, plural, =0 {Connect your AI} other {See your AIs}}",
@@ -629,7 +628,6 @@
     "yours": "Your Post",
     "website": "Open website",
     "readAll": "Read it all",
-    "mine": "My Posts",
     "order": "Order",
     "orders": {
       "newest": "Newest",
@@ -648,7 +646,6 @@
     "edit": "Edit",
     "delete": "Delete",
     "editTitle": "Edit your Post",
-    "mine": "My Posts",
     "editedOn": "edited on {day}",
     "comesBack": "Correct its date and it comes back.",
     "onlyThePost": "What you change here only changes the Post. Anyone will see that you edited it, and when.",
@@ -670,16 +667,13 @@
   "Publish": {
     "choose": "What do you want to publish?",
     "chooseThis": "Choose",
-    "seeYourPost": "See your Post",
-    "seeThePost": "See the Post",
     "writeOne": "Create a new one",
     "savedToo": "A new one is saved in your Timeline too.",
     "title": "Publish in the Feed",
     "public": "Anyone will be able to see it, with your Public Name, {name}. What you change here only changes the Post.",
     "publicAndSaved": "Anyone will be able to see it, with your Public Name, {name}. It is saved in your Timeline too.",
     "passed": "This Opportunity has passed, so it cannot be published.",
-    "copy": "This is a copy of a Post that has not passed yet, so it cannot be published.",
-    "blocked": "Your account is blocked, so you cannot publish or edit Posts."
+    "copy": "This is a copy of a Post that has not passed yet, so it cannot be published."
   },
   "MyPosts": {
     "title": "My Posts",
@@ -730,7 +724,7 @@
       "words-missing": "Say what the reason is.",
       "words-too-long": "It can have up to {most} characters."
     },
-    "tooMany": "You have already reported {most} Posts in the last 24 hours, and that is the most you can. Try again later.",
+    "tooMany": "You have already reported {atMost} Posts in the last 24 hours, and that is the most you can. Try again later.",
     "notSent": "That didn't get sent. Your text is still here, try again.",
     "blocked": "Your account is blocked, so you cannot report Posts."
   },

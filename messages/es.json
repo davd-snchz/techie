@@ -225,7 +225,6 @@
     "opportunities": "Tus Oportunidades",
     "discarded": "Ver las descartadas",
     "posts": "Feed",
-    "myPosts": "Mis publicaciones",
     "connectedAis": "IA conectadas",
     "aisConnected": "{count, plural, =0 {No hay ninguna IA conectada.} one {Hay una IA conectada.} other {Hay # IA conectadas.}}",
     "aisLink": "{count, plural, =0 {Conectar tu IA} other {Ver tus IA}}",
@@ -629,7 +628,6 @@
     "yours": "Tu publicación",
     "website": "Abrir web",
     "readAll": "Leer entera",
-    "mine": "Mis publicaciones",
     "order": "Orden",
     "orders": {
       "newest": "Recientes",
@@ -648,7 +646,6 @@
     "edit": "Editar",
     "delete": "Eliminar",
     "editTitle": "Editar tu publicación",
-    "mine": "Mis publicaciones",
     "editedOn": "editada el {day}",
     "comesBack": "Corrige su fecha y volverá.",
     "onlyThePost": "Lo que cambies aquí solo cambia la publicación. Cualquiera verá que la has editado, y cuándo.",
@@ -670,16 +667,13 @@
   "Publish": {
     "choose": "¿Qué quieres publicar?",
     "chooseThis": "Elegir",
-    "seeYourPost": "Ver tu publicación",
-    "seeThePost": "Ver la publicación",
     "writeOne": "Crear una nueva",
     "savedToo": "Si creas una nueva, también se guarda en tu Timeline.",
     "title": "Publicar en el Feed",
     "public": "Podrá verla cualquiera, con tu nombre público, {name}. Lo que cambies aquí solo cambia la publicación.",
     "publicAndSaved": "Podrá verla cualquiera, con tu nombre público, {name}. También se guarda en tu Timeline.",
     "passed": "Esta Oportunidad ya pasó y no se puede publicar.",
-    "copy": "Es una copia de una publicación que todavía no ha pasado y no se puede publicar.",
-    "blocked": "Tu cuenta está bloqueada y no puedes publicar ni editar publicaciones."
+    "copy": "Es una copia de una publicación que todavía no ha pasado y no se puede publicar."
   },
   "MyPosts": {
     "title": "Mis publicaciones",
@@ -730,7 +724,7 @@
       "words-missing": "Escribe cuál es el motivo.",
       "words-too-long": "Puede tener hasta {most} caracteres."
     },
-    "tooMany": "Ya has denunciado {most} publicaciones en las últimas 24 horas, y es el máximo. Prueba más tarde.",
+    "tooMany": "Ya has denunciado {atMost} publicaciones en las últimas 24 horas, y es el máximo. Prueba más tarde.",
     "notSent": "No se ha enviado. Tu texto sigue aquí, prueba otra vez.",
     "blocked": "Tu cuenta está bloqueada y no puedes denunciar publicaciones."
   },

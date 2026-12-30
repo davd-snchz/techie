@@ -129,11 +129,12 @@ function Feed({ person, blocked, search, page, now, isNew, copies, added, report
 /** With an account, what they have published is beside it. On a phone that is in Settings. */
 function Publish({ hasAccount, canPublish }: { hasAccount: boolean; canPublish: boolean }) {
   const t = useTranslations('Feed');
+  const mine = useTranslations('MyPosts');
   return (
     <div className={styles.publish}>
       {hasAccount && (
         <Link href="/feed/mine" className={styles.mine}>
-          {t('mine')}
+          {mine('title')}
         </Link>
       )}
       {canPublish && (

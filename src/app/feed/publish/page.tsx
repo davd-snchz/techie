@@ -38,6 +38,7 @@ export default async function PublishPage() {
 
 function ChooseOpportunity({ own, now, timeZone }: { own: Publishable[]; now: Date; timeZone: string }) {
   const t = useTranslations('Publish');
+  const words = useTranslations('Opportunity');
   return (
     <Layer title={t('choose')} under="/feed">
       <div className={styles.choose}>
@@ -58,7 +59,7 @@ function ChooseOpportunity({ own, now, timeZone }: { own: Publishable[]; now: Da
                 </div>
                 {(postId || !original?.hidden) && (
                   <ButtonLink href={existing ? `/feed/${existing}` : `/feed/publish/${id}`} scroll={!!existing} aria-describedby={`choose-${id}`}>
-                    {t(postId ? 'seeYourPost' : original ? 'seeThePost' : 'chooseThis')}
+                    {existing ? words(postId ? 'seeYourPost' : 'seeThePost') : t('chooseThis')}
                   </ButtonLink>
                 )}
               </li>

@@ -49,9 +49,10 @@ function Preview({ person: { publicName, timeZone }, opportunity, under, now, sa
 /** Why it is not published: the Opportunity has passed, it is a copy of a Post that others cannot see now, or the account is blocked. */
 export function CannotBePublished({ under, why }: { under: string; why: 'passed' | 'copy' | 'blocked' }) {
   const t = useTranslations('Publish');
+  const form = useTranslations('OpportunityForm');
   return (
     <Layer title={t('title')} under={under}>
-      <p>{t(why)}</p>
+      <p>{why === 'blocked' ? form('blocked') : t(why)}</p>
     </Layer>
   );
 }

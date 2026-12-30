@@ -44,7 +44,7 @@ export function ReportForm({ id, seenEdits, under, done }: Props) {
     <form action={action} className={styles.form} noValidate>
       <p>{t('anonymous')}</p>
       <ReasonFields label={t('why')} words={() => ({ label: t('anythingElse') })} problem={answer?.is === 'wrong' ? answer.problem : null} />
-      {answer?.is === 'too-many' && <Problem>{t('tooMany', { most: answer.atMost })}</Problem>}
+      {answer?.is === 'too-many' && <Problem>{t('tooMany', { atMost: answer.atMost })}</Problem>}
       {answer?.is === 'blocked' && <Problem>{t('blocked')}</Problem>}
       {answer?.is === 'not-sent' && <Problem>{t('notSent')}</Problem>}
       <div className={styles.ways}>
