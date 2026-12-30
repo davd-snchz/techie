@@ -11,7 +11,7 @@ import { isAhead } from '@/rules/post';
 import { amBlocked } from '../../../feed/own-block';
 import { Button } from '../../../ui/button';
 import { ButtonLink } from '../../../ui/button-link';
-import { Dates, Fact, Facts } from '../../../ui/facts';
+import { Dates, Fact, Facts, KindAndPlace } from '../../../ui/facts';
 import { Icon } from '../../../ui/icons';
 import { Layer } from '../../../ui/layer';
 import { TimeLeft } from '../../../ui/time-left';
@@ -100,14 +100,7 @@ function Details({ under, opportunity, post, originalId, blocked, now, timeZone 
                   <Icon name="open" />
                 </Fact>
               )}
-              {category && (
-                <Fact name={t('category')}>
-                  <Icon name={category} />
-                  {t(`categories.${category}`)}
-                </Fact>
-              )}
-              {mode && <Fact name={t('mode')}>{t(`modes.${mode}`)}</Fact>}
-              {place && <Fact name={t('place')}>{place}</Fact>}
+              <KindAndPlace of={opportunity} />
               {fromFeed && (
                 <Fact name={t('addedFrom')}>
                   <FromFeed {...fromFeed} timeZone={timeZone} />

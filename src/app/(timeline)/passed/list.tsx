@@ -7,10 +7,9 @@ import { dayInWords } from '@/rules/day';
 import type { Status } from '@/rules/opportunity';
 import type { Passed } from '@/rules/passed';
 import { Button } from '../../ui/button';
-import { Icon } from '../../ui/icons';
 import { PassedInWords } from '../../ui/time-left';
-import unseen from '../../ui/unseen.module.css';
 import { useOver } from '../../use-over';
+import { Applied } from '../opportunity-words';
 import { saveStatus, StatusChange } from '../opportunities/status-change';
 import styles from './list.module.css';
 
@@ -39,12 +38,7 @@ export function PassedList({ passed }: { passed: Passed<Shown>[] }) {
                 {title}
               </Link>
               <p className={styles.when}>
-                {current === 'applied' && (
-                  <>
-                    <Icon name="applied" />
-                    <span className={unseen.unseen}>{status('applied')}. </span>
-                  </>
-                )}
+                <Applied status={current} />
                 <PassedInWords last={last} />
               </p>
               <p className={styles.date}>

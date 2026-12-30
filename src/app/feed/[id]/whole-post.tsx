@@ -6,7 +6,7 @@ import type { Copy } from '@/operations/add-post';
 import type { Post } from '@/operations/feed';
 import { landingPath } from '@/rules/language';
 import { BackLink } from '../../ui/back-link';
-import { Dates, Fact, Facts } from '../../ui/facts';
+import { Dates, Facts, KindAndPlace } from '../../ui/facts';
 import { Icon } from '../../ui/icons';
 import { TimeLeft } from '../../ui/time-left';
 import { domainOf, writtenByPeople } from '../../ui/web-link';
@@ -40,7 +40,6 @@ type Props = {
 /** All that a Post says. What depends on the zone of a visitor is written by their browser. */
 export function WholePost({ post, now, timeZone, blocked, copy, added, reported, justReported, upvoteRefused }: Props) {
   const t = useTranslations('Post');
-  const words = useTranslations('Opportunity');
   const language = useLocale();
   const viewer = useViewer(now, timeZone);
   const stands = viewer && standingFor(post, viewer, copy);
@@ -102,14 +101,7 @@ export function WholePost({ post, now, timeZone, blocked, copy, added, reported,
       )}
       {(category || mode || place) && (
         <Facts>
-          {category && (
-            <Fact name={words('category')}>
-              <Icon name={category} />
-              {words(`categories.${category}`)}
-            </Fact>
-          )}
-          {mode && <Fact name={words('mode')}>{words(`modes.${mode}`)}</Fact>}
-          {place && <Fact name={words('place')}>{place}</Fact>}
+          <KindAndPlace of={post} />
         </Facts>
       )}
       {description && <p className={styles.description}>{description}</p>}
