@@ -15,7 +15,10 @@ const passed: string[] = [];
 type Measured = { untouched: Tally; touched: Tally; dropped: readonly Dropped[] };
 const nothingMeasured: Measured = { untouched: nothingYet, touched: nothingYet, dropped: [] };
 
-/** The real Galaxy, saying how many frames a second it reaches and what it has dropped. */
+/**
+ * The real Galaxy, saying how many frames a second it reaches and what it has dropped. Its words are only in English and
+ * here, because it is a tool to develop and the website never has it.
+ */
 export function MeasuredGalaxy({ stars }: { stars: Star[] }) {
   const [chosen, choose] = useState<string | null>(null);
   const [turn, setTurn] = useState(firstOptions.turn);
