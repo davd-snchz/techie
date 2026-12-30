@@ -10,7 +10,7 @@ import { useEscape } from '../ui/use-escape';
 import styles from './galaxy.module.css';
 import { listenToHands } from './gestures';
 import { Panel } from './panel';
-import { openSky, type Sky } from './sky';
+import { openSky, type OnFrame, type Sky } from './sky';
 import type { Focused, Star } from './star';
 import { StarList, type StarListHandle } from './star-list';
 
@@ -41,13 +41,15 @@ type Props = {
   underPeriod?: React.ReactNode;
   /** Over the other buttons. */
   moreButtons?: React.ReactNode;
+  /** Only to measure it. */
+  onFrame?: OnFrame;
 };
 
 /**
  * The Galaxy to look at and to touch, with its panel and its buttons. Whoever shows it says which Stars there are and
  * keeps what is chosen. Without any Star, only its curves.
  */
-export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minutes, lines, turn }, turnOrStop, openHole, inPage = false, underPeriod, moreButtons }: Props) {
+export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minutes, lines, turn }, turnOrStop, openHole, inPage = false, underPeriod, moreButtons, onFrame }: Props) {
   const t = useTranslations('Galaxy');
   const canvas = useRef<HTMLCanvasElement>(null);
   const sky = useRef<Sky>(null);
@@ -75,10 +77,10 @@ export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minu
   const opensHole = !!openHole;
   useEffect(() => {
     const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    const opened = openSky(canvas.current!, { still: () => lessMotion.matches, onFit: setDays, opensHole });
+    const opened = openSky(canvas.current!, { still: () => lessMotion.matches, onFit: setDays, opensHole, onFrame });
     sky.current = opened;
     return () => opened.close();
-  }, [opensHole]);
+  }, [opensHole, onFrame]);
 
   useImperativeHandle(ref, () => ({
     swallow: (fallen, done) => sky.current?.swallow(fallen, done),

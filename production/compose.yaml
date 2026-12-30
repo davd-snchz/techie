@@ -30,6 +30,8 @@ services:
       ALERT_EMAIL: ${ALERT_EMAIL:?is missing in .env}
       CONTROLLER_NAME: ${CONTROLLER_NAME:?is missing in .env}
       CONTACT_EMAIL: ${CONTACT_EMAIL:?is missing in .env}
+      # Whether there are backups, because the privacy page tells people where their data is.
+      BACKUPS: ${BACKUP_REPOSITORY:+yes}
       VISITOR_IP_HEADER: ${VISITOR_IP_HEADER:-CF-Connecting-IP}
       TRUSTED_PROXY: ${TRUSTED_PROXY:-tunnel}
       # The limits of the emailed codes. Empty means the usual one.
@@ -126,7 +128,31 @@ services:
       start_period: 60s
       start_interval: 500ms
 
-  # Optional: it starts only with COMPOSE_PROFILES=tunnel in `.env`.
+  # Optional: it starts only with `backup` in COMPOSE_PROFILES, in `.env`. README.md says how to prepare it.
+  backup:
+    <<: *safe
+    profiles: [backup]
+    build: ./backup
+    mem_limit: 512m
+    # Files and not variables, which `docker inspect` shows. Compose cannot leave them in a `read_only` container.
+    environment:
+      # Stopping it also tells restic, and not only the script that runs it.
+      TINI_KILL_PROCESS_GROUP: 1
+    secrets: [repository, key_id, key, password, postgres_password]
+    volumes:
+      # The settings that `deploy` leaves to be copied, and what restic remembers of the repository.
+      - backup:/var/lib/postgresql
+    tmpfs: [/tmp]
+    # Nobody comes in through `entrance`: it is the way out to where the copies are.
+    networks: [entrance, data]
+    healthcheck:
+      # It touches this file after each good copy.
+      test: [CMD-SHELL, find /tmp/copied -mmin -130 | grep -q .]
+      interval: 1m
+      start_period: 3m
+      start_interval: 1s
+
+  # Optional: it starts only with `tunnel` in COMPOSE_PROFILES, in `.env`.
   tunnel:
     <<: *safe
     profiles: [tunnel]
@@ -152,3 +178,17 @@ networks:
 
 volumes:
   db:
+  backup:
+
+# Only `backup` is given them.
+secrets:
+  repository:
+    environment: BACKUP_REPOSITORY
+  key_id:
+    environment: BACKUP_KEY_ID
+  key:
+    environment: BACKUP_KEY
+  password:
+    environment: BACKUP_PASSWORD
+  postgres_password:
+    environment: POSTGRES_PASSWORD

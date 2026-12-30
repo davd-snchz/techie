@@ -4,9 +4,9 @@ import { testDatabaseUrl } from './database';
 
 /**
  * The same Techie, over the same data and for the same sessions, with a clock of its own that the test can move. The
- * one that all the tests share is stopped.
+ * one that all the tests share is stopped. `settings` are variables that it has and the shared one does not.
  */
-export async function startWithOwnClock(now: string) {
+export async function startWithOwnClock(now: string, settings: Record<string, string> = {}) {
   const port = await freePort();
   const url = `http://localhost:${port}`;
   const app = fork('src/server.ts', ['--hostname', '127.0.0.1'], {
@@ -24,6 +24,7 @@ export async function startWithOwnClock(now: string) {
       ALERT_EMAIL: 'david@example.com',
       CONTROLLER_NAME: 'David',
       CONTACT_EMAIL: 'privacy@example.com',
+      ...settings,
     },
   });
   const stop = () =>

@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
       ],
     },
   ],
+  // `npm run measure` is the only build with the pages called `page.measure.tsx`, so production does not have them.
+  pageExtensions: ['tsx', 'ts', ...(process.env.TECHIE_MEASURE ? ['measure.tsx'] : [])],
   // `localhost` already works. This is the other way to write it.
   allowedDevOrigins: ['127.0.0.1'],
   // A worktree lives inside another copy of the repo, and Next.js would take that one as the root.

@@ -1,6 +1,6 @@
 # Techie in production
 
-One computer with Docker runs everything in [`compose.yaml`](compose.yaml): `app`, `jobs`, `db`, `migrate` and, if wanted, `tunnel`. The versions are the images that GitHub Actions stores in `ghcr.io/davd-snchz/techie`, one for each commit of `main` that passed every check.
+One computer with Docker runs everything in [`compose.yaml`](compose.yaml): `app`, `jobs`, `db`, `migrate` and, if wanted, `tunnel` and `backup`. The versions are the images that GitHub Actions stores in `ghcr.io/davd-snchz/techie`, one for each commit of `main` that passed every check.
 
 ## Deploy a version
 
@@ -9,17 +9,18 @@ git pull
 ./deploy <commit>    # its 40 characters: git rev-parse origin/main
 ```
 
-It downloads the version, applies its migrations, starts it and waits until `/health` answers, which includes the database. Then it starts its `jobs`.
+It downloads the version, makes a backup if it brings a migration, applies its migrations, starts it and waits until `/health` answers, which includes the database. Then it starts its `jobs`, and `backup`, which makes a copy at once.
 
 | If | Then |
 |---|---|
 | The version cannot be downloaded, or a migration fails | It stops. The version that was running goes on, and the failed migration leaves nothing behind |
 | The new version does not answer within a minute, or its `jobs` do not start | The previous one starts again, over the database already migrated, and its `jobs` too if it has them |
-| Techie answers but the tunnel does not connect | The new version stays, and the command ends with an error |
+| The backup before a migration fails | It stops before migrating, and nothing changes. If Backblaze does not answer, that takes 15 minutes of trying |
+| Techie answers but the tunnel does not connect, or the copy after it fails | The new version stays, and the command ends with an error |
 
 - A version may ask for something new in `.env`. If it is missing, Compose says its name and nothing changes: write it as [`.env.example`](.env.example) says, and deploy again.
 - Every migration must work with the version before it. Actions checks it against the version just before, so do not skip a version that carries a migration.
-- There is no backup before a migration yet: it arrives with [#68](https://github.com/davd-snchz/techie/issues/68).
+- Without [backups](#the-backups), it says so at the end and migrates with no copy.
 - To go back by hand, deploy the earlier commit without changing this folder, whose `deploy` knows which versions have `jobs`. The migrations are not undone.
 
 ## Install it on a new computer
@@ -31,7 +32,7 @@ It downloads the version, applies its migrations, starts it and waits until `/he
 5. Prepare the email, Google if wanted, who answers for the data and the way in, below.
 6. Deploy a version, and open <https://techie.davdsanchz.es/health>. It must say `{"healthy":true}`.
 
-This installs an empty Techie. Bringing the data back from a backup arrives with #68.
+This installs an empty Techie. To bring back one that existed, see [Recover it](#recover-it).
 
 ### The email
 
@@ -61,10 +62,33 @@ The privacy page names who is responsible for the data of people and where to wr
 
 Techie does not know what stands in front of it. The address `https://techie.davdsanchz.es` must never change, because each Connected AI keeps it.
 
-- **Cloudflare Tunnel.** In the Cloudflare dashboard, create a tunnel for Techie alone and give it the public hostname `techie.davdsanchz.es` with the service `http://app:3000`. That also creates the DNS record. Put its token in `.env` as `TUNNEL_TOKEN`, with `COMPOSE_PROFILES=tunnel`, and deploy.
-- **Anything else**, such as Caddy on the same computer: leave both lines out of `.env`, and send the visits to `127.0.0.1:3220`.
+- **Cloudflare Tunnel.** In the Cloudflare dashboard, create a tunnel for Techie alone and give it the public hostname `techie.davdsanchz.es` with the service `http://app:3000`. That also creates the DNS record. Put its token in `.env` as `TUNNEL_TOKEN`, add `tunnel` to `COMPOSE_PROFILES`, and deploy.
+- **Anything else**, such as Caddy on the same computer: leave both out of `.env`, and send the visits to `127.0.0.1:3220`.
 
 Techie limits the codes that each visitor asks for, so it must know their IP, and it only believes the header `VISITOR_IP_HEADER` when it comes from `TRUSTED_PROXY`. The tunnel needs nothing. Anything else needs both lines in `.env`: Caddy on the same computer writes `X-Forwarded-For`, and arrives from the address that `docker network inspect techie-production_entrance` calls `Gateway`. If they are wrong, all visitors share the limit of one.
+
+### The backups
+
+Optional, but without them losing the computer loses everything. Each hour that the computer is on, `backup` sends an encrypted copy to [Backblaze B2](https://www.backblaze.com/cloud-storage), made with [restic](https://restic.net): the database, `.env`, `compose.yaml`, `compose.override.yaml` if there is one, and which version was running. Up to 10 GB cost nothing, and Techie needs far less.
+
+1. Create a Backblaze account with B2, in the region **EU Central**, which cannot be changed later. Turn on its two-factor sign-in, and make sure that you can enter without this computer. In **Caps & Alerts**, put a low cap of dollars a day on the storage, so that nobody can make it expensive.
+2. In **Application Keys**, generate the master key. Copy it: it is only shown once.
+3. Create the bucket, and a key that only reaches it and deletes nothing for good. The website cannot make that key, so this uses the official program, in a container that forgets the master key when it ends:
+
+   ```sh
+   docker run --rm -it --entrypoint sh backblazeit/b2:5.0.4
+   b2 account authorize    # asks for the master key
+   b2 bucket create --lifecycle-rule '{"daysFromHidingToDeleting": 4, "daysFromUploadingToHiding": null, "fileNamePrefix": ""}' <bucket> allPrivate
+   b2 key create --bucket <bucket> techie-backup listBuckets,listFiles,readBuckets,readFiles,writeFiles
+   exit
+   ```
+
+   The name of the bucket must be one that nobody in Backblaze has. The last command writes the `keyID` and the `applicationKey`.
+4. Create the password of the copies: `openssl rand -hex 32`. **Keep it in the password manager, with the value of `BACKUP_REPOSITORY`.** Without the password nobody can read the copies, not even Backblaze.
+5. In `.env`, write `BACKUP_REPOSITORY=s3:https://<endpoint>/<bucket>`, with the endpoint that the website shows in the bucket, `BACKUP_KEY_ID`, `BACKUP_KEY` and `BACKUP_PASSWORD`, and add `backup` to `COMPOSE_PROFILES`.
+6. Prepare the bucket, only this once: `docker compose run --rm backup setup`.
+7. Deploy, also if it is the same version: `./deploy "$(cat .version)"`. It ends with the first copy. From then on the privacy page says that Backblaze keeps the backups.
+8. [Rehearse](#look-after-the-backups) a restore.
 
 ## Look after it
 
@@ -81,6 +105,23 @@ In this folder:
 | `./deploy "$(cat .version)"` | Starts it again after that |
 
 After a restart of the computer everything that was running comes back by itself.
+
+### Look after the backups
+
+| Command | What it does |
+|---|---|
+| `docker compose run --rm backup rehearse` | Reads all the copies, restores the last one into a temporary database that is deleted afterwards, and says whether it worked. It does not touch the real one |
+| `docker compose run --rm backup list` | Which copies there are |
+| `docker compose run --rm backup now` | Makes one now, which the hourly ones do not replace |
+| `docker compose logs backup` | When each copy was made, and why one failed |
+
+Rehearse before launching, every three months, and before moving to another computer.
+
+- **What is kept**: the last copy of each of 24 hours, 7 days and 4 weeks, and the ones made by `now` or before a migration. None for more than 22 days. Backblaze keeps for 4 more days what is deleted there.
+- **What people delete**, or their whole account, is therefore gone from the copies in about 4 weeks, as the privacy page says. While the computer is off nothing is deleted from them, so it takes longer. If you change these times, change the page.
+- **If a copy fails**, it is tried again every 10 minutes. After more than two hours without a good one, `docker compose ps` says that `backup` is `unhealthy`.
+- **After changing `.env` or `compose.override.yaml`**, deploy: the copies have them as they were in the last deploy.
+- **To stop having backups**, take the four values and `backup` out of `.env`, and deploy. The bucket is deleted by hand.
 
 ### The Administrator
 
@@ -103,3 +144,46 @@ Once a day `jobs` deletes the accounts that nobody has used for 24 months, after
 An email has left when the mail server takes it. If the address does not exist, `jobs` is not told. At most `WARNINGS_PER_DAY` leave in a day, and none when it would leave new people without codes.
 
 It also forgets when the deleted Posts were published, and the Reports of Posts that no longer exist, once they are a day old, sends the Administrator a summary of the Reports if any waits, and deletes the connections of AIs that nobody has used for 90 days, the programs that nobody has connected in a month, and expired access.
+
+## Recover it
+
+It needs the value of `BACKUP_REPOSITORY`, the password of the copies, and a key of Backblaze. If the one in `.env` is lost, create another as in [The backups](#the-backups).
+
+### On a new computer
+
+1. **If the old one was stolen**, first delete its key in Backblaze, under **Application Keys**, and create another. Do the same with everything else its `.env` had: the key of Resend, the token of the tunnel and the client of Google. **If it still works**, stop Techie there: two at once would both be Techie.
+2. Do the steps 1, 2 and 4 of [Install it on a new computer](#install-it-on-a-new-computer), and enter `production/`. Do not write any `.env`.
+3. `./recover`. It asks for the four values, and brings back `.env`, `compose.override.yaml` and the database.
+4. If the old one was stolen, write the new values in `.env`, with another `AUTH_SECRET`, which closes every session.
+5. Read `compose.override.yaml`, if there is one: the networks that it names must exist here.
+6. `./deploy "$(cat .version)"`, open `/health`, and sign in.
+
+What changed after the last copy is lost, an hour at most if the computer was on. Whoever deleted something in that time finds it again.
+
+### On the same computer, going back to an earlier copy
+
+For a database that is damaged. The present one is set aside, not deleted:
+
+```sh
+docker compose run --rm backup list              # choose a copy, by its ID
+docker compose stop app jobs backup
+docker compose exec db psql -U techie -d postgres -c 'alter database techie rename to techie_before'
+docker compose exec db createdb -U techie techie
+./recover <ID>
+./deploy "$(cat .version)"
+```
+
+The version may be an earlier one than now: to go back before a migration, deploy the version from before it. What people deleted after that copy comes back, so do not choose an older one than needed. When all is well, delete the one set aside, which has people's data and is not in the copies: `docker compose exec db dropdb -U techie techie_before`.
+
+### If someone deleted the copies
+
+The key in `.env` can only hide files, and Backblaze keeps them for 4 days more. Delete that key at once, create another, and bring the files as they were at a moment before, in UTC:
+
+```sh
+mkdir saved
+read -r AWS_ACCESS_KEY_ID; read -rs AWS_SECRET_ACCESS_KEY; export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY    # the keyID and the applicationKey
+docker run --rm --user "$(id -u):$(id -g)" -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -v "$PWD/saved:/saved" \
+  rclone/rclone:1.76.1 copy --s3-version-at '2027-01-31 10:00:00' ":s3,provider=Other,env_auth,endpoint='https://<endpoint>':<bucket>" /saved
+```
+
+`saved` is then the whole repository, still encrypted. Copy it the same way to a new bucket, from `/saved` and without `--s3-version-at`, and use that one from then on.

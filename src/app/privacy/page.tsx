@@ -9,11 +9,11 @@ import styles from './page.module.css';
 export default async function PrivacyPage() {
   // `next build` does not know who runs Techie.
   await connection();
-  return <Privacy {...controller()} google={appAuth().offersGoogle} />;
+  return <Privacy {...controller()} google={appAuth().offersGoogle} backups={!!process.env.BACKUPS} />;
 }
 
 /** It only says what is true today: whatever changes what is kept, or who sees it, changes this page too. */
-function Privacy({ name, email, google }: { name: string; email: string; google: boolean }) {
+function Privacy({ name, email, google, backups }: { name: string; email: string; google: boolean; backups: boolean }) {
   const t = useTranslations('Privacy');
   return (
     <Shell slim>
@@ -43,6 +43,12 @@ function Privacy({ name, email, google }: { name: string; email: string; google:
           <dd>{t('cloudflare')}</dd>
           <dt>Resend</dt>
           <dd>{t('resend')}</dd>
+          {backups && (
+            <>
+              <dt>Backblaze</dt>
+              <dd>{t('backblaze')}</dd>
+            </>
+          )}
         </dl>
         <p>{t('yourAi')}</p>
       </section>
@@ -54,6 +60,7 @@ function Privacy({ name, email, google }: { name: string; email: string; google:
         <h2>{t('leaving')}</h2>
         <p>{t.rich('inSettings', { settings: (words) => <Link href="/settings">{words}</Link> })}</p>
         <p>{t('deleting')}</p>
+        {backups && <p>{t('inBackups')}</p>}
         <p>{t('unused')}</p>
       </section>
     </Shell>

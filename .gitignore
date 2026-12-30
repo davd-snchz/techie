@@ -8,3 +8,5 @@ playwright-report/
 .claude/worktrees/
 production/.version
 production/.lock
+production/compose.yaml.from-backup
+production/.brought.*

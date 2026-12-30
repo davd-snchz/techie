@@ -12,6 +12,7 @@
     "build": "next build",
     "start": "node src/server.ts",
     "jobs": "node --import ./src/jobs/imports.ts src/jobs/main.ts",
+    "measure": "node scripts/measure-galaxy.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.ts",
     "types": "next typegen && tsc --noEmit",
