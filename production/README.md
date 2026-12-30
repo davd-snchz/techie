@@ -20,7 +20,7 @@ It downloads the version, makes a backup if it brings a migration, applies its m
 
 - A version may ask for something new in `.env`. If it is missing, Compose says its name and nothing changes: write it as [`.env.example`](.env.example) says, and deploy again.
 - Every migration must work with the version before it. Actions checks it against the version just before, so do not skip a version that carries a migration.
-- Without [backups](#the-backups), it says so at the end and migrates with no copy. Without [alerts](#the-alerts), or if the [logs](#the-logs) are kept for too long, it says so too.
+- Without [backups](#the-backups), it says so at the end and migrates with no copy. Without [alerts](#the-alerts), or if the [logs](#the-logs) are kept for more than 14 days, it says so too.
 - To go back by hand, deploy the earlier commit without changing this folder, whose `deploy` knows which versions have `jobs`. The migrations are not undone.
 
 ## Install it on a new computer

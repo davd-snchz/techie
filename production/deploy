@@ -59,6 +59,19 @@ wanted() {
   fi
 }
 
+# Whether the journal deletes what is older than 14 days, in files of a day at most.
+logs_are_deleted() {
+  local settings name most span
+  settings=$(systemd-analyze cat-config systemd/journald.conf 2> /dev/null) || return 1
+  for name in MaxRetentionSec:14 MaxFileSec:1; do
+    span=$(sed -n "s/^${name%:*}=//p" <<< "$settings" | tail -n 1)
+    span=$(systemd-analyze timespan "${span:-0}" 2> /dev/null | sed -nE '2s/.*: *([0-9]+)$/\1/p')
+    most=$((${name#*:} * 86400 * 1000000))
+    # Nothing, or 0, is never.
+    [[ $span ]] && ((span > 0 && span <= most)) || return 1
+  done
+}
+
 services=$(compose "$version" config --services) || fail 'The settings are not right. Nothing has changed.'
 backups=$(wanted backup 'BACKUP_REPOSITORY|BACKUP_KEY_ID|BACKUP_KEY|BACKUP_PASSWORD' 4)
 alerts=$(wanted alerts ALERTS_URL 1)
@@ -122,11 +135,10 @@ else
   compose "$version" --profile alerts rm --stop --force alerts > /dev/null 2>&1 ||
     problems+=('the alerts of before may go on: docker compose --profile alerts ps')
 fi
-# How long the logs stay is a setting of the computer, not of Docker.
-logs_kept=$(systemd-analyze cat-config systemd/journald.conf 2> /dev/null | sed -n 's/^MaxRetentionSec=//p' | tail -n 1)
 
 say "$version is running."
-[[ $logs_kept ]] || say 'THE LOGS ARE NEVER DELETED FOR BEING OLD. README.md says how to keep them 14 days.'
+# How long the logs stay is a setting of the computer, not of Docker.
+logs_are_deleted || say 'THE LOGS ARE KEPT FOR MORE THAN 14 DAYS. README.md says how to keep them no longer.'
 [[ $alerts ]] || say 'THERE ARE NO ALERTS: nobody will tell you if Techie stops working. README.md says how to have them.'
 [[ $backups ]] || say 'THERE ARE NO BACKUPS: losing this computer would lose the data of everyone. README.md says how to have them.'
 ((${#problems[@]} == 0)) || fail "$(printf 'But %s\n' "${problems[@]}")"
