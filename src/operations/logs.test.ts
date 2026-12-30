@@ -1,5 +1,7 @@
 import { inspect } from 'node:util';
 import { expect, test } from 'vitest';
+import { reportServerError } from '@/server-error';
+import { watchFailures } from '../../tests/operations/signs';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
 
 const email = 'ada@example.com';
@@ -33,4 +35,17 @@ test('what an unexpected failure of the database leaves in the logs says what fa
   expect(missing).toContain('42P01');
   expect(missing).not.toContain(email);
   expect(missing).not.toContain(ada.code);
+});
+
+test('what fails apart from the database is said in one line, without its message, which may repeat what someone wrote', () => {
+  const { signs, logs } = watchFailures();
+  const read = () => JSON.parse(`${email} wrote this`) as unknown;
+  try {
+    read();
+  } catch (error) {
+    reportServerError('A test failed', new TypeError(`Not for ${email}`, { cause: error }));
+  }
+  expect(signs()).toEqual(['error']);
+  expect(logs()).toEqual([expect.stringMatching(/^A test failed: TypeError at .*logs\.test\.ts.*, because of SyntaxError at .*$/)]);
+  expect(logs()[0]).not.toMatch(/ada|wrote/);
 });

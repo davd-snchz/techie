@@ -9,10 +9,11 @@ import { updateFromAi } from '@/operations/update-from-ai';
 import { isCalendarDay } from '@/rules/day';
 import { categories, statuses, type Problem } from '@/rules/opportunity';
 import type { Warning } from '@/rules/warnings';
+import { reportServerError } from '@/server-error';
 import { changesOf, draftOf, writtenChanges, writtenOpportunity } from './opportunity-fields';
 import { alreadySaid, notFound, tooManyCreated, toolProblem, toolWarning } from './opportunity-problems';
 import { described, readable } from './reading';
-import { changedResult, failure, foundResult, opportunityResult, result, type ToolProblem } from './results';
+import { changedResult, failure, foundResult, opportunityResult, result, unexpected, type ToolProblem } from './results';
 
 /** What an AI reads about Techie before any tool. */
 export const instructions = `Techie keeps the Opportunities of one person: things to apply to or attend, such as \
@@ -47,12 +48,18 @@ export function addTools(server: McpServer, { auth, person, ai, now }: Asking): 
   const { database, publicUrl } = auth;
   const seen = { person, now, publicUrl };
 
-  /** Every tool counts in the limit of the account. */
+  /** Every tool counts in the limit of the account. What nobody expects stays here: the SDK would send the text of the error to the AI. */
   const counted =
     <Given>(run: (given: Given) => Promise<ReturnType<typeof result>>) =>
     async (given: Given) => {
       const wait = auth.aiCalls(person.id, now);
-      return wait === null ? run(given) : failure({ code: 'too_many_calls', what_to_do: `Wait ${wait} seconds and call again.` });
+      if (wait !== null) return failure({ code: 'too_many_calls', what_to_do: `Wait ${wait} seconds and call again.` });
+      try {
+        return await run(given);
+      } catch (error) {
+        reportServerError('A tool of the AIs failed', error);
+        return unexpected();
+      }
     };
 
   /** All that prevents saving what an AI has written. */
