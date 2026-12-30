@@ -741,6 +741,10 @@
     "tellAuthor": "Qué quieres decirle a su autor (opcional)",
     "tellAuthorWhy": "Qué quieres decirle a su autor",
     "authorReads": "Lo leerá en Mis publicaciones. No escribas nada que diga quién la denunció.",
+    "summaryEmail": {
+      "subject": "{waiting, plural, one {# publicación denunciada} other {# publicaciones denunciadas}} por revisar en Techie",
+      "text": "Hay {waiting, plural, one {# publicación denunciada} other {# publicaciones denunciadas}} por revisar. Puedes hacerlo aquí:\n{link}\n\nMientras quede alguna, Techie te escribe como mucho una vez al día.\n"
+    },
     "answers": {
       "deleted": "Eliminada. Su autor verá el motivo en Mis publicaciones.",
       "dismissed": "Hecho. La publicación se queda como está.",

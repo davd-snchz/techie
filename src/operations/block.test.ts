@@ -7,7 +7,7 @@ import type { Database } from '@/database/client';
 import { wholeFeed } from '@/rules/feed-search';
 import type { OpportunityDraft } from '@/rules/opportunity';
 import { addPost } from './add-post';
-import { blockAuthor, blockedAccounts, dismissReports, postsToReview, reportedPosts, setAdministrator, takeDownPost, unblockAccount } from './administrator';
+import { blockAuthor, blockedAccounts, dismissReports, postsToReview, postsWaiting, reportedPosts, setAdministrator, takeDownPost, unblockAccount } from './administrator';
 import { closeBlockNotice, isBlocked, isHidden, seesBlockNotice, setBlocked } from './block';
 import { deletePost, feedPage, lockAccount, myPosts, openPost, originalOf, postWithLink, publishable, publishNew, publishOpportunity, updatePost } from './feed';
 import { createOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
@@ -323,6 +323,8 @@ test('the Reports about hidden Posts stop waiting, and wait again if the account
 
   await blockAuthor(database, root, { postId: first, seenEdits: 0 }, now);
   expect(await postsToReview(database, root)).toBe(1);
+  // The daily email counts the same.
+  expect(await postsWaiting(database)).toBe(1);
   expect(await reportedPosts(database, root)).toMatchObject([{ post: { author: 'Eve' }, canBlock: true }]);
   await unblock(database, root, 'Ada');
   expect(await reportedPosts(database, root)).toEqual(before);

@@ -129,6 +129,7 @@ is feminine in Spanish: "la Timeline".
 | The same, once it is unblocked | Unblocked. Its Posts and its Upvotes are back. | Desbloqueada. Han vuelto sus publicaciones y sus votos. |
 | The Administrator, before an account that also has the mark | That account is also the Administrator, so it cannot be blocked. | Esa cuenta también es de la Administración y no se puede bloquear. |
 | The Administrator, with nothing to review | There is nothing to review. | No hay nada por revisar. |
+| The daily email to the Administrator | 2 reported Posts are waiting for you. | Hay 2 publicaciones denunciadas por revisar. |
 | The Administrator, before writing to an author | They will read it in My Posts. Write nothing that says who reported it. | Lo leerá en Mis publicaciones. No escribas nada que diga quién la denunció. |
 | The Administrator, about a Post that has changed | Its author has edited this Post since you opened the list, so nothing has been done. Look at it again. | Su autor ha editado esta publicación desde que abriste la lista, así que no se ha hecho nada. Vuelve a mirarla. |
 | A Post without a link | This Post has no link. | Esta publicación no tiene enlace. |

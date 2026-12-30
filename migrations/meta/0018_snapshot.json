@@ -1,5 +1,5 @@
 {
-  "id": "38be0890-2b99-4aa3-8c71-e1be331a3e04",
+  "id": "aa3b899b-8a2c-4dae-802c-d8b41a883d2c",
   "prevId": "dd07c2d5-674a-4ea5-8be4-4a5d70620cef",
   "version": "7",
   "dialect": "postgresql",
@@ -2579,13 +2579,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "counts": {
-          "name": "counts",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
         }
       },
       "indexes": {
@@ -2739,14 +2732,8 @@
           "notNull": true,
           "default": false
         },
-        "blocked_at": {
-          "name": "blocked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "block_read_at": {
-          "name": "block_read_at",
+        "reports_summary_at": {
+          "name": "reports_summary_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -2776,22 +2763,6 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "user_blocked": {
-          "name": "user_blocked",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"user\".\"blocked_at\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
