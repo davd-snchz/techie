@@ -5,7 +5,7 @@ import { appDatabase } from '@/database/app';
 import { timelineOpportunities, type Opportunity } from '@/operations/opportunities';
 import type { Person } from '@/operations/sign-in';
 import { branchesOf } from '@/rules/branches';
-import { calendarDay } from '@/rules/day';
+import { calendarDay, untilTomorrow } from '@/rules/day';
 import { inOrder } from '@/rules/who-speaks-first';
 import { currentPerson } from '../person';
 import { Shell } from '../shell';
@@ -13,6 +13,7 @@ import { Today } from '../today';
 import { EmptyTimeline } from './empty-timeline';
 import unseen from '../ui/unseen.module.css';
 import styles from './layout.module.css';
+import { NewDay } from './new-day';
 import { optionsCookie } from './options-cookie';
 import { Timeline } from './timeline';
 
@@ -51,6 +52,7 @@ function OwnTimeline({ person: { timeZone }, opportunities, now, optionsKept }: 
 
   return (
     <Shell at="timeline">
+      <NewDay drawnAt={now.toISOString()} left={untilTomorrow(now, timeZone)} />
       <main className={styles.timeline}>
         <h1 className={unseen.unseen}>{t('timeline')}</h1>
         {limbs.length > 0 ? (
