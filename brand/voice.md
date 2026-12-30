@@ -106,6 +106,15 @@ is feminine in Spanish: "la Timeline".
 | My Posts, with none | You have not published anything yet. | Todavía no has publicado nada. |
 | My Posts, over those that have passed | They are no longer in the Feed. Correct the date of one and it comes back. | Ya no están en el Feed. Corrige la fecha de una y volverá. |
 | A Post that was deleted, or never was | This Post does not exist. It was deleted, or the link is not complete. | Esta publicación no existe. Se eliminó, o el enlace no está completo. |
+| Reporting a Post | Its author will not know who reported it, and neither will the Administrator. | Su autor no sabrá quién la denuncia, y la Administración tampoco. |
+| The reasons | Spam, Misleading or fraudulent, Offensive, Other | Spam, Engañosa o fraudulenta, Ofensiva, Otro |
+| Reported | Reported. The Administrator will look at it. | Denunciada. La Administración la revisará. |
+| From then on, instead of "More" | You already reported it | Ya la has denunciado |
+| Too many Reports | You have already reported 20 Posts in the last 24 hours, and that is the most you can. Try again later. | Ya has denunciado 20 publicaciones en las últimas 24 horas, y es el máximo. Prueba más tarde. |
+| A Post that the Administrator deleted, for its author | We deleted your Post “Win money from home”. Reason: misleading or fraudulent. | Hemos eliminado tu publicación «Gana dinero desde casa». Motivo: engañosa o fraudulenta. |
+| The Administrator, with nothing to review | There is nothing to review. | No hay nada por revisar. |
+| The Administrator, before writing to an author | They will read it in My Posts. Write nothing that says who reported it. | Lo leerá en Mis publicaciones. No escribas nada que diga quién la denunció. |
+| The Administrator, about a Post that has changed | Its author has edited this Post since you opened the list, so nothing has been done. Look at it again. | Su autor ha editado esta publicación desde que abriste la lista, así que no se ha hecho nada. Vuelve a mirarla. |
 | A Post without a link | This Post has no link. | Esta publicación no tiene enlace. |
 | Error | That didn't save. Your text is still here, try again. | No se ha guardado. Tu texto sigue aquí, prueba otra vez. |
 
