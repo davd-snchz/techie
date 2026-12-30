@@ -82,10 +82,22 @@ In this folder:
 
 After a restart of the computer everything that was running comes back by itself.
 
+### The Administrator
+
+Whoever has this mark sees the Reports in Settings, and can delete a reported Post or dismiss its Reports. Only this command changes it, and it works at once. The account must exist, so sign up first:
+
+```sh
+docker compose exec app node scripts/administrator.ts give <email>
+docker compose exec app node scripts/administrator.ts take <email>
+docker compose exec app node scripts/administrator.ts                 # who has it
+```
+
+For anyone else the address of the Reports does not exist, also for the Administrator without a session: sign in first.
+
 ### Accounts that nobody uses
 
 Once a day `jobs` deletes the accounts that nobody has used for 24 months, after an email that leaves at least 30 days before. An account stays if its email did not leave, or if Techie has not been running on 30 days since then, so a computer that was off, or whose clock jumps, deletes nothing.
 
 An email has left when the mail server takes it. If the address does not exist, `jobs` is not told. At most `WARNINGS_PER_DAY` leave in a day, and none when it would leave new people without codes.
 
-It also deletes the connections of AIs that nobody has used for 90 days, the programs that nobody has connected in a month, and expired access.
+It also forgets the Reports of Posts that no longer exist, once they are a day old, and deletes the connections of AIs that nobody has used for 90 days, the programs that nobody has connected in a month, and expired access.

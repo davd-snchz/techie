@@ -6,6 +6,7 @@ import type { Database } from '@/database/client';
 import { forgetUnusedConnections } from '@/operations/disconnect';
 import { forgetDeletedPosts } from '@/operations/feed';
 import { forgetExpired } from '@/operations/forget-expired';
+import { forgetReports } from '@/operations/reports';
 import { startDay } from '@/operations/running-days';
 import { unusedAccounts } from './unused-accounts';
 
@@ -17,6 +18,7 @@ const daily: Record<string, (database: Database, now: Date) => Promise<string>> 
     return `${connections} connections of AIs and ${programs} programs deleted`;
   },
   'deleted Posts': async (database, now) => `${await forgetDeletedPosts(database, now)} forgotten`,
+  'Reports of deleted Posts': async (database, now) => `${await forgetReports(database, now)} forgotten`,
   'expired codes and sessions': async (database, now) => `${(await forgetExpired(database, now)).sessions} sessions deleted`,
 };
 

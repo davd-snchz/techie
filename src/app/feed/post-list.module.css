@@ -75,6 +75,10 @@
 }
 
 .wide > .add {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  justify-items: end;
   grid-row: 1 / span 5;
   grid-column: 2;
 }
@@ -109,7 +113,7 @@
     display: block;
   }
 
-  .row button {
+  .row h2 button {
     display: grid;
     gap: 2px;
     align-content: center;

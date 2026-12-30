@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import tokens from '../../brand/tokens.json' with { type: 'json' };
 import { signUp } from './account';
-import { listenToCanvas, pixelsOf, timesDrawn, wordsDrawn } from './canvas';
+import { atRest, listenToCanvas, pixelsOf, stopTheTurn, timesDrawn, wordsDrawn } from './canvas';
 import { rgb } from './colour';
 import { visitorAt } from './known-proxy';
 import { giveMany } from './many';
@@ -40,19 +40,6 @@ const openGalaxy = async (page: Page) => {
   await expect(page.getByRole('heading', { name: 'Galaxy', level: 1 })).toBeAttached();
 };
 
-/** Waits until two looks in a row find nothing drawn in between. */
-async function atRest(page: Page) {
-  let before = -1;
-  await expect
-    .poll(async () => {
-      const times = await timesDrawn(page);
-      const rests = times === before;
-      before = times;
-      return rests;
-    }, { intervals: [300] })
-    .toBe(true);
-}
-
 test('a person sees their Opportunities around the Black Hole and chooses how much time fits', async ({ page }) => {
   await start(page, 'rubin@example.com', 'Rubin');
   const main = page.getByRole('main');
@@ -77,6 +64,7 @@ test('a person sees their Opportunities around the Black Hole and chooses how mu
 
   await test.step('it opens in Week, with the names, the Arms and the distances, and is red for what closes soon', async () => {
     await expect(pressed).toHaveText('Week');
+    await stopTheTurn(page);
     await atRest(page);
     const words = await wordsDrawn(page);
     expect(words.slice(0, 4)).toEqual(['Hack the North', '4 days left', 'Night of science', 'Starts in 6 days']);

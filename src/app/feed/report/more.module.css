@@ -1,0 +1,12 @@
+.already {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+}
+
+.already svg {
+  flex: none;
+}
