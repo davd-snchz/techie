@@ -632,6 +632,7 @@
     }
   },
   "Post": {
+    "whatTechieIs": "Techie te enseña lo que viene y cuánto te queda.",
     "back": "Feed",
     "passed": "Esta publicación ya pasó. Ya no está en el Feed.",
     "outside": "Se abre fuera de Techie.",

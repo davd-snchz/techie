@@ -632,6 +632,7 @@
     }
   },
   "Post": {
+    "whatTechieIs": "Techie shows you what's next, and how long you have.",
     "back": "Feed",
     "passed": "This Post has passed. It is no longer in the Feed.",
     "outside": "It opens outside Techie.",

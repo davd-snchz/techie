@@ -8,6 +8,18 @@
   margin-inline: auto;
 }
 
+/* It is the first thing for whoever comes from a link, and it does not compete with the Post. */
+.whatTechieIs {
+  justify-self: start;
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+  text-wrap: pretty;
+}
+
+.whatTechieIs:hover {
+  color: var(--role-text);
+}
+
 .top {
   display: flex;
   gap: var(--space-6);

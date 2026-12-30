@@ -7,6 +7,7 @@ import { pretendGoogle } from './google-page';
 import { visitorAt } from './known-proxy';
 import { codeIn, lastEmail } from './mail';
 import { startOtherSite } from './other-site';
+import { previewOf } from './preview';
 
 const red = rgb(tokens.color.edge.$value);
 const inMadrid = { locale: 'en-GB', timezoneId: 'Europe/Madrid' };
@@ -35,7 +36,9 @@ async function pressAndSave(page: Page, button: Locator) {
 }
 
 test('before anyone publishes the Feed says so, and it is in the navigation without an account', async ({ page }) => {
-  await page.goto('/feed');
+  await page.goto('/en');
+  await page.getByRole('navigation').getByRole('link', { name: 'Feed' }).click();
+  await expect(page).toHaveURL('/feed');
   await expect(main(page).getByRole('heading', { name: 'Nothing has been published yet' })).toBeVisible();
   await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Feed']);
   await expect(page.getByRole('navigation').getByRole('link', { name: 'Feed' })).toHaveAttribute('aria-current', 'page');
@@ -108,6 +111,8 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
     await details.getByRole('button', { name: 'More' }).click();
     await page.getByRole('link', { name: 'See your Post' }).click();
     await expect(page).toHaveURL(postAddress);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(sneaky);
+    await expect(page.getByRole('link', { name: 'Techie shows you' })).toHaveCount(0);
     await page.goto(`/opportunities/${opportunity}/publish`);
     await expect(page).toHaveURL(postAddress);
   });
@@ -128,8 +133,8 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
     await expect(visitor).toHaveTitle(`${sneaky} · Techie`);
     await expect(main(visitor).locator('img')).toHaveCount(0);
     await expect(main(visitor).getByText('Read javascript:alert(1) and https://evil.example/<b>now</b>')).toBeVisible();
-    // The way back to the Feed, its own link and "Add". None comes from the description.
-    await expect(main(visitor).getByRole('link')).toHaveCount(3);
+    // What Techie is, the way back to the Feed, its own link and "Add". None comes from the description.
+    await expect(main(visitor).getByRole('link')).toHaveCount(4);
     const link = main(visitor).getByRole('link', { name: 'www.example.com' });
     await expect(link).toHaveAttribute('href', 'https://www.example.com/aurora');
     await expect(link).toHaveAttribute('rel', 'nofollow ugc noreferrer');
@@ -143,6 +148,40 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
       expect(all.includes(secret), `"${secret}" was sent to a visitor`).toBe(false);
     }
   });
+});
+
+test('whoever arrives at a Post from a link is told what Techie is in one quiet line, and nothing covers the Post', async ({ browser }) => {
+  for (const { locale, line, landing } of [
+    { locale: 'en-GB', line: 'Techie shows you what\'s next, and how long you have.', landing: '/en' },
+    { locale: 'es-ES', line: 'Techie te enseña lo que viene y cuánto te queda.', landing: '/es' },
+  ]) {
+    await asVisitor(browser, async (visitor) => {
+      await visitor.goto(postAddress);
+      const quiet = main(visitor).getByRole('link', { name: line });
+      await expect(quiet).toBeInViewport({ ratio: 1 });
+      const title = visitor.getByRole('heading', { level: 1 });
+      await expect(title).toBeInViewport({ ratio: 1 });
+
+      // At the end of the page, what is always at the bottom of a phone has its own place, and nothing else stays in sight.
+      await visitor.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      const bar = (await main(visitor).getByRole('link', { name: /^(Add|Añadir)$/ }).filter({ visible: true }).boundingBox())!;
+      const outside = (await main(visitor).getByRole('link', { name: 'example.com' }).boundingBox())!;
+      expect(outside.y + outside.height).toBeLessThanOrEqual(bar.y);
+      await expect(visitor.getByRole('dialog')).toHaveCount(0);
+      expect(await visitor.evaluate(() => [...document.body.querySelectorAll('*')].filter((one) => one.checkVisibility() && getComputedStyle(one).position === 'fixed').map((one) => one.outerHTML))).toEqual([]);
+
+      await quiet.click();
+      await expect(visitor).toHaveURL(landing);
+    }, { ...phone, viewport: { width: 360, height: 640 }, locale });
+  }
+});
+
+test('the preview of a Post says its title as it was written, over the image of Techie', async ({ request, baseURL }) => {
+  for (const [language, line] of [['en', 'Techie shows you what\'s next, and how long you have.'], ['es', 'Techie te enseña lo que viene y cuánto te queda.']] as const) {
+    const { head, says } = await previewOf(request, `${postAddress}?added&reported`, language);
+    expect(says).toMatchObject({ 'og:title': `${sneaky} · Techie`, 'og:description': line, 'og:url': postAddress, 'og:image': expect.stringContaining(`${baseURL}/_next/static/media/og-${language}.`) });
+    expect(head).not.toContain('<img');
+  }
 });
 
 test('the navigation fits from the narrowest phone to the narrowest wide screen, with an account and without', async ({ page, browser }) => {
@@ -244,7 +283,8 @@ test('on a phone the Feed is thin rows, and only one is open', async ({ browser 
   await asVisitor(
     browser,
     async (visitor) => {
-      await visitor.goto('/feed');
+      await visitor.goto('/en');
+      await visitor.getByRole('navigation').getByRole('link', { name: 'Feed' }).click();
       const [aurora, again] = ['Aurora grant', 'Aurora again'].map((name) => main(visitor).getByRole('button', { name }));
       await aurora!.click();
       await expect(aurora!).toHaveAttribute('aria-expanded', 'true');
@@ -408,6 +448,9 @@ test('deleting the account takes its Posts away, and their addresses no longer e
   await asVisitor(browser, async (visitor) => {
     expect((await visitor.goto(address))?.status()).toBe(404);
     await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('This Post does not exist');
+    const { head, says } = await previewOf(visitor.request, address);
+    expect(says).toMatchObject({ 'og:title': 'Techie' });
+    expect(head).not.toContain('Soon gone');
     await visitor.goto('/feed');
     await expect(main(visitor).getByRole('listitem').first()).toContainText('Radio meetup');
   });
@@ -1098,6 +1141,9 @@ test('the Administrator blocks an account and undoes it, and what was open when 
       expect(await page.content()).not.toMatch(/blocked by|You have won|Gerty/);
       await expect(page).toHaveTitle('Techie');
     }
+    const { head, says } = await previewOf(administrator.request, prize);
+    expect(says).toMatchObject({ 'og:title': 'Techie' });
+    expect(head).not.toMatch(/You have won|Gerty/);
     for (const way of ['add', 'edit', 'report']) {
       await reader.goto(`${prize}/${way}`);
       await expect(reader).toHaveURL(prize);

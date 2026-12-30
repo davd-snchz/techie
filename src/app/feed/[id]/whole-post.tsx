@@ -1,8 +1,10 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
 import type { Copy } from '@/operations/add-post';
 import type { Post } from '@/operations/feed';
+import { landingPath } from '@/rules/language';
 import { BackLink } from '../../ui/back-link';
 import { Dates, Fact, Facts } from '../../ui/facts';
 import { Icon } from '../../ui/icons';
@@ -21,6 +23,7 @@ import styles from './whole-post.module.css';
 type Props = {
   post: Post;
   now: Date;
+  /** The one of the account. Without one, whoever looks is told what Techie is. */
   timeZone: string | null;
   /** Whether whoever looks is blocked. If the Post is theirs, only they see it. */
   blocked: boolean;
@@ -38,6 +41,7 @@ type Props = {
 export function WholePost({ post, now, timeZone, blocked, copy, added, reported, justReported, upvoteRefused }: Props) {
   const t = useTranslations('Post');
   const words = useTranslations('Opportunity');
+  const language = useLocale();
   const viewer = useViewer(now, timeZone);
   const stands = viewer && standingFor(post, viewer, copy);
   const upvote = useUpvote(post, `/feed/${post.id}`, blocked && upvoteRefused ? 'blocked' : null);
@@ -47,6 +51,11 @@ export function WholePost({ post, now, timeZone, blocked, copy, added, reported,
 
   return (
     <main className={styles.post}>
+      {!timeZone && (
+        <Link href={landingPath(language)} className={styles.whatTechieIs}>
+          {t('whatTechieIs')}
+        </Link>
+      )}
       {/* Once it has passed, or while it is hidden, its author only finds it among theirs. */}
       {post.mine && (blocked || stands?.is === 'passed') ? (
         <BackLink href="/feed/mine">{t('mine')}</BackLink>
