@@ -58,6 +58,9 @@ export async function placeOf(page: Page, words: string): Promise<{ x: number; y
 /** Where the shapes of the last drawing are, on the page: the Stars, and while one is pulled, also the mark in its place. */
 export const shapesDrawn = (page: Page) => page.evaluate(() => (globalThis as WithDrawn).drawn.shapes);
 
+/** The Black Hole, on the page. */
+export const holeDrawn = (page: Page) => page.evaluate(() => (globalThis as WithDrawn).drawn.rounds[0]!);
+
 /** The ring around what has the keyboard, on the page, if it is drawn. The first round thing is always the Black Hole. */
 export const ringDrawn = (page: Page) => page.evaluate(() => (globalThis as WithDrawn).drawn.rounds[1] ?? null);
 

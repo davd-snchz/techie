@@ -3,6 +3,7 @@ import tokens from '../../brand/tokens.json' with { type: 'json' };
 import { signUp } from './account';
 import { rgb } from './colour';
 import { visitorAt } from './known-proxy';
+import { moved } from './moved';
 
 const red = rgb(tokens.color.edge.$value);
 const inMadrid = { locale: 'en-GB', timezoneId: 'Europe/Madrid' };
@@ -15,19 +16,9 @@ const example = (page: Page) => main(page).getByRole('region', { name: /^(An exa
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
 
 const words = {
-  en: { line: 'What\'s next, and how long you have.', purpose: 'every date in one place', start: 'Get started', signIn: 'Sign in', note: 'An example, with invented dates.', left: '4 days left' },
-  es: { line: 'Lo que viene, y cuánto te queda.', purpose: 'todas las fechas en un sitio', start: 'Empezar', signIn: 'Entrar', note: 'Un ejemplo, con fechas inventadas.', left: 'Quedan 4 días' },
+  en: { line: 'What\'s next, and how long you have.', purpose: 'every date in one place', start: 'Get started', signIn: 'Sign in', skip: 'Skip the example Galaxy', note: 'An example, with invented dates.', left: '4 days left' },
+  es: { line: 'Lo que viene, y cuánto te queda.', purpose: 'todas las fechas en un sitio', start: 'Empezar', signIn: 'Entrar', skip: 'Saltar la Galaxia de ejemplo', note: 'Un ejemplo, con fechas inventadas.', left: 'Quedan 4 días' },
 };
-
-/** How much what is drawn has moved by itself since the page opened. */
-const moved = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        new PerformanceObserver((list) => resolve(list.getEntries().reduce((sum, entry) => sum + (entry as unknown as { value: number }).value, 0))).observe({ type: 'layout-shift', buffered: true });
-        setTimeout(() => resolve(0), 500);
-      }),
-  );
 
 for (const [name, screen] of Object.entries({ 'a small phone': phone, 'a usual phone': { ...phone, viewport: { width: 390, height: 844 } }, 'a laptop': {} })) {
   for (const language of ['en', 'es'] as const) {
@@ -126,9 +117,9 @@ test.describe('with a finger', () => {
 test('only what exists is announced, and both ways in lead to the same screen', async ({ page }) => {
   for (const language of ['en', 'es'] as const) {
     await page.goto(`/${language}`);
-    const { start, signIn } = words[language];
-    await expect(page.locator('body')).not.toContainText(/Galaxy|Galaxia|Feed|MCP|\bAI\b|\bIA\b/);
-    await expect(page.getByRole('link')).toHaveText(['', signIn, start, start, language === 'en' ? 'Privacy' : 'Privacidad']);
+    const { start, signIn, skip } = words[language];
+    await expect(page.locator('body')).not.toContainText(/Feed|MCP|\bAI\b|\bIA\b/);
+    await expect(page.getByRole('link')).toHaveText(['', signIn, start, skip, start, language === 'en' ? 'Privacy' : 'Privacidad']);
     for (const way of [signIn, start]) {
       await page.getByRole('link', { name: way }).first().click();
       await expect(page).toHaveURL('/sign-in');

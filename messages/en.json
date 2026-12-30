@@ -5,6 +5,11 @@
     "start": "Get started",
     "toTimeline": "Go to your Timeline",
     "example": "An example, with invented dates.",
+    "galaxy": {
+      "title": "The same dates, in a Galaxy.",
+      "stars": "Each one is a Star. The closer it is to the Black Hole, the less time is left.",
+      "skip": "Skip the example Galaxy"
+    },
     "today": "Today, {day}",
     "examples": {
       "hackathon": {
