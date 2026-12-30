@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { memo, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { keyLeadsTo } from '../ui/one-stop';
 import unseen from '../ui/unseen.module.css';
 import { datesIn, type Focused, type Star } from './star';
 
@@ -42,11 +43,8 @@ export const StarList = memo(function StarList({ ref, stars, selectedId, passed,
   useImperativeHandle(ref, () => ({ stop: () => buttonOf(stop), hole: () => buttonOf(hole) }));
 
   const walk = (event: React.KeyboardEvent) => {
-    const at = keys.indexOf(stop);
-    const to = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: keys.length - 1 }[event.key];
-    if (to === undefined || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-    event.preventDefault();
-    if (keys[to]) buttonOf(keys[to])?.focus();
+    const to = keyLeadsTo(event, keys.indexOf(stop), keys.length);
+    if (to !== undefined && keys[to]) buttonOf(keys[to])?.focus();
   };
 
   const onFocus = (key: string) => ({

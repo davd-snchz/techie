@@ -4,6 +4,7 @@ import { isTip } from '@/rules/bend';
 import { dayInWords, shortDay, weekdayAndDay } from '@/rules/day';
 import { datesWritten, furtherOn, nowAt, slant, speaking, spikeAt, type Ruler, type Spike } from '@/rules/spikes';
 import { Button } from '../ui/button';
+import { keyLeadsTo } from '../ui/one-stop';
 import { star, stars } from '../ui/shapes';
 import { exactDate, TimeLeftInWords } from '../ui/time-left';
 import unseen from '../ui/unseen.module.css';
@@ -65,10 +66,8 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
 
   const walk = (event: React.KeyboardEvent) => {
     const at = spikes.findIndex(({ opportunity }) => opportunity.id === stopAt);
-    const to = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: spikes.length - 1 }[event.key];
-    if (to === undefined || event.ctrlKey || event.metaKey || event.altKey) return;
-    event.preventDefault();
-    buttons.current?.querySelectorAll('button')[to]?.focus();
+    const to = keyLeadsTo(event, at, spikes.length);
+    if (to !== undefined) buttons.current?.querySelectorAll('button')[to]?.focus();
   };
 
   return (
