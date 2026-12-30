@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { eq, is, sql } from 'drizzle-orm';
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -8,6 +9,7 @@ import { deletePost, publishNew } from './feed';
 import { noteGalaxyVisit } from './galaxy-visit';
 import { createOpportunity } from './opportunities';
 import { deleteAccount, personalData, signedInRecently } from './personal-data';
+import { setUpvote } from './upvotes';
 
 const now = new Date('2027-03-06T20:00:00Z');
 const minute = 60_000;
@@ -68,12 +70,22 @@ async function everythingOf(auth: Auth, name: string): Promise<Visitor> {
   await publishNew(auth.database, person, { ...own, title: `Published by ${name}` }, now, { postsPerDay: 10 });
   const deleted = await publishNew(auth.database, person, { ...own, title: `Deleted by ${name}` }, now, { postsPerDay: 10 });
   if (deleted.is === 'published') await deletePost(auth.database, person, deleted.id, now);
+  expect(await setUpvote(auth.database, person, await postOfZoe(auth), true, now)).toMatchObject({ is: 'saved' });
   const notice = { userId: person.id, postTitle: `Deleted from ${name}`, reason: 'spam', createdAt: now } as const;
   await auth.database.insert(schema.notice).values(notice);
   // One of a Post that no longer exists, for the rows of Eve to stay as they are when Ada leaves.
   const report = { userId: person.id, seenEdits: 0, reason: 'other', words: `Written by ${name}`, reportedAt: now } as const;
   await auth.database.insert(schema.report).values(report);
   return visitor;
+}
+
+/** One that is of neither of the two, for both to upvote. */
+async function postOfZoe({ database }: Auth): Promise<string> {
+  const zoe = { id: 'zoe', publicName: 'Zoe', email: 'zoe@example.com', emailVerified: true, language: 'en', timeZone: 'UTC' } as const;
+  await database.insert(schema.user).values({ ...zoe, createdAt: now, updatedAt: now }).onConflictDoNothing();
+  const row = { id: 'post-of-zoe', userId: zoe.id, title: 'Published by Zoe', closesOn: '2027-03-20', publishedAt: now };
+  await database.insert(schema.post).values(row).onConflictDoNothing();
+  return row.id;
 }
 
 // From the schema and not from Postgres, which can already have the tables of the next version.
@@ -92,10 +104,11 @@ const repeated: Record<string, string[]> = { post: ['searchable'] };
 
 type Rows = Record<string, unknown>[];
 
-/** Every row of the tables that hold data of people. */
+/** Every row of the tables that hold data of people, always in the same order. */
 async function rowsOfPeople({ database }: Auth): Promise<Record<string, Rows>> {
   const ofPeople = tables.filter(([name]) => !aboutNobody.includes(name));
-  return Object.fromEntries(await Promise.all(ofPeople.map(async ([name, table]) => [name, await database.select().from(table)])));
+  const sorted = (rows: Rows) => rows.map((row) => [JSON.stringify(row), row] as const).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, row]) => row);
+  return Object.fromEntries(await Promise.all(ofPeople.map(async ([name, table]) => [name, sorted(await database.select().from(table))])));
 }
 
 /** Eve and Ada, both with everything, and which rows were there before Ada. */
@@ -128,7 +141,7 @@ test('the download has every column of every row of the person, except their sec
 
   for (const [table, rows] of Object.entries(both)) {
     for (const row of rows) {
-      const isEves = onlyEve[table]!.some((hers) => hers.id === row.id);
+      const isEves = onlyEve[table]!.some((hers) => ('id' in row ? hers.id === row.id : isDeepStrictEqual(hers, row)));
       const shown = Object.entries(row).filter(([column]) => !secrets[table]?.includes(column) && !repeated[table]?.includes(column));
       const expected = JSON.parse(JSON.stringify(Object.fromEntries(shown)));
       if (isEves) expect(downloaded).not.toContainEqual(expect.objectContaining(expected));
@@ -137,7 +150,7 @@ test('the download has every column of every row of the person, except their sec
       for (const secret of secrets[table] ?? []) expect(text).not.toContain(row[secret]);
     }
   }
-  expect(text).not.toContain('Eve');
+  for (const other of ['Eve', 'Zoe']) expect(text).not.toContain(other);
 });
 
 test('the download says when it was made, and has a name for each thing', async () => {
@@ -151,6 +164,7 @@ test('the download says when it was made, and has a name for each thing', async 
     connectedAis: [{ clientId: 'random-letters', name: 'Claude', lastUsedAt: now }],
     opportunities: [{ title: 'Something of Ada', status: 'pending', closesOn: '2027-03-20' }, { title: 'Published by Ada' }, { title: 'Deleted by Ada' }],
     posts: [{ title: 'Published by Ada', publishedAt: now }],
+    upvotes: [{ postId: 'post-of-zoe' }],
     deletedPosts: [{ publishedAt: now }],
     reports: [{ reason: 'other', words: 'Written by Ada', reportedAt: now }],
     notices: [{ postTitle: 'Deleted from Ada', reason: 'spam' }],

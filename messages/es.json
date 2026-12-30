@@ -256,7 +256,7 @@
   "DeleteAccount": {
     "title": "¿Borrar tu cuenta?",
     "whose": "Es la cuenta de <strong>{publicName}</strong>, {email}.",
-    "what": "Borramos tu correo, tu nombre público, tus ajustes, todas tus Oportunidades, todas tus publicaciones del Feed, las conexiones de tus IA y tus sesiones en todos los dispositivos. Es inmediato y para siempre: nadie puede recuperarla. Quien haya añadido una publicación tuya a su Timeline conserva su copia, sin tu nombre público.",
+    "what": "Borramos tu correo, tu nombre público, tus ajustes, todas tus Oportunidades, todas tus publicaciones del Feed, tus votos, las conexiones de tus IA y tus sesiones en todos los dispositivos. Es inmediato y para siempre: nadie puede recuperarla. Quien haya añadido una publicación tuya a su Timeline conserva su copia, sin tu nombre público.",
     "delete": "Borrar para siempre",
     "keep": "Conservar mi cuenta",
     "again": "Para borrarla tienes que haber entrado en los últimos 10 minutos. Vuelve a entrar y seguirás desde aquí.",
@@ -274,13 +274,14 @@
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
     "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas, tú o tu IA. Si una IA añade o cambia una, también su nombre y cuándo, aunque luego la desconectes. Si añades una desde el Feed, también de qué publicación y cuándo. Si esa publicación se elimina, solo que vino del Feed y cuándo. Un duplicado también conserva que sus palabras vinieron de ahí.",
     "posts": "Lo que publicas en el Feed: una copia de la Oportunidad, tal como la publicaste o editaste, y cuándo lo hiciste. Si eliminas una publicación, durante uno o dos días aún guardamos cuándo la publicaste, y nada más, para limitar cuántas se publican.",
+    "upvotes": "Las publicaciones que votas, hasta que quitas el voto o se eliminan.",
     "reports": "Las publicaciones que denuncias: cuál, el motivo, lo que escribes sobre ella y cuándo. Lo guardamos con tu cuenta para que cada persona denuncie una publicación una sola vez, mientras la publicación exista y durante uno o dos días después de que se elimine, para limitar cuántas se denuncian. La Administración ve el motivo y lo que escribes, pero no que fuiste tú. A quien la publicó no le decimos nada.",
     "notices": "Si la Administración elimina una de tus publicaciones, su título y el motivo, hasta que cierres el aviso en Mis publicaciones. Si alguien solo la ha denunciado, no te lo decimos, y tampoco está en tu descarga.",
     "sessions": "Cada sesión que no has cerrado: cuándo empezó, cuándo la usaste por última vez, su navegador y su dirección IP.",
     "connectedAis": "Cada IA que conectas: su nombre, cuándo la conectaste y cuándo usó Techie por última vez. Durante una hora, la dirección IP desde la que un programa pide conectarse, para limitar cuántos lo hacen.",
     "codes": "Durante uno o dos días, cada código que pides, con tu correo y tu dirección IP. Van cifrados de forma que nadie puede leerlos, y solo sirven para comprobar el código y limitar cuántos se envían.",
     "seen": "Quién puede verlo",
-    "whoSees": "Tus publicaciones puede verlas cualquiera, con cuenta o sin ella: lo que dicen, tu nombre público y cuándo las publicaste y las editaste por última vez. Nunca tu correo, ni qué más hay en tu Timeline o qué hiciste con ello. Nadie más que use Techie puede ver el resto, salvo lo que escribes en una denuncia, que la Administración lee sin tu nombre. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas dos hacen que Techie funcione:",
+    "whoSees": "Tus publicaciones puede verlas cualquiera, con cuenta o sin ella: lo que dicen, tu nombre público y cuándo las publicaste y las editaste por última vez. Nunca tu correo, ni qué más hay en tu Timeline o qué hiciste con ello. De tus votos solo se ve cuántos tiene cada publicación, nunca que uno es tuyo, ni siquiera quien la publicó. Nadie más que use Techie puede ver el resto, salvo lo que escribes en una denuncia, que la Administración lee sin tu nombre. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas dos hacen que Techie funcione:",
     "cloudflare": "Lleva lo que viaja entre tu navegador y Techie.",
     "resend": "Envía nuestros correos, así que ve tu dirección y lo que dicen.",
     "yourAi": "Si conectas una IA, ve tus Oportunidades y tu zona horaria, y también la empresa que hay detrás. No le decimos tu nombre ni tu correo.",
@@ -611,7 +612,12 @@
     "yours": "Tu publicación",
     "website": "Abrir web",
     "readAll": "Leer entera",
-    "mine": "Mis publicaciones"
+    "mine": "Mis publicaciones",
+    "order": "Orden",
+    "orders": {
+      "newest": "Recientes",
+      "most-voted": "Más votadas"
+    }
   },
   "Post": {
     "back": "Feed",
@@ -629,6 +635,15 @@
     "comesBack": "Corrige su fecha y volverá.",
     "onlyThePost": "Lo que cambies aquí solo cambia la publicación. Cualquiera verá que la has editado, y cuándo.",
     "timelineStays": "Lo que tienes en tu Timeline se queda."
+  },
+  "Upvote": {
+    "upvote": "Votar",
+    "upvotes": "{upvotes, plural, one {voto} other {votos}}",
+    "refused": {
+      "passed": "Esta publicación ya pasó. Ya no se puede votar.",
+      "gone": "Esta publicación ya no existe.",
+      "not-saved": "No se ha guardado. Prueba otra vez."
+    }
   },
   "Publish": {
     "choose": "¿Qué quieres publicar?",
@@ -650,7 +665,8 @@
     "ahead": "En el Feed",
     "passed": "Ya pasaron",
     "comeBack": "Ya no están en el Feed. Corrige la fecha de una y volverá.",
-    "edit": "Editar"
+    "edit": "Editar",
+    "upvotes": "{upvotes, plural, one {# voto} other {# votos}}"
   },
   "DeleteQuestion": {
     "deleteThis": "¿Eliminar «{title}»?",

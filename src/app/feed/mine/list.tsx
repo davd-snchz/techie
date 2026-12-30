@@ -37,6 +37,7 @@ export function MyPostList({ posts, viewer }: { posts: Post[]; viewer: Viewer })
                 <span className={styles.date}>{exactDate(stands.is === 'ahead' ? stands.next : stands.last, language)}</span>
               </p>
               <Byline post={post} viewer={viewer} />
+              <p className={styles.upvotes}>{t('upvotes', { upvotes: post.upvotes })}</p>
             </div>
             <ButtonLink href={`/feed/${post.id}/edit`} prefetch={false} aria-describedby={`post-${post.id}`}>
               <Icon name="edit" />

@@ -13,6 +13,7 @@ import { AddedNotice } from '../add/notice';
 import { Byline, PostShape } from '../post-words';
 import { PostMore } from '../report/more';
 import { ReportedNotice } from '../report/notice';
+import { UpvoteButton, UpvoteProblem, useUpvote } from '../upvote';
 import { datesFor, standingFor, useViewer } from '../viewer';
 import { OwnPost } from './own-post';
 import styles from './whole-post.module.css';
@@ -35,6 +36,8 @@ export function WholePost({ post, now, timeZone, copy, added, reported, justRepo
   const words = useTranslations('Opportunity');
   const viewer = useViewer(now, timeZone);
   const stands = viewer && standingFor(post, viewer, copy);
+  const upvote = useUpvote(post);
+  const button = { post, upvote, hasAccount: !!timeZone, passed: stands?.is === 'passed' };
   const canAdd = !!copy || stands?.is === 'ahead';
   const { title, category, mode, place, description, link } = post;
 
@@ -57,10 +60,16 @@ export function WholePost({ post, now, timeZone, copy, added, reported, justRepo
           </span>
         </p>
       )}
-      <header>
-        <h1>{title}</h1>
-        <Byline post={post} viewer={viewer} />
-      </header>
+      <div className={styles.top}>
+        <div className={post.mine ? undefined : styles.beside}>
+          <UpvoteButton {...button} />
+        </div>
+        <header>
+          <h1>{title}</h1>
+          <Byline post={post} viewer={viewer} />
+        </header>
+      </div>
+      <UpvoteProblem upvote={upvote} />
       {viewer && stands ? (
         <>
           <div>
@@ -101,8 +110,13 @@ export function WholePost({ post, now, timeZone, copy, added, reported, justRepo
       {post.mine ? (
         <OwnPost post={post} />
       ) : (
-        <div className={`${styles.ways} ${canAdd ? styles.add : ''}`}>
-          {canAdd && <AddButton main copy={copy} preview={`/feed/${post.id}/add`} />}
+        <div className={styles.ways}>
+          <div className={canAdd ? styles.add : styles.upvote}>
+            {canAdd && <AddButton main copy={copy} preview={`/feed/${post.id}/add`} />}
+            <div className={styles.upvote}>
+              <UpvoteButton {...button} flat />
+            </div>
+          </div>
           <PostMore reported={reported} report={`/feed/${post.id}/report`} atStart />
         </div>
       )}

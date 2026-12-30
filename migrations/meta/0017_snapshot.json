@@ -1,5 +1,5 @@
 {
-  "id": "f9f3b4bb-b9c4-44d0-9b43-bdf5d93affc6",
+  "id": "dd07c2d5-674a-4ea5-8be4-4a5d70620cef",
   "prevId": "30856e78-6e28-412c-adf2-a2b36af244d3",
   "version": "7",
   "dialect": "postgresql",
@@ -1985,6 +1985,13 @@
             "type": "stored"
           }
         },
+        "upvotes": {
+          "name": "upvotes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "published_at": {
           "name": "published_at",
           "type": "timestamp with time zone",
@@ -2096,6 +2103,39 @@
         "post_last_day": {
           "name": "post_last_day",
           "columns": [
+            {
+              "expression": "(coalesce(\"closes_on\", \"ends_on\", \"starts_on\"))",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "post_upvotes": {
+          "name": "post_upvotes",
+          "columns": [
+            {
+              "expression": "upvotes",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "published_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
             {
               "expression": "(coalesce(\"closes_on\", \"ends_on\", \"starts_on\"))",
               "asc": true,
@@ -2524,6 +2564,82 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.upvote": {
+      "name": "upvote",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "post_id": {
+          "name": "post_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "upvote_post_id": {
+          "name": "upvote_post_id",
+          "columns": [
+            {
+              "expression": "post_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "upvote_user_id_user_id_fk": {
+          "name": "upvote_user_id_user_id_fk",
+          "tableFrom": "upvote",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "upvote_post_id_post_id_fk": {
+          "name": "upvote_post_id_post_id_fk",
+          "tableFrom": "upvote",
+          "tableTo": "post",
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "upvote_user_id_post_id_pk": {
+          "name": "upvote_user_id_post_id_pk",
+          "columns": [
+            "user_id",
+            "post_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.user": {
       "name": "user",
       "schema": "",
@@ -2615,12 +2731,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "reports_summary_at": {
-          "name": "reports_summary_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",

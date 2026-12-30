@@ -119,8 +119,8 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
     await expect(visitor).toHaveTitle(`${sneaky} · Techie`);
     await expect(main(visitor).locator('img')).toHaveCount(0);
     await expect(main(visitor).getByText('Read javascript:alert(1) and https://evil.example/<b>now</b>')).toBeVisible();
-    // The way back to the Feed, its own link and "Add". None comes from the description.
-    await expect(main(visitor).getByRole('link')).toHaveCount(3);
+    // The way back to the Feed, its own link, the Upvote, which leads to sign-in, and "Add". None comes from the description.
+    await expect(main(visitor).getByRole('link')).toHaveCount(4);
     const link = main(visitor).getByRole('link', { name: 'www.example.com' });
     await expect(link).toHaveAttribute('href', 'https://www.example.com/aurora');
     await expect(link).toHaveAttribute('rel', 'nofollow ugc noreferrer');
@@ -223,6 +223,8 @@ test('a Post leaves the Feed by the zone of whoever looks, and its page says tha
       await visitor.goto(address);
       await expect(main(visitor).getByText('This Post has passed. It is no longer in the Feed.')).toBeVisible();
       await expect(main(visitor).getByText('Closed on 6 Mar')).toBeVisible();
+      await expect(main(visitor).getByRole('button', { name: 'Upvote' })).toBeDisabled();
+      await expect(main(visitor).getByRole('link', { name: 'Upvote' })).toHaveCount(0);
       await expect(main(visitor).getByRole('link', { name: 'Add', exact: true })).toHaveCount(0);
     },
     { timezoneId: 'Pacific/Auckland' },
@@ -703,6 +705,164 @@ test('an author keeps their Posts right: they edit one, bring it back once it ha
     await page.goto('/settings');
     await page.getByRole('link', { name: 'My Posts' }).click();
     await expect(page).toHaveURL('/feed/mine');
+  });
+});
+
+test('a visitor signs in to upvote a Post, the number changes at once and the list only moves when it is asked for again', async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  await page.goto('/feed/publish/new');
+  await signUp(page, 'mileva@example.com', 'Mileva');
+  const form = page.getByRole('dialog', { name: 'Publish in the Feed' });
+  await expect(form).toBeVisible();
+  for (const title of ['Sky survey', 'Star party']) {
+    await page.goto('/feed/publish/new');
+    await form.getByLabel('Title').fill(title);
+    await form.getByLabel('Closes').fill('2027-06-10');
+    await form.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(page.getByText('Published in the Feed.')).toBeVisible();
+  }
+  await main(page).getByRole('link', { name: 'Sky survey' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sky survey');
+  const address = page.url();
+  const reads: string[] = [];
+
+  await asVisitor(browser, async (voter) => {
+    const items = main(voter).getByRole('listitem');
+    const upvoteOf = (title: string) => items.filter({ hasText: title }).getByRole('button', { name: /^Upvote/ });
+    const button = main(voter).getByRole('button', { name: 'Upvote' });
+    /** What happens to what the page says to the server. */
+    let answer = Promise.resolve<'on' | 'cut'>('on');
+    await voter.route('**/feed**', async (route) => {
+      if (route.request().method() === 'POST' && (await answer) === 'cut') await route.abort();
+      else await route.continue();
+    });
+    /** Holds it until it is let go on, or cut. */
+    const hold = () => {
+      let go!: (how: 'on' | 'cut') => void;
+      answer = new Promise((resolve) => (go = resolve));
+      return go;
+    };
+
+    await test.step('without an account it leads to sign-in and back to the same Post', async () => {
+      await voter.goto(address);
+      await main(voter).getByRole('link', { name: 'Upvote 0' }).click();
+      await signUp(voter, 'noether@example.com', 'Noether');
+      await expect(voter).toHaveURL(address);
+      await expect(button).toHaveAccessibleName('Upvote 0');
+      await expect(button).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    await test.step('the number does not wait for the server, and goes back if it was not saved', async () => {
+      let go = hold();
+      await button.click();
+      await expect(button).toHaveAccessibleName('Upvote 1');
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      go('cut');
+      await expect(main(voter).getByRole('alert')).toHaveText("That didn't save. Try again.");
+      await expect(button).toHaveAccessibleName('Upvote 0');
+      await expect(button).toHaveAttribute('aria-pressed', 'false');
+
+      go = hold();
+      for (let times = 0; times < 3; times += 1) await button.click();
+      await expect(button).toHaveAccessibleName('Upvote 1');
+      go('on');
+      await expect(main(voter).getByRole('alert')).toHaveCount(0);
+      await voter.waitForLoadState('networkidle');
+      await voter.reload();
+      await expect(button).toHaveAccessibleName('Upvote 1');
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    await test.step('"Most voted" is a tab, which goes with the search', async () => {
+      await voter.goto('/feed');
+      const order = main(voter).getByRole('navigation', { name: 'Order' });
+      await expect(order.getByRole('link', { name: 'Newest' })).toHaveAttribute('aria-current', 'true');
+      await expect(items.first()).toContainText('Star party');
+      await order.getByRole('link', { name: 'Most voted' }).click();
+      await expect(voter).toHaveURL('/feed?order=most-voted');
+      await expect(items.first()).toContainText('Sky survey');
+      await expect(order.getByRole('link', { name: 'Most voted' })).toHaveAttribute('aria-current', 'true');
+
+      await voter.getByLabel('Search').fill('radio');
+      await voter.getByLabel('Search').press('Enter');
+      await expect(voter).toHaveURL('/feed?order=most-voted&text=radio');
+      await expect(items).toHaveCount(2);
+      await voter.getByLabel('Search').fill('nothing like this');
+      await voter.getByLabel('Search').press('Enter');
+      await main(voter).getByRole('link', { name: 'Clear search and filters' }).click();
+      await expect(voter).toHaveURL('/feed?order=most-voted');
+    });
+
+    await test.step('the list stays as it is, also on coming back, until it is loaded again', async () => {
+      await upvoteOf('Star party').click();
+      await expect(upvoteOf('Star party')).toHaveAccessibleName('Upvote 1');
+      await upvoteOf('Sky survey').click();
+      await expect(upvoteOf('Sky survey')).toHaveAccessibleName('Upvote 0');
+      await expect(items.first()).toContainText('Sky survey');
+      await voter.waitForLoadState('networkidle');
+
+      await main(voter).getByRole('link', { name: 'Star party' }).click();
+      await expect(voter.getByRole('heading', { level: 1 })).toHaveText('Star party');
+      await expect(button).toHaveAccessibleName('Upvote 1');
+      await button.click();
+      await expect(button).toHaveAccessibleName('Upvote 0');
+      await button.click();
+      await expect(button).toHaveAccessibleName('Upvote 1');
+      await voter.waitForLoadState('networkidle');
+      await voter.goBack();
+      await expect(items.first()).toContainText('Sky survey');
+      await expect(upvoteOf('Sky survey')).toHaveAccessibleName('Upvote 0');
+      await expect(upvoteOf('Star party')).toHaveAccessibleName('Upvote 1');
+      await expect(upvoteOf('Star party')).toHaveAttribute('aria-pressed', 'true');
+
+      // Nor when the page is drawn again around the preview of one.
+      await items.filter({ hasText: 'Star party' }).getByRole('link', { name: 'Add', exact: true }).click();
+      await expect(voter).toHaveURL(/\/feed\/add\/.*order=most-voted/);
+      await voter.getByRole('dialog').getByRole('link', { name: 'Close' }).click();
+      await expect(voter.getByRole('dialog')).toHaveCount(0);
+      await expect(items.first()).toContainText('Sky survey');
+      await expect(upvoteOf('Star party')).toHaveAccessibleName('Upvote 1');
+
+      await voter.reload();
+      await expect(items.first()).toContainText('Star party');
+    });
+
+    await test.step('on a phone the row says the number, and has the button when it is open', async () => {
+      await voter.setViewportSize(phone.viewport);
+      const row = main(voter).getByRole('button', { name: 'Star party' });
+      await expect(row).toHaveAccessibleName(/1 Upvote$/);
+      await row.click();
+      await upvoteOf('Star party').click();
+      await expect(row).toHaveAccessibleName(/0 Upvotes$/);
+      await upvoteOf('Star party').click();
+      await expect(row).toHaveAccessibleName(/1 Upvote$/);
+      await main(voter).getByRole('link', { name: 'Read it all' }).click();
+      await expect(voter.getByRole('heading', { level: 1 })).toHaveText('Star party');
+      await expect(button).toBeInViewport({ ratio: 1 });
+      await expect(button).toHaveAccessibleName('Upvote 1');
+      expect(await voter.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await voter.waitForLoadState('networkidle');
+    });
+  }, visitorAt('198.51.100.60'));
+
+  await test.step('its author sees a number that is not a button, and never who upvoted', async () => {
+    page.on('response', async (response) => {
+      if (/html|x-component|json/.test(response.headers()['content-type'] ?? '')) reads.push(await response.text().catch(() => ''));
+    });
+    await page.goto('/feed?order=most-voted');
+    const first = main(page).getByRole('listitem').first();
+    await expect(first).toContainText('Star party');
+    await expect(seen(first, 'Upvote')).toHaveText('Upvote');
+    await expect(main(page).getByRole('listitem').filter({ hasText: 'Your Post' }).getByRole('button', { name: 'Upvote' })).toHaveCount(0);
+    await first.getByRole('link', { name: 'Star party' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Star party');
+    await expect(main(page).getByRole('button', { name: 'Upvote' })).toHaveCount(0);
+    reads.push(await (await page.request.get('/settings/download')).text());
+    const all = reads.join('\n');
+    expect(all).toContain('Star party');
+    await page.goto('/feed/mine');
+    await expect(main(page).getByRole('listitem').filter({ hasText: 'Star party' })).toContainText('1 Upvote');
+    for (const secret of ['noether', 'Noether']) expect(all.includes(secret), `"${secret}" was sent to the author`).toBe(false);
   });
 });
 

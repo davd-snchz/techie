@@ -108,6 +108,10 @@ is feminine in Spanish: "la Timeline".
 | My Posts, with none | You have not published anything yet. | Todavía no has publicado nada. |
 | My Posts, over those that have passed | They are no longer in the Feed. Correct the date of one and it comes back. | Ya no están en el Feed. Corrige la fecha de una y volverá. |
 | A Post that was deleted, or never was | This Post does not exist. It was deleted, or the link is not complete. | Esta publicación no existe. Se eliminó, o el enlace no está completo. |
+| An Upvote that was not saved | That didn't save. Try again. | No se ha guardado. Prueba otra vez. |
+| An Upvote to a Post that has just passed | This Post has passed. It can no longer be upvoted. | Esta publicación ya pasó. Ya no se puede votar. |
+| An Upvote to a Post that has just been deleted | This Post no longer exists. | Esta publicación ya no existe. |
+| The order of the Feed | Newest, Most voted | Recientes, Más votadas |
 | Reporting a Post | Its author will not know who reported it, and neither will the Administrator. | Su autor no sabrá quién la denuncia, y la Administración tampoco. |
 | The reasons | Spam, Misleading or fraudulent, Offensive, Other | Spam, Engañosa o fraudulenta, Ofensiva, Otro |
 | Reported | Reported. The Administrator will look at it. | Denunciada. La Administración la revisará. |

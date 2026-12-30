@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import styles from './choice.module.css';
 
 type Props<Value extends string> = {
@@ -25,5 +26,23 @@ export function Choice<Value extends string>({ id, label, name, options, current
         </button>
       ))}
     </form>
+  );
+}
+
+type LinksProps = {
+  label: string;
+  options: { href: string; words: string; isCurrent: boolean }[];
+};
+
+/** The same for what an address says. Without JavaScript it works too. */
+export function ChoiceLinks({ label, options }: LinksProps) {
+  return (
+    <nav aria-label={label} className={styles.choice}>
+      {options.map(({ href, words, isCurrent }) => (
+        <Link key={href} href={href} scroll={false} className={styles.option} aria-current={isCurrent ? 'true' : undefined}>
+          {words}
+        </Link>
+      ))}
+    </nav>
   );
 }
