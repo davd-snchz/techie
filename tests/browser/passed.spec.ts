@@ -95,7 +95,7 @@ test.describe('with a keyboard, closing the details goes back to the list that t
   test('what has passed, over the Timeline and over the Galaxy, and the discarded ones', async ({ page }) => {
     test.setTimeout(90_000);
     await page.goto('/opportunities/new');
-    await signUp(page, 'emmy@example.com', 'Emmy');
+    await signUp(page, 'wangari@example.com', 'Wangari');
     const details = page.getByRole('dialog', { name: 'Details' });
     const form = page.getByRole('dialog', { name: 'Edit' });
     await expect(page.getByLabel('Title')).toBeVisible();
