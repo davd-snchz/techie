@@ -54,6 +54,8 @@ The page is `src/app/measure/page.measure.tsx`, a name that only this build take
 
 Each commit of `main` that passes every check leaves an image in GHCR, and `production/deploy <commit>` puts it in production. [`production/README.md`](production/README.md) says how, how to install Techie on a new computer, how its backups are made, rehearsed and restored, how it warns when something fails, and how soon to update.
 
+Before opening a version to people, go through [`docs/before-opening.md`](docs/before-opening.md): what the automatic tests cannot see.
+
 ## Where things go
 
 | Folder | What it holds |
@@ -123,6 +125,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **What has passed** is one list, `WhatHasPassed`, in `src/app/(timeline)/passed/`. `PassedLink` is the quiet link of the Timeline, and in the Galaxy the Black Hole opens it. What is in it, and in which order, comes from `whatPassed()`, in `src/rules/passed.ts`.
 - **The Timeline of a phone** takes its branches from `branchesOf()` and its groups from `inGroups()`, in `src/rules/branches.ts`. The server works out the dates; the browser only filters and groups them.
 - **The Timeline of a wide screen** takes its measures from `rulerOf()` and its spikes from `plant()`, in `src/rules/spikes.ts`, and how they bend from `src/rules/bend.ts`. `use-bend.ts` draws the bend without React and runs only while something moves.
+- **A Timeline left open** is asked for again when its day ends, and when the person comes back to it later: `NewDay`, in `src/app/(timeline)/new-day.tsx`.
 - **What a browser remembers** of a view is a cookie, through `keptOptions()`, in `src/app/use-kept-options.ts`, so that the server already sends what was chosen and nothing jumps. The scale and the zoom are not remembered.
 - **The landing** is `src/app/landing/`, at one address per language, `landingPath()`: `src/app/en/` and `src/app/es/`. `/` leads a visitor there. A part is added in `landing.tsx` when what it is about exists.
 - **The invented Opportunities** of the landing come from `exampleOpportunities()`, in `src/rules/example.ts`, dated from today, with their words in `FirstPage.examples`. `invented` in what a view is given takes away what leads to the details.

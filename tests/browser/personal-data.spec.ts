@@ -22,7 +22,12 @@ for (const { locale, title, controller, settings, unused } of [
       await expect(page.getByText(unused)).toBeVisible();
       await expect(page.getByText(/el número que identifica tu cuenta de Google|the number that identifies your Google account/)).toBeVisible();
       await expect(page.getByText(/Anyone can see your Posts, with or without an account|Tus publicaciones puede verlas cualquiera, con cuenta o sin ella/)).toBeVisible();
-      await expect(page.getByRole('link', { name: 'privacy@example.com' })).toHaveAttribute('href', 'mailto:privacy@example.com');
+      await expect(page.getByRole('link', { name: 'privacy@example.com' }).first()).toHaveAttribute('href', 'mailto:privacy@example.com');
+      // What the GDPR asks to be told, besides who, what and until when: where it goes, the rights, and to whom to complain.
+      await expect(page.getByText(/These companies are from the United States|Estas empresas son de Estados Unidos/)).toBeVisible();
+      await expect(page.getByText(/limit how we use it or object to it|limitar cómo los usamos u oponerte/)).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Agencia Española de Protección de Datos' })).toHaveAttribute('href', 'https://www.aepd.es');
+      await expect(page.getByText(/30 days after you last use it|30 días después de la última vez que la usas/)).toBeVisible();
       for (const provider of ['Cloudflare', 'Resend']) await expect(page.getByText(provider, { exact: true })).toBeVisible();
       // This Techie has no backups, so it does not say that it does.
       await expect(page.getByText(/Backblaze|backup|copias de seguridad/)).toHaveCount(0);

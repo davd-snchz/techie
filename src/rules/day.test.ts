@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { calendarDay, dayInWords, dayOver, fullDay, momentAt, monthInWords, monthOver, shortDay, weekdayAndDay, weekdays } from './day';
+import { calendarDay, dayInWords, dayOver, fullDay, momentAt, untilTomorrow, monthInWords, monthOver, shortDay, weekdayAndDay, weekdays } from './day';
 
 test('the calendar day depends on the time zone of the person', () => {
   const now = new Date('2027-03-06T23:30:00Z');
@@ -67,4 +67,16 @@ test('a day that is over has its year only when it is not this one', () => {
   expect(dayOver('2027-02-26', '2027-03-06', 'en')).toBe('26 Feb');
   expect(dayOver('2026-12-26', '2027-03-06', 'en')).toBe('26 Dec 2026');
   expect(dayOver('2026-12-26', '2027-03-06', 'es')).toBe('26 dic 2026');
+});
+
+test.each([
+  ['2027-03-06T20:00:00Z', 'Europe/Madrid', 3],
+  ['2027-03-06T20:00:00Z', 'America/New_York', 9],
+  // From midnight to midnight, on both Sundays the clocks change in Madrid.
+  ['2027-03-27T23:00:00Z', 'Europe/Madrid', 23],
+  ['2027-10-30T22:00:00Z', 'Europe/Madrid', 25],
+  // In Beirut the clocks go back at midnight, so its last hour comes twice.
+  ['2027-10-30T20:00:00Z', 'Asia/Beirut', 2],
+])('at %s in %s, the next day begins in %d hours', (now, timeZone, hours) => {
+  expect(untilTomorrow(new Date(now), timeZone)).toBe(hours * 60 * 60 * 1000);
 });
