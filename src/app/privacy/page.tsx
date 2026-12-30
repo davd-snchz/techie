@@ -3,19 +3,20 @@ import { useTranslations } from 'next-intl';
 import { connection } from 'next/server';
 import { appAuth } from '@/auth/app';
 import { Shell } from '../shell';
+import { ContactAddress } from './contact-address';
 import { controller } from './controller';
 import styles from './page.module.css';
 
 export default async function PrivacyPage() {
   // `next build` does not know who runs Techie.
   await connection();
-  return <Privacy {...controller()} google={appAuth().offersGoogle} backups={!!process.env.BACKUPS} />;
+  return <Privacy name={controller().name} google={appAuth().offersGoogle} backups={!!process.env.BACKUPS} />;
 }
 
 /** It only says what is true today: whatever changes what is kept, or who sees it, changes this page too. */
-function Privacy({ name, email, google, backups }: { name: string; email: string; google: boolean; backups: boolean }) {
+function Privacy({ name, google, backups }: { name: string; google: boolean; backups: boolean }) {
   const t = useTranslations('Privacy');
-  const address = () => <a href={`mailto:${email}`}>{email}</a>;
+  const address = () => <ContactAddress />;
   return (
     <Shell slim>
       <h1>{t('title')}</h1>
@@ -56,6 +57,7 @@ function Privacy({ name, email, google, backups }: { name: string; email: string
         </dl>
         <p>{t('outsideEurope')}</p>
         <p>{t('yourAi')}</p>
+        <p>{t.rich('feedRules', { rules: (words) => <Link href="/feed/rules">{words}</Link> })}</p>
       </section>
       <section className={styles.part}>
         <h2>{t('cookies')}</h2>

@@ -124,6 +124,7 @@ is feminine in Spanish: "la Timeline".
 | Too many Reports | You have already reported 20 Posts in the last 24 hours, and that is the most you can. Try again later. | Ya has denunciado 20 publicaciones en las últimas 24 horas, y es el máximo. Prueba más tarde. |
 | A Post that the Administrator deleted, for its author | We deleted your Post “Win money from home”. Reason: misleading or fraudulent. | Hemos eliminado tu publicación «Gana dinero desde casa». Motivo: engañosa o fraudulenta. |
 | A blocked account, for whoever it is of | We blocked your account. Nobody else can see your Posts, and your Upvotes do not count. You cannot publish, edit Posts, upvote or report. Your Timeline is as it was, and you can still add Posts and delete yours. | Hemos bloqueado tu cuenta. Nadie más puede ver tus publicaciones, y tus votos no cuentan. No puedes publicar, editar publicaciones, votar ni denunciar. Tu Timeline sigue como estaba, y todavía puedes añadir publicaciones y eliminar las tuyas. |
+| At the end of both | If you do not agree, write to privacy@example.com. | Si no estás de acuerdo, escribe a privacy@example.com. |
 | A Post of a blocked account, for anyone else | This Post is not available | Esta publicación no está disponible |
 | The same, for its author | Only you can see it while your account is blocked. | Solo tú puedes verla mientras tu cuenta esté bloqueada. |
 | Publishing a copy of it, for anyone else | This is a copy of a Post that has not passed yet, so it cannot be published. | Es una copia de una publicación que todavía no ha pasado y no se puede publicar. |
@@ -147,6 +148,20 @@ is feminine in Spanish: "la Timeline".
 | Where a copy came from | A Post in the Feed, Sat 6 Mar 2027 | Una publicación del Feed, sáb 6 mar 2027 |
 | The same, once that Post is gone | The Feed, Sat 6 Mar 2027. That Post no longer exists. | El Feed, sáb 6 mar 2027. Esa publicación ya no existe. |
 | Error | That didn't save. Your text is still here, try again. | No se ha guardado. Tu texto sigue aquí, prueba otra vez. |
+
+## The rules of the Feed
+
+One page, short, with its own words in each language, in `FeedRules` of `messages/`. The link to it, next to "Publish" and in the privacy page:
+
+| Moment | English | Spanish |
+|---|---|---|
+| Its name | Rules of the Feed | Normas del Feed |
+| What fits | Something that others can apply to or attend, and that has not passed yet. | Algo que otras personas puedan solicitar o a lo que puedan asistir, y que aún no haya pasado. |
+| What is deleted | We delete a Post for one of these reasons, the same ones that a Report has. | Eliminamos una publicación por uno de estos motivos, los mismos que tiene una denuncia. |
+| Who decides | A person, the Administrator, looks at each reported Post and decides. | Una persona, la Administración, mira cada publicación denunciada y decide. |
+| If you do not agree | Write to privacy@example.com. A person reads it. | Escribe a privacy@example.com. Lo lee una persona. |
+
+- It promises nothing that is not done: no deadline and no form.
 
 ## The landing
 

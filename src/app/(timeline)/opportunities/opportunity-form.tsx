@@ -68,6 +68,7 @@ type Props = {
 export function OpportunityForm({ save, filledWith, status = 'pending', own = status, now, timeZone, timeZones, others, intro, to = 'add', samePost }: Props) {
   const t = useTranslations('OpportunityForm');
   const names = useTranslations('Opportunity');
+  const rules = useTranslations('FeedRules');
   const id = useId();
   const [answer, action] = useActionState(savingWith(save), null);
   /** What is wrong as the form is now. There is nothing until the person tries to save. */
@@ -232,6 +233,13 @@ export function OpportunityForm({ save, filledWith, status = 'pending', own = st
         {refused?.is === 'too-many' && <ProblemWords>{t('tooManyPosts', { atMost: refused.atMost })}</ProblemWords>}
         {answer && 'failed' in answer && problems.length === 0 && <ProblemWords>{t('notSaved')}</ProblemWords>}
         <Button main>{t(to)}</Button>
+        {to === 'publish' && (
+          // In another tab, because leaving the form would lose what is written in it.
+          <a className={styles.rules} href="/feed/rules" target="_blank" aria-label={rules('inAnotherTab')}>
+            {rules('title')}
+            <Icon name="open" />
+          </a>
+        )}
       </div>
     </form>
   );

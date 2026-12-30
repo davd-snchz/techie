@@ -315,6 +315,7 @@
     "cloudflare": "Carries what travels between your browser and Techie.",
     "resend": "Sends our emails, so it sees your address and what they say.",
     "backblaze": "Keeps our backups, encrypted: it cannot read them.",
+    "feedRules": "What can be published, what we delete and who decides is in the <rules>rules of the Feed</rules>.",
     "outsideEurope": "These companies and Google are from the United States, so your data may be handled there. They all say that they follow the EU-US Data Privacy Framework, which the European Commission accepts. The contracts of these companies also carry the clauses that it has approved, and Google says that it uses them where they are required.",
     "yourAi": "If you connect an AI, it sees your Opportunities and your time zone, and so does the company behind it. We do not tell it your name or your email.",
     "cookies": "Cookies",
@@ -758,7 +759,25 @@
     },
     "understood": "Understood",
     "blocked": "We blocked your account.",
+    "disagree": "If you do not agree, write to <email></email>.",
     "whatItMeans": "Nobody else can see your Posts, and your Upvotes do not count. You cannot publish, edit Posts, upvote or report. Your Timeline is as it was, and you can still add Posts and delete yours."
+  },
+  "FeedRules": {
+    "title": "Rules of the Feed",
+    "feed": "Feed",
+    "inAnotherTab": "Rules of the Feed, in another tab",
+    "anyone": "Anyone can read the Feed. With an account, you can publish in it too.",
+    "publish": "What you can publish",
+    "whatFits": "Something that others can apply to or attend, and that has not passed yet: a scholarship, a hackathon, an internship, a talk. Nobody reviews it first, so check the dates and the link.",
+    "delete": "What we delete",
+    "whyDeleted": "We delete a Post for one of these reasons, the same ones that a Report has:",
+    "otherReason": "Another one. Then we write which.",
+    "who": "Who decides",
+    "aPerson": "A person, the Administrator, looks at each reported Post and decides. No machine decides by itself, and a Report alone does not hide or delete anything.",
+    "block": "The Administrator can also block an account. Then nobody else can see its Posts, and it cannot publish.",
+    "told": "If it happens to you, a Notice in My Posts tells you. If we deleted a Post, it says why.",
+    "disagree": "If you do not agree",
+    "write": "Write to <email></email>. A person reads it."
   },
   "Reports": {
     "title": "Reports",

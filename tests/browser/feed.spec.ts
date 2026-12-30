@@ -76,6 +76,9 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
     await expect(preview.getByText('Anyone will be able to see it, with your Public Name, Shafi.')).toBeVisible();
     await expect(preview.getByLabel('Title')).toHaveValue('Aurora grant, mine');
     await expect(preview.getByLabel('Link')).toBeVisible();
+    const rules = preview.getByRole('link', { name: 'Rules of the Feed, in another tab' });
+    await expect(rules).toHaveAttribute('href', '/feed/rules');
+    await expect(rules).toHaveAttribute('target', '_blank');
 
     await preview.getByLabel('Closes').fill('2027-03-01');
     await preview.getByRole('button', { name: 'Publish', exact: true }).click();
@@ -1099,6 +1102,7 @@ test('a person reports a Post, and the Administrator deletes it or leaves it, wi
     await page.goto('/feed/mine');
     const notice = main(page).getByRole('region', { name: 'We deleted your Post “Win money from home”.' });
     await expect(notice).toContainText('It is not an Opportunity.');
+    await expect(notice).toContainText('If you do not agree, write to privacy@example.com.');
     await expect(notice).not.toContainText('Ursula');
     await page.reload();
     await notice.getByRole('button', { name: 'Understood' }).click();
@@ -1235,6 +1239,7 @@ test('the Administrator blocks an account and undoes it, and what was open when 
     await author.goto('/feed/mine');
     const notice = main(author).getByRole('region', { name: 'We blocked your account.' });
     await expect(notice).toBeVisible();
+    await expect(notice).toContainText('If you do not agree, write to privacy@example.com.');
     await notice.getByRole('button', { name: 'Understood' }).click();
     await expect(notice).toHaveCount(0);
     await author.reload();

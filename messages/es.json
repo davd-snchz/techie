@@ -315,6 +315,7 @@
     "cloudflare": "Lleva lo que viaja entre tu navegador y Techie.",
     "resend": "Envía nuestros correos, así que ve tu dirección y lo que dicen.",
     "backblaze": "Guarda nuestras copias de seguridad, cifradas: no puede leerlas.",
+    "feedRules": "Qué se puede publicar, qué eliminamos y quién decide está en las <rules>normas del Feed</rules>.",
     "outsideEurope": "Estas empresas y Google son de Estados Unidos y pueden tratar tus datos allí. Todas dicen que cumplen el Marco de Privacidad de Datos entre la UE y Estados Unidos, que la Comisión Europea acepta. Los contratos de estas empresas llevan además las cláusulas que ella ha aprobado, y Google dice que las usa cuando hacen falta.",
     "yourAi": "Si conectas una IA, ve tus Oportunidades y tu zona horaria, y también la empresa que hay detrás. No le decimos tu nombre ni tu correo.",
     "cookies": "Cookies",
@@ -758,7 +759,25 @@
     },
     "understood": "Entendido",
     "blocked": "Hemos bloqueado tu cuenta.",
+    "disagree": "Si no estás de acuerdo, escribe a <email></email>.",
     "whatItMeans": "Nadie más puede ver tus publicaciones, y tus votos no cuentan. No puedes publicar, editar publicaciones, votar ni denunciar. Tu Timeline sigue como estaba, y todavía puedes añadir publicaciones y eliminar las tuyas."
+  },
+  "FeedRules": {
+    "title": "Normas del Feed",
+    "feed": "Feed",
+    "inAnotherTab": "Normas del Feed, en otra pestaña",
+    "anyone": "Cualquiera puede leer el Feed. Con una cuenta, también puedes publicar en él.",
+    "publish": "Qué puedes publicar",
+    "whatFits": "Algo que otras personas puedan solicitar o a lo que puedan asistir, y que aún no haya pasado: una beca, un hackathon, unas prácticas, una charla. Nadie lo revisa antes, así que comprueba las fechas y el enlace.",
+    "delete": "Qué eliminamos",
+    "whyDeleted": "Eliminamos una publicación por uno de estos motivos, los mismos que tiene una denuncia:",
+    "otherReason": "Otro. Entonces escribimos cuál.",
+    "who": "Quién decide",
+    "aPerson": "Una persona, la Administración, mira cada publicación denunciada y decide. Ninguna máquina decide por su cuenta, y una denuncia sola no oculta ni elimina nada.",
+    "block": "La Administración también puede bloquear una cuenta. Entonces nadie más puede ver sus publicaciones, y no puede publicar.",
+    "told": "Si te pasa a ti, te lo dice un aviso en Mis publicaciones. Si hemos eliminado una publicación, dice por qué.",
+    "disagree": "Si no estás de acuerdo",
+    "write": "Escribe a <email></email>. Lo lee una persona."
   },
   "Reports": {
     "title": "Denuncias",

@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { Notice } from '@/operations/reports';
+import { ContactAddress } from '../../privacy/contact-address';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icons';
 import { closeBlockNotice, closeNotice } from '../actions';
@@ -14,6 +15,7 @@ export function Notices({ notices }: { notices: Notice[] }) {
       <div className={styles.words}>
         <p id={`notice-${id}`}>{t(`deleted.${reason}`, { title: postTitle })}</p>
         {words && <p className={styles.why}>{words}</p>}
+        <p>{t.rich('disagree', { email: () => <ContactAddress /> })}</p>
       </div>
       <form action={closeNotice}>
         <input type="hidden" name="id" value={id} />
@@ -32,6 +34,7 @@ export function BlockNotice() {
       <div className={styles.words}>
         <p id="notice-block">{t('blocked')}</p>
         <p>{t('whatItMeans')}</p>
+        <p>{t.rich('disagree', { email: () => <ContactAddress /> })}</p>
       </div>
       <form action={closeBlockNotice}>
         <Button aria-describedby="notice-block">{t('understood')}</Button>
