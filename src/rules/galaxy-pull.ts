@@ -28,8 +28,8 @@ const slack = 0.7;
 /** Two touch before the ends of their points do, which are thin. */
 const body = 0.8;
 
-/** Where each Star is some seconds later. Those that have arrived are at rest. */
-export function swing(stars: readonly Tied[], held: Held | null, seconds: number, longest: number): (Pull | null)[] {
+/** Where each Star is some seconds later. Those that have arrived are at rest. Without `collide` none pushes another. */
+export function swing(stars: readonly Tied[], held: Held | null, seconds: number, longest: number, collide = true): (Pull | null)[] {
   const pulls = stars.map(({ pull }) => pull && { ...pull });
   if (held) pulls[held.index] ??= { x: 0, y: 0, vx: 0, vy: 0 };
   if (!pulls.some(Boolean)) return pulls;
@@ -38,7 +38,7 @@ export function swing(stars: readonly Tied[], held: Held | null, seconds: number
   const { steps, step } = inSteps(seconds, longestStep);
   for (let done = 0; done < steps; done++) {
     for (const [index, pull] of pulls.entries()) if (pull) move(pull, index === held?.index ? goal : null, step);
-    for (let one = 0; one < stars.length; one++) if (pulls[one]) hitAll(one, stars, pulls, held);
+    if (collide) for (let one = 0; one < stars.length; one++) if (pulls[one]) hitAll(one, stars, pulls, held);
     for (const pull of pulls) if (pull) stop(pull, longest);
   }
   return pulls.map((pull, index) => (pull && index !== held?.index && hasArrived(Math.hypot(pull.x, pull.y), Math.hypot(pull.vx, pull.vy)) ? null : pull));
