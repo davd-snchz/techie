@@ -513,7 +513,7 @@ test('an author keeps their Posts right: they edit one, bring it back once it ha
 test('a person reports a Post, and the Administrator deletes it or leaves it, without anyone saying who it was', async ({ page, browser }) => {
   test.setTimeout(90_000);
   await page.goto('/feed/publish/new');
-  await signUp(page, 'vera@example.com', 'Vera');
+  await signUp(page, 'wanda@example.com', 'Wanda');
   const publishing = page.getByRole('dialog', { name: 'Publish in the Feed' });
   await expect(publishing).toBeVisible();
   const addresses: string[] = [];
