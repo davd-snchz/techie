@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { nothingYet, tallied, type Tally } from '@/rules/frame-tally';
 import { firstOptions } from '@/rules/galaxy-options';
 import type { Dropped } from '@/rules/galaxy-smooth';
-import lines from '../galaxy/galaxy.module.css';
+import galaxy from '../galaxy/galaxy.module.css';
 import { GalaxyView } from '../galaxy/galaxy-view';
-import type { OnFrame } from '../galaxy/sky';
+import type { OnMeasure } from '../galaxy/sky';
 import type { Star } from '../galaxy/star';
 import styles from './measured-galaxy.module.css';
 
@@ -34,7 +34,7 @@ export function MeasuredGalaxy({ stars }: { stars: Star[] }) {
     return () => stop.abort();
   }, []);
 
-  const onFrame: OnFrame = useCallback((milliseconds, dropped) => {
+  const onMeasure: OnMeasure = useCallback((milliseconds, dropped) => {
     const which = fingers.current.size > 0 ? 'touched' : 'untouched';
     measured.current = { ...measured.current, [which]: tallied(measured.current[which], milliseconds), dropped };
   }, []);
@@ -47,7 +47,7 @@ export function MeasuredGalaxy({ stars }: { stars: Star[] }) {
       choose={choose}
       options={{ ...firstOptions, turn }}
       turnOrStop={() => setTurn(turn === 'on' ? 'off' : 'on')}
-      onFrame={onFrame}
+      onMeasure={onMeasure}
       underPeriod={<Meter read={() => measured.current} />}
     />
   );
@@ -62,7 +62,7 @@ function Meter({ read }: { read: () => Measured }) {
     return () => clearInterval(timer);
   }, []);
   return (
-    <div className={lines.line}>
+    <div className={galaxy.line}>
       <table className={styles.meter}>
         <thead>
           <tr>
