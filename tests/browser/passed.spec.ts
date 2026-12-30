@@ -98,6 +98,8 @@ test.describe('with a keyboard, closing the details goes back to the list that t
     await signUp(page, 'wangari@example.com', 'Wangari');
     const details = page.getByRole('dialog', { name: 'Details' });
     const form = page.getByRole('dialog', { name: 'Edit' });
+    // Before its scripts arrive a layer is already seen, but it does not listen to the keyboard.
+    const listens = () => expect(page.locator('dialog:modal').last()).toBeVisible();
     await expect(page.getByLabel('Title')).toBeVisible();
     const press = async (name: string) => {
       await page.getByLabel('Title').fill(name);
@@ -115,6 +117,7 @@ test.describe('with a keyboard, closing the details goes back to the list that t
         const list = page.getByRole('dialog', { name: 'What has passed' });
         const second = list.getByRole('link', { name: /^Second/ });
         await page.goto(under);
+        await listens();
         await second.focus();
         await page.keyboard.press('Enter');
         await expect(details).toBeVisible();
@@ -158,6 +161,8 @@ test.describe('with a keyboard, closing the details goes back to the list that t
       const name = (await last.textContent())!;
       await last.focus();
       await page.keyboard.press('Enter');
+      await expect(details).toBeVisible();
+      await listens();
       await details.getByRole('link', { name: 'Edit' }).press('Enter');
       await form.getByLabel('Title').fill(`${name}, later`);
       await form.getByLabel('Title').press('Enter');
@@ -181,6 +186,7 @@ test.describe('with a keyboard, closing the details goes back to the list that t
       await page.goto('/settings/discarded');
       const id = (await page.getByRole('main').getByRole('link', { name: /grant/ }).getAttribute('href'))!.split('/').at(-1)!;
       await page.goto(`/opportunities/${id}`);
+      await listens();
       await page.keyboard.press('Escape');
       await expect(page).toHaveURL('/');
     });
