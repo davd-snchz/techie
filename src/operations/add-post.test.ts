@@ -1,14 +1,11 @@
 import { eq, sql } from 'drizzle-orm';
 import { expect, test, vi } from 'vitest';
-import { techieWith } from '../../tests/operations/people';
-import type { Database } from '@/database/client';
+import { posting, techieWith } from '../../tests/operations/people';
 import { post } from '@/database/schema';
-import type { OpportunityDraft } from '@/rules/opportunity';
 import { addPost, copiesOf, type AddedPost } from './add-post';
-import { openPost, publishNew, publishOpportunity } from './feed';
+import { openPost, publishOpportunity } from './feed';
 import { deleteOpportunity, duplicateOpportunity, openOpportunity, timelineOpportunities, updateOpportunity } from './opportunities';
 import { deleteAccount, personalData } from './personal-data';
-import type { Person } from './sign-in';
 import { setUpvote } from './upvotes';
 
 const now = new Date('2027-03-06T20:00:00Z');
@@ -27,11 +24,7 @@ const draft = {
 };
 
 /** The id of a new Post. */
-async function posted(database: Database, person: Person, given: Partial<OpportunityDraft> = {}) {
-  const published = await publishNew(database, person, { ...draft, ...given }, now, { postsPerDay: 100 });
-  if (published.is !== 'published') throw new Error(`It was not published: ${published.is}`);
-  return published.id;
-}
+const posted = posting(draft, now);
 
 const idOf = (added: AddedPost) => {
   if (added.is !== 'added') throw new Error(`It was not added: ${added.is}`);

@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { expect, test, vi } from 'vitest';
 import { Ai, connect, readClaude } from '../../tests/operations/ai';
-import { techieWith } from '../../tests/operations/people';
+import { posting, techieWith } from '../../tests/operations/people';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
 import type { Database } from '@/database/client';
 import { wholeFeed } from '@/rules/feed-search';
@@ -30,11 +30,7 @@ const draft = {
   link: 'https://example.com/money',
 } satisfies OpportunityDraft;
 
-async function posted(database: Database, author: Person, given: Partial<OpportunityDraft> = {}, at = now) {
-  const published = await publishNew(database, author, { ...draft, ...given }, at, limits);
-  if (published.is !== 'published') throw new Error(`It was not published: ${published.is}`);
-  return published.id;
-}
+const posted = posting(draft, now);
 
 /** Techie with an Administrator and three people more. */
 async function techie() {

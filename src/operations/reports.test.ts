@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
-import { techieWith } from '../../tests/operations/people';
+import { posting, techieWith } from '../../tests/operations/people';
 import type { Database } from '@/database/client';
-import type { OpportunityDraft } from '@/rules/opportunity';
 import { administrators, dismissReports, postsToReview, reportedPosts, setAdministrator, takeDownPost } from './administrator';
 import { deletePost, feedPage, openPost, publishNew, updatePost } from './feed';
 import { deleteAccount, personalData } from './personal-data';
@@ -23,11 +22,7 @@ const draft = {
 const spam = { reason: 'spam', words: '', seenEdits: 0 };
 
 /** The id of a new Post. */
-async function posted(database: Database, person: Person, given: Partial<OpportunityDraft> = {}, at = now) {
-  const published = await publishNew(database, person, { ...draft, ...given }, at, { postsPerDay: 1000 });
-  if (published.is !== 'published') throw new Error(`It was not published: ${published.is}`);
-  return published.id;
-}
+const posted = posting(draft, now);
 
 test('a person reports a Post once, also many times at once, and it stays in the Feed', async () => {
   const { database, people: [ada, eve, bob] } = await techieWith('Ada', 'Eve', 'Bob');

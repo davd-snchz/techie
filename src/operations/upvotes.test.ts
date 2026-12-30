@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import { techieWith } from '../../tests/operations/people';
+import { posting, techieWith } from '../../tests/operations/people';
 import type { Database } from '@/database/client';
 import type { OpportunityDraft } from '@/rules/opportunity';
-import { deletePost, feedPage, myPosts, openPost, publishNew, updatePost } from './feed';
+import { deletePost, feedPage, myPosts, openPost, updatePost } from './feed';
 import { deleteAccount, personalData } from './personal-data';
 import type { Person } from './sign-in';
 import { setUpvote } from './upvotes';
@@ -15,11 +15,7 @@ const draft = {
   event: null,
 } satisfies OpportunityDraft;
 
-async function posted(database: Database, author: Person, given: Partial<OpportunityDraft> = {}, at = now) {
-  const published = await publishNew(database, author, { ...draft, ...given }, at, { postsPerDay: 1000 });
-  if (published.is !== 'published') throw new Error('It was not published');
-  return published.id;
-}
+const posted = posting(draft, now);
 
 /** The number that anyone sees. */
 const upvotesOf = async (database: Database, id: string) => (await openPost(database, null, id))!.upvotes;

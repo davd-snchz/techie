@@ -1,13 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { expect, test } from 'vitest';
-import { techieWith } from '../../tests/operations/people';
+import { idOf, posting, techieWith } from '../../tests/operations/people';
 import type { Database } from '@/database/client';
 import { post } from '@/database/schema';
 import { alreadyHad } from '@/rules/feed-page';
 import { wholeFeed, type FeedSearch } from '@/rules/feed-search';
 import { readOpportunity, type OpportunityDraft } from '@/rules/opportunity';
 import { addPost } from './add-post';
-import { deletePost, feedPage, forgetDeletedPosts, myPosts, openPost, originalOf, postOf, postWithLink, publishable, publishNew, publishOpportunity, updatePost, type FeedAsked, type Post, type Published } from './feed';
+import { deletePost, feedPage, forgetDeletedPosts, myPosts, openPost, originalOf, postOf, postWithLink, publishable, publishNew, publishOpportunity, updatePost, type FeedAsked, type Post } from './feed';
 import { createOpportunity, deleteOpportunity, insertOpportunity, openOpportunity, timelineOpportunities, updateOpportunity, type Opportunity } from './opportunities';
 import { deleteAccount, personalData } from './personal-data';
 import { changePublicName } from './settings';
@@ -39,15 +39,8 @@ async function created(database: Database, person: Person, given: Partial<Opport
   return result.id;
 }
 
-const idOf = (published: Published) => {
-  if (published.is !== 'published') throw new Error(`It was not published: ${published.is}`);
-  return published.id;
-};
-
 /** The id of the Post of a new Opportunity. */
-async function posted(database: Database, person: Person, given: Partial<OpportunityDraft> = {}, at = now) {
-  return idOf(await publishNew(database, person, { ...draft, ...given }, at, { postsPerDay: 1000 }));
-}
+const posted = posting(draft, now);
 
 test('a Post is a copy of an Opportunity as its preview says, and later changes to it never reach the Post', async () => {
   const { database, people: [ada] } = await techieWith('Ada');
