@@ -135,6 +135,32 @@ test('it turns by itself once every two minutes, slower while someone looks at a
   });
 });
 
+test('while it turns, every date of the one that is selected stays in sight', async ({ page }) => {
+  test.slow();
+  await page.clock.install();
+  const event = { starts: { date: '2027-04-10' }, ends: null };
+  await start(page, 'jocelyn.b@example.com', 'Jocelyn B', [{ ...closing('Aurora grant', '2027-03-12'), event }]);
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  const { x, y } = await star(page);
+  await page.mouse.click(x, y);
+  const panel = page.getByRole('region', { name: 'Aurora grant' });
+  await expect(panel).toBeVisible();
+  await page.clock.runFor(3000);
+  const box = (await panel.boundingBox())!;
+  const [first, turned] = [await star(page), []] as [Spot, Spot[]];
+  // Two thirds of a turn at a seventh of its speed.
+  for (let half = 0; half < 18; half++) {
+    await page.clock.runFor(30_000);
+    const stars = await shapesDrawn(page);
+    turned.push(stars.at(-1)!);
+    for (const spot of stars.slice(-2)) {
+      expect(spot.x > 0 && spot.x < 1280 && spot.y > 60 && spot.y < 800).toBe(true);
+      expect(spot.x > box.x && spot.x < box.x + box.width && spot.y > box.y && spot.y < box.y + box.height).toBe(false);
+    }
+  }
+  expect(Math.max(...turned.map((spot) => apart(spot, first)))).toBeGreaterThan(200);
+});
+
 /** Two on the same Arm that are close, and one far from both. */
 const three = [closing('Aurora grant', '2027-03-11'), closing('Comet course', '2027-03-12'), closing('Lab job', '2027-03-09', 'job')];
 
