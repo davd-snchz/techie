@@ -1,4 +1,4 @@
-FROM node:26.13.1-alpine AS base
+FROM node:26.15.1-alpine AS base
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 RUN chown node:node /app
