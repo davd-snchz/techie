@@ -3,8 +3,13 @@
     "line": "Lo que viene, <then>y cuánto te queda.</then>",
     "purpose": "Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio.",
     "start": "Empezar",
+    "seeFeed": "Ver el Feed",
     "toTimeline": "Ir a tu Timeline",
     "example": "Un ejemplo, con fechas inventadas.",
+    "feed": {
+      "title": "¿Has encontrado algo bueno?",
+      "publish": "Publícalo y otros se enterarán a tiempo."
+    },
     "today": "Hoy, {day}",
     "examples": {
       "hackathon": {

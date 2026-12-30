@@ -36,8 +36,8 @@ export function WideNavigation({ at }: { at: Place }) {
   );
 }
 
-/** For whoever has no account: only what they can see, at the top on a phone too. */
-export function VisitorNavigation({ at }: { at: Place }) {
+/** For whoever has no account: only what they can see, at the top on a phone too. The landing is in none of the views. */
+export function VisitorNavigation({ at }: { at: Place | undefined }) {
   const t = useTranslations('Navigation');
   return (
     <nav className={styles.visitor} aria-label={t('label')}>
@@ -46,7 +46,7 @@ export function VisitorNavigation({ at }: { at: Place }) {
   );
 }
 
-function FeedLink({ at }: { at: Place }) {
+function FeedLink({ at }: { at: Place | undefined }) {
   const t = useTranslations('Navigation');
   return (
     <Link href="/feed" className={styles.link} aria-current={at === 'feed' ? 'page' : undefined}>

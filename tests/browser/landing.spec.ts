@@ -15,8 +15,8 @@ const example = (page: Page) => main(page).getByRole('region', { name: /^(An exa
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
 
 const words = {
-  en: { line: 'What\'s next, and how long you have.', purpose: 'every date in one place', start: 'Get started', signIn: 'Sign in', note: 'An example, with invented dates.', left: '4 days left' },
-  es: { line: 'Lo que viene, y cuánto te queda.', purpose: 'todas las fechas en un sitio', start: 'Empezar', signIn: 'Entrar', note: 'Un ejemplo, con fechas inventadas.', left: 'Quedan 4 días' },
+  en: { line: 'What\'s next, and how long you have.', purpose: 'every date in one place', start: 'Get started', feed: 'See the Feed', signIn: 'Sign in', note: 'An example, with invented dates.', left: '4 days left' },
+  es: { line: 'Lo que viene, y cuánto te queda.', purpose: 'todas las fechas en un sitio', start: 'Empezar', feed: 'Ver el Feed', signIn: 'Entrar', note: 'Un ejemplo, con fechas inventadas.', left: 'Quedan 4 días' },
 };
 
 /** How much what is drawn has moved by itself since the page opened. */
@@ -35,10 +35,10 @@ for (const [name, screen] of Object.entries({ 'a small phone': phone, 'a usual p
       test.use(screen);
 
       test('what Techie is, the way in and what is next in the example are in sight without scrolling', async ({ page }) => {
-        const { line, purpose, start, signIn, note, left } = words[language];
+        const { line, purpose, start, feed, signIn, note, left } = words[language];
         await page.goto(`/${language}`);
         await expect(title(page)).toHaveText(line);
-        const inSight = [title(page), page.getByText(purpose), page.getByRole('link', { name: signIn }), main(page).getByRole('link', { name: start }).first(), example(page).getByText(note), example(page).getByText(left).first()];
+        const inSight = [title(page), page.getByText(purpose), page.getByRole('link', { name: signIn }), main(page).getByRole('link', { name: start }).first(), main(page).getByRole('link', { name: feed }).first(), example(page).getByText(note), example(page).getByText(left).first()];
         for (const what of inSight) await expect(what).toBeInViewport({ ratio: 1 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         expect(await moved(page)).toBeLessThan(0.01);
@@ -126,12 +126,40 @@ test.describe('with a finger', () => {
 test('only what exists is announced, and both ways in lead to the same screen', async ({ page }) => {
   for (const language of ['en', 'es'] as const) {
     await page.goto(`/${language}`);
-    const { start, signIn } = words[language];
-    await expect(page.locator('body')).not.toContainText(/Galaxy|Galaxia|Feed|MCP|\bAI\b|\bIA\b/);
-    await expect(page.getByRole('link')).toHaveText(['', signIn, start, start, language === 'en' ? 'Privacy' : 'Privacidad']);
+    const { start, feed, signIn } = words[language];
+    await expect(page.locator('body')).not.toContainText(/Galaxy|Galaxia|MCP|\bAI\b|\bIA\b/);
+    await expect(page.getByRole('link')).toHaveText(['', 'Feed', signIn, start, feed, start, feed, language === 'en' ? 'Privacy' : 'Privacidad']);
     for (const way of [signIn, start]) {
       await page.getByRole('link', { name: way }).first().click();
       await expect(page).toHaveURL('/sign-in');
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+      await page.goto(`/${language}`);
+    }
+  }
+});
+
+test('the Feed is found from the header and from both buttons, and its part shows invented Posts that nobody signs', async ({ page }) => {
+  for (const [language, { title: found, text }] of Object.entries({
+    en: { title: 'Found something good?', text: 'Publish it, so others hear about it in time.' },
+    es: { title: '¿Has encontrado algo bueno?', text: 'Publícalo y otros se enterarán a tiempo.' },
+  })) {
+    await page.goto(`/${language}`);
+    const { note, feed } = words[language as 'en' | 'es'];
+    const part = main(page).getByRole('region', { name: found });
+    await expect(part).toContainText(text);
+    await expect(part).toContainText(note);
+    await expect(part.getByRole('listitem')).toHaveCount(3);
+    await expect(part.getByRole('listitem').first()).toContainText(language === 'en' ? /Robotics talk.*Starts in 9 days/ : /Charla de robótica.*Empieza en 9 días/);
+    // Only the date that closes this week is red, and it is in the example Timeline.
+    for (const left of await part.getByText(/\d+ (days|días)/).all()) await expect(left).not.toHaveCSS('color', red);
+    // What is invented leads nowhere, and says neither who published it nor how many like it.
+    await expect(part.getByRole('link')).toHaveCount(0);
+    await expect(part.getByRole('button')).toHaveCount(0);
+    await expect(part).not.toContainText(/Upvote|voto/i);
+
+    for (const way of [page.getByRole('navigation').getByRole('link', { name: 'Feed' }), main(page).getByRole('link', { name: feed }).first(), main(page).getByRole('link', { name: feed }).last()]) {
+      await way.click();
+      await expect(page).toHaveURL('/feed');
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       await page.goto(`/${language}`);
     }

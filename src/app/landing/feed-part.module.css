@@ -1,0 +1,89 @@
+.feed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-6) var(--space-12);
+  padding-block: var(--space-8);
+}
+
+.words {
+  display: grid;
+  gap: var(--space-2);
+  align-content: center;
+}
+
+.words h2 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-heading);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-display);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.words p {
+  font-size: var(--font-size-row);
+  text-wrap: pretty;
+}
+
+.note {
+  padding-bottom: var(--space-2);
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+}
+
+.example ul {
+  padding: 0;
+  list-style: none;
+}
+
+/* As in the list of the Feed, with the shape at the right because there is nothing to press. */
+.example li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+  border-top: var(--border-hairline) solid var(--role-border);
+  padding-block: var(--space-3);
+}
+
+.example li > svg {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.example h3 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-row);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+}
+
+.example li p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  align-items: baseline;
+}
+
+.example strong {
+  font-weight: var(--font-weight-medium);
+}
+
+.date {
+  color: var(--role-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-meta);
+}
+
+@media (width <= 640px) {
+  .feed {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--space-6);
+  }
+
+  .words p {
+    font-size: var(--font-size-body);
+  }
+}

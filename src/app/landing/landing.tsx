@@ -11,6 +11,7 @@ import { currentPerson } from '../person';
 import { Shell } from '../shell';
 import { ButtonLink } from '../ui/button-link';
 import { ExampleTimeline } from './example-timeline';
+import { FeedPart } from './feed-part';
 import styles from './landing.module.css';
 
 /** Those of the largest words, from `fonts.css`. */
@@ -56,7 +57,8 @@ function Landing({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
         <ExampleTimeline now={now().toISOString()} />
-        {/* Here go, in this order: the example Galaxy, "Your AI" and the Feed. */}
+        {/* Here go, in this order: the example Galaxy and "Your AI". */}
+        <FeedPart now={now().toISOString()} />
         <Start signedIn={signedIn} />
       </main>
     </Shell>
@@ -71,6 +73,7 @@ function Start({ signedIn }: { signedIn: boolean }) {
       <ButtonLink main href={signedIn ? '/' : signInPath}>
         {t(signedIn ? 'toTimeline' : 'start')}
       </ButtonLink>
+      <ButtonLink href="/feed">{t('seeFeed')}</ButtonLink>
     </div>
   );
 }

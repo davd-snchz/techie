@@ -47,7 +47,7 @@ export async function Shell({ at, signIn = false, slim = false, foot = true, ofT
           {at && person && <WideNavigation at={at} />}
           {visitor && (
             <>
-              {at && <VisitorNavigation at={at} />}
+              <VisitorNavigation at={at} />
               <Link className={styles.link} href={address ? `${signInPath}?${new URLSearchParams({ next: address })}` : signInPath}>
                 {t('signIn')}
               </Link>

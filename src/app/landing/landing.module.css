@@ -68,6 +68,11 @@
     display: block;
   }
 
+  /* Both fit in one line of a phone of 360, and what is next in the example stays in sight. */
+  .buttons {
+    column-gap: var(--space-1);
+  }
+
   .what p {
     font-size: var(--font-size-body);
   }

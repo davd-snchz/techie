@@ -3,8 +3,13 @@
     "line": "What's next, <then>and how long <end>you have.</end></then>",
     "purpose": "Scholarships, hackathons, internships, jobs: every date in one place.",
     "start": "Get started",
+    "seeFeed": "See the Feed",
     "toTimeline": "Go to your Timeline",
     "example": "An example, with invented dates.",
+    "feed": {
+      "title": "Found something good?",
+      "publish": "Publish it, so others hear about it in time."
+    },
     "today": "Today, {day}",
     "examples": {
       "hackathon": {
