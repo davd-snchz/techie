@@ -51,7 +51,7 @@ export type Scene = {
   snippet: { star: Star; date: StarDate; side: Side; box: Box } | null;
   falling: (Spot & Pick<Falling, 'date' | 'reach' | 'long' | 'wide'>)[];
   /** What the Black Hole says while it is under the pointer. */
-  passed: { words: string; box: Box } | null;
+  passed: { words: string; side: Side; box: Box } | null;
   signs: Sign[];
 };
 
@@ -157,7 +157,7 @@ export function compose({ view, daysThatFit, floating, selected, falling, passed
   });
   const names = placedNames.map(({ pulled, ...name }) => ({ ...name, box: movedBy(name.box, pulled) }));
 
-  const holeSnippet = inHole ? passedSnippet(passed, { screen, closed, measure, holeReach, taken: [...starBoxes, ...names.map(({ box }) => box)] }) : null;
+  const holeSnippet = inHole ? passedSnippet(passed, { screen, closed, measure, before, holeReach, taken: [...starBoxes, ...names.map(({ box }) => box)] }) : null;
 
   return {
     arms: lines ? arms.map((arm) => curve(arm, view)) : [],
@@ -231,12 +231,12 @@ function snippetOf({ star, date, x, y, home, reach }: StarSeen, { screen, closed
   return placed ? { star, date, ...placed } : null;
 }
 
-type AroundTheHole = Pick<Free, 'screen' | 'closed' | 'measure'> & { holeReach: number; taken: Box[] };
+type AroundTheHole = Free & { holeReach: number; taken: Box[] };
 
 /** Beside the Black Hole, and over no name if it can be, because it could seem to be about that one. */
-function passedSnippet(words: string, { screen, closed, measure, holeReach, taken }: AroundTheHole): Scene['passed'] {
-  const [placed] = placeNames([{ x: 0, y: 0, gap: holeReach + margin, ...measure.title(words) }], { screen, stars: taken, closed, before: [] });
-  return placed ? { words, box: placed.box } : null;
+function passedSnippet(words: string, { screen, closed, measure, before, holeReach, taken }: AroundTheHole): Scene['passed'] {
+  const [placed] = placeNames([{ x: 0, y: 0, gap: holeReach + margin, ...measure.title(words) }], { screen, stars: taken, closed, before: [before?.passed?.side] });
+  return placed ? { words, ...placed } : null;
 }
 
 /** The dates of an Opportunity that are Stars only while it is selected. */
