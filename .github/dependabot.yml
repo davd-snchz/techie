@@ -1,0 +1,56 @@
+# Ordinary updates come on the first day of each month, in as few pull requests as possible. The ones that correct a
+# flaw come at once, and do not depend on this file but on the settings of the repo: production/README.md says which.
+version: 2
+
+# Each image is in several files, and all of them change at once: `pg_dump` must be the one of the same Postgres.
+multi-ecosystem-groups:
+  images:
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+
+updates:
+  - package-ecosystem: docker-compose
+    directories: [/, /production]
+    patterns: ['*']
+    multi-ecosystem-group: images
+    ignore:
+      # Another Postgres does not read the data of this one: it is changed by hand.
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: docker
+    directories: [/, /production/alerts, /production/backup, /.github/trivy]
+    patterns: ['*']
+    multi-ecosystem-group: images
+    ignore:
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
+      # It goes with `.nvmrc`, `engines` and `@types/node`.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+    groups:
+      # A major one comes alone, because it may ask for changes.
+      small:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']
