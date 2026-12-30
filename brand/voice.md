@@ -113,6 +113,7 @@ is feminine in Spanish: "la Timeline".
 | Too many Reports | You have already reported 20 Posts in the last 24 hours, and that is the most you can. Try again later. | Ya has denunciado 20 publicaciones en las últimas 24 horas, y es el máximo. Prueba más tarde. |
 | A Post that the Administrator deleted, for its author | We deleted your Post “Win money from home”. Reason: misleading or fraudulent. | Hemos eliminado tu publicación «Gana dinero desde casa». Motivo: engañosa o fraudulenta. |
 | The Administrator, with nothing to review | There is nothing to review. | No hay nada por revisar. |
+| The daily email to the Administrator | 2 reported Posts are waiting for you. | Hay 2 publicaciones denunciadas por revisar. |
 | The Administrator, before writing to an author | They will read it in My Posts. Write nothing that says who reported it. | Lo leerá en Mis publicaciones. No escribas nada que diga quién la denunció. |
 | The Administrator, about a Post that has changed | Its author has edited this Post since you opened the list, so nothing has been done. Look at it again. | Su autor ha editado esta publicación desde que abriste la lista, así que no se ha hecho nada. Vuelve a mirarla. |
 | A Post without a link | This Post has no link. | Esta publicación no tiene enlace. |
