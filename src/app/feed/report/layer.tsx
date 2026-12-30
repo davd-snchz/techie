@@ -1,0 +1,33 @@
+import { useTranslations } from 'next-intl';
+import { redirect } from 'next/navigation';
+import { appDatabase } from '@/database/app';
+import type { Post } from '@/operations/feed';
+import { postToReport } from '@/operations/reports';
+import { personOrSignIn } from '../../person';
+import { Layer } from '../../ui/layer';
+import { postAt } from '../[id]/post-at';
+import { ReportForm } from './form';
+
+/**
+ * The Post that a person is going to report. If they cannot, perhaps because whoever has just signed in had already
+ * done it, it leads to its page, which says how things stand.
+ */
+export async function postReported(id: string) {
+  const person = await personOrSignIn();
+  // First which version it is, so that it is never one that they have not seen.
+  const stands = await postToReport(appDatabase(), person, id);
+  const post = await postAt(id);
+  if (!post || stands.is !== 'reportable') redirect(`/feed/${encodeURIComponent(id)}`);
+  return { post, seenEdits: stands.seenEdits };
+}
+
+/** Where the reason is chosen, over the view from which the Post is reported. */
+export function ReportLayer({ post, seenEdits, under }: { post: Post; seenEdits: number; under: string }) {
+  const t = useTranslations('Report');
+  const done = `${under}${under.includes('?') ? '&' : '?'}reported=${post.id}`;
+  return (
+    <Layer title={t('title')} under={under}>
+      <ReportForm id={post.id} seenEdits={seenEdits} under={under} done={done} />
+    </Layer>
+  );
+}

@@ -598,5 +598,29 @@
     "delete": "Delete",
     "cancel": "Cancel",
     "notDeleted": "That didn't get deleted. Try again."
+  },
+  "Report": {
+    "more": "More",
+    "report": "Report",
+    "already": "You already reported it",
+    "reported": "Reported. The Administrator will look at it.",
+    "title": "Report this Post",
+    "anonymous": "Its author will not know who reported it, and neither will the Administrator.",
+    "why": "What is wrong with it?",
+    "reasons": {
+      "spam": "Spam",
+      "misleading": "Misleading or fraudulent",
+      "offensive": "Offensive",
+      "other": "Other"
+    },
+    "anythingElse": "Anything else? (optional)",
+    "cancel": "Cancel",
+    "problems": {
+      "reason-missing": "Choose a reason.",
+      "words-missing": "Say what the reason is.",
+      "words-too-long": "It can have up to {most} characters."
+    },
+    "tooMany": "You have already reported {most} Posts in the last 24 hours, and that is the most you can. Try again later.",
+    "notSent": "That didn't get sent. Your text is still here, try again."
   }
 }

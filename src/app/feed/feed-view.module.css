@@ -52,6 +52,10 @@
   padding: var(--space-3) var(--space-4);
 }
 
+.notice svg {
+  flex: none;
+}
+
 .nothing {
   display: grid;
   gap: var(--space-4);

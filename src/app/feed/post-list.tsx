@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FeedPage, Post } from '@/operations/feed';
-import type { FeedSearch } from '@/rules/feed-search';
+import { addressOfFeed, type FeedSearch } from '@/rules/feed-search';
 import { datesOf } from '@/rules/next-date';
 import { aheadEverywhere, isAhead, pageSize } from '@/rules/post';
 import { Button } from '../ui/button';
@@ -17,6 +17,7 @@ import { writtenByPeople } from '../ui/web-link';
 import { moreOfTheFeed } from './actions';
 import styles from './post-list.module.css';
 import { Byline, PostFacts, PostShape } from './post-words';
+import { PostMore } from './report/more';
 import { standingFor, useViewer, type Viewer } from './viewer';
 
 type Loaded = FeedPage & { first: FeedPage; shown: number };
@@ -33,12 +34,14 @@ type Props = {
   now: Date;
   /** The one of the account. Without it, the one of the browser counts. */
   timeZone: string | null;
+  /** The Posts that they have reported. */
+  reports: string[];
   /** What to say if all of them turn out to have passed for whoever looks. */
   nothing: React.ReactNode;
 };
 
 /** The Posts, as a list on a wide screen and as thin rows on a phone: the styles leave the one that fits. */
-export function PostList({ first, search, now, timeZone, nothing }: Props) {
+export function PostList({ first, search, now, timeZone, reports, nothing }: Props) {
   const t = useTranslations('Feed');
   const viewer = useViewer(now, timeZone);
   const [last, setLast] = useState<Loaded | undefined>(() => kept.get(first));
@@ -78,14 +81,16 @@ export function PostList({ first, search, now, timeZone, nothing }: Props) {
     }
   }
 
+  const moreOf = ({ id, mine }: Post) => !mine && <PostMore reported={reports.includes(id)} report={reportAddress(id, search)} describedBy={`post-${id}`} />;
+
   if (viewer && ahead.length === 0 && !more) return nothing;
   return (
     <>
       <ul ref={list} className={styles.list}>
         {inSight.map((post) => (
           <li key={post.id} tabIndex={-1}>
-            <WidePost post={post} viewer={viewer} />
-            <Row post={post} viewer={viewer} isOpen={post.id === open} toggle={() => setOpen(post.id === open ? null : post.id)} />
+            <WidePost post={post} viewer={viewer} more={moreOf(post)} />
+            <Row post={post} viewer={viewer} more={moreOf(post)} isOpen={post.id === open} toggle={() => setOpen(post.id === open ? null : post.id)} />
           </li>
         ))}
       </ul>
@@ -99,7 +104,15 @@ export function PostList({ first, search, now, timeZone, nothing }: Props) {
   );
 }
 
-type PostProps = { post: Post; viewer: Viewer | null };
+/** It keeps the search, to come back to it. */
+const reportAddress = (id: string, search: FeedSearch) => addressOfFeed(search).replace('/feed', `/feed/report/${id}`);
+
+type PostProps = {
+  post: Post;
+  viewer: Viewer | null;
+  /** What else can be done with it. */
+  more: React.ReactNode;
+};
 
 /** The Next Date of a Post of the list. None of them has passed. */
 function nextOf(post: Post, viewer: Viewer | null) {
@@ -107,13 +120,13 @@ function nextOf(post: Post, viewer: Viewer | null) {
   return stands?.is === 'ahead' ? stands.next : null;
 }
 
-function WidePost({ post, viewer }: PostProps) {
+function WidePost({ post, viewer, more }: PostProps) {
   const t = useTranslations('Feed');
   const language = useLocale();
   const next = nextOf(post, viewer);
   return (
     <article className={styles.wide}>
-      <h2 className={styles.title}>
+      <h2 id={`post-${post.id}`} className={styles.title}>
         <Link href={`/feed/${post.id}`} prefetch={false}>
           {post.title}
         </Link>
@@ -132,12 +145,13 @@ function WidePost({ post, viewer }: PostProps) {
       <PostFacts post={post} />
       <Byline post={post} viewer={viewer} />
       {post.mine && <p className={styles.mine}>{t('yours')}</p>}
+      {more && <div className={styles.beside}>{more}</div>}
     </article>
   );
 }
 
 /** A thin row that opens in place. Only then it has the very large count. */
-function Row({ post, viewer, isOpen, toggle }: PostProps & { isOpen: boolean; toggle: () => void }) {
+function Row({ post, viewer, more, isOpen, toggle }: PostProps & { isOpen: boolean; toggle: () => void }) {
   const t = useTranslations('Feed');
   const id = useId();
   const next = nextOf(post, viewer);
@@ -166,6 +180,7 @@ function Row({ post, viewer, isOpen, toggle }: PostProps & { isOpen: boolean; to
             <ButtonLink href={`/feed/${post.id}`} prefetch={false}>
               {t('readAll')}
             </ButtonLink>
+            {more}
           </div>
         </div>
       )}

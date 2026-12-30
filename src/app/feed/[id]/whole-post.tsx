@@ -9,12 +9,23 @@ import { Icon } from '../../ui/icons';
 import { TimeLeft } from '../../ui/time-left';
 import { domainOf, writtenByPeople } from '../../ui/web-link';
 import { Byline, PostShape } from '../post-words';
+import { PostMore } from '../report/more';
+import { ReportedNotice } from '../report/notice';
 import { standingFor, useViewer } from '../viewer';
 import { OwnPost } from './own-post';
 import styles from './whole-post.module.css';
 
+type Props = {
+  post: Post;
+  now: Date;
+  timeZone: string | null;
+  /** Whether whoever looks has reported it, and whether they have just done so. */
+  reported: boolean;
+  justReported: boolean;
+};
+
 /** All that a Post says. What depends on the zone of a visitor is written by their browser. */
-export function WholePost({ post, now, timeZone }: { post: Post; now: Date; timeZone: string | null }) {
+export function WholePost({ post, now, timeZone, reported, justReported }: Props) {
   const t = useTranslations('Post');
   const words = useTranslations('Opportunity');
   const viewer = useViewer(now, timeZone);
@@ -29,6 +40,7 @@ export function WholePost({ post, now, timeZone }: { post: Post; now: Date; time
       ) : (
         <BackLink href="/feed">{t('back')}</BackLink>
       )}
+      {reported && justReported && <ReportedNotice />}
       {stands?.is === 'passed' && (
         <p className={styles.passed}>
           <Icon name="date" />
@@ -79,7 +91,7 @@ export function WholePost({ post, now, timeZone }: { post: Post; now: Date; time
           {t('noLink')}
         </p>
       )}
-      {post.mine && <OwnPost post={post} />}
+      {post.mine ? <OwnPost post={post} /> : <PostMore reported={reported} report={`/feed/${post.id}/report`} atStart />}
     </main>
   );
 }

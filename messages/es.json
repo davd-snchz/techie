@@ -598,5 +598,29 @@
     "delete": "Eliminar",
     "cancel": "Cancelar",
     "notDeleted": "No se ha eliminado. Prueba otra vez."
+  },
+  "Report": {
+    "more": "Más",
+    "report": "Denunciar",
+    "already": "Ya la has denunciado",
+    "reported": "Denunciada. La Administración la revisará.",
+    "title": "Denunciar publicación",
+    "anonymous": "Su autor no sabrá quién la denuncia, y la Administración tampoco.",
+    "why": "¿Qué tiene de malo?",
+    "reasons": {
+      "spam": "Spam",
+      "misleading": "Engañosa o fraudulenta",
+      "offensive": "Ofensiva",
+      "other": "Otro"
+    },
+    "anythingElse": "¿Algo más? (opcional)",
+    "cancel": "Cancelar",
+    "problems": {
+      "reason-missing": "Elige un motivo.",
+      "words-missing": "Escribe cuál es el motivo.",
+      "words-too-long": "Puede tener hasta {most} caracteres."
+    },
+    "tooMany": "Ya has denunciado {most} publicaciones en las últimas 24 horas, y es el máximo. Prueba más tarde.",
+    "notSent": "No se ha enviado. Tu texto sigue aquí, prueba otra vez."
   }
 }

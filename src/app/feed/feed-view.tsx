@@ -12,21 +12,26 @@ import { Icon } from '../ui/icons';
 import styles from './feed-view.module.css';
 import { inTheList } from './in-the-list';
 import { PostList } from './post-list';
+import { ReportedNotice } from './report/notice';
+import { ownReports } from './report/own-reports';
 import { ClearSearch, SearchForm } from './search-form';
 
-/** The Feed, or what a search finds in it, for anyone. `published` is the Post that has just brought its author here. */
-export async function FeedView({ published, search = wholeFeed }: { published?: string | string[] | undefined; search?: FeedSearch }) {
+type Asked = string | string[] | undefined;
+
+/** The Feed, or what a search finds in it, for anyone. `published` and `reported` are the Post with which the person has just done that. */
+export async function FeedView({ published, reported, search = wholeFeed }: { published?: Asked; reported?: Asked; search?: FeedSearch }) {
   const person = await currentPerson();
   const timeZone = person?.timeZone ?? null;
   const moment = now();
   const page = inTheList(await feedPage(appDatabase(), { person, timeZone, now: moment, search }));
   const isNew = page.posts.some(({ id, mine }) => mine && id === published);
-  return <Feed person={person} search={search} page={page} now={moment} isNew={isNew} />;
+  const reports = await ownReports();
+  return <Feed person={person} search={search} page={page} now={moment} isNew={isNew} reports={reports} isReported={reports.some((id) => id === reported)} />;
 }
 
-type Props = { person: Person | null; search: FeedSearch; page: FeedPage; now: Date; isNew: boolean };
+type Props = { person: Person | null; search: FeedSearch; page: FeedPage; now: Date; isNew: boolean; reports: string[]; isReported: boolean };
 
-function Feed({ person, search, page, now, isNew }: Props) {
+function Feed({ person, search, page, now, isNew, reports, isReported }: Props) {
   const t = useTranslations('Feed');
   const address = addressOfFeed(search);
   const isSearch = address !== '/feed';
@@ -45,8 +50,13 @@ function Feed({ person, search, page, now, isNew }: Props) {
             {t('published')}
           </p>
         )}
+        {isReported && <ReportedNotice />}
         {(isSearch || !isEmpty) && <SearchForm search={search} nothingMatches={isEmpty} />}
-        {isEmpty ? nothing : <PostList key={address} first={page} search={search} now={now} timeZone={person?.timeZone ?? null} nothing={nothing} />}
+        {isEmpty ? (
+          nothing
+        ) : (
+          <PostList key={address} first={page} search={search} now={now} timeZone={person?.timeZone ?? null} reports={reports} nothing={nothing} />
+        )}
       </main>
     </Shell>
   );

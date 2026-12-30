@@ -84,6 +84,12 @@
   font-size: var(--font-size-meta);
 }
 
+/* What can be done with it, on the right. */
+.wide > .beside {
+  grid-row: 1 / span 5;
+  grid-column: 2;
+}
+
 .row {
   display: none;
 }
@@ -104,7 +110,7 @@
     display: block;
   }
 
-  .row button {
+  .row h2 button {
     display: grid;
     gap: 2px;
     align-content: center;
