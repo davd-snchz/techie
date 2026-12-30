@@ -10,3 +10,20 @@ export function returnPath(asked: unknown): string {
   if (pathname === signInPath || pathname.startsWith(`${signInPath}/`)) return '/';
   return pathname + search;
 }
+
+const ticketPart = 'ticket';
+
+/** An address of Techie that, on the way through signing in, also carries what was pressed: see `asked-upvote.ts`. */
+export function withTicket(place: string, ticket: string): string {
+  const { pathname, searchParams } = new URL(takeTicket(place).place, 'http://techie.invalid');
+  searchParams.set(ticketPart, ticket);
+  return `${pathname}?${searchParams}`;
+}
+
+/** The other way round: the address where the person was, and the ticket if there is one. */
+export function takeTicket(next: unknown): { place: string; ticket: string | null } {
+  const { pathname, searchParams } = new URL(returnPath(next), 'http://techie.invalid');
+  const ticket = searchParams.get(ticketPart);
+  searchParams.delete(ticketPart);
+  return { place: searchParams.size > 0 ? `${pathname}?${searchParams}` : pathname, ticket };
+}
