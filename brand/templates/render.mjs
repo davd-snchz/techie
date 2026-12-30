@@ -3,20 +3,22 @@
 //   npm run render                    everything
 //   npm run render -- og post         only these pieces
 //   npm run render -- --scale 2 og    double-size copies
+//   npm run previews                  the previews of shared links, to brand/assets/ for the product
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { css } from './lib/page.mjs';
+import { BRAND } from './lib/tokens.mjs';
 import { pieces } from './pieces.mjs';
 
-const { values, positionals } = parseArgs({ options: { scale: { type: 'string', default: '1' } }, allowPositionals: true });
+const { values, positionals } = parseArgs({ options: { scale: { type: 'string', default: '1' }, assets: { type: 'boolean', default: false } }, allowPositionals: true });
 const scale = Number(values.scale);
 const unknown = positionals.filter((id) => !pieces[id]);
 if (unknown.length) throw new Error(`Unknown pieces: ${unknown.join(', ')}. There are: ${Object.keys(pieces).join(', ')}`);
 
 const copy = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'copy.json'), 'utf8'));
-const out = path.join(import.meta.dirname, 'out');
+const out = values.assets ? path.join(BRAND, 'assets') : path.join(import.meta.dirname, 'out');
 fs.mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });

@@ -2,22 +2,31 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { unstable_rethrow } from 'next/navigation';
-import { useActionState, useId, useRef } from 'react';
+import { useId, useRef } from 'react';
 import type { Opportunity } from '@/operations/opportunities';
 import { Button } from '../../../ui/button';
-import { Problem } from '../../../ui/field';
+import { DeleteQuestion } from '../../../ui/delete-question';
 import { Icon } from '../../../ui/icons';
+import styles from '../../../ui/menu.module.css';
+import { useOver } from '../../../use-over';
 import { removeOpportunity } from '../actions';
-import styles from './more.module.css';
 
-/** What is done to an Opportunity less often: duplicating it and, after asking, deleting it. */
-export function More({ opportunity: { id, title } }: { opportunity: Opportunity }) {
+type Props = {
+  opportunity: Opportunity;
+  /** Its Post, if it has one, and whether others find it in the Feed. */
+  post: { id: string; inTheFeed: boolean } | null;
+  /** The Post that it is a copy of, while it is not worth publishing it again. */
+  originalId: string | null;
+  canBePublished: boolean;
+};
+
+/** What is done to an Opportunity less often: duplicating it, publishing it and, after asking, deleting it. */
+export function More({ opportunity: { id, title }, post, originalId, canBePublished }: Props) {
   const t = useTranslations('Opportunity');
+  const over = useOver();
   const htmlId = useId();
   const opener = useRef<HTMLButtonElement>(null);
   const question = useRef<HTMLDialogElement>(null);
-  const [failed, remove] = useActionState(removing, false);
 
   return (
     <>
@@ -26,49 +35,36 @@ export function More({ opportunity: { id, title } }: { opportunity: Opportunity 
         {t('more')}
       </Button>
       <div id={`${htmlId}-menu`} popover="auto" className={styles.menu}>
-        <Link href={`/opportunities/${id}/duplicate`}>
+        <Link href={over(`/opportunities/${id}/duplicate`)}>
           <Icon name="duplicate" />
           {t('duplicate')}
         </Link>
+        {post || originalId ? (
+          <Link href={`/feed/${post?.id ?? originalId}`}>
+            <Icon name="feed" />
+            {t(post ? 'seeYourPost' : 'seeThePost')}
+          </Link>
+        ) : (
+          canBePublished && (
+            <Link href={over(`/opportunities/${id}/publish`)} scroll={false}>
+              <Icon name="feed" />
+              {t('publish')}
+            </Link>
+          )
+        )}
         <button type="button" onClick={() => question.current?.showModal()}>
           <Icon name="remove" />
           {t('delete')}
         </button>
       </div>
-      <dialog
+      <DeleteQuestion
         ref={question}
-        role="alertdialog"
-        className={styles.question}
-        aria-labelledby={`${htmlId}-question`}
-        aria-describedby={`${htmlId}-permanent`}
+        id={id}
+        title={title}
+        remove={removeOpportunity}
+        also={post ? t(post.inTheFeed ? 'postStays' : 'passedPostStays') : undefined}
         onClose={() => opener.current?.focus()}
-      >
-        <h3 id={`${htmlId}-question`}>{t('deleteThis', { title })}</h3>
-        <p id={`${htmlId}-permanent`}>{t('permanent')}</p>
-        {failed && <Problem>{t('notDeleted')}</Problem>}
-        <form action={remove} className={styles.answers}>
-          <input type="hidden" name="id" value={id} />
-          <Button quiet>
-            <Icon name="remove" />
-            {t('delete')}
-          </Button>
-          {/* React does not leave the attribute there, and it is what the browser looks for on opening. */}
-          <Button type="button" ref={(button) => button?.setAttribute('autofocus', '')} onClick={() => question.current?.close()}>
-            {t('cancel')}
-          </Button>
-        </form>
-      </dialog>
+      />
     </>
   );
-}
-
-/** Says whether it failed. If not, it leads elsewhere. */
-async function removing(_: boolean, form: FormData): Promise<boolean> {
-  try {
-    await removeOpportunity(form);
-    return false;
-  } catch (error) {
-    unstable_rethrow(error);
-    return true;
-  }
 }

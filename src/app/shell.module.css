@@ -8,6 +8,24 @@
   padding: var(--space-6);
 }
 
+/* Only as high as the screen, whatever else is above it or fixed below. */
+:global(body):has(> .full) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.full {
+  display: grid;
+  flex: 1;
+  min-height: 440px;
+}
+
+.full .page {
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+
 .header {
   display: flex;
   align-items: center;
@@ -17,6 +35,13 @@
 @media (width <= 640px) {
   .header {
     padding-block: var(--space-3);
+  }
+}
+
+/* The mark, the Feed and "Sign in" fit in the narrowest phone too. */
+@media (width <= 340px) {
+  .header {
+    padding-inline: var(--space-4);
   }
 }
 

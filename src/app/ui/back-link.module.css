@@ -1,0 +1,13 @@
+.back {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}

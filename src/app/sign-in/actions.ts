@@ -16,6 +16,7 @@ import {
   type AskedForCode,
 } from '@/operations/sign-in';
 import { returnPath } from '@/rules/return-path';
+import { arrive } from './arrive';
 import { browserSecret, forget, keep, keepSession, read } from './cookies';
 import { afterAnswering, almostOut, emailCode, orNotSent } from './emails';
 import { step } from './steps';
@@ -124,7 +125,7 @@ async function open({ cookies, known }: { cookies: string[]; known: string }, fo
   await forget('held');
   await forget('google');
   await forget('next');
-  redirect(returnPath(form.get('next')));
+  redirect(await arrive(form.get('next')));
 }
 
 function text(form: FormData, field: string): string {

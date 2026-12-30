@@ -1,0 +1,3 @@
+ALTER TABLE "post" ADD COLUMN "searchable" "tsvector" GENERATED ALWAYS AS (to_tsvector('simple', regexp_replace(regexp_replace(normalize("post"."title" || ' ' || coalesce("post"."place", '') || ' ' || coalesce("post"."description", ''), NFKD), '[\u0300-\u036f]', '', 'g'), '[^[:alnum:]]+' collate "pg_c_utf8", ' ', 'g')) || array_to_tsvector(array_remove(array['#' || "post"."category", '@' || "post"."mode"], null))) STORED;--> statement-breakpoint
+CREATE INDEX "post_searchable" ON "post" USING gin ("searchable");--> statement-breakpoint
+CREATE INDEX "post_last_day" ON "post" USING btree ((coalesce("closes_on", "ends_on", "starts_on")));

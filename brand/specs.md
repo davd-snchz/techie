@@ -1,6 +1,6 @@
 # Specs
 
-> Status: draft v0.14. How to use the brand, in the same sections as the my-space-base brand
+> Status: draft v0.15. How to use the brand, in the same sections as the my-space-base brand
 > page. Values live in `tokens.json`; when a number here and a token differ, the token wins.
 
 ## 01 Mark
@@ -115,6 +115,8 @@ The Timeline and the names of the Galaxy use this same order.
 
 - **Bend**, with a mouse: a spike can be taken by its tip and bent sideways, like grass. Its base stays on its date, it bends its neighbours, and its blade hides meanwhile. On letting go, all of them come back with one soft sway.
 - **Move**: dragging anywhere else moves the line through time. A button says how many are further on, and another one goes back to today.
+- **Dates**: they are written in a strip of their own under the line, one a week; in days every day has its own, and in months one of every two weeks. The Events go down from under that strip, so no spike crosses a date. After five years no date is written, and what is later stands together there.
+- **With a keyboard**: all the spikes are one stop of the Tab key, as in the Galaxy. The arrows go to the next or the previous one in the order of who speaks first, Home and End to the ends, Enter selects and Escape lets go.
 - **Options**: all, pending or applied; all the Opportunities or only the next 30 or 8; and days, weeks or months. It always opens in weeks: the scale never changes on its own, however full the week is.
 - **What has passed**: a quiet link opens the same list as the Black Hole, on a phone too. Marking one as applied there, when its Event is still ahead, brings it back.
 - **Days** is for a full week: each day has its weekday and date, and the spikes of one day stand apart, so that each can be pointed at. In weeks and months they stand close together.
@@ -126,7 +128,7 @@ The Timeline and the names of the Galaxy use this same order.
 - **Distance**: nearly true to time. The days left, divided by the days that fit, to the power of 0.75.
 - **Zoom** chooses how much time fits: Week, Month or Year, or anything between them with the wheel, two fingers or the buttons. It moves the Stars along their curves; it does not enlarge the drawing. It always opens in Week.
 - **Arms**: each Opportunity is on the Arm of its Category. A Star that would touch another one moves outwards along the curve, a little. Its place is never exact to the day; its words are.
-- **Select**: its blade, the rest of its Stars and the thread between them appear. The thread follows the curve, however much it winds, and is never a straight line. If a date does not fit, the Galaxy moves away until all of them do, and comes back on letting go, unless the person has changed the zoom meanwhile.
+- **Select**: its blade, the rest of its Stars and the thread between them appear. An Event of several days is one Star, and the point of its tail is its end. The thread follows the curve, however much it winds, and is never a straight line. If a date does not fit, the Galaxy moves away until all of them do, and comes back on letting go, unless the person has changed the zoom meanwhile.
 - **Black Hole**: pointing at it says how many have passed. A click opens the list of what has passed. Marking one as applied there, when its Event is still ahead, brings its Star back out.
 - **Turn**: dragging the background turns the Galaxy and changes its slant.
 - **Pull**, with a mouse: a Star can be pulled from its place. A thread ties it to that place, gets thinner as it stretches and has a longest length. On letting go, the Star springs back. Its date never changes.
@@ -138,18 +140,18 @@ The Timeline and the names of the Galaxy use this same order.
 Tried in [its own prototype](https://github.com/davd-snchz/techie/issues/21).
 
 - **Without seeing it**: the Timeline is the full equivalent, but the Galaxy can be read too. For a screen reader the drawing is hidden, and in its place there is a list of buttons, one per Opportunity, in the order of who speaks first, with the Black Hole at the end. Each one says the name, the count with its verb and every date. Selecting one says so, and its panel comes next.
-- **With a keyboard**: all the Stars are one stop of the Tab key. The arrows go to the next or the previous one, Home and End to the ends, Enter selects and Escape lets go. The focused Star has a ring and its snippet. If it is off the screen, the Galaxy moves away until it can be seen, and comes back on leaving.
+- **With a keyboard**: all the Stars are one stop of the Tab key. The arrows go to the next or the previous one, Home and End to the ends, Enter selects and Escape lets go. The focused Star has a ring and its snippet. If it is off the screen, the Galaxy moves away until it can be seen, and comes back on leaving. The Black Hole is the last one of that same stop. Closing a layer leaves the focus on what opened it, and when a Star with the focus goes away, the one that takes its place has it.
 - **Stop the turn**: a button with an icon, always in sight next to the zoom, on the landing too. It is remembered. With reduced motion it is not there, because nothing turns.
-- **Reduced motion**: the zoom and the selection jump to the result. Dragging still turns the Galaxy, because the person moves it, but Stars cannot be pulled. What passed while the person was away is said in a line under Week, Month and Year: "2 have passed since your last visit".
+- **Reduced motion**: the zoom and the selection jump to the result. Dragging still turns the Galaxy, because the person moves it, but Stars cannot be pulled. What passed while the person was away is said in a line under Week, Month and Year: "2 have passed since your last visit". A screen reader hears that line with motion too.
 - **How many**: 200 pending or applied Opportunities. With more, the first 200 are drawn, and a line says how many there are and leads to the Timeline.
 - **How smooth**: 60 frames a second, and never under 30 while it is touched. The reference phone is a Samsung Galaxy A51 with an up-to-date Chrome.
-- **When it cannot keep up**, it drops things in this order, without saying so: sharpness, the collisions between Stars, and last the turn. Never the Stars, the names or the red.
+- **When it cannot keep up** (still to come, in [its own ticket](https://github.com/davd-snchz/techie/issues/56)), it drops things in this order, without saying so: sharpness, the collisions between Stars, and last the turn. Never the Stars, the names or the red.
 - **At rest**: when nothing changes, nothing is drawn again. In a hidden tab it stops.
 
 ### The details and the form
 
 One layer in the centre, over the view it was opened from. On a phone it fills the screen. Reading and editing look alike: words on the left, a calendar on the right, or below on a phone.
-It is day or night like the view under it, so over the Galaxy it is night by default. Opened from its own address, it is over the Timeline.
+It is day or night like the view under it, so over the Galaxy it is night by default. Opened from its own address, it is over the Timeline, and the address that it has over the Galaxy opens it there.
 
 - **Calendar**: two months, or one on a phone, with arrows. It opens on the month of the Next Date. The days of the Application Window are a grey band, the closing date is a black point, or red if it is urgent, and each day of the Event is a burst. A key says so in words, and the dates are always written too.
 - **Details**: the title, the very large count, every date, the website, the Category, the place, where it came from and the description. At the foot, the Status as three tabs, "Edit" as the main button, and "More" with Duplicate, the Feed button and Delete. The website is a link that shows its domain.
@@ -161,21 +163,25 @@ It is day or night like the view under it, so over the Galaxy it is night by def
 ### The Feed
 
 - **Wide**: one column. Each Post has its Upvotes on the left, then its title, the time left with the exact date, its blade or burst, the Category, the place, the domain of its link, and its author with the date of publication. "Add" and "More" are on the right. Nothing in the list has the very large count. The title opens the Post's own page.
-- **Phone**: thin rows, with the Upvotes as a number, the title and the time left. Touching one opens it in place, and only one is open: the very large count, every date, the facts, the description cut at five lines, and all its buttons. "Read it all" opens its own page.
+- **Phone**: thin rows, with the Upvotes as a number, the title and the time left. Touching one opens it in place, and only one is open: the very large count, every date, the facts, the description cut at five lines, and all its buttons, none of them the main one, which is "Publish". "Read it all" opens its own page.
 - **Its own page**: the title, the author and the dates of publication and editing, the very large count, the blade or burst, every date, the description, and the link in a box with its domain. On a phone, "Add", the Upvote and "More" stay at the bottom.
-- **Red**: a Post counts as pending, so its closing date is red in its last week. If the person's own copy is applied or discarded, it is ink.
-- **Order**: two tabs, Newest and Most voted. Next to them, the search and the filters by Category and mode. Twenty Posts, and a button for twenty more.
+- **Red**: a Post counts as pending, so its closing date is red in its last week. If the person's own copy is applied or discarded, it is ink. So is that of an Opportunity of theirs that they are going to publish, in the list and in the preview.
+- **Order**: two tabs, Newest and Most voted. Next to them, the search and the filters by Category and mode. The modes are In person and Online, and what is both is in each. Twenty Posts, and a button for twenty more.
 - **Upvote**: the number changes at once and the button fills with ink. The list never moves because of it: the order is worked out again only on loading, sorting, searching or filtering. On one's own Post it is a number, not a button.
 - **Already added**: "Already in your Timeline" with a check replaces "Add", and opens the copy. In the rows of a phone, only the check.
 - **Publish and add** use the form above, in its layer. Afterwards, adding leaves the person where they were; publishing goes to Newest, with the new Post first.
 - **Duplicates**: a line at the top of the form says so and leads to the link. The detail is under the link: when publishing, the other Post with its Upvote; when adding, the person's own one, with a way to see it.
-- **Report** is under "More", asks for a reason, and then says "You already reported it".
+- **Report** is under "More", asks for a reason, and then says "You already reported it" where "More" was. One's own Post has none.
+- **What the Administrator did** is a Notice: a box at the top of "My Posts", with the bin, the title, the reason and "Understood", which closes it. It never says that someone reported the Post. A block is the same box with its own icon, and says what the account can and cannot do.
+- **Reports**, for the Administrator, is a page of Settings with a box for each reported Post: what anyone can read of it, how many Reports there are for each reason, what was written in them, and whether they are from before its last edit. It never says whose they are. "Delete Post" asks first, with the reason that its author will read; "Block account" is between them and does not ask, because it can be undone; it is not there for whoever is also the Administrator. "Dismiss" is quiet. Under them, the blocked accounts, each with its Public Name, since when, how many Posts it has hidden and "Unblock".
 - **Edited** is said next to the author: "edited on 26 Dec".
 - **Passed**: the page says so at the top, in grey, with no "Add" and with the Upvote disabled.
+- **Hidden by a block**: for anyone else the page only says that it is not available. Its author sees it, with a grey line that says so, and can only delete it. In "My Posts" all of theirs are under "Hidden". A copy of it cannot be published either: instead of a button, a sentence says why, and never that anybody is blocked.
+- **While blocked**, a person sees no "Publish", "Edit" or "Report", and an Upvote is a number. "Add" stays.
 - **Empty**: "Nothing has been published yet", with speed lines and "Publish", is not the same as "Nothing matches", with a button that clears the search and the filters.
 - **Without an account** everything can be read. Upvoting, adding or reporting asks to sign in and then goes on with it.
 - **My Posts** is next to "Publish", and on a phone inside Account.
-- **Arriving from a link**: without an account, the page of a Post has one quiet line saying what Techie is, which leads to the landing. Nothing ever covers the Post.
+- **Arriving from a link**: without an account, the page of a Post has one quiet line saying what Techie is, which leads to the landing. It is the first thing under the header, small and in grey. Nothing ever covers the Post.
 
 ### The landing
 
@@ -183,9 +189,12 @@ What a visitor without an account finds first. It was agreed in
 [its own ticket](https://github.com/davd-snchz/techie/issues/20) and has no drawing yet.
 
 - **Order**: the line of the brand, what Techie is for, the buttons and the example Timeline, already in sight without scrolling; the example Galaxy, at night; your AI; the Feed; the buttons again, with privacy and language at the foot. No testimonials, user numbers or prices.
+- **Addresses**: `/en` and `/es`. The front page leads a visitor to the one of their language. Whoever opens the other one goes on in it, unless they had chosen a language. With an account it is always in the language of the account.
 - **Buttons**: "Get started" is the main one, with "See the Feed" outlined beside it. "Sign in" is quiet, at the top right. "Get started" and "Sign in" lead to the same screen.
 - **Examples**: the real views with invented Opportunities, the same ones in both. They say that they are an example, and their dates are counted from today. They can be pointed at and selected, never edited or saved.
+- **The Feed**: its words beside three invented Posts, from the same examples, with their time left and their shape. They say that they are an example. They have no author and no Upvotes, so as not to make up people, and none is red. Real Posts never come here: nobody reviews them before they are published.
 - **Scrolling comes first**: the wheel and a vertical finger always move the page. The Galaxy turns by dragging with a mouse or with a horizontal finger, and its zoom only has buttons. The Galaxy is drawn when it is about to be seen, turns only while it is in sight, and a link that appears with the keyboard skips it. The Timeline follows the same rule. On a phone it shows only a few branches.
+- **The example Galaxy** goes from one side of the screen to the other, with its words over it and four fifths of the screen for the drawing. It is at night, unless the person has chosen Day for all. Its options are not there, and nothing that is chosen in it is remembered, not even that the turn is stopped. The Black Hole says that nothing has passed, and does not open. Without JavaScript the whole part is left out.
 - **Your AI**: a drawn example beside the words: a screenshot of an invented scholarship, the message "add it to Techie" and the Opportunity in the Timeline. "MCP" is written small. Only assistants that have been tried are named. It says that the AI can see, create and edit, but not delete or publish.
 - **Nothing is announced before it works**: a part appears on the landing when it exists in the product.
 - **With a session**, the front page is the person's own Timeline. The landing stays at its own address, linked from Settings as "What Techie is", with "Go to your Timeline" instead of "Get started".
@@ -201,7 +210,7 @@ The elements and views are drawn as real HTML in [`templates/ui/`](templates/ui/
 writes a page with all of them, by day and at night, wide and on a phone.
 
 - **Buttons**: one main button per view, solid ink. The "Add" of the navigation does not count. The others are outlined, or quiet when they delete. 44 px at least.
-- **States**: hover makes the edge heavier, focus adds an outline 3 px away, or closer where there is no room, as in the days of the calendar, a menu or the bar of a phone, loading turns a star, disabled is dashed.
+- **States**: hover makes the edge heavier, focus adds an outline (`border.focus`) 3 px away, or closer where there is no room, as in the days of the calendar, a menu or the bar of a phone, loading turns a star, disabled is dashed.
 - **Fields**: white or `panel`, square, with the label above. An error is a heavy lower edge, an icon and how to fix it.
 - **Deleting** is never red. It has the bin, says what it deletes and asks first, because it is permanent. Undo is only for changes of Status.
 - **Icons**: solid, on a 24 px grid, with cut ends. An icon alone always has a name for screen readers.
@@ -245,8 +254,11 @@ Rendered by `templates/`. Platform sizes change: check them again on the day you
 | story | Instagram | 1080×1920 px | Night; nothing in the top and bottom 250 px |
 | timeline, galaxy | Reference drawings | 1600 px wide | Both |
 
+- The `og` of each language is also in `assets/`, written by `npm run previews`. It is the preview of every page, a Post too: its title goes as text and never in the image, because whoever shows a link keeps the image after the Post is deleted or hidden.
+
 ## Motion
 
 - The Galaxy turns once every two minutes. While a Star is selected, pulled or under the pointer it slows down to a seventh, without stopping.
 - The swallow plays once when an Opportunity passes: the star follows its curve, stretches towards the Black Hole and falls in. What passed while the person was away is swallowed when they come back to the Galaxy, once.
+- Several fall one after another. Those that nobody saw pass start close to the Black Hole, on their Arms. A Star that falls is never red, because its date has passed.
 - With reduced motion everything is still, a swallowed Star simply disappears and a line says how many have passed. Nothing is lost: shape and size already say it.

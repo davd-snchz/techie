@@ -1,0 +1,133 @@
+/* It has no box, but no line of the Galaxy goes through its words. */
+.panel {
+  z-index: 0;
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  place-self: end start;
+  width: 366px;
+  max-height: calc(100% - 2 * var(--space-6));
+  margin: var(--space-6);
+  /* What has the focus has its outline whole. */
+  padding: var(--space-2);
+  overflow: auto;
+  background: var(--role-bg);
+}
+
+/* "tomorrow" fits. */
+.panel p b[class] {
+  font-size: var(--font-size-count-panel);
+}
+
+.panel h2 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-heading);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-display);
+  line-height: var(--font-leading-heading);
+  overflow-wrap: anywhere;
+}
+
+.panel .long {
+  font-size: var(--font-size-body-l);
+}
+
+.panel h2 a {
+  text-decoration: none;
+}
+
+.panel h2 a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+.panel h2 svg {
+  margin-right: var(--space-2);
+}
+
+.dates {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-meta);
+  list-style: none;
+}
+
+.dates li {
+  color: var(--role-text-muted);
+}
+
+.dates li:first-child {
+  color: var(--role-text);
+}
+
+.dates .urgent {
+  color: var(--role-urgent);
+}
+
+/* On a phone it is at the foot of the Galaxy, which leaves it its place. */
+@media (width <= 640px) {
+  .panel {
+    grid-area: 2 / 1;
+    gap: var(--space-2);
+    place-self: end stretch;
+    width: auto;
+    max-height: 50dvh;
+    margin: 0;
+    border-top: var(--border-outline) solid var(--role-text);
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    background: var(--role-panel);
+  }
+
+  /* The count in one line leaves more of the Galaxy in sight. */
+  .panel p b {
+    display: inline;
+    font-size: var(--font-size-count-panel);
+  }
+
+  .panel p b[class] {
+    font-size: var(--font-size-count-panel-word);
+  }
+
+  /* Both buttons in one line, on a narrow phone too. */
+  .panel > :last-child a {
+    padding-inline: var(--space-4);
+  }
+
+  .panel h2 {
+    font-size: var(--font-size-body-l);
+  }
+
+  .panel .long {
+    font-size: var(--font-size-body);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel {
+    animation: rise var(--motion-move) var(--motion-ease-out);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-8));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (width <= 640px) {
+  .panel {
+    animation-name: rise-whole;
+  }
+}
+
+@keyframes rise-whole {
+  from {
+    transform: translateY(100%);
+  }
+}

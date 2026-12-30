@@ -1,0 +1,100 @@
+.feed {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  width: 100%;
+  max-width: calc(800px + 2 * var(--space-6));
+  margin-inline: auto;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header h1 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-count);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-display);
+  line-height: var(--font-leading-display);
+}
+
+/* It only gets the focus when a search is cleared. */
+.header h1:focus {
+  outline: none;
+}
+
+.publish {
+  display: flex;
+  gap: var(--space-6);
+  align-items: center;
+}
+
+.mine {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  font-family: var(--font-family-display);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+}
+
+.done {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  border: var(--border-outline) solid var(--role-text);
+  padding: var(--space-3) var(--space-4);
+}
+
+.done svg {
+  flex: none;
+}
+
+.nothing {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  padding: var(--space-8) 0;
+  text-align: center;
+}
+
+.nothing > svg {
+  width: 240px;
+  fill: var(--role-text);
+}
+
+.star {
+  fill: none;
+  stroke: var(--role-text);
+  stroke-width: var(--border-outline);
+}
+
+.nothing h2 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-heading);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-display);
+  line-height: var(--font-leading-heading);
+  text-wrap: balance;
+}
+
+@media (width <= 640px) {
+  .feed {
+    padding: var(--space-2) var(--space-4) var(--space-6);
+  }
+
+  .header h1 {
+    font-size: var(--font-size-heading);
+  }
+
+  .mine {
+    display: none;
+  }
+}

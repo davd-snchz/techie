@@ -1,0 +1,47 @@
+/* What a button named "More" opens, above it or, where it does not fit, below. */
+.menu {
+  position-area: block-start span-inline-start;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  width: 240px;
+  margin: 0 0 var(--space-2);
+  border: var(--border-outline) solid var(--role-text);
+  padding: 0;
+  background: var(--role-panel);
+  color: var(--role-text);
+}
+
+/* For a button on the left of its view. */
+.menu.fromStart {
+  position-area: block-start span-inline-end;
+}
+
+/* Where the browser cannot place it beside its button, it stays in the centre. */
+@supports not (position-area: block-start) {
+  .menu {
+    margin: auto;
+  }
+}
+
+.menu > * {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  text-align: start;
+  text-decoration: none;
+}
+
+.menu > * + * {
+  border-top: var(--border-hairline) solid var(--role-border);
+}
+
+.menu > :hover {
+  background: var(--role-text);
+  color: var(--role-panel);
+}
+
+.menu > :focus-visible {
+  outline-offset: -5px;
+}

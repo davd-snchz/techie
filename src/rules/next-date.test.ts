@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { asksIfApplied, datesOf, datesWritten, eventAhead, standing } from './next-date';
+import tokens from '../../brand/tokens.json' with { type: 'json' };
+import { asksIfApplied, datesOf, datesWritten, eventAhead, inLastWeek, standing } from './next-date';
 import type { ExactDate, Status } from './opportunity';
 
 const madrid = 'Europe/Madrid';
@@ -338,4 +339,9 @@ test('of something half written, a date whose time is not finished is still a da
 
   expect(written('')).toEqual([['closes', '2027-03-20', null]]);
   expect(written('23:59')).toEqual([['closes', '2027-03-21', '12:59']]);
+});
+
+test('the last week is as long as the brand says', () => {
+  const days = tokens.time.week['max-days'].$value;
+  expect([days, days + 1].map(inLastWeek)).toEqual([true, false]);
 });

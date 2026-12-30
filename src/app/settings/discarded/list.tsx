@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
-import { saveStatus, StatusNotice } from '../../(timeline)/opportunities/status-notice';
+import { saveStatus, StatusChange } from '../../(timeline)/opportunities/status-change';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icons';
 import styles from './page.module.css';
@@ -19,7 +19,7 @@ export function DiscardedList({ opportunities }: { opportunities: { id: string; 
 
   return (
     <>
-      <StatusNotice answer={shown} words={t('recovered', { title: recovered })} action={action} />
+      <StatusChange answer={shown} words={t('recovered', { title: recovered })} action={action} />
       {opportunities.length === 0 && <p>{t('none')}</p>}
       <ul className={styles.list}>
         {opportunities.map(({ id, title }) => (

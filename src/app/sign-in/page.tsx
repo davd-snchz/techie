@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { returnPath } from '@/rules/return-path';
+import { returnPath, takeTicket } from '@/rules/return-path';
 import { currentPerson } from '../person';
 import { Shell } from '../shell';
 import { Problem } from '../ui/field';
@@ -12,7 +12,7 @@ import { googleWay, type GoogleWay } from './google-way';
 export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
   const { next: asked, google } = await searchParams;
   const next = returnPath(asked);
-  if (await currentPerson()) redirect(next);
+  if (await currentPerson()) redirect(takeTicket(next).place);
   return <SignIn next={next} google={await googleWay()} googleFailed={google === 'failed'} />;
 }
 

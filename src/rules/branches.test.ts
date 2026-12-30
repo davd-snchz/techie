@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { branchesOf, inGroups, type Limb } from './branches';
+import { branchesOf, eventLasts, inGroups, type Limb } from './branches';
 import type { OpportunityDates, Status } from './opportunity';
 import { inOrder } from './who-speaks-first';
 
@@ -189,4 +189,12 @@ test('an empty stretch counts neither what goes last nor forgets the one at the 
 
 test('nothing ahead has no groups', () => {
   expect(groups()).toEqual([]);
+});
+
+test('an Event lasts when it ends on another day, whatever its Status', () => {
+  const lasts = (days: Days) => eventLasts(opportunity('it', 'discarded', days), new Date(today), madrid);
+  expect(lasts({ starts: '2027-04-10', ends: '2027-04-12' })).toBe(true);
+  expect(lasts({ starts: '2027-04-10', ends: '2027-04-10' })).toBe(false);
+  expect(lasts({ starts: '2027-04-10' })).toBe(false);
+  expect(lasts({ closes: '2027-04-10' })).toBe(false);
 });

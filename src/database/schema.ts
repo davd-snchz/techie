@@ -1,9 +1,11 @@
 // The tables of Techie. After a change here, `npm run db:generate` writes the migration to review.
-import { sql } from 'drizzle-orm';
-import { boolean, check, date, index, integer, jsonb, pgTable, text, time, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { sql, type SQL } from 'drizzle-orm';
+import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, time, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { dayOrNightChoices } from '../rules/day-or-night.ts';
 import { languages } from '../rules/language.ts';
+import { aMarkInPostgres } from '../rules/marks.ts';
 import { categories, modes, statuses } from '../rules/opportunity.ts';
+import { reasons } from '../rules/report.ts';
 
 const moment = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -25,16 +27,28 @@ export const user = pgTable(
     declinedTimeZones: text('declined_time_zones').array().notNull().default([]),
     /** The last time that the person used Techie, give or take an hour: see `noteUse`. */
     lastUsedAt: moment('last_used_at').notNull().defaultNow(),
+    /** Until when the person has seen the Galaxy, on any device: what passes later falls into the Black Hole. */
+    lastGalaxyVisitAt: moment('last_galaxy_visit_at'),
     /** When the email left that says the account is going to be deleted, if nobody has used it since. */
     warnedAt: moment('warned_at'),
     /** The day of `runningDays` when it left. */
     warnedOnDay: integer('warned_on_day'),
+    /** Whether they are the Administrator. Only a command on the server changes it: see `setAdministrator`. */
+    administrator: boolean('administrator').notNull().default(false),
+    /** Since when the Administrator has it blocked, or nothing. Meanwhile its Posts are hidden: see `src/operations/block.ts`. */
+    blockedAt: moment('blocked_at'),
+    /** When the person closed the notice that says so. */
+    blockReadAt: moment('block_read_at'),
+    /** When the last summary of the Reports left for them, if they are the Administrator. */
+    reportsSummaryAt: moment('reports_summary_at'),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
   (table) => [
     // With the collation of Postgres itself, so that capitals are the same on every computer.
     uniqueIndex('user_public_name_unique').on(sql`lower(${table.publicName} collate "pg_c_utf8")`),
+    // The few that are blocked, which every page of the Feed leaves out.
+    index('user_blocked').on(table.id).where(sql`${table.blockedAt} is not null`),
   ],
 );
 
@@ -307,6 +321,46 @@ export const codeRequest = pgTable(
   (table) => [index('code_request_asked_by').on(table.askedBy, table.askedAt), index('code_request_asked_at').on(table.askedAt)],
 );
 
+/** What describes an Opportunity, which its Post has too. */
+const content = () => ({
+  title: text('title').notNull(),
+  // The Application Window.
+  opensOn: date('opens_on'),
+  opensTime: time('opens_time'),
+  opensTimeZone: text('opens_time_zone'),
+  closesOn: date('closes_on'),
+  closesTime: time('closes_time'),
+  closesTimeZone: text('closes_time_zone'),
+  // The Event.
+  startsOn: date('starts_on'),
+  startsTime: time('starts_time'),
+  startsTimeZone: text('starts_time_zone'),
+  endsOn: date('ends_on'),
+  endsTime: time('ends_time'),
+  endsTimeZone: text('ends_time_zone'),
+  link: text('link'),
+  category: text('category', { enum: categories }),
+  mode: text('mode', { enum: modes }),
+  place: text('place'),
+  description: text('description'),
+});
+
+type Content = Record<keyof ReturnType<typeof content>, AnyPgColumn>;
+
+const contentChecks = (name: string, table: Content) => [
+  check(`${name}_has_a_part`, sql`${table.closesOn} is not null or ${table.startsOn} is not null`),
+  check(`${name}_window_closes`, sql`${table.opensOn} is null or ${table.closesOn} is not null`),
+  check(`${name}_event_starts`, sql`${table.endsOn} is null or ${table.startsOn} is not null`),
+  // A date has a time and its zone, or neither.
+  check(`${name}_opens_time`, sql`num_nonnulls(${table.opensTime}, ${table.opensTimeZone}) = 0 or num_nonnulls(${table.opensOn}, ${table.opensTime}, ${table.opensTimeZone}) = 3`),
+  check(`${name}_closes_time`, sql`num_nonnulls(${table.closesTime}, ${table.closesTimeZone}) = 0 or num_nonnulls(${table.closesOn}, ${table.closesTime}, ${table.closesTimeZone}) = 3`),
+  check(`${name}_starts_time`, sql`num_nonnulls(${table.startsTime}, ${table.startsTimeZone}) = 0 or num_nonnulls(${table.startsOn}, ${table.startsTime}, ${table.startsTimeZone}) = 3`),
+  check(`${name}_ends_time`, sql`num_nonnulls(${table.endsTime}, ${table.endsTimeZone}) = 0 or num_nonnulls(${table.endsOn}, ${table.endsTime}, ${table.endsTimeZone}) = 3`),
+];
+
+/** The day by which a Post passes, as it is written: the one that `standingOfPost` looks at. */
+export const lastDayOf = (table: Content) => sql`(coalesce(${table.closesOn}, ${table.endsOn}, ${table.startsOn}))`;
+
 /**
  * Something a person may want to apply to or attend. Its Next Date, and whether it is Urgent or has Passed,
  * are worked out each time and never kept here.
@@ -318,48 +372,177 @@ export const opportunity = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    title: text('title').notNull(),
     status: text('status', { enum: statuses }).notNull(),
-    // The Application Window.
-    opensOn: date('opens_on'),
-    opensTime: time('opens_time'),
-    opensTimeZone: text('opens_time_zone'),
-    closesOn: date('closes_on'),
-    closesTime: time('closes_time'),
-    closesTimeZone: text('closes_time_zone'),
-    // The Event.
-    startsOn: date('starts_on'),
-    startsTime: time('starts_time'),
-    startsTimeZone: text('starts_time_zone'),
-    endsOn: date('ends_on'),
-    endsTime: time('ends_time'),
-    endsTimeZone: text('ends_time_zone'),
-    link: text('link'),
-    category: text('category', { enum: categories }),
-    mode: text('mode', { enum: modes }),
-    place: text('place'),
-    description: text('description'),
+    ...content(),
     /**
      * When a Connected AI added it, or nothing if the person did, and what that AI said it was called, if it did.
      * It is a copy: the connection and the program can go away, and this stays.
      */
     addedByAiAt: moment('added_by_ai_at'),
     addedByAiName: text('added_by_ai_name'),
+    /** The same of the last time that a Connected AI changed it. What the person changes later does not take it away. */
+    editedByAiAt: moment('edited_by_ai_at'),
+    editedByAiName: text('edited_by_ai_name'),
+    /**
+     * When the person copied it from the Feed, if they did, and its Post, while there is one. Nothing here says
+     * whose Post it was, so nothing is left of its author when it goes away.
+     */
+    addedFromFeedAt: moment('added_from_feed_at'),
+    postId: text('post_id').references((): AnyPgColumn => post.id, { onDelete: 'set null' }),
+    /**
+     * Whether any of its words came from the Feed, which an AI is told. Nothing takes it away: neither changing
+     * them, because nobody knows what is left of them, nor duplicating it.
+     */
+    textFromFeed: boolean('text_from_feed').notNull().default(false),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
   (table) => [
     index('opportunity_user_id').on(table.userId),
-    check('opportunity_has_a_part', sql`${table.closesOn} is not null or ${table.startsOn} is not null`),
-    check('opportunity_window_closes', sql`${table.opensOn} is null or ${table.closesOn} is not null`),
-    check('opportunity_event_starts', sql`${table.endsOn} is null or ${table.startsOn} is not null`),
+    // One copy of each Post for each person.
+    uniqueIndex('opportunity_post_unique').on(table.postId, table.userId),
+    ...contentChecks('opportunity', table),
     check('opportunity_added_by_ai', sql`${table.addedByAiName} is null or ${table.addedByAiAt} is not null`),
-    // A date has a time and its zone, or neither.
-    check('opportunity_opens_time', sql`num_nonnulls(${table.opensTime}, ${table.opensTimeZone}) = 0 or num_nonnulls(${table.opensOn}, ${table.opensTime}, ${table.opensTimeZone}) = 3`),
-    check('opportunity_closes_time', sql`num_nonnulls(${table.closesTime}, ${table.closesTimeZone}) = 0 or num_nonnulls(${table.closesOn}, ${table.closesTime}, ${table.closesTimeZone}) = 3`),
-    check('opportunity_starts_time', sql`num_nonnulls(${table.startsTime}, ${table.startsTimeZone}) = 0 or num_nonnulls(${table.startsOn}, ${table.startsTime}, ${table.startsTimeZone}) = 3`),
-    check('opportunity_ends_time', sql`num_nonnulls(${table.endsTime}, ${table.endsTimeZone}) = 0 or num_nonnulls(${table.endsOn}, ${table.endsTime}, ${table.endsTimeZone}) = 3`),
+    check('opportunity_edited_by_ai', sql`${table.editedByAiName} is null or ${table.editedByAiAt} is not null`),
+    check('opportunity_from_feed', sql`(${table.postId} is null or ${table.addedFromFeedAt} is not null) and (${table.addedFromFeedAt} is null or ${table.textFromFeed})`),
   ],
+);
+
+const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
+
+/**
+ * What the Feed is searched and filtered by, for a single index: each word of the title, the place and the
+ * description, without accents or capitals, and the Category and the mode with a sign that no word has. Postgres
+ * keeps it, whoever writes the Post. `lookingFor`, in `src/operations/feed-search.ts`, asks for it.
+ */
+const searchable = (table: Content) => {
+  const written = sql`${table.title} || ' ' || coalesce(${table.place}, '') || ' ' || coalesce(${table.description}, '')`;
+  const withoutAccents = sql`regexp_replace(normalize(${written}, NFKD), '${sql.raw(aMarkInPostgres)}', '', 'g')`;
+  // Only words are left, so Postgres does not take any of it for an address, a file or a label.
+  const words = sql`regexp_replace(${withoutAccents}, '[^[:alnum:]]+' collate "pg_c_utf8", ' ', 'g')`;
+  return sql`to_tsvector('simple', ${words}) || array_to_tsvector(array_remove(array['#' || ${table.category}, '@' || ${table.mode}], null))`;
+};
+
+/**
+ * A copy of an Opportunity that its person has published in the Feed. It never has its Status. Whether it has
+ * Passed depends on who looks, so it is not kept here.
+ */
+export const post = pgTable(
+  'post',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Only its author ever knows which one it is. The Post stays without it. */
+    opportunityId: text('opportunity_id').references(() => opportunity.id, { onDelete: 'set null' }),
+    ...content(),
+    /** What `comparableLink` makes of the link, to find the Posts that have the same one. */
+    comparableLink: text('comparable_link'),
+    searchable: tsvector('searchable').generatedAlwaysAs((): SQL => searchable(post)),
+    /** How many rows of `upvote` count for it. A trigger of Postgres, in the migration, keeps it whoever writes them. */
+    upvotes: integer('upvotes').notNull().default(0),
+    publishedAt: moment('published_at').notNull(),
+    /** When its author last changed it, or nothing if they never did. */
+    editedAt: moment('edited_at'),
+    /** How many times they changed it. It says whether what someone saw is still what it says. */
+    edits: integer('edits').notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex('post_opportunity_unique').on(table.opportunityId),
+    index('post_user_id').on(table.userId, table.publishedAt),
+    index('post_published_at').on(table.publishedAt, table.id),
+    // A link can be too long for the usual kind of index.
+    index('post_comparable_link').using('hash', table.comparableLink),
+    index('post_searchable').using('gin', table.searchable),
+    // For when almost everything has passed.
+    index('post_last_day').on(lastDayOf(table)),
+    // What has passed may have the most, and with its last day here it is left out without reading it.
+    index('post_upvotes').on(table.upvotes, table.publishedAt, table.id, lastDayOf(table)),
+    ...contentChecks('post', table),
+  ],
+);
+
+/** An Upvote. Who gave it is only for them: everyone else has the number of `post.upvotes`. */
+export const upvote = pgTable(
+  'upvote',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    postId: text('post_id')
+      .notNull()
+      .references(() => post.id, { onDelete: 'cascade' }),
+    /** Not while whoever gave it is blocked. */
+    counts: boolean('counts').notNull().default(true),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.postId] }), index('upvote_post_id').on(table.postId)],
+);
+
+/**
+ * When a Post that no longer exists was published, so that deleting it leaves no room for more that day. It says
+ * nothing else of the Post, and is forgotten once it no longer counts: see `forgetDeletedPosts`.
+ */
+export const deletedPost = pgTable(
+  'deleted_post',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    publishedAt: moment('published_at').notNull(),
+  },
+  (table) => [index('deleted_post_user_id').on(table.userId, table.publishedAt)],
+);
+
+/**
+ * What a person sends to the Administrator when a Post should not be in the Feed. Its author never knows that it
+ * exists, and the Administrator is never told whose it is. It is kept as long as the Post is, so that nobody reports
+ * the same thing twice. Without its Post it only counts for the limit of a day: see `forgetReports`.
+ */
+export const report = pgTable(
+  'report',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    /** Whoever reported it. */
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    postId: text('post_id').references(() => post.id, { onDelete: 'set null' }),
+    /** The `edits` that the Post had when they saw it. */
+    seenEdits: integer('seen_edits').notNull(),
+    reason: text('reason', { enum: reasons }).notNull(),
+    words: text('words'),
+    reportedAt: moment('reported_at').notNull(),
+    /** The `edits` that the Post had when the Administrator dismissed it, or nothing while it waits. */
+    dismissedEdits: integer('dismissed_edits'),
+  },
+  (table) => [
+    // One that waits for each person and Post.
+    uniqueIndex('report_waiting_unique')
+      .on(table.postId, table.userId)
+      .where(sql`${table.dismissedEdits} is null`),
+    index('report_post_id').on(table.postId),
+    index('report_user_id').on(table.userId, table.reportedAt),
+  ],
+);
+
+/** What the Administrator did to a Post, for its author to know. It is kept until they close it. */
+export const notice = pgTable(
+  'notice',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** The title of the Post that was deleted. */
+    postTitle: text('post_title').notNull(),
+    reason: text('reason', { enum: reasons }).notNull(),
+    /** What the Administrator wrote for them. Never what is in a Report. */
+    words: text('words'),
+    createdAt: moment('created_at').notNull(),
+  },
+  (table) => [index('notice_user_id').on(table.userId)],
 );
 
 /** Each email sent in the last day, whatever it says, because the server only accepts so many. It never says to whom. */
@@ -367,7 +550,7 @@ export const sentEmail = pgTable(
   'sent_email',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-    kind: text('kind', { enum: ['code', 'almost-out', 'email-changed', 'unused-account'] }).notNull(),
+    kind: text('kind', { enum: ['code', 'almost-out', 'email-changed', 'unused-account', 'reports-summary'] }).notNull(),
     sentAt: moment('sent_at').notNull(),
   },
   (table) => [index('sent_email_sent_at').on(table.sentAt)],

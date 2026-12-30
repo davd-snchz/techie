@@ -60,16 +60,21 @@ export function sendAlert({ database }: Auth, alert: Alert | null, mail: AlertMa
 }
 
 /**
- * Counts one email to warn of an unused account, if there is room for it. A warning can wait and a code cannot, so
- * there are only a few each day, and none when it would be the one that starts to limit the codes.
+ * Counts one email that Techie sends by itself, if there is room for it. It can wait and a code cannot, so there is
+ * none when it would be the one that starts to limit the codes, and only a few each day to warn of unused accounts.
  */
-export async function takeWarningEmail(database: Database, codes: Auth['codes'], now: Date): Promise<boolean> {
+export async function takeEmailThatWaits(
+  database: Database,
+  codes: Auth['codes'],
+  kind: 'unused-account' | 'reports-summary',
+  now: Date,
+): Promise<boolean> {
   return database.transaction(async (transaction) => {
     await oneEmailAtATime(transaction);
     const percentage = (((await emailsSent(transaction, now)) + 1) * 100) / codes.emailsPerDay;
     if (percentage >= Math.min(codes.onlyAccountsAt, codes.almostOutAt)) return false;
-    if ((await transaction.$count(sentEmail, eq(sentEmail.kind, 'unused-account'))) >= codes.warningsPerDay) return false;
-    await transaction.insert(sentEmail).values({ kind: 'unused-account', sentAt: now });
+    if (kind === 'unused-account' && (await transaction.$count(sentEmail, eq(sentEmail.kind, kind))) >= codes.warningsPerDay) return false;
+    await transaction.insert(sentEmail).values({ kind, sentAt: now });
     return true;
   });
 }

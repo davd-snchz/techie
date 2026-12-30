@@ -30,7 +30,8 @@ type HalfDated = {
   event: { starts: ExactDate | null; ends: ExactDate | null } | null;
 };
 
-const urgentDays = 7;
+/** Whether a date is in its last week, when its shape is larger and a closing date may be urgent. */
+export const inLastWeek = (daysLeft: number) => daysLeft <= 7;
 
 /** Every date of an Opportunity: opens, closes, starts and ends. */
 export function datesOf(opportunity: Dated, now: Date, timeZone: string): DateSeen[] {
@@ -53,13 +54,10 @@ export function datesWritten({ status, applicationWindow, event }: HalfWritten, 
  * something applied to by its Event, if it has one.
  */
 export function standing(opportunity: Dated, now: Date, timeZone: string): Standing {
-  const { status, applicationWindow, event } = opportunity;
-  if (status === 'discarded') return { is: 'discarded' };
+  if (opportunity.status === 'discarded') return { is: 'discarded' };
 
-  const byWindow = applicationWindow && (status === 'pending' || !event);
-  const dates = (byWindow ? windowDates : eventSpan)(opportunity, now, timeZone);
-  const last = dates.at(-1);
-  if (!last) throw new Error('An Opportunity has at least one date');
+  const dates = countedDates(opportunity, now, timeZone);
+  const last = lastOf(dates);
   if (last.passed) return { is: 'passed', last };
 
   const next = dates.find((date) => !date.passed) ?? last;
@@ -67,6 +65,23 @@ export function standing(opportunity: Dated, now: Date, timeZone: string): Stand
   // without a time lasts that whole day, even if the closing has one and comes sooner.
   if (last.name === 'closes' && last.daysLeft === 0 && next.moment >= last.moment) return { is: 'ahead', next: last };
   return { is: 'ahead', next };
+}
+
+/** When an Opportunity passes, or passed, if nobody changes it. What is discarded never does. */
+export function passesAt(opportunity: Dated, now: Date, timeZone: string): Date | null {
+  return opportunity.status === 'discarded' ? null : lastOf(countedDates(opportunity, now, timeZone)).moment;
+}
+
+function countedDates(opportunity: Dated, now: Date, timeZone: string): DateSeen[] {
+  const { status, applicationWindow, event } = opportunity;
+  const byWindow = applicationWindow && (status === 'pending' || !event);
+  return (byWindow ? windowDates : eventSpan)(opportunity, now, timeZone);
+}
+
+function lastOf(dates: DateSeen[]): DateSeen {
+  const last = dates.at(-1);
+  if (!last) throw new Error('An Opportunity has at least one date');
+  return last;
 }
 
 /** Whether its Event is not over yet. */
@@ -85,7 +100,7 @@ function windowDates({ status, applicationWindow }: HalfDated, now: Date, timeZo
   if (!applicationWindow) return [];
   const closes = optional('closes', applicationWindow.closes, now, timeZone).map((date) => ({
     ...date,
-    urgent: status === 'pending' && !date.passed && date.daysLeft <= urgentDays,
+    urgent: status === 'pending' && !date.passed && inLastWeek(date.daysLeft),
   }));
   return [...optional('opens', applicationWindow.opens, now, timeZone), ...closes];
 }

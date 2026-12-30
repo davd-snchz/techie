@@ -57,7 +57,7 @@ const needles = (x, y, r, { points = 4, waist = 0.17, minor = 0 } = {}) => {
 const mark = (type, x, y, r, colour, urgent) => {
   const c = COLOURS[mode];
   g.fillStyle = colour;
-  if (type === 'event') { needles(x, y, r * 0.8, { points: 12, waist: 0.4 }); g.fill(); return; }
+  if (type === 'event') { needles(x, y, r * 0.8, { points: 12, waist: 0.5 }); g.fill(); return; }
   needles(x, y, r, { waist: type === 'open' ? 0.28 : 0.17, minor: urgent ? 0.45 : 0 });
   if (type !== 'open') { g.fill(); return; }
   g.fillStyle = c.bg; g.fill(); g.strokeStyle = colour; g.lineWidth = 1.8; g.stroke();

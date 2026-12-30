@@ -67,8 +67,12 @@ A person's mark that a **Post** is worth seeing. Each person gives at most one p
 _Avoid_: Like, rating
 
 **Report**:
-A person's notice to the **Administrator** that a **Post** should not be in the **Feed**. It never hides the **Post** by itself.
+What a person sends to the **Administrator** when a **Post** should not be in the **Feed**. It never hides the **Post** by itself.
 _Avoid_: Flag, complaint
+
+**Notice**:
+What tells a person that the **Administrator** has deleted a **Post** of theirs, with the reason, or has blocked their account. It is at the top of their **Posts** until they close it, and never says that there was a **Report**.
+_Avoid_: Notification, message, warning
 
 **Public Name**:
 The unique name a person chooses when creating their account, shown on their **Posts**. It is never taken from their email address or their Google account.
@@ -79,5 +83,5 @@ An AI that a person has given access to their **Opportunities**. It can see, cre
 _Avoid_: Client, integration, agent
 
 **Administrator**:
-The person who looks after the **Feed**: they can delete any **Post** and block an account. A blocked account cannot publish or upvote, but keeps its **Timeline**. While it is blocked, its **Posts** are hidden and its **Upvotes** do not count.
+The person who looks after the **Feed**: they can delete any **Post** and block an account. A blocked account cannot publish, edit its **Posts**, upvote or report, but keeps its **Timeline**, and can still add **Posts** and delete its own. While it is blocked, its **Posts** are hidden and its **Upvotes** do not count.
 _Avoid_: Moderator, owner

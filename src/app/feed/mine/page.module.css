@@ -1,0 +1,106 @@
+.mine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-content: start;
+  width: 100%;
+  max-width: calc(800px + 2 * var(--space-6));
+  margin-inline: auto;
+}
+
+.mine h1 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-count);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-display);
+  line-height: var(--font-leading-display);
+}
+
+.mine h2 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-body-l);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+}
+
+.mine ul {
+  display: grid;
+  margin-top: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.mine li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  border-top: var(--border-hairline) solid var(--role-border);
+  padding: var(--space-3) 0;
+}
+
+.words {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.words a {
+  display: block;
+  /* 44 px to touch with one line, and the same air with more. */
+  padding: calc((44px - 1lh) / 2) 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-row);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.words a:hover {
+  text-decoration: underline;
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  align-items: baseline;
+}
+
+.date {
+  color: var(--role-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-meta);
+}
+
+.upvotes {
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+}
+
+.urgent {
+  color: var(--role-urgent);
+}
+
+.note {
+  color: var(--role-text-muted);
+}
+
+.none {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+@media (width <= 640px) {
+  .mine {
+    padding: var(--space-2) var(--space-4) var(--space-6);
+  }
+
+  .mine h1 {
+    font-size: var(--font-size-heading);
+  }
+}

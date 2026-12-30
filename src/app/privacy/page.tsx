@@ -26,6 +26,10 @@ function Privacy({ name, email, google }: { name: string; email: string; google:
           {google && <li>{t('google')}</li>}
           <li>{t('settings')}</li>
           <li>{t('opportunities')}</li>
+          <li>{t('posts')}</li>
+          <li>{t('upvotes')}</li>
+          <li>{t('reports')}</li>
+          <li>{t('notices')}</li>
           <li>{t('sessions')}</li>
           <li>{t('connectedAis')}</li>
           <li>{t('codes')}</li>
@@ -33,7 +37,7 @@ function Privacy({ name, email, google }: { name: string; email: string; google:
       </section>
       <section className={styles.part}>
         <h2>{t('seen')}</h2>
-        <p>{t('onlyYou')}</p>
+        <p>{t('whoSees')}</p>
         <dl>
           <dt>Cloudflare</dt>
           <dd>{t('cloudflare')}</dd>

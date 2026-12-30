@@ -7,10 +7,10 @@ import { dayInWords } from '@/rules/day';
 import type { Status } from '@/rules/opportunity';
 import type { Passed } from '@/rules/passed';
 import { Button } from '../../ui/button';
-import { Icon } from '../../ui/icons';
 import { PassedInWords } from '../../ui/time-left';
-import unseen from '../../ui/unseen.module.css';
-import { saveStatus, StatusNotice } from '../opportunities/status-notice';
+import { useOver } from '../../use-over';
+import { Applied } from '../opportunity-words';
+import { saveStatus, StatusChange } from '../opportunities/status-change';
 import styles from './list.module.css';
 
 type Shown = { id: string; title: string; status: Status };
@@ -21,28 +21,24 @@ export function PassedList({ passed }: { passed: Passed<Shown>[] }) {
   const status = useTranslations('Status');
   const words = useTranslations('Opportunity');
   const language = useLocale();
+  const over = useOver();
   const [answer, action] = useActionState(saveStatus, null);
   // Undoing it only puts it back in the list, where it can be seen.
   const shown = answer?.is === 'changed' && answer.status !== 'applied' ? null : answer;
 
   return (
     <div className={styles.passed}>
-      <StatusNotice answer={shown} words={status('changed.appliedWithEvent')} action={action} />
+      <StatusChange answer={shown} words={status('changed.appliedWithEvent')} action={action} />
       {passed.length === 0 && <p>{t('none')}</p>}
       <ul className={styles.list}>
         {passed.map(({ opportunity: { id, title, status: current }, last, asks }) => (
           <li key={id}>
             <div className={styles.words}>
-              <Link id={`passed-${id}`} href={`/opportunities/${id}`} scroll={false}>
+              <Link id={`passed-${id}`} href={over(`/opportunities/${id}`)} scroll={false}>
                 {title}
               </Link>
               <p className={styles.when}>
-                {current === 'applied' && (
-                  <>
-                    <Icon name="applied" />
-                    <span className={unseen.unseen}>{status('applied')}. </span>
-                  </>
-                )}
+                <Applied status={current} />
                 <PassedInWords last={last} />
               </p>
               <p className={styles.date}>

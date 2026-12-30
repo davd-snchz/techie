@@ -1,6 +1,6 @@
 # Voice
 
-> Status: draft v0.4. Techie speaks English and Spanish. Neither is a translation of the
+> Status: draft v0.5. Techie speaks English and Spanish. Neither is a translation of the
 > other: each line is written to sound natural in its own language.
 
 ## In one line
@@ -37,6 +37,7 @@ is feminine in Spanish: "la Timeline".
 | Post | Post | Publicación |
 | Upvote | Upvote | Voto |
 | Report | Report | Denuncia. The button: "Denunciar" |
+| Notice | Notice | Aviso |
 | Public Name | Public Name | Nombre público |
 | Administrator | Administrator | Administración |
 | Status | Status | Estado |
@@ -74,6 +75,7 @@ is feminine in Spanish: "la Timeline".
 | Timeline where all has passed | Nothing ahead. What was here has passed. Add what comes next. | No hay nada por delante. Lo que había aquí ya pasó. Añade lo que venga ahora. |
 | Filter with nothing in it | Nothing pending ahead. Nothing applied to ahead. | No hay ninguna pendiente por delante. No hay ninguna solicitada por delante. |
 | Empty stretch | Nothing for 7 weeks | Nada en 7 semanas |
+| Out of sight on the line, and the way back | 12 further on. Back to today | 12 más adelante. Volver a hoy |
 | What goes after all the others, on a phone | No rush | Sin prisa |
 | Marked as applied, with an Event ahead | Applied. We'll keep the event in sight. | Solicitada. El evento sigue a la vista. |
 | Marked as applied, with no Event ahead | Applied. | Solicitada. |
@@ -90,7 +92,57 @@ is feminine in Spanish: "la Timeline".
 | Nothing close | Nothing closes this week. | Esta semana no cierra nada. |
 | Black Hole | What has passed. | Lo que ya pasó. |
 | Nothing in the list of what has passed | Nothing has passed. | Todavía no ha pasado nada. |
+| Pointing at the Black Hole | 2 have passed. 1 has passed. Nothing has passed | Ya pasaron 2. Ya pasó 1. Todavía no ha pasado nada |
+| The Black Hole, for a screen reader | Black Hole. 2 have passed | Agujero negro. Ya pasaron 2 |
+| Back in the Galaxy, with reduced motion or a screen reader | 2 have passed since your last visit | Han pasado 2 desde tu última visita |
 | Published | Published in the Feed. | Publicado en el Feed. |
+| Preview of a Post | Anyone will be able to see it, with your Public Name, Ada. What you change here only changes the Post. | Podrá verla cualquiera, con tu nombre público, Ada. Lo que cambies aquí solo cambia la publicación. |
+| The link is already in the Feed | There is already a Post with this link. | Ya hay una publicación con este enlace. |
+| Too many Posts | You have already published 10 Posts in the last 24 hours, and that is the most you can. Your text is still here, try again later. | Ya has publicado 10 veces en las últimas 24 horas, y es el máximo. Tu texto sigue aquí, prueba más tarde. |
+| Empty Feed | Nothing has been published yet. | Todavía no hay nada publicado. |
+| Nothing matches in the Feed | Nothing matches. Try other words or fewer filters. | Nada coincide. Prueba con otras palabras o con menos filtros. |
+| A Post that has passed | This Post has passed. It is no longer in the Feed. | Esta publicación ya pasó. Ya no está en el Feed. |
+| The same, for its author | Correct its date and it comes back. | Corrige su fecha y volverá. |
+| Editing a Post | What you change here only changes the Post. Anyone will see that you edited it, and when. | Lo que cambies aquí solo cambia la publicación. Cualquiera verá que la has editado, y cuándo. |
+| Next to the author of an edited Post | edited on 26 Dec | editada el 26 dic |
+| Deleting a Post | It is permanent and cannot be undone. What you have in your Timeline stays. | Es definitivo y no se puede deshacer. Lo que tienes en tu Timeline se queda. |
+| Deleting an Opportunity whose Post has passed | Its Post is not deleted: it is in My Posts. | Su publicación no se elimina: está en Mis publicaciones. |
+| My Posts, with none | You have not published anything yet. | Todavía no has publicado nada. |
+| My Posts, over those that have passed | They are no longer in the Feed. Correct the date of one and it comes back. | Ya no están en el Feed. Corrige la fecha de una y volverá. |
+| A Post that was deleted, or never was | This Post does not exist. It was deleted, or the link is not complete. | Esta publicación no existe. Se eliminó, o el enlace no está completo. |
+| An Upvote that was not saved | That didn't save. Try again. | No se ha guardado. Prueba otra vez. |
+| An Upvote to a Post that has just passed | This Post has passed. It can no longer be upvoted. | Esta publicación ya pasó. Ya no se puede votar. |
+| An Upvote to a Post that has just been deleted | This Post no longer exists. | Esta publicación ya no existe. |
+| The order of the Feed | Newest, Most voted | Recientes, Más votadas |
+| Reporting a Post | Its author will not know who reported it, and neither will the Administrator. | Su autor no sabrá quién la denuncia, y la Administración tampoco. |
+| The reasons | Spam, Misleading or fraudulent, Offensive, Other | Spam, Engañosa o fraudulenta, Ofensiva, Otro |
+| Reported | Reported. The Administrator will look at it. | Denunciada. La Administración la revisará. |
+| From then on, instead of "More" | You already reported it | Ya la has denunciado |
+| Too many Reports | You have already reported 20 Posts in the last 24 hours, and that is the most you can. Try again later. | Ya has denunciado 20 publicaciones en las últimas 24 horas, y es el máximo. Prueba más tarde. |
+| A Post that the Administrator deleted, for its author | We deleted your Post “Win money from home”. Reason: misleading or fraudulent. | Hemos eliminado tu publicación «Gana dinero desde casa». Motivo: engañosa o fraudulenta. |
+| A blocked account, for whoever it is of | We blocked your account. Nobody else can see your Posts, and your Upvotes do not count. You cannot publish, edit Posts, upvote or report. Your Timeline is as it was, and you can still add Posts and delete yours. | Hemos bloqueado tu cuenta. Nadie más puede ver tus publicaciones, y tus votos no cuentan. No puedes publicar, editar publicaciones, votar ni denunciar. Tu Timeline sigue como estaba, y todavía puedes añadir publicaciones y eliminar las tuyas. |
+| A Post of a blocked account, for anyone else | This Post is not available | Esta publicación no está disponible |
+| The same, for its author | Only you can see it while your account is blocked. | Solo tú puedes verla mientras tu cuenta esté bloqueada. |
+| Publishing a copy of it, for anyone else | This is a copy of a Post that has not passed yet, so it cannot be published. | Es una copia de una publicación que todavía no ha pasado y no se puede publicar. |
+| My Posts, over them | Only you can see them while your account is blocked. | Solo tú puedes verlas mientras tu cuenta esté bloqueada. |
+| Publishing or editing while blocked | Your account is blocked, so you cannot publish or edit Posts. | Tu cuenta está bloqueada y no puedes publicar ni editar publicaciones. |
+| Upvoting while blocked | Your account is blocked, so you cannot upvote. | Tu cuenta está bloqueada y no puedes votar. |
+| Reporting while blocked | Your account is blocked, so you cannot report Posts. | Tu cuenta está bloqueada y no puedes denunciar publicaciones. |
+| The Administrator, once an account is blocked | Blocked. Its Posts are hidden and its Upvotes do not count. You can undo it below. | Bloqueada. Sus publicaciones están ocultas y sus votos no cuentan. Puedes deshacerlo más abajo. |
+| The same, once it is unblocked | Unblocked. Its Posts and its Upvotes are back. | Desbloqueada. Han vuelto sus publicaciones y sus votos. |
+| The Administrator, before an account that also has the mark | That account is also the Administrator, so it cannot be blocked. | Esa cuenta también es de la Administración y no se puede bloquear. |
+| The Administrator, with nothing to review | There is nothing to review. | No hay nada por revisar. |
+| The daily email to the Administrator | 2 reported Posts are waiting for you. | Hay 2 publicaciones denunciadas por revisar. |
+| The Administrator, before writing to an author | They will read it in My Posts. Write nothing that says who reported it. | Lo leerá en Mis publicaciones. No escribas nada que diga quién la denunció. |
+| The Administrator, leaving a Post as it is | Dismiss Report. Then: Dismissed. The Post stays as it is. | Desestimar denuncia. Después: Desestimada. La publicación se queda como está. |
+| The Administrator, about a Post that has changed | Its author has edited this Post since you opened the list, so nothing has been done. Look at it again. | Su autor ha editado esta publicación desde que abriste la lista, así que no se ha hecho nada. Vuelve a mirarla. |
+| A Post without a link | This Post has no link. | Esta publicación no tiene enlace. |
+| Adding a Post | This is your own copy. Change what you need: the Post stays as it is. | Es tu propia copia. Cambia lo que necesites: la publicación se queda como está. |
+| The same, with one that has that link | You already have one with this link. | Ya tienes una con este enlace. |
+| Added | Added to your Timeline. | Añadida a tu Timeline. |
+| Instead of "Add", once it is there | Already in your Timeline | Ya está en tu Timeline |
+| Where a copy came from | A Post in the Feed, Sat 6 Mar 2027 | Una publicación del Feed, sáb 6 mar 2027 |
+| The same, once that Post is gone | The Feed, Sat 6 Mar 2027. That Post no longer exists. | El Feed, sáb 6 mar 2027. Esa publicación ya no existe. |
 | Error | That didn't save. Your text is still here, try again. | No se ha guardado. Tu texto sigue aquí, prueba otra vez. |
 
 ## The landing
@@ -99,15 +151,21 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 
 | Moment | English | Spanish |
 |---|---|---|
+| The line of the brand | What's next, and how long you have. | Lo que viene, y cuánto te queda. |
 | What it is for | Scholarships, hackathons, internships, jobs: every date in one place. | Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio. |
 | Buttons | Get started, See the Feed, Sign in | Empezar, Ver el Feed, Entrar |
 | On the examples | An example, with invented dates. | Un ejemplo, con fechas inventadas. |
+| On the Galaxy, title | The same dates, in a Galaxy. | Las mismas fechas, en una Galaxia. |
+| On the Galaxy | Each one is a Star. The closer it is to the Black Hole, the less time is left. | Cada una es una Estrella. Cuanto más cerca está del Agujero negro, menos tiempo queda. |
+| The link that skips it | Skip the example Galaxy | Saltar la Galaxia de ejemplo |
+| Names in the examples | City hackathon, Robotics talk, Research grant, Lab internship, Junior backend job, Student conference, Online data course, Robotics master | Hackathon de la ciudad, Charla de robótica, Beca de investigación, Prácticas en un laboratorio, Oferta de backend junior, Congreso de estudiantes, Curso de datos en línea, Máster en robótica |
 | Your AI, title | Send your AI a screenshot. | Mándale una captura a tu IA. |
 | Your AI | Connect your assistant to Techie and send it a screenshot or a link. It reads the dates and adds the Opportunity to your Timeline. | Conecta tu asistente a Techie y pásale una captura o un enlace. Lee las fechas y añade la Oportunidad a tu Timeline. |
 | Your AI, limits | It can see, create and edit your Opportunities, but not delete or publish them. | Puede ver, crear y editar tus Oportunidades, pero no borrarlas ni publicarlas. |
 | Your AI, small | Works over MCP. | Funciona por MCP. |
 | Feed | Found something good? Publish it, so others hear about it in time. | ¿Has encontrado algo bueno? Publícalo y otros se enterarán a tiempo. |
 | On a Post, without an account | Techie shows you what's next, and how long you have. | Techie te enseña lo que viene y cuánto te queda. |
+| The image of a shared link, for a screen reader | What's next, and how long you have. The Galaxy of Techie: dates as Stars around a Black Hole. | Lo que viene, y cuánto te queda. La Galaxia de Techie: fechas como Estrellas alrededor de un Agujero negro. |
 | Empty Timeline, ways out | Look at the Feed, Connect your AI | Mirar el Feed, Conectar tu IA |
 | Settings | What Techie is, Go to your Timeline | Qué es Techie, Ir a tu Timeline |
 

@@ -1,4 +1,4 @@
-import { categories, descriptionLength, modes, titleLength, type Problem } from '@/rules/opportunity';
+import { categories, descriptionLength, linkLength, modes, placeLength, titleLength, type Problem } from '@/rules/opportunity';
 import type { Warning } from '@/rules/warnings';
 import { opportunityMentioned, type ToolProblem } from './results';
 
@@ -22,6 +22,13 @@ export function tooManyCreated(perDay: number, from: Date, now: Date): ToolProbl
     what_to_do: `Nothing was saved: AIs can add ${perDay} Opportunities a day to an account. Try again in ${wait}, and tell the person.`,
   };
 }
+
+/** The same for the one of someone else as for one that does not exist. */
+export const notFound: ToolProblem = {
+  code: 'not_found',
+  field: 'id',
+  what_to_do: 'Use find_opportunities to get the id of one that exists.',
+};
 
 /** What an AI calls a field of the rules. */
 export function fieldOf(field: Problem['field']): string {
@@ -48,7 +55,7 @@ const partOfDate: Partial<Record<Problem['code'], string>> = {
 const whatToDo: Record<Problem['code'], string> = {
   'title-missing': 'Send the title as the source writes it.',
   'title-too-long': `Shorten it to ${titleLength} characters at most.`,
-  'dates-missing': 'Send "application_window", "event" or both. If the source gives no date, ask the person.',
+  'dates-missing': 'It needs "application_window", "event" or both. If the source gives no date, ask the person.',
   'not-a-date': 'Send a day that exists, as 2027-03-15. If the source does not make it clear, ask the person.',
   'not-a-time': 'Send it from 00:00 to 23:59, as 09:05. If the source gives none, leave it out.',
   'not-a-time-zone': 'Send a name such as Europe/Madrid, not an offset, or Etc/GMT+12 for Anywhere on Earth. Without it, it is the zone of the person.',
@@ -56,9 +63,12 @@ const whatToDo: Record<Problem['code'], string> = {
   'closes-before-opening': 'It is before "opens". Read both dates again, or ask the person.',
   'start-missing': 'Send the day when the event starts. If the source does not give it, ask the person.',
   'ends-before-starting': 'It is before "starts". Read both dates again, or ask the person.',
+  'has-passed': 'It has passed, so it cannot be published in the Feed. Read its dates again, or ask the person.',
   'not-a-link': 'Send a whole address that begins with http:// or https://, or leave it out.',
+  'link-too-long': `Send the shortest address that works, of ${linkLength} characters at most, or leave it out.`,
   'not-a-category': `Send one of: ${categories.join(', ')}. If none fits, leave it out.`,
   'not-a-mode': `Send one of: ${modes.join(', ')}. If the source does not say it, leave it out.`,
+  'place-too-long': `Shorten it to ${placeLength} characters at most.`,
   'description-too-long': `Shorten it to ${descriptionLength} characters at most.`,
 };
 

@@ -1,0 +1,57 @@
+.rest,
+.outlined {
+  stroke: currentcolor;
+  stroke-width: var(--border-outline);
+}
+
+.rest,
+.solid {
+  fill: currentcolor;
+}
+
+.urgent {
+  color: var(--role-urgent);
+}
+
+.hollow {
+  fill: var(--role-bg);
+}
+
+/* It stands out from the ones behind it, with no box. */
+.speaks {
+  stroke: var(--role-bg);
+  stroke-width: 6px;
+  paint-order: stroke;
+}
+
+.halo path {
+  fill: var(--role-bg);
+  stroke: var(--role-bg);
+  stroke-width: 9px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tip {
+    transition: opacity var(--motion-quick) var(--motion-ease-out);
+  }
+
+  .grows {
+    animation: grow var(--motion-move) var(--motion-ease-out);
+  }
+
+  .appears {
+    animation: appear var(--motion-move) var(--motion-ease-out);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scale(var(--from));
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

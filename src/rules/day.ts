@@ -34,6 +34,11 @@ export function dayInWords(calendarDay: string, language: Language): string {
   return `${weekday} ${day} ${month} ${year}`;
 }
 
+/** A calendar day with its weekday, where the year is known: `Sat 6 Mar`, `sáb 6 mar`. */
+export function weekdayAndDay(calendarDay: string, language: Language): string {
+  return dayInWords(calendarDay, language).split(' ').slice(0, 3).join(' ');
+}
+
 /** A calendar day where the whole date is written nearby: `6 Mar`, `6 mar`. */
 export function shortDay(calendarDay: string, language: Language): string {
   const { day, month } = dateParts(language, new Date(`${calendarDay}T00:00:00Z`), { timeZone: 'UTC', day: 'numeric', month: 'short' });
@@ -71,6 +76,12 @@ export function weekdays(language: Language): { letter: string; name: string }[]
 export function monthOver(month: string, today: string, language: Language): string {
   const words = monthInWords(month, language);
   return month.slice(0, 4) === today.slice(0, 4) ? words.split(' ')[0]! : words;
+}
+
+/** The day something was done, such as publishing: `26 Dec`, or `26 Dec 2026` when it is not of the year of `today`. */
+export function dayOver(day: string, today: string, language: Language): string {
+  const [words, year] = [shortDay(day, language), day.slice(0, 4)];
+  return year === today.slice(0, 4) ? words : `${words} ${year}`;
 }
 
 function dateParts(language: string, moment: Date, options: Intl.DateTimeFormatOptions) {

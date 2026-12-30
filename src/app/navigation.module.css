@@ -11,6 +11,12 @@
   margin-left: auto;
 }
 
+.visitor {
+  flex: 1;
+  display: flex;
+  margin-left: var(--space-8);
+}
+
 .link {
   position: relative;
   display: grid;
@@ -44,9 +50,21 @@
   display: none;
 }
 
+/* Between a phone and a tablet there is just room for all of it. */
+@media (width <= 720px) {
+  .wide {
+    gap: var(--space-3);
+    margin-left: var(--space-4);
+  }
+}
+
 @media (width <= 640px) {
   .wide {
     display: none;
+  }
+
+  .visitor {
+    margin-left: var(--space-4);
   }
 
   .bar {
@@ -99,20 +117,29 @@
     transform: skewX(calc(-1 * atan2(var(--cut-large), 56px)));
   }
 
+  /* With five in the bar, "Añadir" needs all of its part in a narrow phone. */
+  @media (width <= 400px) {
+    .bar .main::before {
+      inset-inline: 0;
+    }
+  }
+
   .bar :focus-visible {
     outline-offset: -2px;
   }
 
   .bar .main:focus-visible {
-    outline-offset: 3px;
+    outline-offset: var(--border-focus-offset);
   }
 
   /* Nothing is left under the bar, neither at the end of the page nor when it gets the focus. */
-  :global(body):has(.bar) {
-    padding-bottom: calc(69px + env(safe-area-inset-bottom));
+  :global(html):has(.bar) {
+    --navigation-bar: calc(69px + env(safe-area-inset-bottom));
+
+    scroll-padding-bottom: calc(var(--navigation-bar) + var(--space-6));
   }
 
-  :global(html):has(.bar) {
-    scroll-padding-bottom: calc(69px + var(--space-6) + env(safe-area-inset-bottom));
+  :global(body):has(.bar) {
+    padding-bottom: var(--navigation-bar);
   }
 }

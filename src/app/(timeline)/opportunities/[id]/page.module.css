@@ -9,45 +9,9 @@
   font-stretch: calc(var(--font-stretch-black) * 1%);
   font-weight: var(--font-weight-black);
   letter-spacing: var(--font-tracking-display);
-  line-height: 1.12;
+  line-height: var(--font-leading-heading);
   overflow-wrap: anywhere;
   text-wrap: pretty;
-}
-
-.list {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.list > div {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
-  align-items: baseline;
-}
-
-.list dt {
-  font-weight: var(--font-weight-medium);
-}
-
-.date {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-body-s);
-}
-
-.urgent {
-  color: var(--role-urgent);
-}
-
-.fact {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  overflow-wrap: anywhere;
-}
-
-.fact svg {
-  flex: none;
-  align-self: center;
 }
 
 .description {
@@ -89,9 +53,4 @@
 .actions {
   display: flex;
   gap: var(--space-2);
-}
-
-.date .source {
-  display: block;
-  color: var(--role-text-muted);
 }

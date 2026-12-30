@@ -8,6 +8,7 @@ npm install
 npm run setup               # once: downloads Chromium
 npm run check               # contrast of every colour pair the brand uses
 npm run marks               # writes brand/assets/*.svg
+npm run previews            # writes brand/assets/og-*.png, the previews of shared links
 npm run render              # writes every piece to out/ (git-ignored)
 npm run render -- og post   # only some pieces
 npm run render -- --scale 2 # double-size copies
@@ -25,4 +26,4 @@ To use a Chromium you already have: `CHROMIUM_PATH=/path/to/chrome npm run rende
 - `galaxy/` holds the Galaxy in motion: `sky.js` turns it, pulls its Stars and makes them collide.
 - `ui/` holds the interface: `ui.css` (look), `icons.mjs`, `kit.mjs` (elements), `views.mjs` (views), `crowd.mjs` (many invented Opportunities, to see a full view). It is a design
   reference; the product reads the same tokens. `npm run ui` fails if anything is wider than its screen.
-- After changing a colour, run `check`, `marks` and `render`, in that order.
+- After changing a colour, run `check`, `marks`, `previews` and `render`, in that order.

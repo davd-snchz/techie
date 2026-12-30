@@ -1,7 +1,57 @@
 {
   "FirstPage": {
+    "line": "Lo que viene, <then>y cuánto te queda.</then>",
     "purpose": "Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio.",
-    "today": "Hoy, {day}"
+    "start": "Empezar",
+    "seeFeed": "Ver el Feed",
+    "toTimeline": "Ir a tu Timeline",
+    "example": "Un ejemplo, con fechas inventadas.",
+    "galaxy": {
+      "title": "Las mismas fechas, en una Galaxia.",
+      "stars": "Cada una es una Estrella. Cuanto más cerca está del Agujero negro, menos tiempo queda.",
+      "skip": "Saltar la Galaxia de ejemplo"
+    },
+    "feed": {
+      "title": "¿Has encontrado algo bueno?",
+      "publish": "Publícalo y otros se enterarán a tiempo."
+    },
+    "today": "Hoy, {day}",
+    "examples": {
+      "hackathon": {
+        "title": "Hackathon de la ciudad",
+        "place": "Valencia"
+      },
+      "talk": {
+        "title": "Charla de robótica",
+        "place": "Córdoba"
+      },
+      "grant": {
+        "title": "Beca de investigación",
+        "place": "Granada"
+      },
+      "internship": {
+        "title": "Prácticas en un laboratorio",
+        "place": "Málaga"
+      },
+      "job": {
+        "title": "Oferta de backend junior",
+        "place": "Sevilla"
+      },
+      "conference": {
+        "title": "Congreso de estudiantes",
+        "place": "Madrid"
+      },
+      "course": {
+        "title": "Curso de datos en línea"
+      },
+      "master": {
+        "title": "Máster en robótica",
+        "place": "Barcelona"
+      }
+    }
+  },
+  "Preview": {
+    "image": "Lo que viene, y cuánto te queda. La Galaxia de Techie: fechas como Estrellas alrededor de un Agujero negro."
   },
   "LanguageSwitch": {
     "label": "Idioma"
@@ -12,8 +62,10 @@
   "Navigation": {
     "label": "Principal",
     "timeline": "Timeline",
+    "galaxy": "Galaxia",
     "add": "Añadir",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "feed": "Feed"
   },
   "Timeline": {
     "show": "Mostrar",
@@ -25,6 +77,14 @@
     "none": {
       "pending": "No hay ninguna pendiente por delante.",
       "applied": "No hay ninguna solicitada por delante."
+    },
+    "howMany": "Cuántas",
+    "next": "{howMany} próximas",
+    "scale": "Escala",
+    "scales": {
+      "days": "Días",
+      "weeks": "Semanas",
+      "months": "Meses"
     },
     "week": "Esta semana",
     "last": "Sin prisa",
@@ -40,7 +100,49 @@
       "add": "Lo que había aquí ya pasó. Añade lo que venga ahora."
     },
     "add": "Añadir",
+    "today": "Hoy",
+    "spikes": "Oportunidades",
+    "further": "{howMany} más adelante",
+    "backToToday": "Volver a hoy",
+    "lookAtFeed": "Mirar el Feed",
     "connectAi": "Conectar tu IA"
+  },
+  "Galaxy": {
+    "period": "Cuánto tiempo cabe",
+    "periods": {
+      "week": "Semana",
+      "month": "Mes",
+      "year": "Año"
+    },
+    "closer": "Acercar",
+    "further": "Alejar",
+    "turn": {
+      "on": "Parar el giro",
+      "off": "Volver a girar"
+    },
+    "options": {
+      "open": "Opciones de la Galaxia",
+      "amount": "Cuántas",
+      "all": "Todas",
+      "next": "{howMany} próximas",
+      "minutes": "Minutos por vuelta",
+      "lines": "Líneas",
+      "with": "Con líneas",
+      "without": "Sin líneas"
+    },
+    "arms": {
+      "study": "Estudiar",
+      "work": "Trabajar",
+      "compete": "Competir",
+      "meet": "Conocer"
+    },
+    "distance": "{days, plural, =1 {mañana} =365 {1 año} other {# días}}",
+    "firstOnes": "Se muestran las {shown} primeras de {total}.",
+    "all": "Ver todas en la Timeline",
+    "stars": "Oportunidades",
+    "hole": "Agujero negro",
+    "passed": "{count, plural, =0 {Todavía no ha pasado nada} =1 {Ya pasó 1} other {Ya pasaron #}}",
+    "sinceVisit": "{count, plural, =1 {Ha pasado 1} other {Han pasado #}} desde tu última visita"
   },
   "SignIn": {
     "title": "Entrar",
@@ -122,6 +224,7 @@
     },
     "opportunities": "Tus Oportunidades",
     "discarded": "Ver las descartadas",
+    "posts": "Feed",
     "connectedAis": "IA conectadas",
     "aisConnected": "{count, plural, =0 {No hay ninguna IA conectada.} one {Hay una IA conectada.} other {Hay # IA conectadas.}}",
     "aisLink": "{count, plural, =0 {Conectar tu IA} other {Ver tus IA}}",
@@ -131,7 +234,8 @@
     "deviceDates": "Entraste el {signedIn}. Último uso: {lastUsed}.",
     "signOut": "Cerrar sesión",
     "signOutDevice": "Cerrar sesión en {device}",
-    "signOutOthers": "Cerrar las demás sesiones"
+    "signOutOthers": "Cerrar las demás sesiones",
+    "whatTechieIs": "Qué es Techie"
   },
   "WaysIn": {
     "change-email": "Cambia tu correo",
@@ -167,7 +271,7 @@
   "DeleteAccount": {
     "title": "¿Borrar tu cuenta?",
     "whose": "Es la cuenta de <strong>{publicName}</strong>, {email}.",
-    "what": "Borramos tu correo, tu nombre público, tus ajustes, todas tus Oportunidades, las conexiones de tus IA y tus sesiones en todos los dispositivos. Es inmediato y para siempre: nadie puede recuperarla.",
+    "what": "Borramos tu correo, tu nombre público, tus ajustes, todas tus Oportunidades, todas tus publicaciones del Feed, tus votos, las conexiones de tus IA y tus sesiones en todos los dispositivos. Es inmediato y para siempre: nadie puede recuperarla. Quien haya añadido una publicación tuya a su Timeline conserva su copia, sin tu nombre público.",
     "delete": "Borrar para siempre",
     "keep": "Conservar mi cuenta",
     "again": "Para borrarla tienes que haber entrado en los últimos 10 minutos. Vuelve a entrar y seguirás desde aquí.",
@@ -180,23 +284,27 @@
     "title": "Privacidad",
     "controller": "{name} es responsable del tratamiento de tus datos en Techie. Para cualquier cosa sobre ellos, escribe a <email></email>.",
     "kept": "Qué guardamos",
-    "account": "Tu correo, para enviarte códigos, avisarte si cambia y escribirte antes de borrar una cuenta que nadie usa. Tu nombre público y cuándo usaste Techie por última vez.",
+    "account": "Tu correo, para enviarte códigos, avisarte si cambia y escribirte antes de borrar una cuenta que nadie usa. Tu nombre público, cuándo usaste Techie por última vez y cuándo viste la Galaxia por última vez. Si la Administración bloquea tu cuenta, desde cuándo, y cuándo cerraste el aviso.",
     "google": "Si entras con Google, el número que identifica tu cuenta de Google. No pedimos tu nombre ni tu foto. Google sabe que entras en Techie.",
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
-    "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas, tú o tu IA. Si una la añade una IA, también su nombre y cuándo, aunque luego la desconectes.",
+    "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas, tú o tu IA. Si una IA añade o cambia una, también su nombre y cuándo, aunque luego la desconectes. Si añades una desde el Feed, también de qué publicación y cuándo. Si esa publicación se elimina, solo que vino del Feed y cuándo. Un duplicado también conserva que sus palabras vinieron de ahí.",
+    "posts": "Lo que publicas en el Feed: una copia de la Oportunidad, tal como la publicaste o editaste, y cuándo lo hiciste. Si eliminas una publicación, durante uno o dos días aún guardamos cuándo la publicaste, y nada más, para limitar cuántas se publican.",
+    "upvotes": "Las publicaciones que votas, hasta que quitas el voto o se eliminan.",
+    "reports": "Las publicaciones que denuncias: cuál, el motivo, lo que escribes sobre ella y cuándo. Lo guardamos con tu cuenta para que cada persona denuncie una publicación una sola vez, mientras la publicación exista y durante uno o dos días después de que se elimine, para limitar cuántas se denuncian. La Administración ve el motivo y lo que escribes, pero no que fuiste tú. A quien la publicó no le decimos nada.",
+    "notices": "Si la Administración elimina una de tus publicaciones, su título y el motivo, hasta que cierres el aviso en Mis publicaciones. Si alguien solo la ha denunciado, no te lo decimos, y tampoco está en tu descarga.",
     "sessions": "Cada sesión que no has cerrado: cuándo empezó, cuándo la usaste por última vez, su navegador y su dirección IP.",
     "connectedAis": "Cada IA que conectas: su nombre, cuándo la conectaste y cuándo usó Techie por última vez. Durante una hora, la dirección IP desde la que un programa pide conectarse, para limitar cuántos lo hacen.",
     "codes": "Durante uno o dos días, cada código que pides, con tu correo y tu dirección IP. Van cifrados de forma que nadie puede leerlos, y solo sirven para comprobar el código y limitar cuántos se envían.",
     "seen": "Quién puede verlo",
-    "onlyYou": "Nadie más que use Techie puede ver nada de esto. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas dos hacen que Techie funcione:",
+    "whoSees": "Tus publicaciones puede verlas cualquiera, con cuenta o sin ella: lo que dicen, tu nombre público y cuándo las publicaste y las editaste por última vez. Nunca tu correo, ni qué más hay en tu Timeline o qué hiciste con ello. De tus votos solo se ve cuántos tiene cada publicación, nunca que uno es tuyo, ni siquiera quien la publicó. Nadie más que use Techie puede ver el resto, salvo lo que escribes en una denuncia, que la Administración lee sin tu nombre. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas dos hacen que Techie funcione:",
     "cloudflare": "Lleva lo que viaja entre tu navegador y Techie.",
     "resend": "Envía nuestros correos, así que ve tu dirección y lo que dicen.",
     "yourAi": "Si conectas una IA, ve tus Oportunidades y tu zona horaria, y también la empresa que hay detrás. No le decimos tu nombre ni tu correo.",
     "cookies": "Cookies",
-    "onlyNeeded": "Solo las que Techie necesita: para mantener tu sesión abierta, enviarte códigos y recordar tu idioma. Ninguna es para anuncios ni para seguirte.",
+    "onlyNeeded": "Solo las que Techie necesita: para mantener tu sesión abierta, enviarte códigos, dar el voto que habías pulsado antes de entrar y recordar tu idioma y cómo te gusta ver la Timeline y la Galaxia. Ninguna es para anuncios ni para seguirte.",
     "leaving": "Cómo llevártelo o borrarlo",
     "inSettings": "En <settings>Ajustes</settings> puedes cambiarlo, descargarlo y borrar tu cuenta. La descarga es un archivo JSON con todo, menos las claves que mantienen tu sesión abierta y tus IA conectadas.",
-    "deleting": "Borrar la cuenta es inmediato y para siempre.",
+    "deleting": "Borrar la cuenta es inmediato y para siempre. Quien haya añadido una publicación tuya a su Timeline conserva su copia, sin tu nombre público.",
     "unused": "También se borra la cuenta que nadie usa durante 24 meses. Te escribimos al menos 30 días antes, y basta con entrar una vez para conservarla."
   },
   "Connect": {
@@ -333,6 +441,10 @@
     "mode": "Modalidad",
     "place": "Lugar",
     "addedBy": "La añadió",
+    "addedFrom": "Añadida desde",
+    "fromFeed": "<post>Una publicación</post> del Feed, {day}",
+    "goneFromFeed": "El Feed, {day}. Esa publicación ya no existe.",
+    "editedBy": "La editó",
     "ai": "{name}, {day}",
     "unnamedAi": "Una IA sin nombre, {day}",
     "categories": {
@@ -358,10 +470,11 @@
     "more": "Más",
     "duplicate": "Duplicar",
     "delete": "Eliminar",
-    "deleteThis": "¿Eliminar «{title}»?",
-    "permanent": "Es definitivo y no se puede deshacer.",
-    "cancel": "Cancelar",
-    "notDeleted": "No se ha eliminado. Prueba otra vez."
+    "postStays": "Su publicación sigue en el Feed.",
+    "passedPostStays": "Su publicación no se elimina: está en Mis publicaciones.",
+    "publish": "Publicar en el Feed",
+    "seeYourPost": "Ver tu publicación",
+    "seeThePost": "Ver la publicación"
   },
   "Status": {
     "label": "Estado",
@@ -420,9 +533,12 @@
       "closes-before-opening": "Cierra antes de abrir. Revisa las dos fechas.",
       "start-missing": "Falta el día en que empieza.",
       "ends-before-starting": "Termina antes de empezar. Revisa las dos fechas.",
+      "has-passed": "Lo que ya pasó no se puede publicar.",
       "not-a-link": "El enlace tiene que ser una dirección web completa, como https://ejemplo.com.",
+      "link-too-long": "El enlace puede tener hasta 2000 caracteres.",
       "not-a-category": "Elige una Categoría de la lista.",
       "not-a-mode": "Elige una modalidad de la lista.",
+      "place-too-long": "El lugar puede tener hasta 200 caracteres.",
       "description-too-long": "La descripción puede tener hasta 2000 caracteres."
     },
     "warnings": {
@@ -434,8 +550,15 @@
       "moveIt": "Pasarla a {year}",
       "moveBoth": "{years, plural, =1 {Pasar las dos fechas al año siguiente} other {Pasar las dos fechas # años más tarde}}",
       "see": "Verla",
-      "seeApart": "Verla, en otra pestaña"
-    }
+      "seeApart": "Verla, en otra pestaña",
+      "same-post": "Ya hay una publicación con este enlace.",
+      "seeLink": "Ir al enlace",
+      "same-link-above": "Ya tienes una con este enlace.",
+      "seePostApart": "Ver «{title}», en otra pestaña"
+    },
+    "publish": "Publicar",
+    "tooManyPosts": "Ya has publicado {atMost, plural, one {# vez} other {# veces}} en las últimas 24 horas, y es el máximo. Tu texto sigue aquí, prueba más tarde.",
+    "blocked": "Tu cuenta está bloqueada y no puedes publicar ni editar publicaciones."
   },
   "Calendar": {
     "label": "Calendario",
@@ -485,5 +608,168 @@
   "AlmostOutEmail": {
     "subject": "Techie ha enviado el {percentage} % de los correos del día",
     "text": "En las últimas 24 horas Techie ha enviado el {percentage} % de los correos que acepta su servidor.\n\nLos que quedan son para quien ya ha entrado antes desde ese navegador, o abre el enlace de un correo con un código. Quien no tenga cuenta podrá crearla mañana.\n\nSi esto no es normal, puede que un bot esté pidiendo códigos.\n"
+  },
+  "Feed": {
+    "title": "Feed",
+    "publish": "Publicar",
+    "published": "Publicado en el Feed.",
+    "nothing": "Todavía no hay nada publicado",
+    "foundSomething": "¿Has encontrado algo bueno? Publícalo y otros se enterarán a tiempo.",
+    "search": "Buscar",
+    "searchIn": "Título, descripción o lugar",
+    "any": "Todas",
+    "searched": "La lista ha cambiado.",
+    "nothingMatches": "Nada coincide",
+    "tryOthers": "Prueba con otras palabras o con menos filtros.",
+    "clear": "Quitar búsqueda y filtros",
+    "more": "Ver más",
+    "notLoaded": "No se ha cargado. Prueba otra vez.",
+    "noLink": "Sin enlace",
+    "yours": "Tu publicación",
+    "website": "Abrir web",
+    "readAll": "Leer entera",
+    "order": "Orden",
+    "orders": {
+      "newest": "Recientes",
+      "most-voted": "Más votadas"
+    }
+  },
+  "Post": {
+    "whatTechieIs": "Techie te enseña lo que viene y cuánto te queda.",
+    "back": "Feed",
+    "passed": "Esta publicación ya pasó. Ya no está en el Feed.",
+    "outside": "Se abre fuera de Techie.",
+    "noLink": "Esta publicación no tiene enlace.",
+    "gone": "Esta publicación no existe",
+    "whyGone": "Se eliminó, o el enlace no está completo.",
+    "seeFeed": "Ver el Feed",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "editTitle": "Editar tu publicación",
+    "editedOn": "editada el {day}",
+    "comesBack": "Corrige su fecha y volverá.",
+    "onlyThePost": "Lo que cambies aquí solo cambia la publicación. Cualquiera verá que la has editado, y cuándo.",
+    "timelineStays": "Lo que tienes en tu Timeline se queda.",
+    "hidden": "Esta publicación no está disponible",
+    "onlyYou": "Solo tú puedes verla mientras tu cuenta esté bloqueada."
+  },
+  "Upvote": {
+    "upvote": "Votar",
+    "upvotes": "{upvotes, plural, one {voto} other {votos}}",
+    "refused": {
+      "passed": "Esta publicación ya pasó. Ya no se puede votar.",
+      "gone": "Esta publicación ya no existe.",
+      "not-saved": "No se ha guardado. Prueba otra vez.",
+      "hidden": "Esta publicación no está disponible.",
+      "blocked": "Tu cuenta está bloqueada y no puedes votar."
+    }
+  },
+  "Publish": {
+    "choose": "¿Qué quieres publicar?",
+    "chooseThis": "Elegir",
+    "writeOne": "Crear una nueva",
+    "savedToo": "Si creas una nueva, también se guarda en tu Timeline.",
+    "title": "Publicar en el Feed",
+    "public": "Podrá verla cualquiera, con tu nombre público, {name}. Lo que cambies aquí solo cambia la publicación.",
+    "publicAndSaved": "Podrá verla cualquiera, con tu nombre público, {name}. También se guarda en tu Timeline.",
+    "passed": "Esta Oportunidad ya pasó y no se puede publicar.",
+    "copy": "Es una copia de una publicación que todavía no ha pasado y no se puede publicar."
+  },
+  "MyPosts": {
+    "title": "Mis publicaciones",
+    "feed": "Feed",
+    "none": "Todavía no has publicado nada.",
+    "publish": "Publicar",
+    "ahead": "En el Feed",
+    "passed": "Ya pasaron",
+    "comeBack": "Ya no están en el Feed. Corrige la fecha de una y volverá.",
+    "edit": "Editar",
+    "upvotes": "{upvotes, plural, one {# voto} other {# votos}}",
+    "blocked": "Tu cuenta está bloqueada y no puedes publicar.",
+    "hidden": "Ocultas",
+    "onlyYou": "Solo tú puedes verlas mientras tu cuenta esté bloqueada."
+  },
+  "DeleteQuestion": {
+    "deleteThis": "¿Eliminar «{title}»?",
+    "permanent": "Es definitivo y no se puede deshacer.",
+    "delete": "Eliminar",
+    "cancel": "Cancelar",
+    "notDeleted": "No se ha eliminado. Prueba otra vez."
+  },
+  "AddPost": {
+    "title": "Añadir a tu Timeline",
+    "yourCopy": "Es tu propia copia. Cambia lo que necesites: la publicación se queda como está.",
+    "add": "Añadir",
+    "already": "Ya está en tu Timeline",
+    "added": "Añadida a tu Timeline."
+  },
+  "Report": {
+    "more": "Más",
+    "report": "Denunciar",
+    "already": "Ya la has denunciado",
+    "reported": "Denunciada. La Administración la revisará.",
+    "title": "Denunciar publicación",
+    "anonymous": "Su autor no sabrá quién la denuncia, y la Administración tampoco.",
+    "why": "¿Qué tiene de malo?",
+    "reasons": {
+      "spam": "Spam",
+      "misleading": "Engañosa o fraudulenta",
+      "offensive": "Ofensiva",
+      "other": "Otro"
+    },
+    "anythingElse": "¿Algo más? (opcional)",
+    "cancel": "Cancelar",
+    "problems": {
+      "reason-missing": "Elige un motivo.",
+      "words-missing": "Escribe cuál es el motivo.",
+      "words-too-long": "Puede tener hasta {most} caracteres."
+    },
+    "tooMany": "Ya has denunciado {atMost} publicaciones en las últimas 24 horas, y es el máximo. Prueba más tarde.",
+    "notSent": "No se ha enviado. Tu texto sigue aquí, prueba otra vez.",
+    "blocked": "Tu cuenta está bloqueada y no puedes denunciar publicaciones."
+  },
+  "Notices": {
+    "deleted": {
+      "spam": "Hemos eliminado tu publicación «{title}». Motivo: spam.",
+      "misleading": "Hemos eliminado tu publicación «{title}». Motivo: engañosa o fraudulenta.",
+      "offensive": "Hemos eliminado tu publicación «{title}». Motivo: ofensiva.",
+      "other": "Hemos eliminado tu publicación «{title}». El motivo:"
+    },
+    "understood": "Entendido",
+    "blocked": "Hemos bloqueado tu cuenta.",
+    "whatItMeans": "Nadie más puede ver tus publicaciones, y tus votos no cuentan. No puedes publicar, editar publicaciones, votar ni denunciar. Tu Timeline sigue como estaba, y todavía puedes añadir publicaciones y eliminar las tuyas."
+  },
+  "Reports": {
+    "title": "Denuncias",
+    "toReview": "{count, plural, =0 {Nada por revisar.} other {# por revisar}}",
+    "see": "Ver las denuncias",
+    "none": "No hay nada por revisar.",
+    "ofReason": "{reason} · {count, plural, one {# denuncia} other {# denuncias}}",
+    "beforeEdit": "Antes de su última edición",
+    "whatItSays": "Qué dice",
+    "delete": "Eliminar publicación",
+    "dismiss": "{count, plural, one {Desestimar denuncia} other {Desestimar denuncias}}",
+    "reason": "Motivo",
+    "tellAuthor": "Qué quieres decirle a su autor (opcional)",
+    "tellAuthorWhy": "Qué quieres decirle a su autor",
+    "authorReads": "Lo leerá en Mis publicaciones. No escribas nada que diga quién la denunció.",
+    "summaryEmail": {
+      "subject": "{waiting, plural, one {# publicación denunciada} other {# publicaciones denunciadas}} por revisar en Techie",
+      "text": "Hay {waiting, plural, one {# publicación denunciada} other {# publicaciones denunciadas}} por revisar. Puedes hacerlo aquí:\n{link}\n\nMientras quede alguna, Techie te escribe como mucho una vez al día.\n"
+    },
+    "answers": {
+      "deleted": "Eliminada. Su autor verá el motivo en Mis publicaciones.",
+      "dismissed": "Desestimada. La publicación se queda como está.",
+      "changed": "Su autor ha editado esta publicación desde que abriste la lista, así que no se ha hecho nada. Vuelve a mirarla.",
+      "gone": "Esa publicación ya no existe, así que no quedaba nada por hacer.",
+      "blocked": "Bloqueada. Sus publicaciones están ocultas y sus votos no cuentan. Puedes deshacerlo más abajo.",
+      "unblocked": "Desbloqueada. Han vuelto sus publicaciones y sus votos.",
+      "administrator": "Esa cuenta también es de la Administración y no se puede bloquear.",
+      "accountGone": "Esa cuenta ya no existe, así que no quedaba nada por hacer."
+    },
+    "block": "Bloquear cuenta",
+    "unblock": "Desbloquear",
+    "blockedAccounts": "Cuentas bloqueadas",
+    "blockedOn": "Bloqueada el {day} · {count, plural, =0 {sin publicaciones} one {# publicación oculta} other {# publicaciones ocultas}}"
   }
 }

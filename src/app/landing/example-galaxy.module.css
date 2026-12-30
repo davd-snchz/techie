@@ -1,0 +1,80 @@
+/* From one side of the screen to the other, as the Galaxy is in its own view. */
+.galaxy {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: calc(-1 * var(--space-6));
+}
+
+.skip {
+  position: absolute;
+  z-index: 1;
+  inset: var(--space-2) auto auto var(--space-2);
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  background: var(--role-bg);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-body-s);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Only the keyboard finds it, and it takes no place. */
+.skip:not(:focus) {
+  clip-path: inset(50%);
+}
+
+/* It only says from where the keyboard goes on. */
+.after {
+  outline: none;
+}
+
+/* Without scripts nothing can be drawn, so the page does not speak of it. */
+@media (scripting: none) {
+  .galaxy {
+    display: none;
+  }
+}
+
+.words {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-6) var(--space-4);
+}
+
+.words h2 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-heading);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-display);
+  line-height: var(--font-leading-heading);
+  text-wrap: balance;
+}
+
+.words p {
+  text-wrap: pretty;
+}
+
+.words .note {
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+}
+
+/* Its size is known before it is drawn, and does not change when a phone hides the address, so nothing on the page moves. */
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+  height: 80svh;
+  min-height: 440px;
+}
+
+@media (width <= 640px) {
+  .words {
+    padding-block: var(--space-6) var(--space-3);
+  }
+}
