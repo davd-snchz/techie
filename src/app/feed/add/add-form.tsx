@@ -16,8 +16,6 @@ export function AddForm({ post, doneAt, ...form }: Props) {
     if (Array.isArray(added)) return added;
     // If it was not added its page says why: it has passed, it no longer exists or the person already had it.
     router.push(added === 'added' ? doneAt : `/feed/${post.id}`, { scroll: false });
-    // The Timeline has one more, wherever it is seen next.
-    router.refresh();
     return [];
   }
 

@@ -72,7 +72,9 @@ function leadOn(published: Published): Refused {
 export async function addFromFeed(id: string, form: FormData): Promise<Problem[] | 'added' | 'not-added'> {
   const added = await addPost(appDatabase(), await personOrSignIn(), id, draftIn(form), now());
   if (added.is === 'wrong') return added.problems;
-  return added.is === 'added' ? 'added' : 'not-added';
+  if (added.is !== 'added') return 'not-added';
+  revalidatePath('/', 'layout');
+  return 'added';
 }
 
 /** Saves what the form of a Post says and goes to it, or says what prevents it. */
