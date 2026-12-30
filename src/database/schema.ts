@@ -25,6 +25,8 @@ export const user = pgTable(
     declinedTimeZones: text('declined_time_zones').array().notNull().default([]),
     /** The last time that the person used Techie, give or take an hour: see `noteUse`. */
     lastUsedAt: moment('last_used_at').notNull().defaultNow(),
+    /** Until when the person has seen the Galaxy, on any device: what passes later falls into the Black Hole. */
+    lastGalaxyVisitAt: moment('last_galaxy_visit_at'),
     /** When the email left that says the account is going to be deleted, if nobody has used it since. */
     warnedAt: moment('warned_at'),
     /** The day of `runningDays` when it left. */
