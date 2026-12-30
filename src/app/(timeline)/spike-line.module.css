@@ -98,7 +98,7 @@
   inset: 0;
   z-index: -1;
   background: var(--role-text);
-  transform: skewX(-20deg);
+  transform: skewX(calc(-1 * atan2(var(--cut-today), 1lh)));
 }
 
 .today span {

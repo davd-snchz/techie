@@ -17,7 +17,7 @@
   font-stretch: calc(var(--font-stretch-black) * 1%);
   font-weight: var(--font-weight-black);
   letter-spacing: var(--font-tracking-display);
-  line-height: 1.12;
+  line-height: var(--font-leading-heading);
   text-wrap: balance;
 }
 
