@@ -133,6 +133,7 @@ is feminine in Spanish: "la Timeline".
 | The Administrator, with nothing to review | There is nothing to review. | No hay nada por revisar. |
 | The daily email to the Administrator | 2 reported Posts are waiting for you. | Hay 2 publicaciones denunciadas por revisar. |
 | The Administrator, before writing to an author | They will read it in My Posts. Write nothing that says who reported it. | Lo leerá en Mis publicaciones. No escribas nada que diga quién la denunció. |
+| The Administrator, leaving a Post as it is | Dismiss Report. Then: Dismissed. The Post stays as it is. | Desestimar denuncia. Después: Desestimada. La publicación se queda como está. |
 | The Administrator, about a Post that has changed | Its author has edited this Post since you opened the list, so nothing has been done. Look at it again. | Su autor ha editado esta publicación desde que abriste la lista, así que no se ha hecho nada. Vuelve a mirarla. |
 | A Post without a link | This Post has no link. | Esta publicación no tiene enlace. |
 | Adding a Post | This is your own copy. Change what you need: the Post stays as it is. | Es tu propia copia. Cambia lo que necesites: la publicación se queda como está. |

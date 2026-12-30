@@ -754,7 +754,7 @@
     "beforeEdit": "Antes de su última edición",
     "whatItSays": "Qué dice",
     "delete": "Eliminar publicación",
-    "dismiss": "{count, plural, one {Descartar denuncia} other {Descartar denuncias}}",
+    "dismiss": "{count, plural, one {Desestimar denuncia} other {Desestimar denuncias}}",
     "reason": "Motivo",
     "tellAuthor": "Qué quieres decirle a su autor (opcional)",
     "tellAuthorWhy": "Qué quieres decirle a su autor",
@@ -765,7 +765,7 @@
     },
     "answers": {
       "deleted": "Eliminada. Su autor verá el motivo en Mis publicaciones.",
-      "dismissed": "Hecho. La publicación se queda como está.",
+      "dismissed": "Desestimada. La publicación se queda como está.",
       "changed": "Su autor ha editado esta publicación desde que abriste la lista, así que no se ha hecho nada. Vuelve a mirarla.",
       "gone": "Esa publicación ya no existe, así que no quedaba nada por hacer.",
       "blocked": "Bloqueada. Sus publicaciones están ocultas y sus votos no cuentan. Puedes deshacerlo más abajo.",
