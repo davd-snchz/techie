@@ -108,3 +108,11 @@ export type ToolProblem = {
 
 export const result = (content: object) => ({ content: [{ type: 'text' as const, text: JSON.stringify(content) }] });
 export const failure = (...errors: ToolProblem[]) => ({ ...result({ errors }), isError: true });
+
+/** Not in `errors`, which says that nothing was saved: here nobody knows. */
+export const unexpected = () => ({
+  ...result({
+    failed: 'Something failed inside Techie, and it is not known whether anything was saved. Tell the person, and look with find_opportunities before trying again.',
+  }),
+  isError: true,
+});

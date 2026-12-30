@@ -49,10 +49,10 @@ export function AiPart({ now }: { now: string }) {
             <div className={styles.branch}>
               <BranchShape branch={{ date: next, isNext: true, begun: false, lasts: false }} applied={false} />
               <div>
-                <p className={styles.left}>
+                <p className={shared.lead}>
                   <TimeLeftInWords date={next} />
                 </p>{' '}
-                <p>{opportunity.title}</p> <p className={styles.date}>{day}</p>
+                <p>{opportunity.title}</p> <p className={shared.date}>{day}</p>
               </div>
             </div>
           </li>

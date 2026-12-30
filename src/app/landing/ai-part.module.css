@@ -90,20 +90,6 @@
   padding-block: var(--space-2);
 }
 
-.left {
-  font-family: var(--font-family-display);
-  font-size: var(--font-size-row);
-  font-stretch: calc(var(--font-stretch-bold) * 1%);
-  font-weight: var(--font-weight-bold);
-  line-height: 1.25;
-}
-
-.date {
-  color: var(--role-text-muted);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-meta);
-}
-
 /* A phone, and a tablet with the words beside it. */
 @container (width <= 480px) {
   .steps li {

@@ -20,7 +20,7 @@ It downloads the version, makes a backup if it brings a migration, applies its m
 
 - A version may ask for something new in `.env`. If it is missing, Compose says its name and nothing changes: write it as [`.env.example`](.env.example) says, and deploy again.
 - Every migration must work with the version before it. Actions checks it against the version just before, so do not skip a version that carries a migration.
-- Without [backups](#the-backups), it says so at the end and migrates with no copy. Without [alerts](#the-alerts), or if the [logs](#the-logs) are kept for too long, it says so too.
+- Without [backups](#the-backups), it says so at the end and migrates with no copy. Without [alerts](#the-alerts), or if the [logs](#the-logs) are kept for more than 14 days, it says so too.
 - To go back by hand, deploy the earlier commit without changing this folder, whose `deploy` knows which versions have `jobs`. The migrations are not undone.
 
 ## Install it on a new computer
@@ -97,6 +97,15 @@ Optional, but without them losing the computer loses everything. Each hour that 
    ```
 
    The name of the bucket must be one that nobody in Backblaze has. The last command writes the `keyID` and the `applicationKey`.
+
+   The rule is what deletes for good, 4 days later, what the copies no longer need. **Without it Backblaze keeps for ever what people delete.** With a bucket that already existed, such as one made on the website, see whether it has it, and give it if not. This replaces the rules that it had:
+
+   ```sh
+   b2 bucket get <bucket>    # "lifecycleRules" must have "daysFromHidingToDeleting": 4 and "fileNamePrefix": ""
+   b2 bucket update --lifecycle-rule '{"daysFromHidingToDeleting": 4, "daysFromUploadingToHiding": null, "fileNamePrefix": ""}' <bucket> allPrivate
+   ```
+
+   The second needs the master key, and each rehearsal looks at the rule again.
 4. Create the password of the copies: `openssl rand -hex 32`. **Keep it in the password manager, with the value of `BACKUP_REPOSITORY`.** Without the password nobody can read the copies, not even Backblaze.
 5. In `.env`, write `BACKUP_REPOSITORY=s3:https://<endpoint>/<bucket>`, with the endpoint that the website shows in the bucket, `BACKUP_KEY_ID`, `BACKUP_KEY` and `BACKUP_PASSWORD`, and add `backup` to `COMPOSE_PROFILES`.
 6. Prepare the bucket, only this once: `docker compose run --rm backup setup`.
@@ -113,7 +122,7 @@ Optional, but without them nobody says that Techie has stopped. `alerts` tells [
 | `backup` | A backup fails, or 3 days go by without one, also if the computer is off |
 | `rehearsal` | The last good rehearsal is more than three months old, or there is none |
 | `disk` | Less than 10 GB are left. `DISK_FREE_GB` changes it |
-| `errors` | A page, an email or a daily job fails. Once, and again only after a whole day without errors |
+| `errors` | A page, an email, a daily job or what an AI asks for fails. Once, and again only after a whole day without errors |
 | `security` | What is on `main` or what runs has a known flaw with a correction, or no scan is made in 8 days |
 
 It writes once when something starts to go wrong, and once when it is well again. While it goes on it says nothing more, unless you ask for reminders in **Account Settings**, **Email Reports**. What leaves this computer are the sentences written in [`alerts.sh`](alerts/alerts.sh), and nothing of Techie or of its errors.
@@ -152,7 +161,7 @@ The logs stay 14 days, also those of what no longer exists, such as each `migrat
 docker compose exec alerts alerts try
 ```
 
-It sets off the 6 at once, waits for you to see the emails, and then says that all is well. In less than an hour each one says again how things really are, except `security`, which waits for the next scan. To set one off for real:
+It sets off the 6 at once, waits for you to see the emails, and then says that all is well. In less than an hour each one says again how things really are, except `security`, which waits for the next scan: if it was already on, run the scan after the test. To set one off for real:
 
 | Check | How |
 |---|---|
@@ -166,7 +175,7 @@ It sets off the 6 at once, waits for you to see the emails, and then says that a
 
 | Command | What it does |
 |---|---|
-| `docker compose run --rm backup rehearse` | Reads all the copies, restores the last one into a temporary database that is deleted afterwards, and says whether it worked. It does not touch the real one |
+| `docker compose run --rm backup rehearse` | Reads all the copies, restores the last one into a temporary database that is deleted afterwards, and says whether it worked. It does not touch the real one. It also fails if the copy has no accounts, or if the bucket does not have its rule |
 | `docker compose run --rm backup list` | Which copies there are |
 | `docker compose run --rm backup now` | Makes one now, which the hourly ones do not replace |
 | `docker compose logs backup` | When each copy was made, and why one failed |
@@ -174,10 +183,11 @@ It sets off the 6 at once, waits for you to see the emails, and then says that a
 Rehearse before launching, every three months, and before moving to another computer.
 
 - **What is kept**: the last copy of each of 24 hours, 7 days and 4 weeks, and the ones made by `now` or before a migration. None for more than 22 days. Backblaze keeps for 4 more days what is deleted there.
+- **After a long time off**, the copies of before are not deleted by their age until there are new ones of three different days, in case the computer comes back damaged. Until then those of the line above stay however old they are, and what people had deleted stays in them.
 - **What people delete**, or their whole account, is therefore gone from the copies in about 4 weeks, as the privacy page says. While the computer is off nothing is deleted from them, so it takes longer. If you change these times, change the page.
 - **If a copy fails**, it is tried again every 10 minutes. After more than two hours without a good one, `docker compose ps` says that `backup` is `unhealthy`.
 - **After changing `.env` or `compose.override.yaml`**, deploy: the copies have them as they were in the last deploy.
-- **To stop having backups**, take the four values and `backup` out of `.env`, and deploy. The bucket is deleted by hand.
+- **To stop having backups**, `docker compose stop backup`, and first delete the bucket on the website, with all its files. Then take the four values and `backup` out of `.env`, and deploy. The other way round, the privacy page would no longer name Backblaze while it still has the data of people, and nothing would delete it.
 
 ### The Administrator
 
@@ -202,8 +212,8 @@ Once a day `jobs` writes to the email of each account with the mark, in its lang
 | Ordinary versions | Once a month |
 
 - **Flaws in what npm brings** arrive at once: GitHub writes, and Dependabot opens a pull request with the correction.
-- **Flaws in the images** come from the scan of each Monday, `.github/workflows/images.yml`, which looks at what is on `main` and at what is running, as `/health` says. It counts only what already has a correction: high and critical in the image of Techie, and only critical in the others, which nobody reaches from outside. Its result is in **Actions**, and `scripts/scan-images.sh <image>` does the same here.
-- **To correct one in an image**: merge the pull request of Dependabot, if there is one. If it is in something of Alpine, **Re-run all jobs** in the last run of Checks on `main` makes the image again with what Alpine has corrected. Then deploy.
+- **Flaws in the images** come from the scan of each Monday, `.github/workflows/images.yml`, which looks at what is on `main` and at what is running, as `/health` says. If Techie does not answer, the alert stays as it was. It counts only what already has a correction: high and critical in the image of Techie, and only critical in the others, which nobody reaches from outside. **Actions** is public, so there it only says how many flaws each image has. To see which ones, here, from the root of the repo: `docker pull ghcr.io/davd-snchz/techie:<commit>`, and `scripts/scan-images.sh ghcr.io/davd-snchz/techie:<commit>`.
+- **To correct one in an image**: merge the pull request of Dependabot, if there is one. If it is in something of Alpine, **Re-run all jobs** in the last run of Checks on `main` makes the image again with what Alpine has corrected. Then deploy, at once: the new image has the same name, so the next scan looks at it and says that all is well, also if the old one is still running.
 - **One that does not reach Techie** goes in `.github/trivy/ignore.yaml`, with why and until when. Otherwise it hides the next one, because the alert is already on.
 - **Ordinary versions** come from Dependabot on the first day of each month: npm, the actions, and all the images together, those of the Compose files included. After merging, deploy: `backup` and `alerts` are built here, from this folder, so `git pull` first.
 - **Another major version of Postgres or of Node** is changed by hand. Postgres needs its data moved.
@@ -228,7 +238,11 @@ It needs the value of `BACKUP_REPOSITORY`, the password of the copies, and a key
 1. **If the old one was stolen**, first delete its key in Backblaze, under **Application Keys**, and create another. Do the same with everything else its `.env` had: the key of Resend, the token of the tunnel, the client of Google and the ping key of the alerts, which is also a secret of the repo. **If it still works**, stop Techie there: two at once would both be Techie.
 2. Do the steps 1, 2 and 4 of [Install it on a new computer](#install-it-on-a-new-computer), and enter `production/`. Do not write any `.env`.
 3. `./recover`. It asks for the four values, and brings back `.env`, `compose.override.yaml` and the database.
-4. If the old one was stolen, write the new values in `.env`, with another `AUTH_SECRET`, which closes every session.
+4. If the old one was stolen, write the new values in `.env`, with another `AUTH_SECRET`, which closes every session. The keys that sign the access of the AIs are encrypted with the old one, so delete them, or no AI could go on. Techie makes others by itself:
+
+   ```sh
+   docker compose exec db psql -U techie -d techie -c 'delete from jwks'
+   ```
 5. Read `compose.override.yaml`, if there is one: the networks that it names must exist here.
 6. `./deploy "$(cat .version)"`, open `/health`, and sign in.
 

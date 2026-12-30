@@ -78,7 +78,8 @@ export function createAuth({ database, secret, publicUrl, codes, google, ais, re
     advanced: { ipAddress: { ipAddressHeaders: [visitorIpHeader] } },
     // Its limits are not used: see `slidingLimit`.
     rateLimit: { enabled: false },
-    onAPIError: { errorURL: publicUrl + failedPath },
+    // What it refuses it answers by itself. What nobody expects it would write whole in the logs, so it goes to `answerOf`.
+    onAPIError: { errorURL: publicUrl + failedPath, throw: true },
     plugins: [
       emailOTP({
         otpLength: 6,

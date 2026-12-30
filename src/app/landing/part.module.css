@@ -33,6 +33,21 @@
   font-size: var(--font-size-body-s);
 }
 
+/* In an example, its largest words and its exact date. */
+.lead {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-row);
+  font-stretch: calc(var(--font-stretch-bold) * 1%);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+}
+
+.date {
+  color: var(--role-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-meta);
+}
+
 @media (width <= 640px) {
   .part {
     grid-template-columns: minmax(0, 1fr);

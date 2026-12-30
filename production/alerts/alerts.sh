@@ -80,7 +80,8 @@ look_at_errors() {
 
 # An old copy says nothing, because the computer may have been off: the service counts the 3 days.
 look_at_backups() {
-  if [ "$signs/copy-failed" -nt "$signs/copied" ]; then
+  # Also if none has ever worked, when there is no `copied` to compare.
+  if [ -e "$signs/copy-failed" ] && ! [ "$signs/copied" -nt "$signs/copy-failed" ]; then
     tell backup bad 'A backup failed, and it is tried again every 10 minutes. Look at: docker compose logs backup'
   elif recent copied 130; then
     tell backup good 'There is a new backup.'
@@ -105,12 +106,19 @@ watch() {
   done
 }
 
-checks='app backup rehearsal disk errors security'
-
-# The checks, as the service has to have them. Again, it leaves them like this.
+# Every check: its address, after how many days without news it alerts, and its name.
 #
 # `app` and `security` also alert when nobody says anything, which is a computer that is off for a week, or a scan
 # that GitHub does not run. `backup` does after 3 days. The others are only for when something is said.
+list='app 7 Techie answers
+backup 3 Backups of Techie
+rehearsal 365 Rehearsal of a restore
+disk 365 Room in the disk
+errors 365 Errors of Techie
+security 8 Security updates of Techie'
+checks=$(echo "$list" | cut -d ' ' -f 1)
+
+# Leaves the checks in the service as the list says, also when they already exist.
 setup() {
   say 'The API key of the project, read-write. It is not kept, and it is not shown.'
   stty -echo 2> /dev/null || true
@@ -120,15 +128,10 @@ setup() {
   while read -r slug timeout name; do
     wget -q -T 20 -O /dev/null --header "X-Api-Key: $key" --header 'Content-Type: application/json' --post-data "$(
       printf '{"name":"%s","slug":"%s","timeout":%s,"grace":3600,"unique":["slug"],"channels":"*"}' "$name" "$slug" "$((timeout * day))"
-    )" "${ALERTS_API:-https://healthchecks.io/api/v3/checks/}" 2> /dev/null || fail "The check $slug could not be prepared."
+    )" https://healthchecks.io/api/v3/checks/ 2> /dev/null || fail "The check $slug could not be prepared."
     say "$slug is ready."
   done << END
-app 7 Techie answers
-backup 3 Backups of Techie
-rehearsal 365 Rehearsal of a restore
-disk 365 Room in the disk
-errors 365 Errors of Techie
-security 8 Security updates of Techie
+$list
 END
 }
 
@@ -139,12 +142,12 @@ reach() {
   done
 }
 
-# Sets off every alert, and then leaves them as they were.
+# Sets off every alert, and then says that all goes well, also of one that was on before.
 try() {
   for check in $checks; do
     send "$check/fail" 'This is only a test: nothing is wrong.' || fail "The outside service does not take what is said about: $check"
   done
-  say 'Six emails have to arrive, or one less for each alert that was already on. Then press Enter to put them back.'
+  say "$(echo "$checks" | wc -l) emails have to arrive, or one less for each alert that was already on. Then press Enter to say that all is well."
   read -r _ || true
   for check in $checks; do send "$check" 'The test is over.' || fail "$check stays as in the test. Try again."; done
 }

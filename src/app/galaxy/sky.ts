@@ -19,10 +19,10 @@ type Options = {
   /** Whether pressing the Black Hole does something. */
   opensHole: boolean;
   /** Told of each frame that counts: how long after the one before it came, in milliseconds, and what is dropped. Only to measure it. */
-  onFrame?: OnFrame;
+  onMeasure?: OnMeasure;
 };
 
-export type OnFrame = (milliseconds: number, dropped: readonly Dropped[]) => void;
+export type OnMeasure = (milliseconds: number, dropped: readonly Dropped[]) => void;
 
 export type Sky = {
   /** The words that are not of any Star, or none when there is nothing to say, and what the Black Hole says. */
@@ -109,7 +109,7 @@ const untouched: InSight = { zoomed: false, turnedWith: null };
  * The Galaxy on its canvas, over time. It holds where each Star is and where it is going, and it asks for a frame
  * only while something moves: at rest, in a hidden tab, and out of sight in a longer page, nothing runs.
  */
-export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole, onFrame: tell }: Options): Sky {
+export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole, onMeasure }: Options): Sky {
   const look = readLook(canvas);
   const painter = createPainter(canvas, look);
   const falls = createFalls(look);
@@ -382,7 +382,7 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole, on
   function followPace(milliseconds: number) {
     const before = pace;
     pace = document.readyState === 'complete' ? keepUp(pace, milliseconds) : startAgain(pace);
-    if (pace.settling <= 0) tell?.(milliseconds, droppedBy(pace));
+    if (pace.settling <= 0) onMeasure?.(milliseconds, droppedBy(pace));
     if (pace.dropped === before.dropped) return;
     if (isDropped('sharpness') && density > leastSharp) {
       sharpen();
