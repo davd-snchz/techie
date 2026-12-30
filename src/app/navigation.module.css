@@ -129,7 +129,7 @@
   }
 
   .bar .main:focus-visible {
-    outline-offset: 3px;
+    outline-offset: var(--border-focus-offset);
   }
 
   /* Nothing is left under the bar, neither at the end of the page nor when it gets the focus. */

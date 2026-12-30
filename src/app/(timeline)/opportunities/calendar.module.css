@@ -97,7 +97,7 @@
 }
 
 .month td button:focus-visible {
-  outline: 2px solid var(--role-focus);
+  outline: var(--border-focus) solid var(--role-focus);
   outline-offset: 1px;
 }
 

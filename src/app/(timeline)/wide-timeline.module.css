@@ -52,8 +52,8 @@
 
 /* The link would have its own outline cut. */
 .words h2:has(:focus-visible) {
-  outline: 2px solid var(--role-focus);
-  outline-offset: 3px;
+  outline: var(--border-focus) solid var(--role-focus);
+  outline-offset: var(--border-focus-offset);
 }
 
 .words h2 a:hover {
