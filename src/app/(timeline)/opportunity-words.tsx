@@ -7,7 +7,7 @@ import unseen from '../ui/unseen.module.css';
 import { useOver } from '../use-over';
 import styles from './opportunity-words.module.css';
 
-/** What the Timeline says of an Opportunity. */
+/** What the Timeline and the Galaxy say of an Opportunity. */
 export type Shown = { id: string; title: string; status: Status } & Pick<OpportunityFacts, 'link' | 'category' | 'mode' | 'place'> & {
     /** It is of an example, so it has no details to open. */
     invented?: true;

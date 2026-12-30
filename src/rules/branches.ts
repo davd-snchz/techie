@@ -2,7 +2,7 @@ import { dateNames, datesOf, type DateName, type DateSeen } from './next-date';
 import type { OpportunityDates, Status } from './opportunity';
 import type { Ahead } from './who-speaks-first';
 
-/** A date of an Opportunity in the Timeline of a phone. */
+/** A date of an Opportunity as it is drawn: a branch in the Timeline of a phone, and also what the Galaxy and the Feed draw. */
 export type Branch = {
   date: DateSeen;
   /** Whether it is the Next Date. The others are quieter. */

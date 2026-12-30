@@ -16,7 +16,7 @@ const height = 48;
 const middle = height / 2;
 
 /**
- * A branch of the Timeline of a phone, leaving the line at its left edge. The shape says which date it is, and
+ * A branch of the Timeline of a phone, leaving the line at its left edge, and the drawing of each Post in the Feed. The shape says which date it is, and
  * the length how close. The words next to it say the same.
  */
 export function BranchShape({ branch: { date, isNext, lasts }, applied, first = false }: Props) {
