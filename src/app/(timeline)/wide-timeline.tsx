@@ -1,11 +1,12 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import type { Branch } from '@/rules/branches';
 import { plant, rulerOf, scales, type Scale } from '@/rules/spikes';
 import { Choice } from '../ui/choice';
 import { exactDate, TimeLeft } from '../ui/time-left';
+import { useEscape } from '../ui/use-escape';
 import { Applied, Facts, Title, Ways, type Shown } from './opportunity-words';
 import { PassedLink } from './passed/link';
 import { SpikeLine } from './spike-line';
@@ -35,14 +36,7 @@ export function WideTimeline({ limbs, everyone, today, hasPassed, choice, none }
 
   const keepSight = useStillSight(scroller, spikes, ruler, find(selected));
 
-  useEffect(() => {
-    const letGo = (event: KeyboardEvent) => {
-      // The Escape that closes a layer is not for what is under it.
-      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) setSelected(null);
-    };
-    window.addEventListener('keydown', letGo);
-    return () => window.removeEventListener('keydown', letGo);
-  }, []);
+  useEscape(() => setSelected(null));
 
   return (
     <div className={styles.view}>

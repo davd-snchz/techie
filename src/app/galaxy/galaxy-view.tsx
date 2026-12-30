@@ -6,6 +6,7 @@ import { arms, periods, type Arm, type Period } from '@/rules/galaxy';
 import type { GalaxyOptions } from '@/rules/galaxy-options';
 import { Choice } from '../ui/choice';
 import { Icon } from '../ui/icons';
+import { useEscape } from '../ui/use-escape';
 import styles from './galaxy.module.css';
 import { listenToHands } from './gestures';
 import { Panel } from './panel';
@@ -129,14 +130,7 @@ export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minu
     });
   }, [isEmpty, isHoleEmpty, inPage, press, openHole]);
 
-  useEffect(() => {
-    const letGo = (event: KeyboardEvent) => {
-      // The Escape that closes a layer, or the options, is not for what is under it.
-      if (event.key === 'Escape' && !document.querySelector('dialog[open], :popover-open')) choose(null);
-    };
-    window.addEventListener('keydown', letGo);
-    return () => window.removeEventListener('keydown', letGo);
-  }, [choose]);
+  useEscape(() => choose(null));
 
   const stopButton = (
     <button type="button" className={styles.turn} aria-label={t(`turn.${turn}`)} title={t(`turn.${turn}`)} onClick={turnOrStop}>
