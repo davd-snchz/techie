@@ -75,9 +75,10 @@ test('a person sees their Opportunities around the Black Hole and chooses how mu
 
   await test.step('for a screen reader there is the same in order', async () => {
     await expect(main.getByRole('listitem')).toHaveText([
-      'Hack the North. 4 days left. Wed 10 Mar 2027',
-      'Night of science. Starts in 6 days. Fri 12 Mar 2027',
-      'Summer school. 65 days left. Mon 10 May 2027',
+      'Hack the North. 4 days left, Wed 10 Mar 2027. Starts in 35 days, Sat 10 Apr 2027',
+      'Night of science. Starts in 6 days, Fri 12 Mar 2027',
+      'Summer school. 65 days left, Mon 10 May 2027',
+      'Black Hole. Nothing has passed',
     ]);
   });
 
@@ -176,7 +177,7 @@ test('with more than 200, the first 200 are drawn and a line leads to the Timeli
   await openGalaxy(page);
   const main = page.getByRole('main');
   await expect(main).toContainText('Showing the first 200 of 203.');
-  await expect(main.getByRole('listitem')).toHaveCount(200);
+  await expect(main.getByRole('button', { name: /^Grant/ })).toHaveCount(200);
   await main.getByRole('link', { name: 'See them all in the Timeline' }).click();
   await expect(page.getByRole('heading', { name: 'Timeline', level: 1 })).toBeAttached();
 });

@@ -65,6 +65,6 @@
 }
 
 .option:has(:focus-visible)::before {
-  outline: 2px solid var(--role-focus);
-  outline-offset: 3px;
+  outline: var(--border-focus) solid var(--role-focus);
+  outline-offset: var(--border-focus-offset);
 }

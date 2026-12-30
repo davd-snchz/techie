@@ -3,12 +3,14 @@ import { bezier, type Easing } from '@/rules/galaxy-fall';
 
 /** The values of `brand/tokens.json` that the drawing uses, as they are on its surface: by day or at night. */
 export type Look = {
-  colours: { ground: string; text: string; muted: string; line: string; urgent: string };
+  colours: { ground: string; text: string; muted: string; line: string; urgent: string; focus: string };
   /** The same ones while another Star is selected. */
   quiet: { shape: { text: string; urgent: string }; words: { text: string; muted: string; urgent: string } };
   fonts: { name: string; count: string; arm: string; distance: string; title: string };
   hairline: number;
   outline: number;
+  /** The outline of what has the focus, and how far it is from it. */
+  focus: { width: number; offset: number };
   /** From the closest to the furthest: up to how many days, and how far the points of the Star reach. */
   steps: { days: number; reach: number }[];
   /** How many days are the last week of a date, when its Star is richer. */
@@ -38,11 +40,13 @@ export function readLook(element: Element): Look {
       muted,
       line: token('role-border'),
       urgent,
+      focus: token('role-focus'),
     },
     quiet: { shape: { text: shape(text), urgent: shape(urgent) }, words: { text: words(text), muted: words(muted), urgent: words(urgent) } },
     fonts: { name: display(size('font-size-body-s')), count: mono, arm: display(size('font-size-meta')), distance: mono, title: display(size('font-size-body')) },
     hairline: size('border-hairline'),
     outline: size('border-outline'),
+    focus: { width: size('border-focus'), offset: size('border-focus-offset') },
     steps: ['now', 'week', 'month', 'far'].map(step),
     week: size('time-week-max-days'),
     fall: { seconds: size('motion-swallow') / 1000, ease: bezier(token('motion-ease-fall').match(/[\d.]+/g)!.map(Number) as [number, number, number, number]) },

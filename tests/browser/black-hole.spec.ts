@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signUp } from './account';
-import { atRest, placeOf, stopTheTurn, wordsDrawn } from './canvas';
+import { atRest, placeOf, stopTheTurn, timesDrawn, wordsDrawn } from './canvas';
 import { starsDrawn, watchStars } from './falling-stars';
 import { visitorAt } from './known-proxy';
 import { lastVisitOf, visitedOn } from './last-visit';
@@ -90,8 +90,8 @@ test('what passed while the person was away falls once, on whatever device', asy
     await expect.poll(() => starsDrawn(page)).toEqual([1, 3, 2, 1]);
     await atRest(page);
     await expect.poll(() => lastVisitOf(email)).toEqual(new Date('2027-03-06T20:00:00Z'));
-    // With motion, the Stars say it.
-    await expect(page.getByText('since your last visit')).toBeHidden();
+    // With motion, the Stars say it, and the words are only for a screen reader.
+    await expect(page.getByText('2 have passed since your last visit')).toHaveCSS('clip-path', 'inset(50%)');
   });
 
   await test.step('not after going and coming back, nor on another device', async () => {
@@ -162,13 +162,60 @@ test('an Opportunity that passes while the Galaxy is open falls then, without a 
     expect(await starsDrawn(page)).toEqual([2]);
     await techie.setClock('2027-03-06T20:00:00Z');
     await expect.poll(() => starsDrawn(page), { timeout: 10_000 }).toEqual([2, 1]);
-    await expect(page.getByRole('main').getByRole('listitem')).toHaveText([/^Ahead/]);
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveText([/^Ahead/, 'Black Hole. 1 has passed']);
     await expect.poll(() => lastVisitOf(email)).toEqual(new Date('2027-03-06T20:00:00Z'));
     await atRest(page);
     await page.reload();
     await page.waitForLoadState('networkidle');
     await atRest(page);
     expect(await starsDrawn(page)).toEqual([1]);
+  } finally {
+    await techie.stop();
+  }
+});
+
+test('what another device has already seen fall leaves an open Galaxy too, and does not fall again', async ({ page, browser }) => {
+  const email = 'edwin@example.com';
+  await watchStars(page);
+  await start(page, email, 'Edwin');
+  await giveMany(email, [{ ...closing('Aurora grant', '2027-03-06'), applicationWindow: { opens: null, closes: { date: '2027-03-06', time: '15:00', timeZone: 'America/Lima' } } }, closing('Ahead', '2027-03-12')], before);
+  const techie = await startWithOwnClock('2027-03-06T19:59:51Z');
+  try {
+    // Each asks when its own page says that something passes: this one in nine seconds, and the other in two.
+    await page.goto(`${techie.url}/galaxy`);
+    await stopTheTurn(page);
+    await expect.poll(() => lastVisitOf(email)).toEqual(new Date('2027-03-06T19:59:51Z'));
+    await techie.setClock('2027-03-06T19:59:58Z');
+    const elsewhere = await browser.newContext({ storageState: await page.context().storageState(), viewport: { width: 360, height: 740 }, ...visitorAt('198.51.100.54') });
+    const other = await elsewhere.newPage();
+    await watchStars(other);
+    await other.goto(`${techie.url}/galaxy`);
+    await expect.poll(() => lastVisitOf(email)).toEqual(new Date('2027-03-06T19:59:58Z'));
+    await techie.setClock('2027-03-06T20:00:00Z');
+    await expect.poll(() => starsDrawn(other), { timeout: 10_000 }).toEqual([2, 1]);
+    await expect.poll(() => lastVisitOf(email)).toEqual(new Date('2027-03-06T20:00:00Z'));
+    // Nobody has told the first one yet.
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveText([/^Aurora grant/, /^Ahead/, 'Black Hole. Nothing has passed']);
+
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveText([/^Ahead/, 'Black Hole. 1 has passed'], { timeout: 15_000 });
+    await atRest(page);
+    expect(await starsDrawn(page)).toEqual([2, 1]);
+    // It was not new, so it is not said again.
+    await expect(page.getByText('since your last visit')).toHaveCount(0);
+
+    await test.step('and then nothing is asked or drawn again', async () => {
+      const asked: string[] = [];
+      page.on('request', (request) => asked.push(request.url()));
+      const times = await timesDrawn(page);
+      await page.waitForTimeout(3000);
+      expect(asked).toEqual([]);
+      expect(await timesDrawn(page)).toBe(times);
+    });
+
+    const hole = await holeOf(page);
+    await page.mouse.click(hole.x, hole.y);
+    await expect(page.getByRole('dialog', { name: 'What has passed' }).getByRole('listitem')).toHaveCount(1);
+    await elsewhere.close();
   } finally {
     await techie.stop();
   }

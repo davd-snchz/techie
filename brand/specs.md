@@ -140,9 +140,9 @@ The Timeline and the names of the Galaxy use this same order.
 Tried in [its own prototype](https://github.com/davd-snchz/techie/issues/21).
 
 - **Without seeing it**: the Timeline is the full equivalent, but the Galaxy can be read too. For a screen reader the drawing is hidden, and in its place there is a list of buttons, one per Opportunity, in the order of who speaks first, with the Black Hole at the end. Each one says the name, the count with its verb and every date. Selecting one says so, and its panel comes next.
-- **With a keyboard**: all the Stars are one stop of the Tab key. The arrows go to the next or the previous one, Home and End to the ends, Enter selects and Escape lets go. The focused Star has a ring and its snippet. If it is off the screen, the Galaxy moves away until it can be seen, and comes back on leaving.
+- **With a keyboard**: all the Stars are one stop of the Tab key. The arrows go to the next or the previous one, Home and End to the ends, Enter selects and Escape lets go. The focused Star has a ring and its snippet. If it is off the screen, the Galaxy moves away until it can be seen, and comes back on leaving. The Black Hole is the last one of that same stop. Closing a layer leaves the focus on what opened it, and when a Star with the focus goes away, the one that takes its place has it.
 - **Stop the turn**: a button with an icon, always in sight next to the zoom, on the landing too. It is remembered. With reduced motion it is not there, because nothing turns.
-- **Reduced motion**: the zoom and the selection jump to the result. Dragging still turns the Galaxy, because the person moves it, but Stars cannot be pulled. What passed while the person was away is said in a line under Week, Month and Year: "2 have passed since your last visit".
+- **Reduced motion**: the zoom and the selection jump to the result. Dragging still turns the Galaxy, because the person moves it, but Stars cannot be pulled. What passed while the person was away is said in a line under Week, Month and Year: "2 have passed since your last visit". A screen reader hears that line with motion too.
 - **How many**: 200 pending or applied Opportunities. With more, the first 200 are drawn, and a line says how many there are and leads to the Timeline.
 - **How smooth**: 60 frames a second, and never under 30 while it is touched. The reference phone is a Samsung Galaxy A51 with an up-to-date Chrome.
 - **When it cannot keep up**, it drops things in this order, without saying so: sharpness, the collisions between Stars, and last the turn. Never the Stars, the names or the red.
@@ -208,7 +208,7 @@ The elements and views are drawn as real HTML in [`templates/ui/`](templates/ui/
 writes a page with all of them, by day and at night, wide and on a phone.
 
 - **Buttons**: one main button per view, solid ink. The "Add" of the navigation does not count. The others are outlined, or quiet when they delete. 44 px at least.
-- **States**: hover makes the edge heavier, focus adds an outline 3 px away, or closer where there is no room, as in the days of the calendar, a menu or the bar of a phone, loading turns a star, disabled is dashed.
+- **States**: hover makes the edge heavier, focus adds an outline (`border.focus`) 3 px away, or closer where there is no room, as in the days of the calendar, a menu or the bar of a phone, loading turns a star, disabled is dashed.
 - **Fields**: white or `panel`, square, with the label above. An error is a heavy lower edge, an icon and how to fix it.
 - **Deleting** is never red. It has the bin, says what it deletes and asks first, because it is permanent. Undo is only for changes of Status.
 - **Icons**: solid, on a 24 px grid, with cut ends. An icon alone always has a name for screen readers.
