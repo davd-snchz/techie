@@ -76,7 +76,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 | `src/brand/tokens.ts` | Offers `brand/tokens.json` as CSS variables: `var(--space-4)`, `var(--role-text)` |
 | `production/` | What runs Techie for real: its Compose file, `deploy`, `backup/`, which makes the encrypted copies, `alerts/`, which tells when something fails, and `recover` |
 | `scripts/` | What is run by hand or on starting: the migrations, which of them are waiting, the mark of the Administrator, what measures the Galaxy, the tests of a previous version and the scan of the images |
-| `tests/` | The browser tests, and what the tests share. The others are next to what they test |
+| `tests/` | The browser tests, and what the tests share. The others are next to what they test, except those that need a database: they are in `src/operations/` or `src/mcp/`, whatever they test |
 
 - **Colours** are asked for by role. `data-surface="day"` or `data-surface="night"` on an element gives the roles inside it their values.
 - **A private page** starts with `await personOrSignIn()`, in `src/app/person.ts`: without a session it leads to sign-in and then back. A page for everyone asks `currentPerson()`.
