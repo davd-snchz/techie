@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import tokens from '../../brand/tokens.json' with { type: 'json' };
 import { signUp } from './account';
-import { listenToCanvas, pixelsOf, placeOf, timesDrawn, wordsDrawn } from './canvas';
+import { atRest, listenToCanvas, pixelsOf, placeOf, stopTheTurn, timesDrawn, wordsDrawn } from './canvas';
 import { rgb } from './colour';
 import { visitorAt } from './known-proxy';
 import { giveMany } from './many';
@@ -38,19 +38,6 @@ async function start(page: Page, email: string, publicName: string) {
   await expect(page.getByRole('heading', { name: 'Galaxy', level: 1 })).toBeAttached();
 }
 
-/** Waits until two looks in a row find nothing drawn in between. */
-async function atRest(page: Page) {
-  let before = -1;
-  await expect
-    .poll(async () => {
-      const times = await timesDrawn(page);
-      const rests = times === before;
-      before = times;
-      return rests;
-    }, { intervals: [300] })
-    .toBe(true);
-}
-
 /** Moves the mouse around a name until the Galaxy says that there is a Star under it. */
 async function pointAtStarOf(page: Page, title: string) {
   const { x, y } = await placeOf(page, title);
@@ -75,6 +62,7 @@ test('selecting a Star shows the whole Opportunity, and letting go leaves everyt
     const { x, y } = await placeOf(page, title);
     await page.mouse.click(x + 5, y);
   };
+  await stopTheTurn(page);
   await atRest(page);
 
   await test.step('with the mouse over a Star, only that one says its name, count and exact date', async () => {
