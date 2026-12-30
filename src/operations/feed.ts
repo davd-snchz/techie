@@ -1,6 +1,6 @@
 import { randomUUIDv7 } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { and, desc, eq, getTableColumns, gt, inArray, lte, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, gt, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from '@/database/client';
 import { deletedPost, lastDayOf, opportunity, post, upvote, user } from '@/database/schema';
@@ -11,6 +11,7 @@ import { readOpportunity, type OpportunityContent, type OpportunityDraft, type P
 import { comparableLink } from '@/rules/possible-duplicate';
 import { aheadEverywhere, isAhead, pageSize, readPost } from '@/rules/post';
 import { anywhereOnEarth } from '@/rules/time-zone';
+import { isBlocked, notHidden, visible } from './block';
 import { contentColumns, contentOf } from './content';
 import type { Transaction } from './email-quota';
 import { lookingFor } from './feed-search';
@@ -37,6 +38,8 @@ export type Post = OpportunityContent & {
 
 export type Published =
   | { is: 'published'; id: string }
+  /** The Administrator has the account blocked. */
+  | { is: 'blocked' }
   | { is: 'wrong'; problems: Problem[] }
   | { is: 'too-many' }
   /** With the Post that it already has. */
@@ -60,6 +63,7 @@ export async function publishOpportunity(
 
   return database.transaction(async (transaction) => {
     const cannot = await reasonNotToPublish(transaction, person, now, limits);
+    if (cannot?.is === 'blocked') return cannot;
     const [row] = await transaction
       .select()
       .from(opportunity)
@@ -99,6 +103,7 @@ export async function publishNew(
 /** Until the transaction ends nothing else of the person is published, so that several at once do not all see room for one more. */
 async function reasonNotToPublish(transaction: Transaction, person: Person, now: Date, { postsPerDay }: FeedLimits): Promise<Published | null> {
   if (!(await lockAccount(transaction, person.id))) return { is: 'not-found' };
+  if (await isBlocked(transaction, person)) return { is: 'blocked' };
   let today = 0;
   // Those that were deleted count too: otherwise, deleting would leave room to publish without end.
   for (const one of [post, deletedPost]) {
@@ -125,7 +130,7 @@ async function insertPost(transaction: Transaction, person: Person, opportunityI
 
 const postColumns = (content: OpportunityContent) => ({ ...contentColumns(content), comparableLink: comparableLink(content.link) });
 
-export type UpdatedPost = { is: 'updated' } | { is: 'wrong'; problems: Problem[] } | { is: 'not-found' };
+export type UpdatedPost = { is: 'updated' } | { is: 'blocked' } | { is: 'wrong'; problems: Problem[] } | { is: 'not-found' };
 
 /**
  * Changes what a Post of the person says, also once it has passed. It can be left as something that has passed:
@@ -133,6 +138,9 @@ export type UpdatedPost = { is: 'updated' } | { is: 'wrong'; problems: Problem[]
  */
 export async function updatePost(database: Database, person: Person, id: string, draft: OpportunityDraft, now: Date): Promise<UpdatedPost> {
   return database.transaction(async (transaction) => {
+    // Until the transaction ends the account is not blocked.
+    if (!(await lockAccount(transaction, person.id))) return { is: 'not-found' };
+    if (await isBlocked(transaction, person)) return { is: 'blocked' };
     const [row] = await transaction.select().from(post).where(ownedBy(person, id)).for('update');
     if (!row) return { is: 'not-found' };
 
@@ -187,7 +195,7 @@ export async function postOf(database: Database | Transaction, person: Person, o
   return found?.id ?? null;
 }
 
-/** The Post that an Opportunity was copied from, while it is still ahead for the person: it says the same, so there is no need for another. */
+/** The Post that an Opportunity was copied from, while it is still ahead for the person and not hidden: it says the same, so there is no need for another. */
 export async function originalOf(
   database: Database | Transaction,
   person: Person,
@@ -195,11 +203,11 @@ export async function originalOf(
   now: Date,
 ): Promise<string | null> {
   if (!fromFeed?.postId) return null;
-  const [found] = await database.select().from(post).where(eq(post.id, fromFeed.postId));
+  const [found] = await database.select().from(post).where(and(eq(post.id, fromFeed.postId), notHidden));
   return found && isAhead(contentOf(found), now, person.timeZone) ? found.id : null;
 }
 
-/** A Post, also once it has passed, for a person or for whoever has no account. */
+/** A Post, also once it has passed, for a person or for whoever has no account. A hidden one, only for its author. */
 export async function openPost(database: Database, person: Person | null, id: string): Promise<Post | null> {
   const [row] = await postsFor(database, person).where(eq(post.id, id));
   return row ? fromRow(row, person) : null;
@@ -265,7 +273,7 @@ export async function publishable(database: Database, person: Person, now: Date)
     .select({ opportunity, postId: post.id, original })
     .from(opportunity)
     .leftJoin(post, eq(post.opportunityId, opportunity.id))
-    .leftJoin(original, eq(original.id, opportunity.postId))
+    .leftJoin(original, and(eq(original.id, opportunity.postId), visible(original)))
     .where(eq(opportunity.userId, person.id))
     .orderBy(desc(opportunity.createdAt), opportunity.id);
   return rows
@@ -291,7 +299,7 @@ const nearby = 1000;
  */
 async function* currentPosts(database: Database, person: Person | null, { now, timeZone, after, only }: Current): AsyncGenerator<Post> {
   const batch = 2 * pageSize;
-  const matches = and(stillAhead(now), only);
+  const matches = and(inTheFeed(now), only);
   const newest = sql`order by ${post.publishedAt} desc, ${post.id} desc`;
   let last = after;
   while (true) {
@@ -328,7 +336,7 @@ async function* mostVotedPosts(database: Database, person: Person | null, { now,
   let given = had;
   while (true) {
     const next = and(
-      stillAhead(now),
+      inTheFeed(now),
       last && sql`(${post.upvotes}, ${post.publishedAt}, ${post.id}) < (${last.upvotes}, ${last.publishedAt.toISOString()}::timestamptz, ${last.id})`,
       sql`${post.id} <> all (${sql.param(given)}::text[])`,
     );
@@ -353,18 +361,18 @@ async function* mostVotedPosts(database: Database, person: Person | null, { now,
   }
 }
 
-/** Leaves out what has passed everywhere. */
-const stillAhead = (now: Date) => sql`${lastDayOf(post)} >= ${calendarDay(now, anywhereOnEarth)}::date`;
+/** Leaves out what has passed everywhere, and what is hidden, also for its author. */
+const inTheFeed = (now: Date) => and(sql`${lastDayOf(post)} >= ${calendarDay(now, anywhereOnEarth)}::date`, notHidden)!;
 
 /** Without what is only for the indexes, which can be as long as all the rest. */
 const columns = { ...getTableColumns(post), searchable: sql<string>`''` };
 
-/** Posts with their author, and whether whoever looks has upvoted each one. */
+/** Posts with their author, and whether whoever looks has upvoted each one. The hidden ones are there only for their author. */
 const postsFor = (database: Database, person: Person | null) =>
   database
     .select({ post: columns, author: user.publicName, upvoted: upvotedBy(person) })
     .from(post)
-    .innerJoin(user, eq(post.userId, user.id))
+    .innerJoin(user, and(eq(post.userId, user.id), or(isNull(user.blockedAt), person ? eq(user.id, person.id) : undefined)))
     .$dynamic();
 
 const upvotedBy = (person: Person | null) =>

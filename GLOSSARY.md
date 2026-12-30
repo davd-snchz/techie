@@ -79,5 +79,5 @@ An AI that a person has given access to their **Opportunities**. It can see, cre
 _Avoid_: Client, integration, agent
 
 **Administrator**:
-The person who looks after the **Feed**: they can delete any **Post** and block an account. A blocked account cannot publish or upvote, but keeps its **Timeline**. While it is blocked, its **Posts** are hidden and its **Upvotes** do not count.
+The person who looks after the **Feed**: they can delete any **Post** and block an account. A blocked account cannot publish, edit its **Posts**, upvote or report, but keeps its **Timeline**, and can still add **Posts** and delete its own. While it is blocked, its **Posts** are hidden and its **Upvotes** do not count.
 _Avoid_: Moderator, owner

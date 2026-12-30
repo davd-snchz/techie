@@ -127,6 +127,20 @@
       "when": 1798617406074,
       "tag": "0017_upvotes",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798617802903,
+      "tag": "0018_reports-summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798618433789,
+      "tag": "0019_block",
+      "breakpoints": true
     }
   ]
 }

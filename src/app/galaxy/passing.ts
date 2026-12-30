@@ -7,7 +7,7 @@ type Answers = {
   /** Asks what has passed since the last visit, on any device. Without a session there is no answer. */
   ask: () => Promise<SinceVisit | null>;
   /** Takes them out of the sky, and calls `done` once they have fallen. `isBack` is whether the person has just come. */
-  swallow: (fallen: Fallen[], isBack: boolean, done: () => void) => void;
+  swallow: (since: SinceVisit, isBack: boolean, done: () => void) => void;
   /** The person has seen the Galaxy as it was at that moment. */
   seen: (at: Date) => Promise<void>;
 };
@@ -53,7 +53,7 @@ export function followPassing({ ask, swallow, seen }: Answers) {
       if (isClosed || !since) return;
       if (canBeSeen()) {
         expect(since.next);
-        await new Promise<void>((done) => swallow(since.fallen, isBack, done));
+        await new Promise<void>((done) => swallow(since, isBack, done));
         // It only counts as a visit now. Whoever left before has not seen them fall.
         await seen(since.at);
       } else owed = { isBack };

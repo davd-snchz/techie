@@ -84,7 +84,7 @@ After a restart of the computer everything that was running comes back by itself
 
 ### The Administrator
 
-Whoever has this mark sees the Reports in Settings, and can delete a reported Post or dismiss its Reports. Only this command changes it, and it works at once. The account must exist, so sign up first:
+Whoever has this mark sees the Reports in Settings, and can delete a reported Post, dismiss its Reports or block its author, and unblock them there. Nobody blocks an account with the mark, and a blocked account is not given it. Only this command changes it, and it works at once. The account must exist, so sign up first:
 
 ```sh
 docker compose exec app node scripts/administrator.ts give <email>
@@ -93,6 +93,8 @@ docker compose exec app node scripts/administrator.ts                 # who has 
 ```
 
 For anyone else the address of the Reports does not exist, also for the Administrator without a session: sign in first.
+
+Once a day `jobs` writes to the email of each account with the mark, in its language, if any reported Post waits. The email says how many there are and leads to the list. If it does not leave, or it would leave new people without codes, it is for the next day.
 
 ### Accounts that nobody uses
 

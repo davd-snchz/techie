@@ -34,7 +34,9 @@ export async function arrive(next: unknown): Promise<string> {
 
 /** Where they were, or the page of the Post if it says why it could not be upvoted. */
 export function afterUpvote({ postId, is }: { postId: string; is: string }, place: string): string {
-  if (is === 'passed' || is === 'not-found') return `/feed/${encodeURIComponent(postId)}`;
+  if (is === 'passed' || is === 'hidden' || is === 'not-found') return `/feed/${encodeURIComponent(postId)}`;
+  // They only see the number, so the page says why.
+  if (is === 'blocked') return `/feed/${encodeURIComponent(postId)}?refused`;
   const { pathname, searchParams } = new URL(place, 'http://techie.invalid');
   // The page of the Post already shows it. In the Feed it has to be found again.
   if (pathname !== '/feed') return place;

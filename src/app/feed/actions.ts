@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { addPost } from '@/operations/add-post';
+import { closeBlockNotice as closeBlock } from '@/operations/block';
 import { deletePost, feedPage, postWithLink, publishNew, publishOpportunity, updatePost, type FeedPage, type Published } from '@/operations/feed';
 import { closeNotice as close } from '@/operations/reports';
 import { setUpvote, type SetUpvote } from '@/operations/upvotes';
@@ -52,6 +53,8 @@ function leadOn(published: Published): Refused {
   switch (published.is) {
     case 'wrong':
       return published.problems;
+    case 'blocked':
+      return { refused: 'blocked' };
     case 'too-many':
       return { refused: 'too-many-posts', atMost: feedLimits().postsPerDay };
     case 'already-published':
@@ -73,9 +76,10 @@ export async function addFromFeed(id: string, form: FormData): Promise<Problem[]
 }
 
 /** Saves what the form of a Post says and goes to it, or says what prevents it. */
-export async function editPost(id: string, form: FormData): Promise<Problem[]> {
+export async function editPost(id: string, form: FormData): Promise<Refused> {
   const updated = await updatePost(appDatabase(), await personOrSignIn(), id, draftIn(form), now());
   if (updated.is === 'not-found') notFound();
+  if (updated.is === 'blocked') return { refused: 'blocked' };
   if (updated.is === 'wrong') return updated.problems;
   revalidatePath('/', 'layout');
   redirect(`/feed/${id}`);
@@ -111,5 +115,11 @@ export async function removePost(form: FormData): Promise<void> {
 export async function closeNotice(form: FormData): Promise<void> {
   const id = Number(form.get('id'));
   if (Number.isInteger(id)) await close(appDatabase(), await personOrSignIn(), id);
+  revalidatePath('/feed/mine');
+}
+
+/** The same with the notice that their account is blocked. */
+export async function closeBlockNotice(): Promise<void> {
+  await closeBlock(appDatabase(), await personOrSignIn(), now());
   revalidatePath('/feed/mine');
 }

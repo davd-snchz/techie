@@ -52,7 +52,6 @@ type OwnProps = { opportunities: Opportunity[]; now: Date; timeZone: string; kep
 function OwnGalaxy({ opportunities, now, timeZone, kept }: OwnProps) {
   const navigation = useTranslations('Navigation');
   const words = useTranslations('Opportunity');
-  const status = useTranslations('Status');
   const language = useLocale();
   const ahead = inOrder(opportunities, now, timeZone);
 
@@ -72,6 +71,7 @@ function OwnGalaxy({ opportunities, now, timeZone, kept }: OwnProps) {
 
   const next = nextToPass(opportunities, now, timeZone);
   const passed = {
+    at: now,
     ids: whatPassed(opportunities, now, timeZone).map(({ opportunity }) => opportunity.id),
     next: next && next.getTime() - now.getTime(),
   };
@@ -79,18 +79,10 @@ function OwnGalaxy({ opportunities, now, timeZone, kept }: OwnProps) {
   return (
     <Shell at="galaxy" ofTheView={ofTheGalaxy} full foot={false}>
       <main className={styles.stage}>
-        <h1 className={unseen.unseen}>{navigation('galaxy')}</h1>
+        {/* The focus goes here when there is nothing else to have it. */}
+        <h1 className={unseen.unseen} tabIndex={-1}>{navigation('galaxy')}</h1>
         <Galaxy stars={stars} total={ahead.length} passed={passed} kept={kept} />
         {ahead.length === 0 && <Empty hasPassed={opportunities.length > 0} />}
-        {/* The drawing says nothing to a screen reader. */}
-        <ol className={unseen.unseen}>
-          {stars.map((star) => (
-            <li key={star.id}>
-              {star.status === 'applied' && `${status('applied')}. `}
-              {star.title}. {star.count}. {star.exact}
-            </li>
-          ))}
-        </ol>
       </main>
     </Shell>
   );

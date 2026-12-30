@@ -11,7 +11,7 @@ import type { Viewer } from '../feed/viewer';
 import { Button } from '../ui/button';
 import { DeleteQuestion } from '../ui/delete-question';
 import { Icon } from '../ui/icons';
-import { dismiss, takeDown } from './actions';
+import { block, dismiss, takeDown } from './actions';
 import styles from './reports.module.css';
 
 /** Each reported Post, as anyone can read it, with why it was reported and what the Administrator can do. */
@@ -28,7 +28,7 @@ export default function ReportedPostList({ reported, viewer }: { reported: Repor
   );
 }
 
-function Reported({ post, seenEdits, reports, viewer }: ReportedPost & { viewer: Viewer }) {
+function Reported({ post, seenEdits, canBlock, reports, viewer }: ReportedPost & { viewer: Viewer }) {
   const t = useTranslations('Reports');
   const words = useTranslations('Report');
   const question = useRef<HTMLDialogElement>(null);
@@ -73,6 +73,16 @@ function Reported({ post, seenEdits, reports, viewer }: ReportedPost & { viewer:
           <Icon name="remove" />
           {t('delete')}
         </Button>
+        {canBlock && (
+          <form action={block}>
+            <input type="hidden" name="id" value={post.id} />
+            <input type="hidden" name="seenEdits" value={seenEdits} />
+            <Button aria-describedby={name}>
+              <Icon name="block" />
+              {t('block')}
+            </Button>
+          </form>
+        )}
         <form action={dismiss}>
           <input type="hidden" name="id" value={post.id} />
           <input type="hidden" name="seenEdits" value={seenEdits} />

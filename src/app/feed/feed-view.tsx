@@ -14,6 +14,7 @@ import { Icon } from '../ui/icons';
 import { AddedNotice } from './add/notice';
 import styles from './feed-view.module.css';
 import { inTheList } from './in-the-list';
+import { amBlocked } from './own-block';
 import { ownCopies } from './own-copies';
 import { PostList } from './post-list';
 import { ReportedNotice } from './report/notice';
@@ -45,6 +46,7 @@ export async function FeedView({ search = wholeFeed, published, added, reported,
   return (
     <Feed
       person={person}
+      blocked={await amBlocked()}
       search={search}
       page={page}
       now={moment}
@@ -61,6 +63,8 @@ export async function FeedView({ search = wholeFeed, published, added, reported,
 
 type Props = {
   person: Person | null;
+  /** Whether they are, and then nothing here offers to publish. */
+  blocked: boolean;
   search: FeedSearch;
   page: FeedPage;
   now: Date;
@@ -74,18 +78,18 @@ type Props = {
   covered: boolean;
 };
 
-function Feed({ person, search, page, now, isNew, copies, added, reports, isReported, sought, covered }: Props) {
+function Feed({ person, blocked, search, page, now, isNew, copies, added, reports, isReported, sought, covered }: Props) {
   const t = useTranslations('Feed');
   const address = addressOfFeed(search);
   const isSearch = looksForSomething(search);
   const isEmpty = page.posts.length === 0;
-  const nothing = isSearch ? <NothingMatches search={search} /> : <Nothing hasAccount={!!person} />;
+  const nothing = isSearch ? <NothingMatches search={search} /> : <Nothing hasAccount={!!person} canPublish={!blocked} />;
   return (
     <Shell at="feed">
       <main className={styles.feed}>
         <header className={styles.header}>
           <h1 tabIndex={-1}>{t('title')}</h1>
-          {(isSearch || !isEmpty) && <Publish hasAccount={!!person} />}
+          {(isSearch || !isEmpty) && <Publish hasAccount={!!person} canPublish={!blocked} />}
         </header>
         {isNew && (
           <p role="status" className={styles.notice}>
@@ -107,6 +111,7 @@ function Feed({ person, search, page, now, isNew, copies, added, reports, isRepo
             now={now}
             reader={person?.publicName ?? null}
             timeZone={person?.timeZone ?? null}
+            blocked={blocked}
             copies={copies}
             added={added}
             reports={reports}
@@ -122,7 +127,7 @@ function Feed({ person, search, page, now, isNew, copies, added, reports, isRepo
 }
 
 /** With an account, what they have published is beside it. On a phone that is in Settings. */
-function Publish({ hasAccount }: { hasAccount: boolean }) {
+function Publish({ hasAccount, canPublish }: { hasAccount: boolean; canPublish: boolean }) {
   const t = useTranslations('Feed');
   return (
     <div className={styles.publish}>
@@ -131,10 +136,12 @@ function Publish({ hasAccount }: { hasAccount: boolean }) {
           {t('mine')}
         </Link>
       )}
-      <ButtonLink main href="/feed/publish" scroll={false}>
-        <Icon name="feed" />
-        {t('publish')}
-      </ButtonLink>
+      {canPublish && (
+        <ButtonLink main href="/feed/publish" scroll={false}>
+          <Icon name="feed" />
+          {t('publish')}
+        </ButtonLink>
+      )}
     </div>
   );
 }
@@ -158,7 +165,7 @@ function NothingMatches({ search }: { search: FeedSearch }) {
   );
 }
 
-function Nothing({ hasAccount }: { hasAccount: boolean }) {
+function Nothing({ hasAccount, canPublish }: { hasAccount: boolean; canPublish: boolean }) {
   const t = useTranslations('Feed');
   return (
     <div className={styles.nothing}>
@@ -167,8 +174,8 @@ function Nothing({ hasAccount }: { hasAccount: boolean }) {
         <path className={styles.star} d="M206 41L211 70L240 75L211 80L206 109L201 80L172 75L201 70Z" />
       </svg>
       <h2>{t('nothing')}</h2>
-      <p>{t('foundSomething')}</p>
-      <Publish hasAccount={hasAccount} />
+      {canPublish && <p>{t('foundSomething')}</p>}
+      <Publish hasAccount={hasAccount} canPublish={canPublish} />
     </div>
   );
 }

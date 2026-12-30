@@ -140,9 +140,9 @@ The Timeline and the names of the Galaxy use this same order.
 Tried in [its own prototype](https://github.com/davd-snchz/techie/issues/21).
 
 - **Without seeing it**: the Timeline is the full equivalent, but the Galaxy can be read too. For a screen reader the drawing is hidden, and in its place there is a list of buttons, one per Opportunity, in the order of who speaks first, with the Black Hole at the end. Each one says the name, the count with its verb and every date. Selecting one says so, and its panel comes next.
-- **With a keyboard**: all the Stars are one stop of the Tab key. The arrows go to the next or the previous one, Home and End to the ends, Enter selects and Escape lets go. The focused Star has a ring and its snippet. If it is off the screen, the Galaxy moves away until it can be seen, and comes back on leaving.
+- **With a keyboard**: all the Stars are one stop of the Tab key. The arrows go to the next or the previous one, Home and End to the ends, Enter selects and Escape lets go. The focused Star has a ring and its snippet. If it is off the screen, the Galaxy moves away until it can be seen, and comes back on leaving. The Black Hole is the last one of that same stop. Closing a layer leaves the focus on what opened it, and when a Star with the focus goes away, the one that takes its place has it.
 - **Stop the turn**: a button with an icon, always in sight next to the zoom, on the landing too. It is remembered. With reduced motion it is not there, because nothing turns.
-- **Reduced motion**: the zoom and the selection jump to the result. Dragging still turns the Galaxy, because the person moves it, but Stars cannot be pulled. What passed while the person was away is said in a line under Week, Month and Year: "2 have passed since your last visit".
+- **Reduced motion**: the zoom and the selection jump to the result. Dragging still turns the Galaxy, because the person moves it, but Stars cannot be pulled. What passed while the person was away is said in a line under Week, Month and Year: "2 have passed since your last visit". A screen reader hears that line with motion too.
 - **How many**: 200 pending or applied Opportunities. With more, the first 200 are drawn, and a line says how many there are and leads to the Timeline.
 - **How smooth**: 60 frames a second, and never under 30 while it is touched. The reference phone is a Samsung Galaxy A51 with an up-to-date Chrome.
 - **When it cannot keep up**, it drops things in this order, without saying so: sharpness, the collisions between Stars, and last the turn. Never the Stars, the names or the red.
@@ -172,10 +172,12 @@ It is day or night like the view under it, so over the Galaxy it is night by def
 - **Publish and add** use the form above, in its layer. Afterwards, adding leaves the person where they were; publishing goes to Newest, with the new Post first.
 - **Duplicates**: a line at the top of the form says so and leads to the link. The detail is under the link: when publishing, the other Post with its Upvote; when adding, the person's own one, with a way to see it.
 - **Report** is under "More", asks for a reason, and then says "You already reported it" where "More" was. One's own Post has none.
-- **What the Administrator did** is a box at the top of "My Posts", with the bin, the title, the reason and "Understood", which closes it. It never says that someone reported the Post.
-- **Reports**, for the Administrator, is a page of Settings with a box for each reported Post: what anyone can read of it, how many Reports there are for each reason, what was written in them, and whether they are from before its last edit. It never says whose they are. "Delete Post" asks first, with the reason that its author will read; "Dismiss" is quiet.
+- **What the Administrator did** is a box at the top of "My Posts", with the bin, the title, the reason and "Understood", which closes it. It never says that someone reported the Post. A block is the same box with its own icon, and says what the account can and cannot do.
+- **Reports**, for the Administrator, is a page of Settings with a box for each reported Post: what anyone can read of it, how many Reports there are for each reason, what was written in them, and whether they are from before its last edit. It never says whose they are. "Delete Post" asks first, with the reason that its author will read; "Block account" is between them and does not ask, because it can be undone; it is not there for whoever is also the Administrator. "Dismiss" is quiet. Under them, the blocked accounts, each with its Public Name, since when, how many Posts it has hidden and "Unblock".
 - **Edited** is said next to the author: "edited on 26 Dec".
 - **Passed**: the page says so at the top, in grey, with no "Add" and with the Upvote disabled.
+- **Hidden by a block**: for anyone else the page only says that it is not available. Its author sees it, with a grey line that says so, and can only delete it. In "My Posts" all of theirs are under "Hidden".
+- **While blocked**, a person sees no "Publish", "Edit" or "Report", and an Upvote is a number. "Add" stays.
 - **Empty**: "Nothing has been published yet", with speed lines and "Publish", is not the same as "Nothing matches", with a button that clears the search and the filters.
 - **Without an account** everything can be read. Upvoting, adding or reporting asks to sign in and then goes on with it.
 - **My Posts** is next to "Publish", and on a phone inside Account.
@@ -206,7 +208,7 @@ The elements and views are drawn as real HTML in [`templates/ui/`](templates/ui/
 writes a page with all of them, by day and at night, wide and on a phone.
 
 - **Buttons**: one main button per view, solid ink. The "Add" of the navigation does not count. The others are outlined, or quiet when they delete. 44 px at least.
-- **States**: hover makes the edge heavier, focus adds an outline 3 px away, or closer where there is no room, as in the days of the calendar, a menu or the bar of a phone, loading turns a star, disabled is dashed.
+- **States**: hover makes the edge heavier, focus adds an outline (`border.focus`) 3 px away, or closer where there is no room, as in the days of the calendar, a menu or the bar of a phone, loading turns a star, disabled is dashed.
 - **Fields**: white or `panel`, square, with the label above. An error is a heavy lower edge, an icon and how to fix it.
 - **Deleting** is never red. It has the bin, says what it deletes and asks first, because it is permanent. Undo is only for changes of Status.
 - **Icons**: solid, on a 24 px grid, with cut ends. An icon alone always has a name for screen readers.

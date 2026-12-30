@@ -10,11 +10,21 @@ import { Icon } from '../../ui/icons';
 import { Layer } from '../../ui/layer';
 import { TimeLeftInWords } from '../../ui/time-left';
 import { FeedView } from '../feed-view';
+import { amBlocked } from '../own-block';
 import styles from './page.module.css';
+import { CannotBePublished } from './preview';
 
 /** Which Opportunity to publish. With none to choose, it goes on to write one. */
 export default async function PublishPage() {
   const person = await personOrSignIn();
+  if (await amBlocked()) {
+    return (
+      <>
+        <FeedView />
+        <CannotBePublished under="/feed" why="blocked" />
+      </>
+    );
+  }
   const moment = now();
   const own = await publishable(appDatabase(), person, moment);
   if (own.every(({ postId, originalId }) => postId || originalId)) redirect('/feed/publish/new');

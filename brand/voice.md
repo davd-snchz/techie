@@ -92,7 +92,8 @@ is feminine in Spanish: "la Timeline".
 | Black Hole | What has passed. | Lo que ya pasó. |
 | Nothing in the list of what has passed | Nothing has passed. | Todavía no ha pasado nada. |
 | Pointing at the Black Hole | 2 have passed. 1 has passed. Nothing has passed | Ya pasaron 2. Ya pasó 1. Todavía no ha pasado nada |
-| Back in the Galaxy, with reduced motion | 2 have passed since your last visit | Han pasado 2 desde tu última visita |
+| The Black Hole, for a screen reader | Black Hole. 2 have passed | Agujero negro. Ya pasaron 2 |
+| Back in the Galaxy, with reduced motion or a screen reader | 2 have passed since your last visit | Han pasado 2 desde tu última visita |
 | Published | Published in the Feed. | Publicado en el Feed. |
 | Preview of a Post | Anyone will be able to see it, with your Public Name, Ada. What you change here only changes the Post. | Podrá verla cualquiera, con tu nombre público, Ada. Lo que cambies aquí solo cambia la publicación. |
 | The link is already in the Feed | There is already a Post with this link. | Ya hay una publicación con este enlace. |
@@ -118,7 +119,18 @@ is feminine in Spanish: "la Timeline".
 | From then on, instead of "More" | You already reported it | Ya la has denunciado |
 | Too many Reports | You have already reported 20 Posts in the last 24 hours, and that is the most you can. Try again later. | Ya has denunciado 20 publicaciones en las últimas 24 horas, y es el máximo. Prueba más tarde. |
 | A Post that the Administrator deleted, for its author | We deleted your Post “Win money from home”. Reason: misleading or fraudulent. | Hemos eliminado tu publicación «Gana dinero desde casa». Motivo: engañosa o fraudulenta. |
+| A blocked account, for whoever it is of | We blocked your account. Nobody else can see your Posts, and your Upvotes do not count. You cannot publish, edit Posts, upvote or report. Your Timeline is as it was, and you can still add Posts and delete yours. | Hemos bloqueado tu cuenta. Nadie más puede ver tus publicaciones, y tus votos no cuentan. No puedes publicar, editar publicaciones, votar ni denunciar. Tu Timeline sigue como estaba, y todavía puedes añadir publicaciones y eliminar las tuyas. |
+| A Post of a blocked account, for anyone else | This Post is not available | Esta publicación no está disponible |
+| The same, for its author | Only you can see it while your account is blocked. | Solo tú puedes verla mientras tu cuenta esté bloqueada. |
+| My Posts, over them | Only you can see them while your account is blocked. | Solo tú puedes verlas mientras tu cuenta esté bloqueada. |
+| Publishing or editing while blocked | Your account is blocked, so you cannot publish or edit Posts. | Tu cuenta está bloqueada y no puedes publicar ni editar publicaciones. |
+| Upvoting while blocked | Your account is blocked, so you cannot upvote. | Tu cuenta está bloqueada y no puedes votar. |
+| Reporting while blocked | Your account is blocked, so you cannot report Posts. | Tu cuenta está bloqueada y no puedes denunciar publicaciones. |
+| The Administrator, once an account is blocked | Blocked. Its Posts are hidden and its Upvotes do not count. You can undo it below. | Bloqueada. Sus publicaciones están ocultas y sus votos no cuentan. Puedes deshacerlo más abajo. |
+| The same, once it is unblocked | Unblocked. Its Posts and its Upvotes are back. | Desbloqueada. Han vuelto sus publicaciones y sus votos. |
+| The Administrator, before an account that also has the mark | That account is also the Administrator, so it cannot be blocked. | Esa cuenta también es de la Administración y no se puede bloquear. |
 | The Administrator, with nothing to review | There is nothing to review. | No hay nada por revisar. |
+| The daily email to the Administrator | 2 reported Posts are waiting for you. | Hay 2 publicaciones denunciadas por revisar. |
 | The Administrator, before writing to an author | They will read it in My Posts. Write nothing that says who reported it. | Lo leerá en Mis publicaciones. No escribas nada que diga quién la denunció. |
 | The Administrator, about a Post that has changed | Its author has edited this Post since you opened the list, so nothing has been done. Look at it again. | Su autor ha editado esta publicación desde que abriste la lista, así que no se ha hecho nada. Vuelve a mirarla. |
 | A Post without a link | This Post has no link. | Esta publicación no tiene enlace. |

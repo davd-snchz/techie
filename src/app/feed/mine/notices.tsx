@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import type { Notice } from '@/operations/reports';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icons';
-import { closeNotice } from '../actions';
+import { closeBlockNotice, closeNotice } from '../actions';
 import styles from './notices.module.css';
 
 /** What the Administrator did to Posts of the person, until they close it. */
@@ -21,4 +21,21 @@ export function Notices({ notices }: { notices: Notice[] }) {
       </form>
     </section>
   ));
+}
+
+/** That the Administrator has blocked their account, and what that means, until they close it. */
+export function BlockNotice() {
+  const t = useTranslations('Notices');
+  return (
+    <section aria-labelledby="notice-block" className={styles.notice}>
+      <Icon name="block" />
+      <div className={styles.words}>
+        <p id="notice-block">{t('blocked')}</p>
+        <p>{t('whatItMeans')}</p>
+      </div>
+      <form action={closeBlockNotice}>
+        <Button aria-describedby="notice-block">{t('understood')}</Button>
+      </form>
+    </section>
+  );
 }
