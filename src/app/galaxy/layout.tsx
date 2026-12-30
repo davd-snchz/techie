@@ -71,6 +71,7 @@ function OwnGalaxy({ opportunities, now, timeZone, kept }: OwnProps) {
 
   const next = nextToPass(opportunities, now, timeZone);
   const passed = {
+    at: now,
     ids: whatPassed(opportunities, now, timeZone).map(({ opportunity }) => opportunity.id),
     next: next && next.getTime() - now.getTime(),
   };
