@@ -90,8 +90,8 @@ test('what passed while the person was away falls once, on whatever device', asy
     await expect.poll(() => starsDrawn(page)).toEqual([1, 3, 2, 1]);
     await atRest(page);
     await expect.poll(() => lastVisitOf(email)).toEqual(new Date('2027-03-06T20:00:00Z'));
-    // With motion, the Stars say it.
-    await expect(page.getByText('since your last visit')).toBeHidden();
+    // With motion, the Stars say it, and the words are only for a screen reader.
+    await expect(page.getByText('2 have passed since your last visit')).toHaveCSS('clip-path', 'inset(50%)');
   });
 
   await test.step('not after going and coming back, nor on another device', async () => {

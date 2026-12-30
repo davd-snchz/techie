@@ -39,10 +39,15 @@ main.stage {
   display: contents;
 }
 
-/* With motion, the Stars that fall say it. */
+/* With motion, the Stars that fall say it, except to a screen reader. */
 @media (prefers-reduced-motion: no-preference) {
-  .sinceVisit {
-    display: none;
+  .sinceVisit > .line {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
