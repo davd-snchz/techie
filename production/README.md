@@ -166,7 +166,7 @@ It sets off the 6 at once, waits for you to see the emails, and then says that a
 
 | Command | What it does |
 |---|---|
-| `docker compose run --rm backup rehearse` | Reads all the copies, restores the last one into a temporary database that is deleted afterwards, and says whether it worked. It does not touch the real one |
+| `docker compose run --rm backup rehearse` | Reads all the copies, restores the last one into a temporary database that is deleted afterwards, and says whether it worked. It does not touch the real one. It also fails if the copy has no accounts |
 | `docker compose run --rm backup list` | Which copies there are |
 | `docker compose run --rm backup now` | Makes one now, which the hourly ones do not replace |
 | `docker compose logs backup` | When each copy was made, and why one failed |

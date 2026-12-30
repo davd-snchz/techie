@@ -117,7 +117,7 @@ what_is_in_it() {
 
 # Restores the last copy into a Postgres of its own, inside this container, that nobody else reaches.
 rehearse() {
-  local name
+  local name found
   say 'Reading all the copies, to see that none is damaged'
   repository check --quiet --no-cache --read-data
   say 'Bringing the last one'
@@ -136,7 +136,9 @@ rehearse() {
   pg_ctl start --silent --wait --log "$work/log" --options "-c listen_addresses= -c unix_socket_directories=$work"
   createdb --maintenance-db postgres techie
   restore_database || fail 'THE REHEARSAL FAILED: the database of the copy cannot be restored.'
-  say "It has $(what_is_in_it), and version $(cat "$work/settings/.version" 2> /dev/null || echo unknown)."
+  found=$(what_is_in_it) || fail 'THE REHEARSAL FAILED: the database of the copy does not have the tables of Techie.'
+  say "It has $found, and version $(cat "$work/settings/.version" 2> /dev/null || echo unknown)."
+  [[ $found != '0 accounts,'* ]] || fail 'THE REHEARSAL FAILED: the copy has no accounts, so it would bring nobody back.'
   # When the last good rehearsal was, because `alerts` tells when the next one is late.
   touch "$home/rehearsed" "$signs/rehearsed"
   say 'THE REHEARSAL WORKED.'
