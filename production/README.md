@@ -97,6 +97,15 @@ Optional, but without them losing the computer loses everything. Each hour that 
    ```
 
    The name of the bucket must be one that nobody in Backblaze has. The last command writes the `keyID` and the `applicationKey`.
+
+   The rule is what deletes for good, 4 days later, what the copies no longer need. **Without it Backblaze keeps for ever what people delete.** With a bucket that already existed, such as one made on the website, see whether it has it, and give it if not. This replaces the rules that it had:
+
+   ```sh
+   b2 bucket get <bucket>    # "lifecycleRules" must have "daysFromHidingToDeleting": 4 and "fileNamePrefix": ""
+   b2 bucket update --lifecycle-rule '{"daysFromHidingToDeleting": 4, "daysFromUploadingToHiding": null, "fileNamePrefix": ""}' <bucket> allPrivate
+   ```
+
+   The second needs the master key, and each rehearsal looks at the rule again.
 4. Create the password of the copies: `openssl rand -hex 32`. **Keep it in the password manager, with the value of `BACKUP_REPOSITORY`.** Without the password nobody can read the copies, not even Backblaze.
 5. In `.env`, write `BACKUP_REPOSITORY=s3:https://<endpoint>/<bucket>`, with the endpoint that the website shows in the bucket, `BACKUP_KEY_ID`, `BACKUP_KEY` and `BACKUP_PASSWORD`, and add `backup` to `COMPOSE_PROFILES`.
 6. Prepare the bucket, only this once: `docker compose run --rm backup setup`.
@@ -166,7 +175,7 @@ It sets off the 6 at once, waits for you to see the emails, and then says that a
 
 | Command | What it does |
 |---|---|
-| `docker compose run --rm backup rehearse` | Reads all the copies, restores the last one into a temporary database that is deleted afterwards, and says whether it worked. It does not touch the real one. It also fails if the copy has no accounts |
+| `docker compose run --rm backup rehearse` | Reads all the copies, restores the last one into a temporary database that is deleted afterwards, and says whether it worked. It does not touch the real one. It also fails if the copy has no accounts, or if the bucket does not have its rule |
 | `docker compose run --rm backup list` | Which copies there are |
 | `docker compose run --rm backup now` | Makes one now, which the hourly ones do not replace |
 | `docker compose logs backup` | When each copy was made, and why one failed |

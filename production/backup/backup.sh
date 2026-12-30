@@ -120,6 +120,23 @@ rehearse() {
   local name found
   say 'Reading all the copies, to see that none is damaged'
   repository check --quiet --no-cache --read-data
+# Whether Backblaze deletes for good what is deleted here, 4 days later: `yes`, `no`, or nothing if it does not say.
+# Only its own address knows, and the key of the copies can ask there.
+bucket_forgets() {
+  local account token rules url=https://api.backblazeb2.com
+  [[ $RESTIC_REPOSITORY == *.backblazeb2.com[:/]* ]] || return 0
+  value() { grep -o "\"$1\": *\"[^\"]*" <<< "$account" | head -n 1 | sed 's/.*"//'; }
+  account=$(wget -q -T 20 -O - --header "Authorization: Basic $(printf %s "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" | base64 -w 0)" \
+    "$url/b2api/v4/b2_authorize_account" 2> /dev/null) || return 0
+  url=$(value apiUrl) token=$(value authorizationToken)
+  rules=$(wget -q -T 20 -O - --header "Authorization: $token" \
+    --post-data "{\"accountId\":\"$(value accountId)\",\"bucketName\":\"${RESTIC_REPOSITORY##*/}\"}" \
+    "$url/b2api/v4/b2_list_buckets" 2> /dev/null | tr -d ' \n') || return 0
+  [[ $rules == *'"lifecycleRules":'* ]] || return 0
+  # A rule for all the files, and not only for some.
+  if grep -o '{[^{}]*}' <<< "$rules" | grep -F '"fileNamePrefix":""' | grep -q '"daysFromHidingToDeleting":4[,}]'; then echo yes; else echo no; fi
+}
+
   say 'Bringing the last one'
   repository snapshots --no-cache --compact latest
   bring
@@ -144,6 +161,11 @@ rehearse() {
   say 'THE REHEARSAL WORKED.'
 }
 
+  case $(bucket_forgets) in
+    yes) ;;
+    no) fail 'THE REHEARSAL FAILED: the copy is good, but the bucket does not have its rule, which deletes for good what people delete. README.md says how to give it.' ;;
+    *) say 'Backblaze did not say whether the bucket has its rule. README.md says how to see it.' ;;
+  esac
 # Fills an empty database, never one that has something.
 restore() {
   [[ $(ask "select count(*) from pg_tables where schemaname not in ('pg_catalog', 'information_schema')") == 0 ]] ||
