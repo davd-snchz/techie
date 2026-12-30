@@ -121,9 +121,11 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 
 | Moment | English | Spanish |
 |---|---|---|
+| The line of the brand | What's next, and how long you have. | Lo que viene, y cuánto te queda. |
 | What it is for | Scholarships, hackathons, internships, jobs: every date in one place. | Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio. |
 | Buttons | Get started, See the Feed, Sign in | Empezar, Ver el Feed, Entrar |
 | On the examples | An example, with invented dates. | Un ejemplo, con fechas inventadas. |
+| Names in the examples | City hackathon, Robotics talk, Research grant, Lab internship, Junior backend job, Student conference, Online data course, Robotics master | Hackathon de la ciudad, Charla de robótica, Beca de investigación, Prácticas en un laboratorio, Oferta de backend junior, Congreso de estudiantes, Curso de datos en línea, Máster en robótica |
 | Your AI, title | Send your AI a screenshot. | Mándale una captura a tu IA. |
 | Your AI | Connect your assistant to Techie and send it a screenshot or a link. It reads the dates and adds the Opportunity to your Timeline. | Conecta tu asistente a Techie y pásale una captura o un enlace. Lee las fechas y añade la Oportunidad a tu Timeline. |
 | Your AI, limits | It can see, create and edit your Opportunities, but not delete or publish them. | Puede ver, crear y editar tus Oportunidades, pero no borrarlas ni publicarlas. |
