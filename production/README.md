@@ -144,7 +144,7 @@ In this folder:
 
 After a restart of the computer everything that was running comes back by itself.
 
-They keep 14 days, also of what no longer exists, such as each `migrate`. Nothing in them says who anyone is or what they wrote: no emails, codes, tokens or text of Opportunities. `docker compose logs` only has those of the containers of now. The ones of before a deploy: `journalctl CONTAINER_NAME=techie-production-app-1`.
+The logs stay 14 days, also those of what no longer exists, such as each `migrate`. Nothing in them says who anyone is or what they wrote: no emails, codes, tokens or text of Opportunities. `docker compose logs` only has those of the containers of now. The ones of before a deploy: `journalctl CONTAINER_NAME=techie-production-app-1`.
 
 ### Try the alerts
 
