@@ -41,7 +41,7 @@ When a change carries a migration, Actions also runs the operation tests of the 
 
 ## Deploy it
 
-Each commit of `main` that passes every check leaves an image in GHCR, and `production/deploy <commit>` puts it in production. [`production/README.md`](production/README.md) says how, and how to install Techie on a new computer.
+Each commit of `main` that passes every check leaves an image in GHCR, and `production/deploy <commit>` puts it in production. [`production/README.md`](production/README.md) says how, how to install Techie on a new computer, and how its backups are made, rehearsed and restored.
 
 ## Where things go
 
@@ -61,8 +61,8 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 | `src/database/`, `migrations/` | The tables, and the reviewed SQL that creates them |
 | `src/i18n/`, `messages/` | The languages, and the words of each one |
 | `src/brand/tokens.ts` | Offers `brand/tokens.json` as CSS variables: `var(--space-4)`, `var(--role-text)` |
-| `production/` | What runs Techie for real: its Compose file and `deploy` |
-| `scripts/` | What is run by hand or on starting: the migrations, the mark of the Administrator and the tests of a previous version |
+| `production/` | What runs Techie for real: its Compose file, `deploy`, `backup/`, which makes the encrypted copies, and `recover` |
+| `scripts/` | What is run by hand or on starting: the migrations, which of them are waiting, the mark of the Administrator and the tests of a previous version |
 | `tests/` | The browser tests, and what the tests share. The others are next to what they test |
 
 - **Colours** are asked for by role. `data-surface="day"` or `data-surface="night"` on an element gives the roles inside it their values.
@@ -118,7 +118,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **How long is left**, in words and with its verb, is `TimeLeftInWords`, in `src/app/ui/time-left.tsx`. `TimeLeft` is the very large count.
 - **The navigation** is in `src/app/navigation.tsx`, and a page has it when it gives `at` to its `Shell`. A view is added there when it exists.
 - **After a change** to the Opportunities, its action calls `revalidatePath('/', 'layout')`. Without it, the Timeline under the layer stays as it was.
-- **A table that holds something of a person** points at `user` with `onDelete: 'cascade'`, so deleting the account reaches it, and is added to `everything` in `src/operations/personal-data.ts`, so the download has it. Its columns come by themselves; only a secret is left out by name. The tests of that file fail until both are done and `everythingOf()` gives the table a row. If it changes what Techie keeps or who sees it, the words of `src/app/privacy/` change too.
+- **A table that holds something of a person** points at `user` with `onDelete: 'cascade'`, so deleting the account reaches it, and is added to `everything` in `src/operations/personal-data.ts`, so the download has it. Its columns come by themselves; only a secret is left out by name. The tests of that file fail until both are done and `everythingOf()` gives the table a row. If it changes what Techie keeps or who sees it, the words of `src/app/privacy/` change too. It speaks of the backups only with `BACKUPS`, which `production/compose.yaml` gives when there are.
 - **An operation test** starts with `await createTestAuth()`, or with `await createTestDatabase()` if nobody signs in: an empty, migrated database that no other test sees. A `Visitor`, in `tests/operations/visitor.ts`, signs in and keeps cookies like a browser, and an `Ai`, in `tests/operations/ai.ts`, connects to an account.
 - **What changes who can get into an account**, or closes its sessions, goes through `onOwnAccount`, in `src/operations/own-account.ts`, so that two at once leave one result. Only signing in does not, because there is no session yet: `joinGoogle` and `stillOpens` look at the account by themselves. An open session may be stolen, so changing a way in also needs a `Purpose` of its own in `src/operations/proof.ts`.
 - **A daily job** is one more line in `daily`, in `src/jobs/main.ts`. It may be repeated or miss a day, so its operation must do nothing twice.
