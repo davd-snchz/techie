@@ -172,10 +172,12 @@ It is day or night like the view under it, so over the Galaxy it is night by def
 - **Publish and add** use the form above, in its layer. Afterwards, adding leaves the person where they were; publishing goes to Newest, with the new Post first.
 - **Duplicates**: a line at the top of the form says so and leads to the link. The detail is under the link: when publishing, the other Post with its Upvote; when adding, the person's own one, with a way to see it.
 - **Report** is under "More", asks for a reason, and then says "You already reported it" where "More" was. One's own Post has none.
-- **What the Administrator did** is a box at the top of "My Posts", with the bin, the title, the reason and "Understood", which closes it. It never says that someone reported the Post.
-- **Reports**, for the Administrator, is a page of Settings with a box for each reported Post: what anyone can read of it, how many Reports there are for each reason, what was written in them, and whether they are from before its last edit. It never says whose they are. "Delete Post" asks first, with the reason that its author will read; "Dismiss" is quiet.
+- **What the Administrator did** is a box at the top of "My Posts", with the bin, the title, the reason and "Understood", which closes it. It never says that someone reported the Post. A block is the same box with its own icon, and says what the account can and cannot do.
+- **Reports**, for the Administrator, is a page of Settings with a box for each reported Post: what anyone can read of it, how many Reports there are for each reason, what was written in them, and whether they are from before its last edit. It never says whose they are. "Delete Post" asks first, with the reason that its author will read; "Block account" is between them and does not ask, because it can be undone; it is not there for whoever is also the Administrator. "Dismiss" is quiet. Under them, the blocked accounts, each with its Public Name, since when, how many Posts it has hidden and "Unblock".
 - **Edited** is said next to the author: "edited on 26 Dec".
 - **Passed**: the page says so at the top, in grey, with no "Add" and with the Upvote disabled.
+- **Hidden by a block**: for anyone else the page only says that it is not available. Its author sees it, with a grey line that says so, and can only delete it. In "My Posts" all of theirs are under "Hidden".
+- **While blocked**, a person sees no "Publish", "Edit" or "Report", and an Upvote is a number. "Add" stays.
 - **Empty**: "Nothing has been published yet", with speed lines and "Publish", is not the same as "Nothing matches", with a button that clears the search and the filters.
 - **Without an account** everything can be read. Upvoting, adding or reporting asks to sign in and then goes on with it.
 - **My Posts** is next to "Publish", and on a phone inside Account.
