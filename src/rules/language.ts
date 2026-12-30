@@ -20,3 +20,12 @@ export function preferredLanguage(acceptLanguage: string): Language {
 
   return asked.map(({ language }) => language).find(isLanguage) ?? 'en';
 }
+
+/** The address of the landing in a language, which is the same for everyone. */
+export const landingPath = (language: Language): `/${Language}` => `/${language}`;
+
+/** The language of the landing that is at an address, or nothing if it is another page. */
+export function languageOfLanding(address: string): Language | null {
+  const [path] = address.split('?');
+  return languages.find((language) => landingPath(language) === path) ?? null;
+}

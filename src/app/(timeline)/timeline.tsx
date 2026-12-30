@@ -28,13 +28,9 @@ type Props = Pick<ViewProps, 'limbs' | 'today' | 'todayInWords' | 'hasPassed'> &
   optionsKept: string | undefined;
 };
 
-/**
- * A person's own Opportunities, in the view that suits their screen. The server cannot know which one, so it sends
- * both and the styles hide one, which goes away as soon as the page answers. That way nothing jumps.
- */
+/** A person's own Opportunities, in the view that suits their screen. */
 export function Timeline({ limbs, today, todayInWords, hasPassed, optionsKept }: Props) {
   const t = useTranslations('Timeline');
-  const phone = usePhone();
   const [options, choose] = useTimelineOptions(optionsKept);
   const { filter, amount } = options;
   const filterChoice = (
@@ -57,27 +53,35 @@ export function Timeline({ limbs, today, todayInWords, hasPassed, optionsKept }:
   );
   const view = { today, todayInWords, hasPassed, none: filter !== 'all' && t(`none.${filter}`) };
   return (
+    <ByScreen
+      phone={<PhoneTimeline {...view} limbs={chosenOnes(limbs, { filter, amount: 'all' })} choice={filterChoice} />}
+      wide={
+        <WideTimeline
+          {...view}
+          limbs={chosenOnes(limbs, options)}
+          everyone={limbs}
+          choice={
+            <>
+              {filterChoice}
+              {amountChoice}
+            </>
+          }
+        />
+      }
+    />
+  );
+}
+
+/**
+ * The view that suits the screen. The server cannot know which one, so it sends both and the styles hide one, which
+ * goes away as soon as the page answers. That way nothing jumps.
+ */
+export function ByScreen({ phone, wide }: { phone: React.ReactNode; wide: React.ReactNode }) {
+  const isPhone = usePhone();
+  return (
     <>
-      {phone !== false && (
-        <div className={styles.phone}>
-          <PhoneTimeline {...view} limbs={chosenOnes(limbs, { filter, amount: 'all' })} choice={filterChoice} />
-        </div>
-      )}
-      {phone !== true && (
-        <div className={styles.wide}>
-          <WideTimeline
-            {...view}
-            limbs={chosenOnes(limbs, options)}
-            everyone={limbs}
-            choice={
-              <>
-                {filterChoice}
-                {amountChoice}
-              </>
-            }
-          />
-        </div>
-      )}
+      {isPhone !== false && <div className={styles.phone}>{phone}</div>}
+      {isPhone !== true && <div className={styles.wide}>{wide}</div>}
     </>
   );
 }

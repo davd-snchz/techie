@@ -1,10 +1,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { headers } from 'next/headers';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import lockupDay from '@brand/assets/lockup-day.svg';
 import lockupNight from '@brand/assets/lockup-night.svg';
 import { surfaceOf, type Surface } from '@/rules/day-or-night';
+import { landingPath } from '@/rules/language';
 import { signInPath } from '@/rules/return-path';
 import { addressHeader } from './address-header';
 import { LanguageSwitch } from './language-switch';
@@ -15,7 +16,7 @@ import styles from './shell.module.css';
 type Props = {
   /** Where in the navigation the page is. Without it there is no navigation. A visitor gets their own, with "Sign in". */
   at?: Place;
-  /** For the front page of a visitor, which is in no view: whether it has their navigation. */
+  /** For the landing, which is in no view: whether a visitor has "Sign in". */
   signIn?: boolean;
   slim?: boolean;
   foot?: boolean;
@@ -32,7 +33,7 @@ export async function Shell({ at, signIn = false, slim = false, foot = true, ofT
   const privacy = await getTranslations('Privacy');
   const person = await currentPerson();
   const surface = surfaceOf(person?.dayOrNight ?? 'by-view', ofTheView);
-  const visitor = signIn || (at && !person);
+  const visitor = !person && (signIn || at);
   // From a view, a visitor comes back to where they were.
   const address = at && (await headers()).get(addressHeader);
 
@@ -40,13 +41,13 @@ export async function Shell({ at, signIn = false, slim = false, foot = true, ofT
     <div data-surface={surface} className={full ? styles.full : undefined}>
       <div className={styles.page}>
         <header className={styles.header}>
-          <Link href="/">
+          <Link href={person ? '/' : landingPath(await getLocale())}>
             <Image src={surface === 'day' ? lockupDay : lockupNight} alt="Techie" height={32} loading="eager" />
           </Link>
           {at && person && <WideNavigation at={at} />}
           {visitor && (
             <>
-              <VisitorNavigation at={at} />
+              {at && <VisitorNavigation at={at} />}
               <Link className={styles.link} href={address ? `${signInPath}?${new URLSearchParams({ next: address })}` : signInPath}>
                 {t('signIn')}
               </Link>

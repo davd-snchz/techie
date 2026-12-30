@@ -1,13 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { inGroups, type Group } from '@/rules/branches';
 import { monthOver } from '@/rules/day';
 import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
 import { BranchShape, star } from './branch-shape';
-import { Applied, Facts, Ways, type Shown } from './opportunity-words';
+import { Applied, Facts, Title, Ways, type Shown } from './opportunity-words';
 import { PassedLink } from './passed/link';
 import styles from './phone-timeline.module.css';
 import type { ViewProps } from './timeline';
@@ -85,9 +84,7 @@ function First({ branch, isAnotherDate, touch }: FirstProps) {
       <TimeLeft standing={{ is: 'ahead', next: date }} />
       <p className={styles.title}>
         <Applied status={opportunity.status} />
-        <Link href={`/opportunities/${opportunity.id}`} scroll={false}>
-          {opportunity.title}
-        </Link>
+        <Title of={opportunity} />
       </p>
       <p className={styles.date}>{exactDate(date, language)}</p>
       <About opportunity={opportunity} first />

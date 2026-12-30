@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { preferredLanguage } from './language';
+import { landingPath, languageOfLanding, preferredLanguage } from './language';
 
 test.each([
   ['es', 'es'],
@@ -13,4 +13,22 @@ test.each([
   ['', 'en'],
 ])('a browser that asks for "%s" reads Techie in %s', (acceptLanguage, language) => {
   expect(preferredLanguage(acceptLanguage)).toBe(language);
+});
+
+test.each([
+  ['/en', 'en'],
+  ['/es', 'es'],
+  ['/es?from=a-link', 'es'],
+  ['/', null],
+  ['/espresso', null],
+  ['/es/opportunities', null],
+  ['/fr', null],
+  ['/feed?q=/es', null],
+])('the address %s is that of the landing in %s', (address, language) => {
+  expect(languageOfLanding(address)).toBe(language);
+});
+
+test('each language has its own address for the landing', () => {
+  expect(landingPath('en')).toBe('/en');
+  expect(landingPath('es')).toBe('/es');
 });

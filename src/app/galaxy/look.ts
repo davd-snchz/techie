@@ -1,4 +1,5 @@
 import { faded } from '@/rules/contrast';
+import { bezier, type Easing } from '@/rules/galaxy-fall';
 
 /** The values of `brand/tokens.json` that the drawing uses, as they are on its surface: by day or at night. */
 export type Look = {
@@ -12,6 +13,8 @@ export type Look = {
   steps: { days: number; reach: number }[];
   /** How many days are the last week of a date, when its Star is richer. */
   week: number;
+  /** How a Star falls into the Black Hole. */
+  fall: { seconds: number; ease: Easing };
 };
 
 export function readLook(element: Element): Look {
@@ -42,6 +45,7 @@ export function readLook(element: Element): Look {
     outline: size('border-outline'),
     steps: ['now', 'week', 'month', 'far'].map(step),
     week: size('time-week-max-days'),
+    fall: { seconds: size('motion-swallow') / 1000, ease: bezier(token('motion-ease-fall').match(/[\d.]+/g)!.map(Number) as [number, number, number, number]) },
   };
 }
 

@@ -6,6 +6,7 @@ import type { Auth } from '@/auth/auth';
 import * as schema from '@/database/schema';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
 import { deletePost, publishNew } from './feed';
+import { noteGalaxyVisit } from './galaxy-visit';
 import { createOpportunity } from './opportunities';
 import { deleteAccount, personalData, signedInRecently } from './personal-data';
 import { setUpvote } from './upvotes';
@@ -61,6 +62,7 @@ async function everythingOf(auth: Auth, name: string): Promise<Visitor> {
   await auth.database
     .insert(schema.oauthAccessToken)
     .values({ id: `access-of-${name}`, ...access, token: `ai-token-of-${name}`, expiresAt: now });
+  await noteGalaxyVisit(auth.database, person, now, now);
   const applicationWindow = { opens: { date: '2027-03-10' }, closes: { date: '2027-03-20' } };
   const event = { starts: { date: '2027-04-01' }, ends: { date: '2027-04-03' } };
   const own = { title: `Something of ${name}`, applicationWindow, event };
@@ -156,7 +158,7 @@ test('the download says when it was made, and has a name for each thing', async 
 
   expect(await personalData(auth, ada.headers, now)).toMatchObject({
     downloadedAt: now,
-    account: { email: 'ada@example.com', publicName: 'Ada', language: 'en', timeZone: 'Europe/Madrid' },
+    account: { email: 'ada@example.com', publicName: 'Ada', language: 'en', timeZone: 'Europe/Madrid', lastGalaxyVisitAt: now },
     waysToSignIn: [{ providerId: 'google', accountId: 'sub-of-Ada' }],
     sessions: [{ ipAddress: '198.51.100.1' }],
     connectedAis: [{ clientId: 'random-letters', name: 'Claude', lastUsedAt: now }],

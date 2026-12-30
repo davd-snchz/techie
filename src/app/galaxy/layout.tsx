@@ -8,6 +8,7 @@ import { timelineOpportunities, type Opportunity } from '@/operations/opportunit
 import { branchesOf, type Branch } from '@/rules/branches';
 import { surfaceOf } from '@/rules/day-or-night';
 import { armOf, mostStars } from '@/rules/galaxy';
+import { nextToPass, whatPassed } from '@/rules/passed';
 import { inOrder } from '@/rules/who-speaks-first';
 import { personOrSignIn } from '../person';
 import { Shell } from '../shell';
@@ -15,6 +16,7 @@ import { ButtonLink } from '../ui/button-link';
 import { Icon } from '../ui/icons';
 import { exactDate, timeLeftInText } from '../ui/time-left';
 import unseen from '../ui/unseen.module.css';
+import { over } from '../view';
 import { Galaxy } from './galaxy';
 import styles from './galaxy.module.css';
 import { optionsCookie } from './options-cookie';
@@ -68,11 +70,17 @@ function OwnGalaxy({ opportunities, now, timeZone, kept }: OwnProps) {
     return { ...next!, id, title, status, link, category, mode, place, arm: armOf(category), next: one.next, others };
   });
 
+  const next = nextToPass(opportunities, now, timeZone);
+  const passed = {
+    ids: whatPassed(opportunities, now, timeZone).map(({ opportunity }) => opportunity.id),
+    next: next && next.getTime() - now.getTime(),
+  };
+
   return (
     <Shell at="galaxy" ofTheView={ofTheGalaxy} full foot={false}>
       <main className={styles.stage}>
         <h1 className={unseen.unseen}>{navigation('galaxy')}</h1>
-        <Galaxy stars={stars} total={ahead.length} kept={kept} />
+        <Galaxy stars={stars} total={ahead.length} passed={passed} kept={kept} />
         {ahead.length === 0 && <Empty hasPassed={opportunities.length > 0} />}
         {/* The drawing says nothing to a screen reader. */}
         <ol className={unseen.unseen}>
@@ -97,7 +105,7 @@ function Empty({ hasPassed }: { hasPassed: boolean }) {
       <p>
         <strong>{t(`${words}.title`)}</strong> {t(`${words}.add`)}
       </p>
-      <ButtonLink main href="/opportunities/new">
+      <ButtonLink main href={over('/galaxy', '/opportunities/new')} scroll={false}>
         <Icon name="add" />
         {t('add')}
       </ButtonLink>
