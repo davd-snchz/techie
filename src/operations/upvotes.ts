@@ -1,9 +1,10 @@
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '@/database/client';
-import { post, upvote, user } from '@/database/schema';
+import { post, upvote } from '@/database/schema';
 import { isAhead } from '@/rules/post';
-import { isHidden } from './block';
+import { isBlocked, isHidden } from './block';
 import { contentOf } from './content';
+import { lockAccount } from './lock-account';
 import type { Person } from './sign-in';
 
 /** The number of a Post that anyone sees, and whether one of them is of whoever looks. */
@@ -26,10 +27,10 @@ export async function setUpvote(database: Database, person: Person, postId: stri
   return database.transaction(async (transaction) => {
     // First the person and then the Post, in the same order as `deleteAccounts`, so that none waits for the other for ever.
     // Until the transaction ends the person is not blocked.
-    const [voter] = await transaction.select({ blockedAt: user.blockedAt }).from(user).where(eq(user.id, person.id)).for('share');
-    if (voter?.blockedAt) return { is: 'blocked' };
+    const exists = await lockAccount(transaction, person.id);
+    if (await isBlocked(transaction, person)) return { is: 'blocked' };
     const [row] = await transaction.select().from(post).where(eq(post.id, postId)).for('no key update');
-    if (!voter || !row) return { is: 'not-found' };
+    if (!exists || !row) return { is: 'not-found' };
     if (await isHidden(transaction, postId)) return { is: 'hidden' };
 
     const theirs = and(eq(upvote.userId, person.id), eq(upvote.postId, postId));
