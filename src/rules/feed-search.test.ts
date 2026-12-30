@@ -33,6 +33,7 @@ test('the address of a search only says what is looked for, and is read back the
   expect(addressOfFeed(nothing)).toBe('/feed');
   expect(addressOfFeed({ ...nothing, category: 'job' })).toBe('/feed?category=job');
   expect(addressOfFeed({ ...nothing, order: 'most-voted' })).toBe('/feed?order=most-voted');
+  expect(addressOfFeed({ ...nothing, category: 'job' }, '/feed/add/1')).toBe('/feed/add/1?category=job');
   const search = { order: 'most-voted', text: 'I+D & más', category: 'talk', mode: 'in-person' } as const;
   const address = addressOfFeed(search);
   expect(address).toBe('/feed?order=most-voted&text=I%2BD+%26+m%C3%A1s&category=talk&mode=in-person');

@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { feedPage, type FeedPage } from '@/operations/feed';
+import type { Copies } from '@/operations/add-post';
 import type { Person } from '@/operations/sign-in';
 import { addressOfFeed, cleared, looksForSomething, orders, wholeFeed, type FeedSearch } from '@/rules/feed-search';
 import { currentPerson } from '../person';
@@ -10,24 +11,46 @@ import { Shell } from '../shell';
 import { ButtonLink } from '../ui/button-link';
 import { ChoiceLinks } from '../ui/choice';
 import { Icon } from '../ui/icons';
+import { AddedNotice } from './add/notice';
 import styles from './feed-view.module.css';
 import { inTheList } from './in-the-list';
+import { ownCopies } from './own-copies';
 import { PostList } from './post-list';
 import { ClearSearch, SearchForm } from './search-form';
 
-/** The Feed, or what a search finds in it, for anyone. `published` is the Post that has just brought its author here. */
-export async function FeedView({ published, search = wholeFeed }: { published?: string | string[] | undefined; search?: FeedSearch }) {
+type Given = {
+  search?: FeedSearch;
+  /** The Post that the person has just published, and the one that they have just added, as the address says. */
+  published?: string | string[] | undefined;
+  added?: string | string[] | undefined;
+  /** Whether it is under the preview of a Post. */
+  adding?: boolean;
+};
+
+/** The Feed, or what a search finds in it, for anyone. */
+export async function FeedView({ search = wholeFeed, published, added, adding = false }: Given) {
   const person = await currentPerson();
   const timeZone = person?.timeZone ?? null;
   const moment = now();
   const page = inTheList(await feedPage(appDatabase(), { person, timeZone, now: moment, search }));
   const isNew = page.posts.some(({ id, mine }) => mine && id === published);
-  return <Feed person={person} search={search} page={page} now={moment} isNew={isNew} />;
+  const copies = await ownCopies();
+  const justAdded = typeof added === 'string' && added in copies ? added : null;
+  return <Feed person={person} search={search} page={page} now={moment} isNew={isNew} copies={copies} added={justAdded} adding={adding} />;
 }
 
-type Props = { person: Person | null; search: FeedSearch; page: FeedPage; now: Date; isNew: boolean };
+type Props = {
+  person: Person | null;
+  search: FeedSearch;
+  page: FeedPage;
+  now: Date;
+  isNew: boolean;
+  copies: Copies;
+  added: string | null;
+  adding: boolean;
+};
 
-function Feed({ person, search, page, now, isNew }: Props) {
+function Feed({ person, search, page, now, isNew, copies, added, adding }: Props) {
   const t = useTranslations('Feed');
   const address = addressOfFeed(search);
   const isSearch = looksForSomething(search);
@@ -46,9 +69,25 @@ function Feed({ person, search, page, now, isNew }: Props) {
             {t('published')}
           </p>
         )}
+        {added && <AddedNotice />}
         {(isSearch || !isEmpty) && <Order search={search} />}
         {(isSearch || !isEmpty) && <SearchForm search={search} nothingMatches={isEmpty} />}
-        {isEmpty ? nothing : <PostList key={address} first={page} search={search} now={now} timeZone={person?.timeZone ?? null} nothing={nothing} />}
+        {isEmpty ? (
+          nothing
+        ) : (
+          <PostList
+            key={address}
+            first={page}
+            search={search}
+            now={now}
+            reader={person?.publicName ?? null}
+            timeZone={person?.timeZone ?? null}
+            copies={copies}
+            added={added}
+            adding={adding}
+            nothing={nothing}
+          />
+        )}
       </main>
     </Shell>
   );

@@ -39,7 +39,7 @@ one point is red: the date that comes next.
 
 - **Archivo**, wide: names, headlines, counts and buttons. `black` from the heading size up, `bold` below it.
 - **Geist**: anything longer than one line.
-- **Geist Mono**: dates, times and tags.
+- **Geist Mono**: dates, times and tags. A date inside a sentence keeps the font of the sentence.
 - One `count-xl` per view: the next thing to do.
 - Only the wordmark and the "today" tag are in capitals.
 
@@ -115,7 +115,7 @@ The Timeline and the names of the Galaxy use this same order.
 
 - **Bend**, with a mouse: a spike can be taken by its tip and bent sideways, like grass. Its base stays on its date, it bends its neighbours, and its blade hides meanwhile. On letting go, all of them come back with one soft sway.
 - **Move**: dragging anywhere else moves the line through time. A button says how many are further on, and another one goes back to today.
-- **Dates**: they are written in a strip of their own under the line, one a week. The Events go down from under that strip, so no spike crosses a date. After five years no date is written, and what is later stands together there.
+- **Dates**: they are written in a strip of their own under the line, one a week; in days every day has its own, and in months one of every two weeks. The Events go down from under that strip, so no spike crosses a date. After five years no date is written, and what is later stands together there.
 - **With a keyboard**: all the spikes are one stop of the Tab key, as in the Galaxy. The arrows go to the next or the previous one in the order of who speaks first, Home and End to the ends, Enter selects and Escape lets go.
 - **Options**: all, pending or applied; all the Opportunities or only the next 30 or 8; and days, weeks or months. It always opens in weeks: the scale never changes on its own, however full the week is.
 - **What has passed**: a quiet link opens the same list as the Black Hole, on a phone too. Marking one as applied there, when its Event is still ahead, brings it back.
@@ -202,8 +202,8 @@ What a visitor without an account finds first. It was agreed in
 The elements and views are drawn as real HTML in [`templates/ui/`](templates/ui/). `npm run ui`
 writes a page with all of them, by day and at night, wide and on a phone.
 
-- **Buttons**: one main button per view, solid ink. The others are outlined, or quiet when they delete. 44 px at least.
-- **States**: hover makes the edge heavier, focus adds an outline 3 px away, loading turns a star, disabled is dashed.
+- **Buttons**: one main button per view, solid ink. The "Add" of the navigation does not count. The others are outlined, or quiet when they delete. 44 px at least.
+- **States**: hover makes the edge heavier, focus adds an outline 3 px away, or closer where there is no room, as in the days of the calendar, a menu or the bar of a phone, loading turns a star, disabled is dashed.
 - **Fields**: white or `panel`, square, with the label above. An error is a heavy lower edge, an icon and how to fix it.
 - **Deleting** is never red. It has the bin, says what it deletes and asks first, because it is permanent. Undo is only for changes of Status.
 - **Icons**: solid, on a 24 px grid, with cut ends. An icon alone always has a name for screen readers.

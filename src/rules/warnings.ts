@@ -42,8 +42,9 @@ export function warningsAbout(draft: OpportunityDraft & { status?: Status }, { o
   const sayIfPassed = (first: Written | null, last: Written | null, over: (written: Written) => boolean) => {
     if (last && over(last)) warnings.push({ field: last.name, code: 'date-passed', moved: movedAhead(first, last, over, now, timeZone) });
   };
-  // Once applied, a window that has closed is what is expected.
-  if (status !== 'applied') sayIfPassed(opens, closes, isOver);
+  const eventIsAhead = ends ? !isOver(ends) : !!starts && !dayIsOver(starts);
+  // Once applied, a window that has closed is what is expected while its Event is ahead. Without one, the year may be wrong.
+  if (status !== 'applied' || !eventIsAhead) sayIfPassed(opens, closes, isOver);
   if (ends) sayIfPassed(starts, ends, isOver);
   else sayIfPassed(null, starts, dayIsOver);
 
@@ -76,7 +77,8 @@ export function warningsBrought(
   after: OpportunityDraft & { status: Status },
   { others = [], now, timeZone }: Given,
 ): Warning[] {
-  const already = warningsAbout({ ...before, status: after.status }, { now, timeZone });
+  // As if it were pending, which hides nothing: a window that had closed was there, even if nothing was said of it.
+  const already = warningsAbout({ ...before, status: 'pending' }, { now, timeZone });
   const [old, written] = [datesByName(before, timeZone), datesByName(after, timeZone)];
   const isNew = (warning: Warning) =>
     warning.code === 'possible-duplicate' ||

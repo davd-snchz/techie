@@ -34,6 +34,11 @@ export function dayInWords(calendarDay: string, language: Language): string {
   return `${weekday} ${day} ${month} ${year}`;
 }
 
+/** A calendar day with its weekday, where the year is known: `Sat 6 Mar`, `sáb 6 mar`. */
+export function weekdayAndDay(calendarDay: string, language: Language): string {
+  return dayInWords(calendarDay, language).split(' ').slice(0, 3).join(' ');
+}
+
 /** A calendar day where the whole date is written nearby: `6 Mar`, `6 mar`. */
 export function shortDay(calendarDay: string, language: Language): string {
   const { day, month } = dateParts(language, new Date(`${calendarDay}T00:00:00Z`), { timeZone: 'UTC', day: 'numeric', month: 'short' });
@@ -86,13 +91,15 @@ function dateParts(language: string, moment: Date, options: Intl.DateTimeFormatO
 
 /**
  * The moment a clock of a time zone says a time, on a day. When the clocks go back and it says it twice, the
- * second one: nobody is told they are late too early.
+ * second one: nobody is told they are late too early. When they skip it, as late as it would have been, but the end
+ * of a day never falls on the next one.
  */
 export function momentAt(calendarDay: string, time: string, timeZone: string): Date {
   const said = Date.parse(`${calendarDay}T${time}:00Z`);
   // A clock change is in between these two, if there is one.
   const possible = [said - aDay, said + aDay].map((near) => said - offset(near, timeZone));
   const exact = possible.filter((moment) => moment + offset(moment, timeZone) === said);
+  if (exact.length === 0 && time === endOfDay) return new Date(Math.min(...possible));
   return new Date(Math.max(...(exact.length > 0 ? exact : possible)));
 }
 

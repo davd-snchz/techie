@@ -1,6 +1,7 @@
 import { randomUUIDv7 } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { and, desc, eq, getTableColumns, gt, lte, sql, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from '@/database/client';
 import { deletedPost, lastDayOf, opportunity, post, upvote, user } from '@/database/schema';
 import { calendarDay } from '@/rules/day';
@@ -40,6 +41,8 @@ export type Published =
   | { is: 'too-many' }
   /** With the Post that it already has. */
   | { is: 'already-published'; id: string }
+  /** With the Post that it is a copy of, which others can still find. */
+  | { is: 'copy-of'; id: string }
   /** The Opportunity itself, whatever its preview says. */
   | { is: 'passed' }
   | { is: 'not-found' };
@@ -66,6 +69,8 @@ export async function publishOpportunity(
 
     const already = await postOf(transaction, person, id);
     if (already) return { is: 'already-published', id: already };
+    const original = await originalOf(transaction, person, opportunityFromRow(row), now);
+    if (original) return { is: 'copy-of', id: original };
     if (read.is === 'wrong') return read;
     if (!isAhead(contentOf(row), now, person.timeZone)) return { is: 'passed' };
     return cannot ?? insertPost(transaction, person, id, read.opportunity, now);
@@ -175,6 +180,18 @@ export async function postOf(database: Database | Transaction, person: Person, o
   return found?.id ?? null;
 }
 
+/** The Post that an Opportunity was copied from, while it is still ahead for the person: it says the same, so there is no need for another. */
+export async function originalOf(
+  database: Database | Transaction,
+  person: Person,
+  { fromFeed }: Pick<Opportunity, 'fromFeed'>,
+  now: Date,
+): Promise<string | null> {
+  if (!fromFeed?.postId) return null;
+  const [found] = await database.select().from(post).where(eq(post.id, fromFeed.postId));
+  return found && isAhead(contentOf(found), now, person.timeZone) ? found.id : null;
+}
+
 /** A Post, also once it has passed, for a person or for whoever has no account. */
 export async function openPost(database: Database, person: Person | null, id: string): Promise<Post | null> {
   const [row] = await postsFor(database, person).where(eq(post.id, id));
@@ -225,19 +242,24 @@ export async function postWithLink(database: Database, person: Person | null, li
   return null;
 }
 
-/** An Opportunity that can be published, or that already has a Post. */
-export type Publishable = Opportunity & { postId: string | null };
+/** An Opportunity that can be published, or that already has a Post, or that is a copy of one that is still ahead. */
+export type Publishable = Opportunity & { postId: string | null; originalId: string | null };
 
 /** What the person can choose to publish, the last one added first. What has passed is not there. */
 export async function publishable(database: Database, person: Person, now: Date): Promise<Publishable[]> {
+  const original = alias(post, 'original');
   const rows = await database
-    .select({ opportunity, postId: post.id })
+    .select({ opportunity, postId: post.id, original })
     .from(opportunity)
     .leftJoin(post, eq(post.opportunityId, opportunity.id))
+    .leftJoin(original, eq(original.id, opportunity.postId))
     .where(eq(opportunity.userId, person.id))
     .orderBy(desc(opportunity.createdAt), opportunity.id);
   return rows
-    .map(({ opportunity: row, postId }) => ({ ...opportunityFromRow(row), postId }))
+    .map(({ opportunity: row, postId, original }) => {
+      const isCopy = !postId && original && isAhead(contentOf(original), now, person.timeZone);
+      return { ...opportunityFromRow(row), postId, originalId: isCopy ? original.id : null };
+    })
     .filter((one) => isAhead(one, now, person.timeZone));
 }
 

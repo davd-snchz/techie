@@ -25,9 +25,16 @@ export type Opportunity = OpportunityContent & {
   addedByAi: ByAi | null;
   /** The same of the last time that one changed it, even if the person has changed it since. */
   editedByAi: ByAi | null;
+  /** When the person added it from the Feed, and the Post that it is a copy of. If that was deleted, there is no `postId`. */
+  fromFeed: { postId: string | null; at: Date } | null;
+  /** Whether any of its words came from the Feed, even if they have changed since or this is a duplicate. */
+  textFromFeed: boolean;
 };
 
 type ByAi = { name: string | null; at: Date };
+
+/** What is going to be saved. What is not said about where it came from is that it came from nowhere. */
+type NewOpportunity = OpportunityContent & Pick<Opportunity, 'status'> & Partial<Pick<Opportunity, 'addedByAi' | 'fromFeed' | 'textFromFeed'>>;
 
 export type CreatedOpportunity = { is: 'created'; id: string } | { is: 'wrong'; problems: Problem[] };
 
@@ -49,16 +56,22 @@ export async function createOpportunity(
 export async function insertOpportunity(
   database: Pick<Database, 'insert'>,
   person: Person,
-  content: Omit<Opportunity, 'id' | 'editedByAi'>,
+  content: NewOpportunity,
   now: Date,
 ): Promise<Opportunity> {
   const id = randomUUID();
-  const { status, addedByAi } = content;
-  const origin = { addedByAiAt: addedByAi?.at, addedByAiName: addedByAi?.name };
+  const { status, addedByAi = null, fromFeed = null, textFromFeed = !!fromFeed } = content;
+  const origin = {
+    addedByAiAt: addedByAi?.at,
+    addedByAiName: addedByAi?.name,
+    addedFromFeedAt: fromFeed?.at,
+    postId: fromFeed?.postId,
+    textFromFeed,
+  };
   await database
     .insert(opportunity)
     .values({ ...contentColumns(content), ...origin, id, userId: person.id, status, createdAt: now, updatedAt: now });
-  return { ...content, id, editedByAi: null };
+  return { ...content, id, addedByAi, editedByAi: null, fromFeed, textFromFeed };
 }
 
 /** What is changed, Status included. */
@@ -121,7 +134,7 @@ export async function saveChange(transaction: Transaction, person: Person, after
 
 /**
  * Saves a copy of an Opportunity of the person, pending and with its `changes`. Only what describes it is
- * copied, never where it came from nor its Post.
+ * copied, never where it came from nor its Post. Only an AI is told if its words came from the Feed.
  */
 export async function duplicateOpportunity(
   database: Database,
@@ -132,7 +145,12 @@ export async function duplicateOpportunity(
 ): Promise<CreatedOpportunity | NotFound> {
   const original = await openOpportunity(database, person, id);
   if (!original) return { is: 'not-found' };
-  return createOpportunity(database, person, { ...original, ...sent(changes) }, now);
+  const read = readOpportunity({ ...original, ...sent(changes) }, person.timeZone);
+  if (read.is === 'wrong') return read;
+
+  const { textFromFeed } = original;
+  const { id: copy } = await insertOpportunity(database, person, { ...read.opportunity, status: 'pending', textFromFeed }, now);
+  return { is: 'created', id: copy };
 }
 
 /** Deletes an Opportunity of the person for good. Asking first is for whoever calls it. */
@@ -184,7 +202,9 @@ export async function comparableOpportunities(
     .from(opportunity)
     .where(and(eq(opportunity.userId, person.id), except ? ne(opportunity.id, except) : undefined))
     .orderBy(desc(opportunity.createdAt), opportunity.id);
-  return rows.map(fromRow).map(({ id, title, status, link, applicationWindow, event }) => ({ id, title, status, link, applicationWindow, event }));
+  return rows
+    .map(fromRow)
+    .map(({ id, title, status, link, applicationWindow, event, textFromFeed }) => ({ id, title, status, link, applicationWindow, event, textFromFeed }));
 }
 
 const ownedBy = (person: Person, id: string) => and(eq(opportunity.id, id), eq(opportunity.userId, person.id));
@@ -195,4 +215,6 @@ export const fromRow = (row: typeof opportunity.$inferSelect): Opportunity => ({
   ...contentOf(row),
   addedByAi: row.addedByAiAt && { name: row.addedByAiName, at: row.addedByAiAt },
   editedByAi: row.editedByAiAt && { name: row.editedByAiName, at: row.editedByAiAt },
+  fromFeed: row.addedFromFeedAt && { postId: row.postId, at: row.addedFromFeedAt },
+  textFromFeed: row.textFromFeed,
 });

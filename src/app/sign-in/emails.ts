@@ -37,6 +37,17 @@ export const almostOut: CodeMail['almostOut'] = async (percentage) => {
   await sendEmail({ to, subject: t('subject', { percentage }), text: t('text', { percentage }) });
 };
 
+/** Asks for a code, for a page that says the same whether the work was not done or the email could not leave. */
+export async function orNotSent<Answer>(send: () => Promise<Answer | 'no-work'>): Promise<Exclude<Answer, 'no-work'> | 'not-sent'> {
+  try {
+    const answer = await send();
+    return answer === 'no-work' ? 'not-sent' : (answer as Exclude<Answer, 'no-work'>);
+  } catch (error) {
+    if (error instanceof NotSent) return 'not-sent';
+    throw error;
+  }
+}
+
 /** What fails here has already been written in the logs, and there is nobody waiting to be told. */
 export function afterAnswering(run: () => Promise<void>): void {
   after(() =>

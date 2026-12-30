@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { Copies, Copy } from '@/operations/add-post';
 import type { FeedPage, Post } from '@/operations/feed';
 import { alreadyHad } from '@/rules/feed-page';
-import type { FeedSearch } from '@/rules/feed-search';
-import { datesOf } from '@/rules/next-date';
+import { addressOfFeed, type FeedSearch, type Order } from '@/rules/feed-search';
 import { aheadEverywhere, isAhead, pageSize } from '@/rules/post';
 import { Button } from '../ui/button';
 import { ButtonLink } from '../ui/button-link';
@@ -14,44 +14,90 @@ import { Dates } from '../ui/facts';
 import { Problem } from '../ui/field';
 import { Icon } from '../ui/icons';
 import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
+import unseen from '../ui/unseen.module.css';
 import { writtenByPeople } from '../ui/web-link';
 import { moreOfTheFeed } from './actions';
+import { AddButton } from './add/button';
 import styles from './post-list.module.css';
 import { Byline, PostFacts, PostShape } from './post-words';
 import { UpvoteButton, UpvoteCount, UpvoteProblem, useUpvote } from './upvote';
-import { standingFor, useViewer, type Viewer } from './viewer';
+import { datesFor, standingFor, useViewer, type Viewer } from './viewer';
 
-type Loaded = FeedPage & { first: FeedPage; shown: number };
+type Loaded = FeedPage & {
+  first: FeedPage;
+  shown: number;
+  /** The row that is open on a phone. */
+  open: string | null;
+};
+
+type Left = Loaded & {
+  /** Of which search, and whose. */
+  address: string;
+  reader: string | null;
+  /** Whether it was under the preview of a Post. */
+  adding: boolean;
+  /** How far down they were. */
+  height: number;
+};
 
 /**
- * What has been asked for after each first page. Coming back from a Post, Next.js draws the Feed with the same
- * first page, and so it is as long as it was. On loading it again there is another one.
+ * How someone left the list, only in their browser and until they load the page again. So it is as long as it was
+ * on coming back from a Post, or from adding one, wherever they were in it.
  */
-const kept = new WeakMap<FeedPage, Loaded>();
+let left: Left | undefined;
+const remember = (list: Left) => void (left = list);
+
+/**
+ * The list from its first page, and what had been asked for after it if they come back. Then Next.js draws the same
+ * first page, except around adding a Post. On going to the Feed again it starts afresh, without what is no longer there.
+ */
+function goOn(first: FeedPage, order: Order, address: string, reader: string | null, isBack: boolean): Loaded {
+  const start = { ...first, first, shown: pageSize, open: null };
+  if (left?.address !== address || left.reader !== reader || !(isBack || left.adding || left.first === first)) return start;
+  const { posts, more, shown, open } = left;
+  if (order === 'most-voted') {
+    // Someone may have upvoted meanwhile, and the list does not move because of it.
+    const fresh = new Map(first.posts.map((post) => [post.id, post]));
+    const same = posts.map((post) => fresh.get(post.id) ?? post);
+    for (const { id } of posts) fresh.delete(id);
+    return { first, posts: same, more: more || fresh.size > 0, shown, open };
+  }
+  const end = posts.findIndex(({ id }) => id === first.posts.at(-1)?.id);
+  if (end === -1 || !first.more) return { ...start, open };
+  return { first, posts: [...first.posts, ...posts.slice(end + 1)], more, shown, open };
+}
 
 type Props = {
   first: FeedPage;
   search: FeedSearch;
   now: Date;
+  /** Their Public Name, or nothing without an account. */
+  reader: string | null;
   /** The one of the account. Without it, the one of the browser counts. */
   timeZone: string | null;
+  /** What they have in their Timeline of each Post, and the one that they have just added. */
+  copies: Copies;
+  added: string | null;
+  /** Whether it is under the preview of a Post. */
+  adding: boolean;
   /** What to say if all of them turn out to have passed for whoever looks. */
   nothing: React.ReactNode;
 };
 
 /** The Posts, as a list on a wide screen and as thin rows on a phone: the styles leave the one that fits. */
-export function PostList({ first, search, now, timeZone, nothing }: Props) {
+export function PostList({ first, search, now, reader, timeZone, copies, added, adding, nothing }: Props) {
   const t = useTranslations('Feed');
   const viewer = useViewer(now, timeZone);
-  const [last, setLast] = useState<Loaded | undefined>(() => kept.get(first));
+  const address = addressOfFeed(search);
+  const isBack = adding || !!added;
+  const [last, setLast] = useState(() => goOn(first, search.order, address, reader, isBack));
   const [failed, setFailed] = useState(false);
-  /** The row that is open on a phone. */
-  const [open, setOpen] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
   /** Where the next Posts begin, to go on reading from there. */
   const goTo = useRef<number | null>(null);
 
-  const { posts, more, shown } = last?.first === first ? last : { ...first, shown: pageSize };
+  const loaded = last.first === first ? last : goOn(first, search.order, address, reader, isBack);
+  const { posts, more, shown, open } = loaded;
   const ahead = posts.filter((post) => (viewer ? isAhead(post, viewer.now, viewer.timeZone) : aheadEverywhere(post, now)));
   const inSight = ahead.slice(0, shown);
 
@@ -62,9 +108,27 @@ export function PostList({ first, search, now, timeZone, nothing }: Props) {
     goTo.current = null;
   }, [last]);
 
+  // Opening a preview and closing it draw the page again. In between it can be too short to stay where they were.
+  useLayoutEffect(() => {
+    if (left?.address === address && (adding || left.adding)) scrollTo({ top: left.height, behavior: 'instant' });
+    return () => {
+      if (left) remember({ ...left, height: scrollY });
+    };
+  }, [address, adding]);
+
+  useEffect(() => remember({ ...loaded, address, reader, adding, height: scrollY }));
+
+  // The button that was pressed is no longer there, and what replaces it says that it was added.
+  useEffect(() => {
+    if (!added) return;
+    const all = list.current?.querySelectorAll<HTMLElement>(`[data-post="${CSS.escape(added)}"] [data-already]`) ?? [];
+    // One of them is not in sight, and does not get the focus.
+    for (const link of all) link.focus({ preventScroll: true });
+  }, [added]);
+
   async function showMore() {
     if (!viewer) return;
-    let next: Loaded = { first, posts, more, shown: shown + pageSize };
+    let next: Loaded = { ...loaded, shown: shown + pageSize };
     try {
       if (more && ahead.length < next.shown) {
         const page = await moreOfTheFeed(alreadyHad(search.order, posts), viewer.timeZone, search);
@@ -73,7 +137,6 @@ export function PostList({ first, search, now, timeZone, nothing }: Props) {
         next = { ...next, posts: [...posts, ...others], more: page.more };
       }
       goTo.current = inSight.length;
-      kept.set(first, next);
       setLast(next);
       setFailed(false);
     } catch {
@@ -86,14 +149,22 @@ export function PostList({ first, search, now, timeZone, nothing }: Props) {
     <>
       <ul ref={list} className={styles.list}>
         {inSight.map((post) => (
-          <li key={post.id} tabIndex={-1}>
-            <WidePost post={post} viewer={viewer} hasAccount={!!timeZone} />
+          <li key={post.id} tabIndex={-1} data-post={post.id}>
+            <WidePost
+              post={post}
+              viewer={viewer}
+              hasAccount={!!timeZone}
+              copy={copies[post.id]}
+              preview={addressOfFeed(search, `/feed/add/${post.id}`)}
+            />
             <Row
               post={post}
               viewer={viewer}
               hasAccount={!!timeZone}
+              copy={copies[post.id]}
+              preview={addressOfFeed(search, `/feed/add/${post.id}`)}
               isOpen={post.id === open}
-              toggle={() => setOpen(post.id === open ? null : post.id)}
+              toggle={() => setLast({ ...loaded, open: post.id === open ? null : post.id })}
             />
           </li>
         ))}
@@ -108,20 +179,22 @@ export function PostList({ first, search, now, timeZone, nothing }: Props) {
   );
 }
 
-type PostProps = { post: Post; viewer: Viewer | null; hasAccount: boolean };
+type PostProps = { post: Post; viewer: Viewer | null; copy: Copy | undefined };
+/** `preview` is where it is added. */
+type ItemProps = PostProps & { preview: string; hasAccount: boolean };
 
 /** The Next Date of a Post of the list. None of them has passed. */
-function nextOf(post: Post, viewer: Viewer | null) {
-  const stands = viewer && standingFor(post, viewer);
+function nextOf({ post, viewer, copy }: PostProps) {
+  const stands = viewer && standingFor(post, viewer, copy);
   return stands?.is === 'ahead' ? stands.next : null;
 }
 
-function WidePost({ post, viewer, hasAccount }: PostProps) {
+function WidePost({ post, viewer, hasAccount, copy, preview }: ItemProps) {
   const t = useTranslations('Feed');
   const language = useLocale();
   const id = useId();
   const upvote = useUpvote(post);
-  const next = nextOf(post, viewer);
+  const next = nextOf({ post, viewer, copy });
   return (
     <article className={styles.wide}>
       <div className={styles.upvote}>
@@ -146,22 +219,35 @@ function WidePost({ post, viewer, hasAccount }: PostProps) {
       <PostFacts post={post} />
       <Byline post={post} viewer={viewer} />
       <UpvoteProblem upvote={upvote} />
-      {post.mine && <p className={styles.mine}>{t('yours')}</p>}
+      {post.mine ? (
+        <p className={styles.mine}>{t('yours')}</p>
+      ) : (
+        <div className={styles.add}>
+          <AddButton copy={copy} preview={preview} describedBy={id} />
+        </div>
+      )}
     </article>
   );
 }
 
 /** A thin row that opens in place. Only then it has the very large count. */
-function Row({ post, viewer, hasAccount, isOpen, toggle }: PostProps & { isOpen: boolean; toggle: () => void }) {
+function Row({ post, viewer, hasAccount, copy, preview, isOpen, toggle }: ItemProps & { isOpen: boolean; toggle: () => void }) {
   const t = useTranslations('Feed');
+  const add = useTranslations('AddPost');
   const id = useId();
   const upvote = useUpvote(post);
-  const next = nextOf(post, viewer);
+  const next = nextOf({ post, viewer, copy });
   return (
     <article className={styles.row}>
       <h2>
         <button type="button" aria-expanded={isOpen} aria-controls={isOpen ? id : undefined} onClick={toggle}>
           <span className={styles.title}>{post.title}</span>{' '}
+          {copy && (
+            <span className={styles.check}>
+              <Icon name="applied" />
+              <span className={unseen.unseen}>{add('already')}</span>
+            </span>
+          )}{' '}
           <span className={`${styles.when} ${next?.urgent ? styles.urgent : ''}`}>{next && <TimeLeftInWords date={next} />}</span>{' '}
           <UpvoteCount upvotes={upvote.upvotes} className={styles.upvotes} />
         </button>
@@ -170,11 +256,12 @@ function Row({ post, viewer, hasAccount, isOpen, toggle }: PostProps & { isOpen:
         <div id={id} className={styles.open}>
           <TimeLeft standing={{ is: 'ahead', next }} />
           <Byline post={post} viewer={viewer} />
-          <Dates dates={datesOf({ ...post, status: 'pending' }, viewer.now, viewer.timeZone)} />
+          <Dates dates={datesFor(post, viewer, copy)} />
           <PostFacts post={post} />
           {post.description && <p className={styles.description}>{post.description}</p>}
           <UpvoteProblem upvote={upvote} />
           <div className={styles.buttons}>
+            {!post.mine && <AddButton main copy={copy} preview={preview} />}
             {!post.mine && <UpvoteButton post={post} upvote={upvote} hasAccount={hasAccount} flat />}
             {post.link && (
               <ButtonLink href={post.link} rel={writtenByPeople}>

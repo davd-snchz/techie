@@ -3,7 +3,7 @@ import type { Auth } from '@/auth/auth';
 import { createTestAuth, Visitor } from '../../tests/operations/visitor';
 import { startDay } from './running-days';
 import { noteAction } from './sign-in';
-import { deleteUnusedAccounts, noteUse, warnUnusedAccounts, type Warning } from './unused-accounts';
+import { deleteUnusedAccounts, noteUse, warnUnusedAccounts, type AccountWarning } from './unused-accounts';
 
 const hour = 60 * 60 * 1000;
 const day = 24 * hour;
@@ -16,7 +16,7 @@ const now = () => vi.getMockedSystemTime()!;
 
 /** What `jobs` does, with a mailbox instead of a mail server. */
 class Jobs {
-  readonly received: Warning[] = [];
+  readonly received: AccountWarning[] = [];
   /** Addresses whose emails do not leave. */
   broken: string[] = [];
   readonly auth: Auth;
@@ -26,7 +26,7 @@ class Jobs {
   }
 
   warn() {
-    const send = async (warning: Warning) => {
+    const send = async (warning: AccountWarning) => {
       if (this.broken.includes(warning.email)) throw new Error('The mail server does not answer');
       this.received.push(warning);
       return now();

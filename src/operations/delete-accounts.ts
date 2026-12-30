@@ -1,6 +1,7 @@
 import { inArray, or, type SQL } from 'drizzle-orm';
 import type { Database } from '@/database/client';
 import { post, upvote, user } from '@/database/schema';
+import type { Transaction } from './email-quota';
 
 /**
  * Deletes these accounts and all that is in them, for good. Says how many there were.
@@ -8,7 +9,7 @@ import { post, upvote, user } from '@/database/schema';
  * Every table that holds something of a person points at `user` with `onDelete: 'cascade'`, so all of it goes
  * in one step or none does.
  */
-export async function deleteAccounts(database: Database, which: SQL): Promise<number> {
+export async function deleteAccounts(database: Database | Transaction, which: SQL): Promise<number> {
   return database.transaction(async (transaction) => {
     const accounts = await transaction.select({ id: user.id }).from(user).where(which).orderBy(user.id).for('update');
     if (accounts.length === 0) return 0;

@@ -1,5 +1,5 @@
-import { standing, type Standing } from './next-date';
-import { readOpportunity, type OpportunityDates, type OpportunityDraft, type ReadOpportunity } from './opportunity';
+import { datesOf, standing, type DateSeen, type Standing } from './next-date';
+import { readOpportunity, type OpportunityDates, type OpportunityDraft, type ReadOpportunity, type Status } from './opportunity';
 
 /** How many Posts the Feed gives at a time. */
 export const pageSize = 20;
@@ -7,9 +7,22 @@ export const pageSize = 20;
 /** The first zone where a day ends. What has not passed there has passed nowhere. */
 const firstZone = 'Etc/GMT-14';
 
-/** Where a Post stands for whoever looks: always as something pending, because it says nothing of its author's Status. */
-export const standingOfPost = ({ applicationWindow, event }: OpportunityDates, now: Date, timeZone: string) =>
-  standing({ applicationWindow, event, status: 'pending' }, now, timeZone) as Exclude<Standing, { is: 'discarded' }>;
+type StandingOfPost = Exclude<Standing, { is: 'discarded' }>;
+
+/**
+ * Where a Post stands for whoever looks: always as something pending, because it says nothing of its author's
+ * Status. `own` is the Status of the copy that whoever looks has: once applied or discarded, nothing is urgent.
+ */
+export function standingOfPost({ applicationWindow, event }: OpportunityDates, now: Date, timeZone: string, own: Status = 'pending'): StandingOfPost {
+  const stands = standing({ applicationWindow, event, status: 'pending' }, now, timeZone) as StandingOfPost;
+  return stands.is === 'ahead' ? { is: 'ahead', next: asUrgentAs(own)(stands.next) } : stands;
+}
+
+/** Every date of a Post, for whoever looks. */
+export const datesOfPost = ({ applicationWindow, event }: OpportunityDates, now: Date, timeZone: string, own: Status = 'pending'): DateSeen[] =>
+  datesOf({ applicationWindow, event, status: 'pending' }, now, timeZone).map(asUrgentAs(own));
+
+const asUrgentAs = (own: Status) => (date: DateSeen): DateSeen => ({ ...date, urgent: date.urgent && own === 'pending' });
 
 /** Whether something can be in the Feed for a person, whatever its Status. */
 export const isAhead = (dates: OpportunityDates, now: Date, timeZone: string) => standingOfPost(dates, now, timeZone).is === 'ahead';

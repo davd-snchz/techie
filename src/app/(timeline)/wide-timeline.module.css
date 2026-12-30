@@ -80,6 +80,11 @@
   padding-top: var(--space-3);
 }
 
+/* In Spanish too, all of them fit in one row. */
+.options button {
+  padding-inline: var(--space-4);
+}
+
 /* The words go under the count when they do not fit beside it. */
 @media (width < 1100px) {
   .panel {

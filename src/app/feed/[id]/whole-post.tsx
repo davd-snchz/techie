@@ -1,25 +1,36 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { Copy } from '@/operations/add-post';
 import type { Post } from '@/operations/feed';
-import { datesOf } from '@/rules/next-date';
 import { BackLink } from '../../ui/back-link';
 import { Dates, Fact, Facts } from '../../ui/facts';
 import { Icon } from '../../ui/icons';
 import { TimeLeft } from '../../ui/time-left';
 import { domainOf, writtenByPeople } from '../../ui/web-link';
+import { AddButton } from '../add/button';
+import { AddedNotice } from '../add/notice';
 import { Byline, PostShape } from '../post-words';
 import { UpvoteButton, UpvoteProblem, useUpvote } from '../upvote';
-import { standingFor, useViewer } from '../viewer';
+import { datesFor, standingFor, useViewer } from '../viewer';
 import { OwnPost } from './own-post';
 import styles from './whole-post.module.css';
 
+type Props = {
+  post: Post;
+  now: Date;
+  timeZone: string | null;
+  /** What whoever looks has of it in their Timeline, and whether they have just added it. */
+  copy: Copy | undefined;
+  added: boolean;
+};
+
 /** All that a Post says. What depends on the zone of a visitor is written by their browser. */
-export function WholePost({ post, now, timeZone }: { post: Post; now: Date; timeZone: string | null }) {
+export function WholePost({ post, now, timeZone, copy, added }: Props) {
   const t = useTranslations('Post');
   const words = useTranslations('Opportunity');
   const viewer = useViewer(now, timeZone);
-  const stands = viewer && standingFor(post, viewer);
+  const stands = viewer && standingFor(post, viewer, copy);
   const upvote = useUpvote(post);
   const button = { post, upvote, hasAccount: !!timeZone, passed: stands?.is === 'passed' };
   const { title, category, mode, place, description, link } = post;
@@ -32,6 +43,7 @@ export function WholePost({ post, now, timeZone }: { post: Post; now: Date; time
       ) : (
         <BackLink href="/feed">{t('back')}</BackLink>
       )}
+      {added && copy && <AddedNotice />}
       {stands?.is === 'passed' && (
         <p className={styles.passed}>
           <Icon name="date" />
@@ -57,7 +69,7 @@ export function WholePost({ post, now, timeZone }: { post: Post; now: Date; time
             <TimeLeft standing={stands} />
             {stands.is === 'ahead' && <PostShape post={post} next={stands.next} viewer={viewer} />}
           </div>
-          <Dates dates={datesOf({ ...post, status: 'pending' }, viewer.now, viewer.timeZone)} />
+          <Dates dates={datesFor(post, viewer, copy)} />
         </>
       ) : (
         <div className={styles.waiting} />
@@ -92,7 +104,10 @@ export function WholePost({ post, now, timeZone }: { post: Post; now: Date; time
         <OwnPost post={post} />
       ) : (
         <div className={styles.foot}>
-          <UpvoteButton {...button} flat />
+          {(copy || stands?.is === 'ahead') && <AddButton main copy={copy} preview={`/feed/${post.id}/add`} />}
+          <div className={styles.upvote}>
+            <UpvoteButton {...button} flat />
+          </div>
         </div>
       )}
     </main>

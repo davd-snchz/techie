@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { notFound, redirect } from 'next/navigation';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
+import { addPost } from '@/operations/add-post';
 import { deletePost, feedPage, postWithLink, publishNew, publishOpportunity, updatePost, type FeedPage, type Published } from '@/operations/feed';
 import { setUpvote, type SetUpvote } from '@/operations/upvotes';
 import { readHad, type Had } from '@/rules/feed-page';
@@ -50,6 +51,7 @@ function leadOn(published: Published): Refused {
     case 'too-many':
       return { refused: 'too-many-posts', atMost: feedLimits().postsPerDay };
     case 'already-published':
+    case 'copy-of':
       redirect(`/feed/${published.id}`);
     case 'published':
       revalidatePath('/', 'layout');
@@ -57,6 +59,13 @@ function leadOn(published: Published): Refused {
     default:
       notFound();
   }
+}
+
+/** Saves the person's own copy of a Post. Says whether there is a new one, or what prevents it. */
+export async function addFromFeed(id: string, form: FormData): Promise<Problem[] | 'added' | 'not-added'> {
+  const added = await addPost(appDatabase(), await personOrSignIn(), id, draftIn(form), now());
+  if (added.is === 'wrong') return added.problems;
+  return added.is === 'added' ? 'added' : 'not-added';
 }
 
 /** Saves what the form of a Post says and goes to it, or says what prevents it. */

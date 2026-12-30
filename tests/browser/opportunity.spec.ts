@@ -163,7 +163,7 @@ test.describe('a person who reads English', () => {
       await page.getByRole('button', { name: 'Save time zone' }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
       await page.goto(address);
-      await expect(details.getByText('Closes today 20:59')).toHaveCSS('color', red);
+      await expect(details.getByText('Closes today, 20:59')).toHaveCSS('color', red);
       await expect(details.getByRole('definition')).toHaveText(['Sun 7 Mar 2027, 20:59 6 Mar, 23:59 anywhere on Earth']);
     });
   });

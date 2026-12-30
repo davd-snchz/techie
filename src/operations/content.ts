@@ -1,11 +1,10 @@
-import type { opportunity } from '@/database/schema';
+import type { opportunity, post } from '@/database/schema';
 import { hasTime } from '@/rules/exact-date';
 import type { ExactDate, OpportunityContent } from '@/rules/opportunity';
 
-type Columns = Omit<
-  typeof opportunity.$inferSelect,
-  'id' | 'userId' | 'status' | 'addedByAiAt' | 'addedByAiName' | 'editedByAiAt' | 'editedByAiName' | 'createdAt' | 'updatedAt'
->;
+type Row = typeof opportunity.$inferSelect;
+/** Those that both tables have, apart from what identifies a row. */
+type Columns = Pick<Row, Exclude<keyof Row & keyof typeof post.$inferSelect, 'id' | 'userId'>>;
 
 /** What describes an Opportunity or a Post, in the columns that both tables have. */
 export function contentColumns({ title, applicationWindow, event, link, category, mode, place, description }: OpportunityContent): Columns {

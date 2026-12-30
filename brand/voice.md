@@ -111,6 +111,12 @@ is feminine in Spanish: "la Timeline".
 | An Upvote to a Post that has just been deleted | This Post no longer exists. | Esta publicación ya no existe. |
 | The order of the Feed | Newest, Most voted | Recientes, Más votadas |
 | A Post without a link | This Post has no link. | Esta publicación no tiene enlace. |
+| Adding a Post | This is your own copy. Change what you need: the Post stays as it is. | Es tu propia copia. Cambia lo que necesites: la publicación se queda como está. |
+| The same, with one that has that link | You already have one with this link. | Ya tienes una con este enlace. |
+| Added | Added to your Timeline. | Añadida a tu Timeline. |
+| Instead of "Add", once it is there | Already in your Timeline | Ya está en tu Timeline |
+| Where a copy came from | A Post in the Feed, Sat 6 Mar 2027 | Una publicación del Feed, sáb 6 mar 2027 |
+| The same, once that Post is gone | The Feed, Sat 6 Mar 2027. That Post no longer exists. | El Feed, sáb 6 mar 2027. Esa publicación ya no existe. |
 | Error | That didn't save. Your text is still here, try again. | No se ha guardado. Tu texto sigue aquí, prueba otra vez. |
 
 ## The landing
