@@ -189,7 +189,7 @@ What a visitor without an account finds first. It was agreed in
 [its own ticket](https://github.com/davd-snchz/techie/issues/20) and has no drawing yet.
 
 - **Order**: the line of the brand, what Techie is for, the buttons and the example Timeline, already in sight without scrolling; the example Galaxy, at night; your AI; the Feed; the buttons again, with privacy and language at the foot. No testimonials, user numbers or prices.
-- **Addresses**: `/en` and `/es`. The front page leads a visitor to the one of their language. With an account it is always in the language of the account.
+- **Addresses**: `/en` and `/es`. The front page leads a visitor to the one of their language. Whoever opens the other one goes on in it, unless they had chosen a language. With an account it is always in the language of the account.
 - **Buttons**: "Get started" is the main one, with "See the Feed" outlined beside it. "Sign in" is quiet, at the top right. "Get started" and "Sign in" lead to the same screen.
 - **Examples**: the real views with invented Opportunities, the same ones in both. They say that they are an example, and their dates are counted from today. They can be pointed at and selected, never edited or saved.
 - **The Feed**: its words beside three invented Posts, from the same examples, with their time left and their shape. They say that they are an example. They have no author and no Upvotes, so as not to make up people, and none is red. Real Posts never come here: nobody reviews them before they are published.

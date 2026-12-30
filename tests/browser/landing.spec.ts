@@ -217,6 +217,18 @@ test('a visitor who opens the landing in another language goes on in it, and can
   await expect(page).toHaveURL('/en');
 });
 
+test('what a visitor chose with the switch stays, also after opening the landing in another language', async ({ page }) => {
+  await page.goto('/es');
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page).toHaveURL('/en');
+  await page.goto('/es');
+  await expect(title(page)).toHaveText(words.es.line);
+  await page.goto('/feed');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.goto('/');
+  await expect(page).toHaveURL('/en');
+});
+
 test('with a session the front page is the Timeline, and Settings leads to the landing', async ({ page }) => {
   await page.goto('/en');
   await main(page).getByRole('link', { name: 'Get started' }).first().click();

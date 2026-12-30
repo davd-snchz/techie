@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { addressHeader } from '@/app/address-header';
 import { appAuth } from '@/auth/app';
 import { now } from '@/clock';
-import { languageCookie } from '@/i18n/cookie';
+import { keptLanguage, languageCookie, readingCookie } from '@/i18n/cookie';
 import { noteAction, renewSession } from '@/operations/sign-in';
 import { isLanguage, languageOfLanding, preferredLanguage } from '@/rules/language';
 
@@ -16,12 +16,11 @@ export async function proxy(request: NextRequest) {
   headers.set(addressHeader, request.nextUrl.pathname + request.nextUrl.search);
   const response = NextResponse.next({ request: { headers } });
 
-  // Whoever reads the landing in another language than they would be given goes on in it, until the browser closes.
+  // Whoever reads the landing in another language than they would be given goes on in it, unless they chose one.
   const reading = languageOfLanding(request.nextUrl.pathname);
-  const kept = request.cookies.get(languageCookie)?.value;
-  const given = isLanguage(kept) ? kept : preferredLanguage(request.headers.get('accept-language') ?? '');
-  if (request.method === 'GET' && reading && reading !== given) {
-    response.cookies.set(languageCookie, reading, { httpOnly: true, sameSite: 'lax' });
+  const given = keptLanguage((name) => request.cookies.get(name)?.value) ?? preferredLanguage(request.headers.get('accept-language') ?? '');
+  if (request.method === 'GET' && reading && reading !== given && !isLanguage(request.cookies.get(languageCookie)?.value)) {
+    response.cookies.set(readingCookie, reading, { httpOnly: true, sameSite: 'lax' });
   }
 
   if (request.cookies.size === 0) return response;
