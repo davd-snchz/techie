@@ -1,12 +1,12 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { NextRequest } from 'next/server';
+import { arrive } from '@/app/sign-in/arrive';
 import { browserSecret, forget, keep, keepSession, read } from '@/app/sign-in/cookies';
 import { step } from '@/app/sign-in/steps';
 import { appAuth } from '@/auth/app';
 import { now } from '@/clock';
 import { finishGoogle } from '@/operations/google-trip';
-import { returnPath } from '@/rules/return-path';
 
 /**
  * Where Google sends people back. Its address is written in the Google client, so it cannot change. It is the
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
       await keep('known', result.known);
       await forget('google');
       await forget('next');
-      return redirect(returnPath(result.next));
+      return redirect(await arrive(result.next));
     case 'new':
       await keep('held', result.held);
       await forget('google');

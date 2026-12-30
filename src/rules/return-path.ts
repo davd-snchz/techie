@@ -22,8 +22,11 @@ export function withTicket(place: string, ticket: string): string {
 
 /** The other way round: the address where the person was, and the ticket if there is one. */
 export function takeTicket(next: unknown): { place: string; ticket: string | null } {
-  const { pathname, searchParams } = new URL(returnPath(next), 'http://techie.invalid');
+  const path = returnPath(next);
+  const { pathname, searchParams } = new URL(path, 'http://techie.invalid');
   const ticket = searchParams.get(ticketPart);
+  // Without one it stays letter by letter: the address where an AI is connected is signed.
+  if (ticket === null) return { place: path, ticket };
   searchParams.delete(ticketPart);
   return { place: searchParams.size > 0 ? `${pathname}?${searchParams}` : pathname, ticket };
 }

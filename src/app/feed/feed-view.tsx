@@ -26,12 +26,14 @@ type Given = {
   published?: string | string[] | undefined;
   added?: string | string[] | undefined;
   reported?: string | string[] | undefined;
-  /** Whether it is under a layer about one of its Posts. */
-  covered?: boolean;
+  /** The one that they have just upvoted, if they had to sign in to do it. */
+  upvoted?: string | string[] | undefined;
+  /** The Post that a layer over it is about. */
+  under?: string;
 };
 
 /** The Feed, or what a search finds in it, for anyone. */
-export async function FeedView({ search = wholeFeed, published, added, reported, covered = false }: Given) {
+export async function FeedView({ search = wholeFeed, published, added, reported, upvoted, under }: Given) {
   const person = await currentPerson();
   const timeZone = person?.timeZone ?? null;
   const moment = now();
@@ -51,7 +53,8 @@ export async function FeedView({ search = wholeFeed, published, added, reported,
       added={justAdded}
       reports={reports}
       isReported={reports.some((id) => id === reported)}
-      covered={covered}
+      sought={under ?? (typeof upvoted === 'string' ? upvoted : null)}
+      covered={!!under}
     />
   );
 }
@@ -66,10 +69,12 @@ type Props = {
   added: string | null;
   reports: string[];
   isReported: boolean;
+  /** The Post that the person comes back to. */
+  sought: string | null;
   covered: boolean;
 };
 
-function Feed({ person, search, page, now, isNew, copies, added, reports, isReported, covered }: Props) {
+function Feed({ person, search, page, now, isNew, copies, added, reports, isReported, sought, covered }: Props) {
   const t = useTranslations('Feed');
   const address = addressOfFeed(search);
   const isSearch = looksForSomething(search);
@@ -105,7 +110,8 @@ function Feed({ person, search, page, now, isNew, copies, added, reports, isRepo
             copies={copies}
             added={added}
             reports={reports}
-            isBack={covered || !!added || isReported}
+            isBack={!!sought || !!added || isReported}
+            sought={sought}
             covered={covered}
             nothing={nothing}
           />

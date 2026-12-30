@@ -24,6 +24,8 @@ const lasts = {
   google: 30 * minute,
   /** Where they were going when they left for Google, whose answer says it for only 10 minutes. */
   next: 30 * minute,
+  /** The secret of what was pressed without an account, until someone signs in: see `asked-upvote.ts`. */
+  asked: 30 * minute,
   /** That the person has proved who they are, to change how they get in. */
   proof: 30 * minute,
   /** The address that they want instead of theirs, where the last code to change it was sent. */

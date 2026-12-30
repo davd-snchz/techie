@@ -1,18 +1,18 @@
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useOptimistic, useState } from 'react';
 import type { Post } from '@/operations/feed';
 import type { Upvotes } from '@/operations/upvotes';
-import { step } from '../sign-in/steps';
 import { Problem } from '../ui/field';
 import { Icon } from '../ui/icons';
 import unseen from '../ui/unseen.module.css';
-import { saveUpvote } from './actions';
+import { askToUpvote, saveUpvote } from './actions';
 import styles from './upvote.module.css';
 import { keepSaid, useUpvotesOf } from './upvotes-said';
 
 export type Upvote = Upvotes & {
+  /** The address where it is given, to come back to it after signing in. */
+  from: string;
   /** Gives it or takes it back. */
   change: () => Promise<void>;
   /** Why the last change was not saved. */
@@ -20,7 +20,7 @@ export type Upvote = Upvotes & {
 };
 
 /** The Upvotes of a Post, with the one of whoever looks as they want it: if the server refuses, it goes back to how it was. */
-export function useUpvote(post: Post): Upvote {
+export function useUpvote(post: Post, from: string): Upvote {
   const router = useRouter();
   const known = useUpvotesOf(post);
   const [upvoted, want] = useOptimistic(known.upvoted);
@@ -29,9 +29,9 @@ export function useUpvote(post: Post): Upvote {
   async function change() {
     want(!upvoted);
     try {
-      const answer = await saveUpvote(post.id, !upvoted);
+      const answer = await saveUpvote(post.id, !upvoted, from);
       // The session is over, or was closed somewhere else.
-      if (answer.is === 'signed-out') return router.push(signInFrom(post));
+      if (answer.is === 'signed-out') return router.push(answer.signIn);
       if (answer.is === 'not-found') return setRefused('gone');
       keepSaid(post.id, answer);
       setRefused(answer.is === 'saved' ? null : answer.is === 'passed' ? 'passed' : 'not-saved');
@@ -40,11 +40,8 @@ export function useUpvote(post: Post): Upvote {
     }
   }
 
-  return { upvotes: known.upvotes + Number(upvoted) - Number(known.upvoted), upvoted, change, refused };
+  return { from, upvotes: known.upvotes + Number(upvoted) - Number(known.upvoted), upvoted, change, refused };
 }
-
-/** Signing in, and then back to the page of the Post. */
-const signInFrom = ({ id }: Post) => step('email', `/feed/${id}`);
 
 type Props = {
   post: Post;
@@ -57,8 +54,8 @@ type Props = {
   describedBy?: string;
 };
 
-/** The button that upvotes a Post. On one's own it is only the number, and without an account it leads to sign-in. */
-export function UpvoteButton({ post, upvote: { upvotes, upvoted, change }, hasAccount, passed = false, flat = false, describedBy }: Props) {
+/** The button that upvotes a Post. On one's own it is only the number, and without an account it leads to sign-in, and then gives it. */
+export function UpvoteButton({ post, upvote: { from, upvotes, upvoted, change }, hasAccount, passed = false, flat = false, describedBy }: Props) {
   const t = useTranslations('Upvote');
   const look = `${styles.upvote} ${flat ? styles.flat : ''}`;
   if (post.mine) return <UpvoteCount upvotes={upvotes} className={look} />;
@@ -71,9 +68,14 @@ export function UpvoteButton({ post, upvote: { upvotes, upvoted, change }, hasAc
   );
   if (!hasAccount && !passed) {
     return (
-      <Link href={signInFrom(post)} prefetch={false} rel="nofollow" className={`${look} ${styles.button}`} aria-describedby={describedBy}>
-        {words}
-      </Link>
+      // It is a form and not a link, because a link could be prepared by anyone. It also works before the page has its JavaScript.
+      <form action={askToUpvote}>
+        <input type="hidden" name="post" value={post.id} />
+        <input type="hidden" name="from" value={from} />
+        <button className={`${look} ${styles.button}`} aria-describedby={describedBy}>
+          {words}
+        </button>
+      </form>
     );
   }
   return (

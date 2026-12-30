@@ -29,6 +29,7 @@ test('the ticket of an Upvote travels with the address and is not part of it', (
     expect(takeTicket(next)).toEqual({ place, ticket: 'a.1.b-_' });
     expect(takeTicket(place)).toEqual({ place, ticket: null });
   }
+  expect(takeTicket('/connect?scope=a%20b')).toEqual({ place: '/connect?scope=a%20b', ticket: null });
   // Pressing again in the address of another time leaves only the last one.
   expect(takeTicket(withTicket(withTicket(search, 'first'), 'second'))).toEqual({ place: search, ticket: 'second' });
   expect(takeTicket('https://evil.example/?ticket=a')).toEqual({ place: '/', ticket: null });

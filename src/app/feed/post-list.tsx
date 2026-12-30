@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Copies, Copy } from '@/operations/add-post';
 import type { FeedPage, Post } from '@/operations/feed';
 import { alreadyHad } from '@/rules/feed-page';
@@ -68,6 +68,10 @@ function goOn(first: FeedPage, order: Order, address: string, reader: string | n
   return { first, posts: [...first.posts, ...posts.slice(end + 1)], more, shown, open };
 }
 
+const has = ({ posts }: FeedPage, id: string) => posts.some((post) => post.id === id);
+/** How far down a Post is looked for. Each page is work for the server, and anyone can write the address of a Post. */
+const mostPages = 10;
+
 type Props = {
   first: FeedPage;
   search: FeedSearch;
@@ -83,6 +87,8 @@ type Props = {
   reports: string[];
   /** Whether they come back from a layer about a Post, or are still in it. */
   isBack: boolean;
+  /** The Post that they come back to, perhaps after signing in. */
+  sought: string | null;
   /** Whether it is under one. */
   covered: boolean;
   /** What to say if all of them turn out to have passed for whoever looks. */
@@ -90,7 +96,7 @@ type Props = {
 };
 
 /** The Posts, as a list on a wide screen and as thin rows on a phone: the styles leave the one that fits. */
-export function PostList({ first, search, now, reader, timeZone, copies, added, reports, isBack, covered, nothing }: Props) {
+export function PostList({ first, search, now, reader, timeZone, copies, added, reports, isBack, sought, covered, nothing }: Props) {
   const t = useTranslations('Feed');
   const viewer = useViewer(now, timeZone);
   const address = addressOfFeed(search);
@@ -99,6 +105,8 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
   const list = useRef<HTMLUListElement>(null);
   /** Where the next Posts begin, to go on reading from there. */
   const goTo = useRef<number | null>(null);
+  /** The Post that has just been found again. */
+  const found = useRef<string | null>(null);
 
   const loaded = last.first === first ? last : goOn(first, search.order, address, reader, isBack);
   const { posts, more, shown, open } = loaded;
@@ -111,6 +119,37 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
     if (next instanceof HTMLElement) next.focus({ preventScroll: true });
     goTo.current = null;
   }, [last]);
+
+  // Signing in draws the list from its beginning, for someone else than the visitor who was in it, and with Google the
+  // page is even another one. So whoever comes back is taken again to the Post in which they pressed something.
+  const seek = useEffectEvent(async (sought: string) => {
+    if (!viewer) return;
+    let next = loaded;
+    try {
+      for (let pages = 1; pages < mostPages && next.more && !has(next, sought); pages += 1) next = await withMore(next, viewer.timeZone);
+    } catch {
+      // They are at the beginning of the Feed, which is also right.
+    }
+    if (!has(next, sought)) return;
+    const place = next.posts.findIndex(({ id }) => id === sought);
+    found.current = sought;
+    setLast({ ...next, shown: Math.ceil((place + 1) / pageSize) * pageSize, open: sought });
+  });
+  // Before the effect that remembers how the list is now.
+  useEffect(() => {
+    if (!sought || !reader || (left?.address === address && left.reader === reader)) return;
+    void Promise.resolve().then(() => seek(sought));
+  }, [sought, reader, address]);
+
+  useEffect(() => {
+    if (!found.current) return;
+    const post = list.current?.querySelector(`[data-post="${CSS.escape(found.current)}"]`);
+    found.current = null;
+    post?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    if (covered) return;
+    // One of the two is not in sight, and does not get the focus.
+    for (const button of post?.querySelectorAll<HTMLElement>('button[aria-pressed]') ?? []) button.focus({ preventScroll: true });
+  }, [last, covered]);
 
   // Opening a layer and closing it draw the page again. In between it can be too short to stay where they were.
   useLayoutEffect(() => {
@@ -130,15 +169,19 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
     for (const link of all) link.focus({ preventScroll: true });
   }, [added]);
 
+  async function withMore(list: Loaded, timeZone: string): Promise<Loaded> {
+    const page = await moreOfTheFeed(alreadyHad(search.order, list.posts), timeZone, search);
+    // With more of them than can be said one by one, some may come again.
+    const others = page.posts.filter(({ id }) => !has(list, id));
+    return { ...list, posts: [...list.posts, ...others], more: page.more };
+  }
+
   async function showMore() {
     if (!viewer) return;
     let next: Loaded = { ...loaded, shown: shown + pageSize };
     try {
       if (more && ahead.length < next.shown) {
-        const page = await moreOfTheFeed(alreadyHad(search.order, posts), viewer.timeZone, search);
-        // With more of them than can be said one by one, some may come again.
-        const others = page.posts.filter(({ id }) => !posts.some((post) => post.id === id));
-        next = { ...next, posts: [...posts, ...others], more: page.more };
+        next = await withMore(next, viewer.timeZone);
       }
       goTo.current = inSight.length;
       setLast(next);
@@ -156,6 +199,7 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
     preview: addressOfFeed(search, `/feed/add/${post.id}`),
     report: addressOfFeed(search, `/feed/report/${post.id}`),
     reported: reports.includes(post.id),
+    from: address,
   });
 
   if (viewer && ahead.length === 0 && !more) return nothing;
@@ -180,8 +224,8 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
 }
 
 type PostProps = { post: Post; viewer: Viewer | null; copy: Copy | undefined };
-/** `preview` is where it is added, and `report` where it is reported. */
-type ItemProps = PostProps & { hasAccount: boolean; preview: string; report: string; reported: boolean };
+/** `from` is the address of the list, `preview` where it is added, and `report` where it is reported. */
+type ItemProps = PostProps & { hasAccount: boolean; preview: string; report: string; reported: boolean; from: string };
 
 /** The Next Date of a Post of the list. None of them has passed. */
 function nextOf({ post, viewer, copy }: PostProps) {
@@ -189,11 +233,11 @@ function nextOf({ post, viewer, copy }: PostProps) {
   return stands?.is === 'ahead' ? stands.next : null;
 }
 
-function WidePost({ post, viewer, hasAccount, copy, preview, report, reported }: ItemProps) {
+function WidePost({ post, viewer, hasAccount, copy, preview, report, reported, from }: ItemProps) {
   const t = useTranslations('Feed');
   const language = useLocale();
   const id = useId();
-  const upvote = useUpvote(post);
+  const upvote = useUpvote(post, from);
   const next = nextOf({ post, viewer, copy });
   return (
     <article className={styles.wide}>
@@ -234,11 +278,11 @@ function WidePost({ post, viewer, hasAccount, copy, preview, report, reported }:
 type RowProps = ItemProps & { isOpen: boolean; toggle: () => void };
 
 /** A thin row that opens in place. Only then it has the very large count. */
-function Row({ post, viewer, hasAccount, copy, preview, report, reported, isOpen, toggle }: RowProps) {
+function Row({ post, viewer, hasAccount, copy, preview, report, reported, from, isOpen, toggle }: RowProps) {
   const t = useTranslations('Feed');
   const add = useTranslations('AddPost');
   const id = useId();
-  const upvote = useUpvote(post);
+  const upvote = useUpvote(post, from);
   const next = nextOf({ post, viewer, copy });
   return (
     <article className={styles.row}>

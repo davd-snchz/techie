@@ -36,7 +36,7 @@ export function WholePost({ post, now, timeZone, copy, added, reported, justRepo
   const words = useTranslations('Opportunity');
   const viewer = useViewer(now, timeZone);
   const stands = viewer && standingFor(post, viewer, copy);
-  const upvote = useUpvote(post);
+  const upvote = useUpvote(post, `/feed/${post.id}`);
   const button = { post, upvote, hasAccount: !!timeZone, passed: stands?.is === 'passed' };
   const canAdd = !!copy || stands?.is === 'ahead';
   const { title, category, mode, place, description, link } = post;

@@ -8,7 +8,7 @@ export default async function ReportFromFeedPage({ params, searchParams }: PageP
   const search = readFeedSearch(await searchParams);
   return (
     <>
-      <FeedView search={search} covered />
+      <FeedView search={search} under={reported.post.id} />
       <ReportLayer {...reported} under={addressOfFeed(search)} />
     </>
   );
