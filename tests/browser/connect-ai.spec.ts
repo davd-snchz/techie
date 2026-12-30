@@ -6,7 +6,7 @@ import { signUp } from './account';
 import { pretendGoogle } from './google-page';
 import { visitorAt } from './known-proxy';
 
-test.use(visitorAt('198.51.100.47'));
+test.use({ timezoneId: 'Europe/Madrid', ...visitorAt('198.51.100.47') });
 
 /** A program on this device that wants to connect, as Claude Code does: it signs up and waits at a port. */
 async function program(request: APIRequestContext, name: string) {

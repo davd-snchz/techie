@@ -98,7 +98,7 @@ test('a person links a Google account of another address, and it opens their acc
   await page.getByRole('link', { name: 'Accept' }).click();
   await expect(page).toHaveURL('/settings?done=google');
   await expect(page.getByRole('status').filter({ hasText: 'Linked.' })).toBeVisible();
-  await expect(page.getByText('you can still sign in with Google')).toBeVisible();
+  await expect(page.getByText('you can still get in with Google, but only with an account that is not this same one')).toBeVisible();
 
   await test.step('and now it proves who they are, without a code', async () => {
     await page.getByRole('link', { name: 'Change email' }).click();

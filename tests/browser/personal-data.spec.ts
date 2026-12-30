@@ -20,9 +20,11 @@ for (const { locale, title, controller, settings, unused } of [
       await expect(page.getByText(controller)).toBeVisible();
       await expect(page.getByText(unused)).toBeVisible();
       await expect(page.getByText(/el número que identifica tu cuenta de Google|the number that identifies your Google account/)).toBeVisible();
-        await expect(page.getByText(/Anyone can see your Posts, with or without an account|Tus publicaciones puede verlas cualquiera, con cuenta o sin ella/)).toBeVisible();
+      await expect(page.getByText(/Anyone can see your Posts, with or without an account|Tus publicaciones puede verlas cualquiera, con cuenta o sin ella/)).toBeVisible();
       await expect(page.getByRole('link', { name: 'privacy@example.com' })).toHaveAttribute('href', 'mailto:privacy@example.com');
-      for (const provider of ['Cloudflare', 'Resend', 'Backblaze']) await expect(page.getByText(provider, { exact: true })).toBeVisible();
+      for (const provider of ['Cloudflare', 'Resend']) await expect(page.getByText(provider, { exact: true })).toBeVisible();
+      // There are no backups yet: they arrive with issue #68.
+      await expect(page.getByText(/Backblaze|backup|copias de seguridad/)).toHaveCount(0);
       await expect(page.getByRole('main').getByRole('link', { name: settings })).toHaveAttribute('href', '/settings');
 
       // Reading leaves nothing in the browser, so there is nothing to ask permission for.

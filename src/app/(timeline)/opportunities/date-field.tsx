@@ -9,6 +9,7 @@ import type { DateName } from '@/rules/next-date';
 import type { DraftDate, Problem } from '@/rules/opportunity';
 import { Field, type FieldWarning } from '../../ui/field';
 import { Select } from '../../ui/select';
+import unseen from '../../ui/unseen.module.css';
 import styles from './date-field.module.css';
 import type { Fields } from './draft';
 
@@ -88,7 +89,7 @@ export function DateField({ name, start, written, problems, warnings, timeZone, 
         </div>
       )}
       <button type="button" className={styles.toggle} onClick={toggle}>
-        {t(timed ? 'removeTime' : 'addTime')} <span className={styles.unseen}>({t(name)})</span>
+        {t(timed ? 'removeTime' : 'addTime')} <span className={unseen.unseen}>({t(name)})</span>
       </button>
     </div>
   );

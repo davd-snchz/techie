@@ -121,7 +121,7 @@
   }
 
   .row .title {
-    font-size: 17px;
+    font-size: var(--font-size-row);
   }
 
   .row .when {

@@ -39,7 +39,7 @@ one point is red: the date that comes next.
 
 - **Archivo**, wide: names, headlines, counts and buttons. `black` from the heading size up, `bold` below it.
 - **Geist**: anything longer than one line.
-- **Geist Mono**: dates, times and tags.
+- **Geist Mono**: dates, times and tags. A date inside a sentence keeps the font of the sentence.
 - One `count-xl` per view: the next thing to do.
 - Only the wordmark and the "today" tag are in capitals.
 
@@ -204,8 +204,8 @@ What a visitor without an account finds first. It was agreed in
 The elements and views are drawn as real HTML in [`templates/ui/`](templates/ui/). `npm run ui`
 writes a page with all of them, by day and at night, wide and on a phone.
 
-- **Buttons**: one main button per view, solid ink. The others are outlined, or quiet when they delete. 44 px at least.
-- **States**: hover makes the edge heavier, focus adds an outline 3 px away, loading turns a star, disabled is dashed.
+- **Buttons**: one main button per view, solid ink. The "Add" of the navigation does not count. The others are outlined, or quiet when they delete. 44 px at least.
+- **States**: hover makes the edge heavier, focus adds an outline 3 px away, or closer where there is no room, as in the days of the calendar, a menu or the bar of a phone, loading turns a star, disabled is dashed.
 - **Fields**: white or `panel`, square, with the label above. An error is a heavy lower edge, an icon and how to fix it.
 - **Deleting** is never red. It has the bin, says what it deletes and asks first, because it is permanent. Undo is only for changes of Status.
 - **Icons**: solid, on a 24 px grid, with cut ends. An icon alone always has a name for screen readers.

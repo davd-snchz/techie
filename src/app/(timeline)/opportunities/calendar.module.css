@@ -101,15 +101,6 @@
   outline-offset: 1px;
 }
 
-.heard {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .gone {
   color: var(--role-text-muted);
 }

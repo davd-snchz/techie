@@ -199,7 +199,7 @@ test('from the Feed a person chooses an Opportunity or writes one, and is told t
   await choice.getByRole('listitem').filter({ hasText: 'Closes tonight' }).getByRole('link', { name: 'Choose' }).click();
   await expect(form.getByLabel('Title')).toHaveValue('Closes tonight');
   await form.getByRole('button', { name: 'Publish', exact: true }).click();
-  await expect(main(page).getByRole('listitem').first()).toContainText('Closes today 23:59');
+  await expect(main(page).getByRole('listitem').first()).toContainText('Closes today, 23:59');
 });
 
 test('a Post leaves the Feed by the zone of whoever looks, and its page says that it has passed', async ({ browser }) => {

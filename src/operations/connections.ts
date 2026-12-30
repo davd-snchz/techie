@@ -10,7 +10,7 @@ import { signInPath } from '@/rules/return-path';
 import { visitorIpHeader } from '@/rules/visitor-ip';
 import { disconnect } from './disconnect';
 import { signedInRecently } from './personal-data';
-import { personAsking, type Person } from './sign-in';
+import { alreadyUsed, personAsking, type Person } from './sign-in';
 import { noteUse } from './unused-accounts';
 
 const minute = 60 * 1000;
@@ -139,23 +139,42 @@ export async function answerConnection(
   const person = await personAsking(auth, headers);
   if (!asked || person?.id !== given.confirmed) return { is: 'not-asked' };
   if (accept && !(await signedInRecently(auth, headers))) return { is: 'not-recent' };
-  const mine = connection(person.id, asked.clientId);
+  if (!accept) return tellBetter(auth, asked.signed, given);
 
-  if (accept) {
+  const mine = connection(person.id, asked.clientId);
+  // Pressed twice at once, one connects and the other asks again.
+  const name = `${person.id} ${asked.clientId}`;
+  if (connecting.has(name)) return { is: 'not-asked' };
+  connecting.add(name);
+  try {
     // Whatever is left of one that is over must not come back with the new one.
     const [before] = await auth.database.select().from(oauthConsent).where(mine);
     if (!before || isOver(before, now)) await disconnect(auth.database, person, asked.clientId);
+    const answered = await tellBetter(auth, asked.signed, given);
+    if (answered.is === 'answered') await auth.database.update(oauthConsent).set({ lastUsedAt: now }).where(mine);
+    return answered;
+  } finally {
+    connecting.delete(name);
   }
+}
+
+/**
+ * Who is connecting which program at this moment. It is kept in memory, because there is one Techie. A lock in the
+ * database would hold a connection while Better Auth asks for others, and a few at once would leave none for anyone.
+ */
+const connecting = new Set<string>();
+
+async function tellBetter(
+  { better }: Auth,
+  query: string,
+  { accept, headers }: { accept: boolean; headers: Headers },
+): Promise<AnsweredConnection> {
   try {
-    const { response, headers: answered } = await auth.better.api.oauth2Consent({
-      body: { accept, oauth_query: asked.signed },
-      headers,
-      returnHeaders: true,
-    });
-    if (accept) await auth.database.update(oauthConsent).set({ lastUsedAt: now }).where(mine);
+    const { response, headers: answered } = await better.api.oauth2Consent({ body: { accept, oauth_query: query }, headers, returnHeaders: true });
     return { is: 'answered', address: response.url, cookies: answered.getSetCookie() };
   } catch (error) {
-    if (isAPIError(error)) return { is: 'not-asked' };
+    // The database has the last word on two at once, if for a moment there are two Techies.
+    if (isAPIError(error) || alreadyUsed(error) === 'oauth_consent_unique') return { is: 'not-asked' };
     throw error;
   }
 }

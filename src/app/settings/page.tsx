@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 import { headers } from 'next/headers';
 import { appAuth } from '@/auth/app';
 import { now } from '@/clock';
+import { appDatabase } from '@/database/app';
 import { postsToReview } from '@/operations/administrator';
 import { connectedAis } from '@/operations/connected-ais';
 import { devices, type SignedInDevice } from '@/operations/devices';
@@ -27,8 +28,8 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
   const person = await personOrSignIn();
   const asked = await headers();
   const google = !appAuth().offersGoogle ? 'other' : (await opensWithGoogle(appAuth(), asked)) ? 'linked' : 'possible';
-  const ais = (await connectedAis(appAuth().database, person, now())).length;
-  const toReview = await postsToReview(appAuth().database, person);
+  const ais = (await connectedAis(appDatabase(), person, now())).length;
+  const toReview = await postsToReview(appDatabase(), person);
   return (
     <Settings person={person} google={google} ais={ais} toReview={toReview} devices={(await devices(appAuth(), asked)) ?? []} done={(await searchParams).done} />
   );
