@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signUp } from './account';
-import { listenToCanvas, placeOf, wordsDrawn } from './canvas';
-import { atRest, starsDrawn, watchStars } from './falling-stars';
+import { atRest, placeOf, stopTheTurn, wordsDrawn } from './canvas';
+import { starsDrawn, watchStars } from './falling-stars';
 import { visitorAt } from './known-proxy';
 import { lastVisitOf, visitedOn } from './last-visit';
 import { giveMany } from './many';
@@ -52,6 +52,8 @@ test('what passed while the person was away falls once, on whatever device', asy
     await page.goto('/galaxy');
     await expect.poll(() => lastVisitOf(email)).toEqual(new Date('2027-03-06T20:00:00Z'));
     expect(await starsDrawn(page)).toEqual([1]);
+    // The browser remembers it.
+    await stopTheTurn(page);
   });
 
   await visitedOn(email, new Date('2027-03-01T10:00:00Z'));
@@ -114,11 +116,11 @@ test('what passed while the person was away falls once, on whatever device', asy
 
 test('the Black Hole says how many have passed, opens the list, and gives a Star back', async ({ page }) => {
   const email = 'roy@example.com';
-  await listenToCanvas(page);
   await watchStars(page);
   await start(page, email, 'Roy');
   await giveMany(email, [closing('Aurora congress', '2027-03-05', '2027-03-11'), closing('Old grant', '2027-03-04'), closing('Ahead', '2027-03-12')], before);
   await page.goto('/galaxy');
+  await stopTheTurn(page);
   await atRest(page);
   const list = page.getByRole('dialog', { name: 'What has passed' });
   const hole = await holeOf(page);
@@ -154,6 +156,7 @@ test('an Opportunity that passes while the Galaxy is open falls then, without a 
   const techie = await startWithOwnClock('2027-03-06T19:59:57Z');
   try {
     await page.goto(`${techie.url}/galaxy`);
+    await stopTheTurn(page);
     await expect.poll(() => lastVisitOf(email)).toEqual(new Date('2027-03-06T19:59:57Z'));
     await atRest(page);
     expect(await starsDrawn(page)).toEqual([2]);

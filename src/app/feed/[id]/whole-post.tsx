@@ -1,24 +1,41 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { Copy } from '@/operations/add-post';
 import type { Post } from '@/operations/feed';
-import { datesOf } from '@/rules/next-date';
 import { BackLink } from '../../ui/back-link';
 import { Dates, Fact, Facts } from '../../ui/facts';
 import { Icon } from '../../ui/icons';
 import { TimeLeft } from '../../ui/time-left';
 import { domainOf, writtenByPeople } from '../../ui/web-link';
+import { AddButton } from '../add/button';
+import { AddedNotice } from '../add/notice';
 import { Byline, PostShape } from '../post-words';
-import { standingFor, useViewer } from '../viewer';
+import { PostMore } from '../report/more';
+import { ReportedNotice } from '../report/notice';
+import { datesFor, standingFor, useViewer } from '../viewer';
 import { OwnPost } from './own-post';
 import styles from './whole-post.module.css';
 
+type Props = {
+  post: Post;
+  now: Date;
+  timeZone: string | null;
+  /** What whoever looks has of it in their Timeline, and whether they have just added it. */
+  copy: Copy | undefined;
+  added: boolean;
+  /** Whether they have reported it, and whether they have just done so. */
+  reported: boolean;
+  justReported: boolean;
+};
+
 /** All that a Post says. What depends on the zone of a visitor is written by their browser. */
-export function WholePost({ post, now, timeZone }: { post: Post; now: Date; timeZone: string | null }) {
+export function WholePost({ post, now, timeZone, copy, added, reported, justReported }: Props) {
   const t = useTranslations('Post');
   const words = useTranslations('Opportunity');
   const viewer = useViewer(now, timeZone);
-  const stands = viewer && standingFor(post, viewer);
+  const stands = viewer && standingFor(post, viewer, copy);
+  const canAdd = !!copy || stands?.is === 'ahead';
   const { title, category, mode, place, description, link } = post;
 
   return (
@@ -29,6 +46,8 @@ export function WholePost({ post, now, timeZone }: { post: Post; now: Date; time
       ) : (
         <BackLink href="/feed">{t('back')}</BackLink>
       )}
+      {reported && justReported && <ReportedNotice />}
+      {added && copy && <AddedNotice />}
       {stands?.is === 'passed' && (
         <p className={styles.passed}>
           <Icon name="date" />
@@ -48,7 +67,7 @@ export function WholePost({ post, now, timeZone }: { post: Post; now: Date; time
             <TimeLeft standing={stands} />
             {stands.is === 'ahead' && <PostShape post={post} next={stands.next} viewer={viewer} />}
           </div>
-          <Dates dates={datesOf({ ...post, status: 'pending' }, viewer.now, viewer.timeZone)} />
+          <Dates dates={datesFor(post, viewer, copy)} />
         </>
       ) : (
         <div className={styles.waiting} />
@@ -79,7 +98,14 @@ export function WholePost({ post, now, timeZone }: { post: Post; now: Date; time
           {t('noLink')}
         </p>
       )}
-      {post.mine && <OwnPost post={post} />}
+      {post.mine ? (
+        <OwnPost post={post} />
+      ) : (
+        <div className={`${styles.ways} ${canAdd ? styles.add : ''}`}>
+          {canAdd && <AddButton main copy={copy} preview={`/feed/${post.id}/add`} />}
+          <PostMore reported={reported} report={`/feed/${post.id}/report`} atStart />
+        </div>
+      )}
     </main>
   );
 }

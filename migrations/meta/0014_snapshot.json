@@ -1,5 +1,5 @@
 {
-  "id": "b0c9dc29-ddcc-4a4d-959f-8d9493577568",
+  "id": "a8dc3f74-93a4-4720-a25f-c390b0929f22",
   "prevId": "7b1c0294-d4f4-4859-aa8f-fabe82fe036f",
   "version": "7",
   "dialect": "postgresql",
@@ -1604,6 +1604,25 @@
           "primaryKey": false,
           "notNull": false
         },
+        "added_from_feed_at": {
+          "name": "added_from_feed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "post_id": {
+          "name": "post_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text_from_feed": {
+          "name": "text_from_feed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1632,6 +1651,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "opportunity_post_unique": {
+          "name": "opportunity_post_unique",
+          "columns": [
+            {
+              "expression": "post_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1646,6 +1686,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "opportunity_post_id_post_id_fk": {
+          "name": "opportunity_post_id_post_id_fk",
+          "tableFrom": "opportunity",
+          "tableTo": "post",
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -1688,6 +1741,10 @@
         "opportunity_edited_by_ai": {
           "name": "opportunity_edited_by_ai",
           "value": "\"opportunity\".\"edited_by_ai_name\" is null or \"opportunity\".\"edited_by_ai_at\" is not null"
+        },
+        "opportunity_from_feed": {
+          "name": "opportunity_from_feed",
+          "value": "(\"opportunity\".\"post_id\" is null or \"opportunity\".\"added_from_feed_at\" is not null) and (\"opportunity\".\"added_from_feed_at\" is null or \"opportunity\".\"text_from_feed\")"
         }
       },
       "isRLSEnabled": false
@@ -2278,12 +2335,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "last_galaxy_visit_at": {
-          "name": "last_galaxy_visit_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "warned_at": {
           "name": "warned_at",

@@ -2,14 +2,33 @@ import { now } from '@/clock';
 import type { Post } from '@/operations/feed';
 import { currentPerson } from '../../person';
 import { Shell } from '../../shell';
+import { ownCopies } from '../own-copies';
+import { ownReports } from '../report/own-reports';
 import { WholePost } from './whole-post';
 
-/** The page of a Post, also under the form that edits it. */
-export async function PostView({ post }: { post: Post }) {
+type Props = {
+  post: Post;
+  /** Whether the person has just added it, or reported it. */
+  added?: boolean;
+  justReported?: boolean;
+};
+
+/** The page of a Post, also under the form that adds, edits or reports it. */
+export async function PostView({ post, added = false, justReported = false }: Props) {
   const person = await currentPerson();
+  const copy = (await ownCopies())[post.id];
+  const reported = (await ownReports()).includes(post.id);
   return (
     <Shell at="feed">
-      <WholePost post={post} now={now()} timeZone={person?.timeZone ?? null} />
+      <WholePost
+        post={post}
+        now={now()}
+        timeZone={person?.timeZone ?? null}
+        copy={copy}
+        added={added}
+        reported={reported}
+        justReported={justReported}
+      />
     </Shell>
   );
 }

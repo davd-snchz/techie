@@ -2,7 +2,12 @@ import { compareDates, dateSoFar } from './exact-date';
 import { isWebAddress, oneLine, type DraftDate, type ExactDate, type OpportunityContent, type OpportunityDraft, type Status } from './opportunity';
 
 /** What has to be known of an Opportunity to tell whether another one repeats it. */
-export type Comparable = Pick<OpportunityContent, 'title' | 'link' | 'applicationWindow' | 'event'> & { id: string; status: Status };
+export type Comparable = Pick<OpportunityContent, 'title' | 'link' | 'applicationWindow' | 'event'> & {
+  id: string;
+  status: Status;
+  /** For whoever is told about it: an AI has to know. */
+  textFromFeed: boolean;
+};
 
 type Dates = Pick<OpportunityDraft, 'applicationWindow' | 'event'>;
 

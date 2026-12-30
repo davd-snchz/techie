@@ -76,7 +76,8 @@
   overflow-wrap: anywhere;
 }
 
-.own {
+.own,
+.ways {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
@@ -88,6 +89,20 @@
 }
 
 @media (width <= 640px) {
+  /* Always in sight, over the bar of the navigation if there is one. */
+  .add {
+    position: sticky;
+    bottom: var(--navigation-bar, 0);
+    margin-inline: calc(-1 * var(--space-4));
+    border-top: var(--border-hairline) solid var(--role-border);
+    padding: var(--space-2) var(--space-4);
+    background: var(--role-bg);
+  }
+
+  .add > :first-child {
+    flex: 1 1 auto;
+  }
+
   .post {
     padding: var(--space-2) var(--space-4) var(--space-6);
   }

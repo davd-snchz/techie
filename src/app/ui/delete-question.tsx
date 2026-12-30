@@ -18,11 +18,13 @@ type Props = {
   remove: (form: FormData) => Promise<void>;
   /** What else is true of deleting it, besides being permanent. */
   also?: string | undefined;
+  /** What else has to be said to delete it, as fields of the form. */
+  children?: React.ReactNode;
   onClose?: () => void;
 };
 
 /** Asks before deleting something for good. */
-export function DeleteQuestion({ ref, id, title, remove, also, onClose }: Props) {
+export function DeleteQuestion({ ref, id, title, remove, also, children, onClose }: Props) {
   const t = useTranslations('DeleteQuestion');
   const htmlId = useId();
   const [failed, action] = useActionState(removingWith(remove), false);
@@ -42,16 +44,19 @@ export function DeleteQuestion({ ref, id, title, remove, also, onClose }: Props)
         {also && ` ${also}`}
       </p>
       {failed && <Problem>{t('notDeleted')}</Problem>}
-      <form action={action} className={styles.answers}>
+      <form action={action} className={styles.form}>
         <input type="hidden" name="id" value={id} />
-        <Button quiet>
-          <Icon name="remove" />
-          {t('delete')}
-        </Button>
-        {/* React does not leave the attribute there, and it is what the browser looks for on opening. */}
-        <Button type="button" ref={(button) => button?.setAttribute('autofocus', '')} onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
-          {t('cancel')}
-        </Button>
+        {children}
+        <div className={styles.answers}>
+          <Button quiet>
+            <Icon name="remove" />
+            {t('delete')}
+          </Button>
+          {/* React does not leave the attribute there, and it is what the browser looks for on opening. */}
+          <Button type="button" ref={(button) => button?.setAttribute('autofocus', '')} onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
+            {t('cancel')}
+          </Button>
+        </div>
       </form>
     </dialog>
   );

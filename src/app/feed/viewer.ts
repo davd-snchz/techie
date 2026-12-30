@@ -1,7 +1,8 @@
 import { useLocale } from 'next-intl';
+import type { Copy } from '@/operations/add-post';
 import type { Post } from '@/operations/feed';
 import { calendarDay, dayOver } from '@/rules/day';
-import { standingOfPost } from '@/rules/post';
+import { datesOfPost, standingOfPost } from '@/rules/post';
 import { useBrowserTimeZone } from '../browser-time-zone';
 
 /** Who looks at the Feed: the moment it is, and the zone of their account or, without one, of their browser. */
@@ -14,7 +15,9 @@ export function useViewer(now: Date, accountTimeZone: string | null): Viewer | n
   return timeZone ? { now, timeZone } : null;
 }
 
-export const standingFor = (post: Post, viewer: Viewer) => standingOfPost(post, viewer.now, viewer.timeZone);
+/** `copy` is what they have of the Post, whose Status says whether it can still be urgent for them. */
+export const standingFor = (post: Post, viewer: Viewer, copy?: Copy) => standingOfPost(post, viewer.now, viewer.timeZone, copy?.status);
+export const datesFor = (post: Post, viewer: Viewer, copy: Copy | undefined) => datesOfPost(post, viewer.now, viewer.timeZone, copy?.status);
 
 /** The day that something was done to a Post, such as publishing it. */
 export function useDayOf() {

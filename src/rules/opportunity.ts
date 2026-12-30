@@ -196,7 +196,7 @@ export function oneLine(written: string | null | undefined): string | null {
 }
 
 /** The same with its line breaks, which are always `\n`. */
-function severalLines(written: string | null | undefined): string | null {
+export function severalLines(written: string | null | undefined): string | null {
   const lines = (written ?? '').normalize('NFC').replace(/\r\n?/g, '\n').replace(/[^\P{Cc}\n\t]/gu, '').trim();
   return canBeSeen(lines) ? lines : null;
 }

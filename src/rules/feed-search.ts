@@ -28,11 +28,11 @@ export function readFeedSearch({ text, category, mode }: { [Part in keyof FeedSe
   };
 }
 
-/** The other way round: where the Feed is with this search. */
-export function addressOfFeed(search: FeedSearch): string {
+/** The other way round: where the Feed is with this search, or a page over it that has to come back to it. */
+export function addressOfFeed(search: FeedSearch, path = '/feed'): string {
   const asked = new URLSearchParams();
   for (const part of ['text', 'category', 'mode'] as const) if (search[part]) asked.set(part, search[part]);
-  return asked.size > 0 ? `/feed?${asked}` : '/feed';
+  return asked.size > 0 ? `${path}?${asked}` : path;
 }
 
 /** The words of a search. A Post has to have, for each of them, one that begins like it, or that letter alone. */

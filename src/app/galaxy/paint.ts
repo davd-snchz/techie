@@ -1,3 +1,4 @@
+import { longestThread } from '@/rules/galaxy-pull';
 import { star as shapeOf } from '../(timeline)/branch-shape';
 import type { Look } from './look';
 import { checkReach, type Measure, type Scene } from './scene';
@@ -14,6 +15,10 @@ const snippet = { widest: 280, mostLines: 3, line: 20, padding: 8 };
 /** The width of a blade where it starts. */
 const bladeWidth = 10;
 const threadWidth = 2;
+/** What ties a Star that is pulled gets thinner as it stretches: from the first width to the second, in so many pixels. */
+const tie = { thick: 3.4, thin: 1.2, stretched: longestThread };
+/** The mark that a Star leaves in its place while it is pulled. */
+const homeReach = 7;
 /** The lines of a blade that is not open yet. */
 const hatch = { apart: 7, width: 2, turned: (-35 * Math.PI) / 180 };
 /** The same check as the icon, from its middle. */
@@ -22,7 +27,7 @@ const checkDrawnAt = 13;
 
 /** The points of each shape reach this far, and it is made as small as each Star. */
 const drawnAt = 100;
-type Shape = 'closing' | 'closing-soon' | 'opening' | 'event';
+type Shape = 'closing' | 'closing-soon' | 'opening' | 'event' | 'home';
 
 function shapes(): Record<Shape, Path2D> {
   const path = (reach: number, look: Omit<Parameters<typeof shapeOf>[2], 'y'>) => new Path2D(shapeOf(0, reach, { ...look, y: 0 }));
@@ -31,6 +36,7 @@ function shapes(): Record<Shape, Path2D> {
     'closing-soon': path(drawnAt, { points: 4, waist: 0.17, minor: 0.45 }),
     opening: path(drawnAt, { points: 4, waist: 0.28 }),
     event: path(drawnAt * 0.8, { points: 12, waist: 0.4 }),
+    home: path(drawnAt, { points: 4, waist: 0.71 }),
   };
 }
 
@@ -174,6 +180,20 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
     pen.restore();
   }
 
+  function paintTie({ from, to, far, urgent, quiet }: Scene['ties'][number]) {
+    const colour = (quiet ? look.quiet.shape : colours)[urgent ? 'urgent' : 'text'];
+    line([from, to], tie.thick - (tie.thick - tie.thin) * Math.min(1, far / tie.stretched), colour);
+    const scale = homeReach / drawnAt;
+    pen.save();
+    pen.translate(from.x, from.y);
+    pen.scale(scale, scale);
+    pen.fillStyle = colours.ground;
+    pen.fill(paths.home);
+    pen.lineWidth = look.outline / scale;
+    pen.stroke(paths.home);
+    pen.restore();
+  }
+
   function paintStar({ date, x, y, reach, quiet }: Scene['stars'][number]) {
     const { text, urgent } = quiet ? look.quiet.shape : colours;
     pen.save();
@@ -265,6 +285,7 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
       line(scene.ring.before, look.hairline, colours.text);
 
       // Over the Black Hole too: a Star that closes today is never behind it.
+      for (const tied of scene.ties) paintTie(tied);
       for (const star of scene.stars) if (!star.isChosen) paintStar(star);
       for (const along of scene.along) if (along.is === 'thread') line(along.line, threadWidth, colours.text);
       for (const along of scene.along) if (along.is !== 'thread' && !along.leavesTheHole) paintBlade(along);

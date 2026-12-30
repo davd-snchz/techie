@@ -4,6 +4,7 @@ import { boolean, check, customType, date, index, integer, jsonb, pgTable, text,
 import { dayOrNightChoices } from '../rules/day-or-night.ts';
 import { languages } from '../rules/language.ts';
 import { categories, modes, statuses } from '../rules/opportunity.ts';
+import { reasons } from '../rules/report.ts';
 
 const moment = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -31,6 +32,8 @@ export const user = pgTable(
     warnedAt: moment('warned_at'),
     /** The day of `runningDays` when it left. */
     warnedOnDay: integer('warned_on_day'),
+    /** Whether they are the Administrator. Only a command on the server changes it: see `setAdministrator`. */
+    administrator: boolean('administrator').notNull().default(false),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
@@ -371,14 +374,28 @@ export const opportunity = pgTable(
     /** The same of the last time that a Connected AI changed it. What the person changes later does not take it away. */
     editedByAiAt: moment('edited_by_ai_at'),
     editedByAiName: text('edited_by_ai_name'),
+    /**
+     * When the person copied it from the Feed, if they did, and its Post, while there is one. Nothing here says
+     * whose Post it was, so nothing is left of its author when it goes away.
+     */
+    addedFromFeedAt: moment('added_from_feed_at'),
+    postId: text('post_id').references((): AnyPgColumn => post.id, { onDelete: 'set null' }),
+    /**
+     * Whether any of its words came from the Feed, which an AI is told. Nothing takes it away: neither changing
+     * them, because nobody knows what is left of them, nor duplicating it.
+     */
+    textFromFeed: boolean('text_from_feed').notNull().default(false),
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
   (table) => [
     index('opportunity_user_id').on(table.userId),
+    // One copy of each Post for each person.
+    uniqueIndex('opportunity_post_unique').on(table.postId, table.userId),
     ...contentChecks('opportunity', table),
     check('opportunity_added_by_ai', sql`${table.addedByAiName} is null or ${table.addedByAiAt} is not null`),
     check('opportunity_edited_by_ai', sql`${table.editedByAiName} is null or ${table.editedByAiAt} is not null`),
+    check('opportunity_from_feed', sql`(${table.postId} is null or ${table.addedFromFeedAt} is not null) and (${table.addedFromFeedAt} is null or ${table.textFromFeed})`),
   ],
 );
 
@@ -417,6 +434,8 @@ export const post = pgTable(
     publishedAt: moment('published_at').notNull(),
     /** When its author last changed it, or nothing if they never did. */
     editedAt: moment('edited_at'),
+    /** How many times they changed it. It says whether what someone saw is still what it says. */
+    edits: integer('edits').notNull().default(0),
   },
   (table) => [
     uniqueIndex('post_opportunity_unique').on(table.opportunityId),
@@ -445,6 +464,56 @@ export const deletedPost = pgTable(
     publishedAt: moment('published_at').notNull(),
   },
   (table) => [index('deleted_post_user_id').on(table.userId, table.publishedAt)],
+);
+
+/**
+ * A notice of a person to the Administrator that a Post should not be in the Feed. Its author never knows that it
+ * exists, and the Administrator is never told whose it is. It is kept as long as the Post is, so that nobody reports
+ * the same thing twice. Without its Post it only counts for the limit of a day: see `forgetReports`.
+ */
+export const report = pgTable(
+  'report',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    /** Whoever reported it. */
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    postId: text('post_id').references(() => post.id, { onDelete: 'set null' }),
+    /** The `edits` that the Post had when they saw it. */
+    seenEdits: integer('seen_edits').notNull(),
+    reason: text('reason', { enum: reasons }).notNull(),
+    words: text('words'),
+    reportedAt: moment('reported_at').notNull(),
+    /** The `edits` that the Post had when the Administrator dismissed it, or nothing while it waits. */
+    dismissedEdits: integer('dismissed_edits'),
+  },
+  (table) => [
+    // One that waits for each person and Post.
+    uniqueIndex('report_waiting_unique')
+      .on(table.postId, table.userId)
+      .where(sql`${table.dismissedEdits} is null`),
+    index('report_post_id').on(table.postId),
+    index('report_user_id').on(table.userId, table.reportedAt),
+  ],
+);
+
+/** What the Administrator did to a Post, for its author to know. It is kept until they close it. */
+export const notice = pgTable(
+  'notice',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** The title of the Post that was deleted. */
+    postTitle: text('post_title').notNull(),
+    reason: text('reason', { enum: reasons }).notNull(),
+    /** What the Administrator wrote for them. Never what is in a Report. */
+    words: text('words'),
+    createdAt: moment('created_at').notNull(),
+  },
+  (table) => [index('notice_user_id').on(table.userId)],
 );
 
 /** Each email sent in the last day, whatever it says, because the server only accepts so many. It never says to whom. */

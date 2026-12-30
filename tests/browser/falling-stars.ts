@@ -1,46 +1,31 @@
-import { expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { listenToCanvas } from './canvas';
 
-type Watched = { times: number; now: number; stars: number[] };
-type WithWatched = typeof globalThis & { watched: Watched };
+type WithStars = typeof globalThis & { starsNow: number; starsDrawn: number[] };
 
-/** Counts the Stars in each drawing of the canvas, from here on. Nothing else is filled as a shape while none is selected. */
+/** Listens to the canvas, and counts the Stars in each drawing from here on. While none is selected or pulled, only they are filled as shapes. */
 export async function watchStars(page: Page): Promise<void> {
+  await listenToCanvas(page);
   await page.addInitScript(() => {
-    const watched: Watched = { times: 0, now: 0, stars: [] };
-    (globalThis as WithWatched).watched = watched;
+    const watched = globalThis as WithStars;
+    watched.starsNow = 0;
+    watched.starsDrawn = [];
     const { clearRect, fill } = CanvasRenderingContext2D.prototype;
     // Each drawing starts by clearing the whole canvas.
     CanvasRenderingContext2D.prototype.clearRect = function (...area) {
-      watched.times += 1;
-      watched.now = 0;
+      watched.starsNow = 0;
       // Once it is whole.
       queueMicrotask(() => {
-        if (watched.stars.at(-1) !== watched.now) watched.stars.push(watched.now);
+        if (watched.starsDrawn.at(-1) !== watched.starsNow) watched.starsDrawn.push(watched.starsNow);
       });
       return clearRect.apply(this, area);
     };
     CanvasRenderingContext2D.prototype.fill = function (this: CanvasRenderingContext2D, ...what: unknown[]) {
-      if (what[0] instanceof Path2D) watched.now += 1;
+      if (what[0] instanceof Path2D) watched.starsNow += 1;
       return (fill as (...what: unknown[]) => void).apply(this, what);
     };
   });
 }
 
 /** How many Stars there have been since the page was loaded, each time that it changed, without what is drawn before there is any. */
-export const starsDrawn = (page: Page) => page.evaluate(() => (globalThis as WithWatched).watched.stars.filter((stars, index) => stars > 0 || index > 0));
-
-/** Waits until two looks in a row find nothing drawn in between. */
-export async function atRest(page: Page): Promise<void> {
-  let before = -1;
-  await expect
-    .poll(
-      async () => {
-        const times = await page.evaluate(() => (globalThis as WithWatched).watched.times);
-        const rests = times === before;
-        before = times;
-        return rests;
-      },
-      { intervals: [400] },
-    )
-    .toBe(true);
-}
+export const starsDrawn = (page: Page) => page.evaluate(() => (globalThis as WithStars).starsDrawn.filter((stars, index) => stars > 0 || index > 0));

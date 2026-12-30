@@ -3,5 +3,5 @@ import { FeedView } from './feed-view';
 
 export default async function FeedPage({ searchParams }: PageProps<'/feed'>) {
   const asked = await searchParams;
-  return <FeedView published={asked.published} search={readFeedSearch(asked)} />;
+  return <FeedView published={asked.published} added={asked.added} reported={asked.reported} search={readFeedSearch(asked)} />;
 }
