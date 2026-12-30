@@ -50,6 +50,8 @@ jobs:
           elif [[ $running && $running != "$GITHUB_SHA" ]] && ! look "$running" 'Running'; then
             found=yes said='The version that is running has flaws that are corrected on main: deploy it.'
           else
+          elif [[ ! $running ]]; then
+            found=unknown said='No flaws to correct in what is on main. Techie did not answer, so what is running has not been looked at.'
             found=no said='No flaws to correct.'
           fi
           [[ $running ]] || said+=' Techie did not answer, so only what is on main has been looked at.'
@@ -57,6 +59,7 @@ jobs:
 
   # Apart, so that nothing that is scanned or that scans is beside the secret. With the secret it goes to the same
   # place as the other alerts, which also notices if no scan is made. Without it, this fails, and GitHub writes.
+  # What it sends to `log` changes nothing: neither the alert nor how long ago the last scan was.
   tell:
     needs: scan
     runs-on: ubuntu-24.04
@@ -66,11 +69,14 @@ jobs:
           echo "$SAID"
           if [[ ! $ALERTS_URL ]]; then
             echo 'There is no secret ALERTS_URL: production/README.md says how to have the alerts.'
-            [[ $FOUND == no ]]
+            [[ $FOUND != yes ]]
             exit
           fi
-          check=security
-          [[ $FOUND == no ]] || check=security/fail
+          case $FOUND in
+            yes) check=security/fail ;;
+            no) check=security ;;
+            *) check=security/log ;;
+          esac
           curl --fail --silent --show-error --max-time 20 --retry 3 --output /dev/null \
             --data-raw "$SAID $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "${ALERTS_URL%/}/$check"
         env:
