@@ -54,6 +54,8 @@ The page is `src/app/measure/page.measure.tsx`, a name that only this build take
 
 Each commit of `main` that passes every check leaves an image in GHCR, and `production/deploy <commit>` puts it in production. [`production/README.md`](production/README.md) says how, how to install Techie on a new computer, how its backups are made, rehearsed and restored, how it warns when something fails, and how soon to update.
 
+Before opening a version to people, go through [`docs/before-opening.md`](docs/before-opening.md): what the automatic tests cannot see.
+
 ## Where things go
 
 | Folder | What it holds |
