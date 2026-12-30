@@ -24,8 +24,8 @@ test('a page that fails leaves a sign for the alerts, with nothing of what faile
 
 test('an email that cannot leave leaves a sign too', async ({ page }) => {
   const signs = await mkdtemp(join(tmpdir(), 'techie-signs-'));
-  // Nobody listens at the SMTP server that it is given.
-  const techie = await startWithOwnClock(testNow, { SIGNS_FOLDER: signs });
+  // Nobody listens at the SMTP server that it is given. The other tests have used up the emails and codes of a usual day.
+  const techie = await startWithOwnClock(testNow, { SIGNS_FOLDER: signs, EMAILS_PER_DAY: '1000', CODES_PER_VISITOR_HOUR: '1000' });
   try {
     await page.goto(`${techie.url}/sign-in`);
     await page.getByLabel('Email').fill('no-mail@example.com');
