@@ -53,7 +53,7 @@ test('a Post is a copy of an Opportunity as its preview says, and later changes 
 
   const postId = idOf(await publishOpportunity(database, ada, id, { ...draft, title: 'Beca Aurora 2027' }, now, limits));
   expect(postId).not.toBe(id);
-  const post = { ...draft, id: postId, title: 'Beca Aurora 2027', author: 'Ada', publishedAt: now, editedAt: null, mine: false };
+  const post = { ...draft, id: postId, title: 'Beca Aurora 2027', author: 'Ada', publishedAt: now, editedAt: null, mine: false, upvotes: 0, upvoted: false };
   // Exactly that: neither its Status nor whose it is.
   expect(await openPost(database, null, postId)).toEqual(post);
   expect(await openPost(database, ada, postId)).toEqual({ ...post, mine: true });
@@ -215,7 +215,7 @@ test('nothing private leaves with the Feed or with a Post', async () => {
     expect(given).toHaveLength(3);
     for (const one of given) {
       expect(Object.keys(one!).toSorted()).toEqual(
-        ['applicationWindow', 'author', 'category', 'description', 'editedAt', 'event', 'id', 'link', 'mine', 'mode', 'place', 'publishedAt', 'title'],
+        ['applicationWindow', 'author', 'category', 'description', 'editedAt', 'event', 'id', 'link', 'mine', 'mode', 'place', 'publishedAt', 'title', 'upvoted', 'upvotes'],
       );
       expect(one).toMatchObject({ author: 'Ada', mine: false });
     }
@@ -333,7 +333,7 @@ test('a search goes on twenty at a time with the newest first, without what has 
   const many = Array.from({ length: 1200 }, (_, index) => ({ id: `other-${index}`, userId: ada.id, title: 'Job', category: 'job' as const, closesOn: '2027-05-01', publishedAt: now }));
   await database.insert(post).values(many);
 
-  const search = { text: 'rare', category: 'talk', mode: null } as const;
+  const search = { ...wholeFeed, text: 'rare', category: 'talk' } as const;
   const pages = await pagesOf(database, { search });
   expect(pages.map((page) => page.length)).toEqual([20, 5]);
   expect(pages.flat()).toEqual(titles.toReversed());
@@ -347,7 +347,7 @@ test('editing a Post changes only what it says, keeps when it was published and 
 
   const changes = { ...draft, title: 'Beca Aurora, second round', ...closing('2027-05-10'), link: 'https://example.com/second', place: null };
   expect(await updatePost(database, ada, id, changes, later(2))).toEqual({ is: 'updated' });
-  const edited = { ...changes, id, author: 'Ada', publishedAt: now, editedAt: later(2), mine: true };
+  const edited = { ...changes, id, author: 'Ada', publishedAt: now, editedAt: later(2), mine: true, upvotes: 0, upvoted: false };
   expect(await openPost(database, ada, id)).toEqual(edited);
   // It stays in its place of the Feed, and the Opportunity as it was.
   expect(await pagesOf(database)).toEqual([['Newer', 'Beca Aurora, second round']]);

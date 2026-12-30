@@ -2,7 +2,7 @@ import { isAPIError } from 'better-auth/api';
 import { eq } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Auth } from '@/auth/auth';
-import { account, deletedPost, oauthAccessToken, oauthConsent, oauthRefreshToken, opportunity, post, session, user } from '@/database/schema';
+import { account, deletedPost, oauthAccessToken, oauthConsent, oauthRefreshToken, opportunity, post, session, upvote, user } from '@/database/schema';
 import { deleteAccounts } from './delete-accounts';
 import { personAsking, signOut } from './sign-in';
 
@@ -25,6 +25,7 @@ const everything = {
   accessOfConnectedAis: { table: oauthAccessToken, person: oauthAccessToken.userId, secrets: ['token'] },
   opportunities: { table: opportunity, person: opportunity.userId },
   posts: { table: post, person: post.userId, repeated: ['searchable'] },
+  upvotes: { table: upvote, person: upvote.userId },
   deletedPosts: { table: deletedPost, person: deletedPost.userId },
 } satisfies Record<string, Kept>;
 

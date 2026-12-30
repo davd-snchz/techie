@@ -2,7 +2,7 @@ import { randomUUIDv7 } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { and, desc, eq, getTableColumns, gt, lte, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '@/database/client';
-import { deletedPost, lastDayOf, opportunity, post, user } from '@/database/schema';
+import { deletedPost, lastDayOf, opportunity, post, upvote, user } from '@/database/schema';
 import { calendarDay } from '@/rules/day';
 import { wholeFeed, type FeedSearch } from '@/rules/feed-search';
 import { readOpportunity, type OpportunityContent, type OpportunityDraft, type Problem } from '@/rules/opportunity';
@@ -14,6 +14,7 @@ import type { Transaction } from './email-quota';
 import { lookingFor } from './feed-search';
 import { fromRow as opportunityFromRow, insertOpportunity, type Opportunity } from './opportunities';
 import type { Person } from './sign-in';
+import type { Upvotes } from './upvotes';
 
 export type FeedLimits = {
   /** How many Posts an account can publish in 24 hours. */
@@ -30,7 +31,7 @@ export type Post = OpportunityContent & {
   editedAt: Date | null;
   /** Whether it is of whoever looks. */
   mine: boolean;
-};
+} & Upvotes;
 
 export type Published =
   | { is: 'published'; id: string }
@@ -175,13 +176,13 @@ export async function postOf(database: Database | Transaction, person: Person, o
 
 /** A Post, also once it has passed, for a person or for whoever has no account. */
 export async function openPost(database: Database, person: Person | null, id: string): Promise<Post | null> {
-  const [row] = await postsWithAuthor(database).where(eq(post.id, id));
+  const [row] = await postsFor(database, person).where(eq(post.id, id));
   return row ? fromRow(row, person) : null;
 }
 
 /** All the Posts of a person, also those that have passed, the newest first. */
 export async function myPosts(database: Database, person: Person): Promise<Post[]> {
-  const rows = await postsWithAuthor(database).where(eq(post.userId, person.id)).orderBy(desc(post.publishedAt), desc(post.id));
+  const rows = await postsFor(database, person).where(eq(post.userId, person.id)).orderBy(desc(post.publishedAt), desc(post.id));
   return rows.map((row) => fromRow(row, person));
 }
 
@@ -261,7 +262,7 @@ async function* currentPosts(database: Database, person: Person | null, { now, t
   while (true) {
     const older = last ? sql`(${post.publishedAt}, ${post.id}) < (${last.publishedAt.toISOString()}::timestamptz, ${last.id})` : sql`true`;
     const inOrder = (ids: SQL) =>
-      postsWithAuthor(database)
+      postsFor(database, person)
         .where(sql`${post.id} in (${ids})`)
         .orderBy(desc(post.publishedAt), desc(post.id));
 
@@ -283,15 +284,29 @@ async function* currentPosts(database: Database, person: Person | null, { now, t
 /** Without what is only for the indexes, which can be as long as all the rest. */
 const columns = { ...getTableColumns(post), searchable: sql<string>`''` };
 
-const postsWithAuthor = (database: Database) =>
-  database.select({ post: columns, author: user.publicName }).from(post).innerJoin(user, eq(post.userId, user.id)).$dynamic();
+/** Posts with their author, and whether whoever looks has upvoted each one. */
+const postsFor = (database: Database, person: Person | null) =>
+  database
+    .select({ post: columns, author: user.publicName, upvoted: upvotedBy(person) })
+    .from(post)
+    .innerJoin(user, eq(post.userId, user.id))
+    .$dynamic();
+
+const upvotedBy = (person: Person | null) =>
+  person
+    ? sql<boolean>`exists (select from ${upvote} where ${upvote.postId} = ${post.id} and ${upvote.userId} = ${person.id})`
+    : sql<boolean>`false`;
+
+type Row = { post: typeof post.$inferSelect; author: string; upvoted: boolean };
 
 /** Written field by field, so that a new column is never public by itself. */
-const fromRow = ({ post: row, author }: { post: typeof post.$inferSelect; author: string }, person: Person | null): Post => ({
+const fromRow = ({ post: row, author, upvoted }: Row, person: Person | null): Post => ({
   ...contentOf(row),
   id: row.id,
   author,
   publishedAt: row.publishedAt,
   editedAt: row.editedAt,
   mine: row.userId === person?.id,
+  upvotes: row.upvotes,
+  upvoted,
 });

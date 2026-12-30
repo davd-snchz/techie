@@ -1,6 +1,6 @@
 // The tables of Techie. After a change here, `npm run db:generate` writes the migration to review.
 import { sql, type SQL } from 'drizzle-orm';
-import { boolean, check, customType, date, index, integer, jsonb, pgTable, text, time, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, time, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { dayOrNightChoices } from '../rules/day-or-night.ts';
 import { languages } from '../rules/language.ts';
 import { categories, modes, statuses } from '../rules/opportunity.ts';
@@ -412,6 +412,8 @@ export const post = pgTable(
     /** What `comparableLink` makes of the link, to find the Posts that have the same one. */
     comparableLink: text('comparable_link'),
     searchable: tsvector('searchable').generatedAlwaysAs((): SQL => searchable(post)),
+    /** How many rows it has in `upvote`. A trigger of Postgres, in the migration, keeps it whoever writes them. */
+    upvotes: integer('upvotes').notNull().default(0),
     publishedAt: moment('published_at').notNull(),
     /** When its author last changed it, or nothing if they never did. */
     editedAt: moment('edited_at'),
@@ -425,8 +427,24 @@ export const post = pgTable(
     index('post_searchable').using('gin', table.searchable),
     // For when almost everything has passed.
     index('post_last_day').on(lastDayOf(table)),
+    // What has passed may have the most, and with its last day here it is left out without reading it.
+    index('post_upvotes').on(table.upvotes, table.publishedAt, table.id, lastDayOf(table)),
     ...contentChecks('post', table),
   ],
+);
+
+/** An Upvote. Who gave it is only for them: everyone else has the number of `post.upvotes`. */
+export const upvote = pgTable(
+  'upvote',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    postId: text('post_id')
+      .notNull()
+      .references(() => post.id, { onDelete: 'cascade' }),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.postId] }), index('upvote_post_id').on(table.postId)],
 );
 
 /**
