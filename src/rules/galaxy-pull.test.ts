@@ -6,11 +6,11 @@ type Star = { home: Spot; reach: number; pull: Pull | null };
 const star = (x: number, y = 0, reach = 12): Star => ({ home: { x, y }, reach, pull: null });
 
 /** Lives through some seconds, with the first one in the hand if there is a place to pull it to. */
-function live(stars: Star[], seconds: number, to: ((passed: number) => Spot) | null, frames = 60) {
+function live(stars: Star[], seconds: number, to: ((passed: number) => Spot) | null, frames = 60, collide = true) {
   const seen: Star[][] = [stars];
   for (let frame = 1; frame <= seconds * frames; frame++) {
     const last = seen.at(-1)!;
-    const pulls = swing(last, to && { index: 0, to: to(frame / frames) }, 1 / frames, longest);
+    const pulls = swing(last, to && { index: 0, to: to(frame / frames) }, 1 / frames, longest, collide);
     seen.push(last.map((each, index) => ({ ...each, pull: pulls[index]! })));
   }
   return seen;
@@ -74,4 +74,13 @@ test('with many of them close together nothing is ever thrown out, however slow 
   const seen = live(crowd, 2, (passed) => ({ x: 150 * Math.sin(passed * 9), y: 40 * Math.cos(passed * 7) }), 20);
   expect(Math.max(...seen.flat().map(away))).toBeLessThanOrEqual(longest + 0.001);
   expect(live(seen.at(-1)!, 5, null, 20).at(-1)!.every(({ pull }) => pull === null)).toBe(true);
+});
+
+test('without the collisions it still goes with the hand and comes back, and the others stay in their places', () => {
+  const pulled = live([star(0), star(30)], 1, () => ({ x: 30, y: 0 }), 60, false).at(-1)! as [Star, Star];
+  expect(at(pulled[0]).x).toBeCloseTo(30, 0);
+  expect(pulled[1].pull).toBeNull();
+  // One that was pushed when they were dropped goes back too.
+  const back = live([pulled[0], { ...star(30), pull: { x: 8, y: 0, vx: 0, vy: 0 } }], 2, null, 60, false).at(-1)!;
+  expect(back.map(({ pull }) => pull)).toEqual([null, null]);
 });
