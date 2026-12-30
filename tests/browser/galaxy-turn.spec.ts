@@ -451,7 +451,8 @@ test('empty, its four curves turn too, and the same button stops them', async ({
     await expect.poll(() => timesDrawn(page)).toBeGreaterThan(before + 5);
   });
 
-  await test.step('stopped, it is remembered', async () => {
+  await test.step('stopped, it is remembered, on a phone too, where the message is beside the button', async () => {
+    await page.setViewportSize({ width: 360, height: 740 });
     await stopTheTurn(page);
     await isStill();
     await page.reload();
