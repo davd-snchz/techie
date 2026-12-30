@@ -121,7 +121,7 @@ setup() {
   while read -r slug timeout name; do
     wget -q -T 20 -O /dev/null --header "X-Api-Key: $key" --header 'Content-Type: application/json' --post-data "$(
       printf '{"name":"%s","slug":"%s","timeout":%s,"grace":3600,"unique":["slug"],"channels":"*"}' "$name" "$slug" "$((timeout * day))"
-    )" "${ALERTS_API:-https://healthchecks.io/api/v3/checks/}" 2> /dev/null || fail "The check $slug could not be prepared."
+    )" https://healthchecks.io/api/v3/checks/ 2> /dev/null || fail "The check $slug could not be prepared."
     say "$slug is ready."
   done << END
 app 7 Techie answers
