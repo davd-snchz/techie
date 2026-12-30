@@ -678,6 +678,7 @@
     "public": "Podrá verla cualquiera, con tu nombre público, {name}. Lo que cambies aquí solo cambia la publicación.",
     "publicAndSaved": "Podrá verla cualquiera, con tu nombre público, {name}. También se guarda en tu Timeline.",
     "passed": "Esta Oportunidad ya pasó y no se puede publicar.",
+    "copy": "Es una copia de una publicación que todavía no ha pasado y no se puede publicar.",
     "blocked": "Tu cuenta está bloqueada y no puedes publicar ni editar publicaciones."
   },
   "MyPosts": {

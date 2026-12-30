@@ -117,17 +117,17 @@ test('a copy of a Post leads to the original instead of being published, until t
 
   const postId = await posted(database, ada, closing('2027-03-10'));
   const copy = await add(postId);
-  expect(await originalOf(database, eve, copy, now)).toBe(postId);
+  expect(await originalOf(database, eve, copy, now)).toEqual({ id: postId, hidden: false });
   expect(await publish(copy)).toEqual({ is: 'copy-of', id: postId });
-  expect(await publishable(database, eve, now)).toMatchObject([{ id: copy.id, postId: null, originalId: postId }]);
+  expect(await publishable(database, eve, now)).toMatchObject([{ id: copy.id, postId: null, original: { id: postId, hidden: false } }]);
 
   const passed = later(24 * 5);
   expect(await originalOf(database, eve, copy, passed)).toBeNull();
-  expect(await publishable(database, eve, passed)).toMatchObject([{ id: copy.id, postId: null, originalId: null }]);
+  expect(await publishable(database, eve, passed)).toMatchObject([{ id: copy.id, postId: null, original: null }]);
   const own = idOf(await publish(copy, passed));
   // From then on it is as any other that has its own Post.
   expect(await publish(copy, passed)).toEqual({ is: 'already-published', id: own });
-  expect(await publishable(database, eve, passed)).toMatchObject([{ id: copy.id, postId: own, originalId: null }]);
+  expect(await publishable(database, eve, passed)).toMatchObject([{ id: copy.id, postId: own, original: null }]);
 
   const another = await posted(database, ada);
   const second = await add(another);

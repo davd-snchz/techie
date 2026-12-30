@@ -11,7 +11,7 @@ import { readOpportunity, type OpportunityContent, type OpportunityDraft, type P
 import { comparableLink } from '@/rules/possible-duplicate';
 import { aheadEverywhere, isAhead, pageSize, readPost } from '@/rules/post';
 import { anywhereOnEarth } from '@/rules/time-zone';
-import { isBlocked, notHidden, visible } from './block';
+import { hidden, isBlocked, notHidden } from './block';
 import { contentColumns, contentOf } from './content';
 import type { Transaction } from './email-quota';
 import { lookingFor } from './feed-search';
@@ -46,6 +46,8 @@ export type Published =
   | { is: 'already-published'; id: string }
   /** With the Post that it is a copy of, which others can still find. */
   | { is: 'copy-of'; id: string }
+  /** The same, while others cannot find it. */
+  | { is: 'copy-of-hidden' }
   /** The Opportunity itself, whatever its preview says. */
   | { is: 'passed' }
   | { is: 'not-found' };
@@ -74,7 +76,7 @@ export async function publishOpportunity(
     const already = await postOf(transaction, person, id);
     if (already) return { is: 'already-published', id: already };
     const original = await originalOf(transaction, person, opportunityFromRow(row), now);
-    if (original) return { is: 'copy-of', id: original };
+    if (original) return original.hidden ? { is: 'copy-of-hidden' } : { is: 'copy-of', id: original.id };
     if (read.is === 'wrong') return read;
     if (!isAhead(contentOf(row), now, person.timeZone)) return { is: 'passed' };
     return cannot ?? insertPost(transaction, person, id, read.opportunity, now);
@@ -195,16 +197,19 @@ export async function postOf(database: Database | Transaction, person: Person, o
   return found?.id ?? null;
 }
 
-/** The Post that an Opportunity was copied from, while it is still ahead for the person and not hidden: it says the same, so there is no need for another. */
+/** The Post that a copy came from, and whether it is hidden by a block. */
+export type Original = { id: string; hidden: boolean };
+
+/** The Post that an Opportunity was copied from, while it is still ahead for the person: it says the same, so there cannot be another. */
 export async function originalOf(
   database: Database | Transaction,
   person: Person,
   { fromFeed }: Pick<Opportunity, 'fromFeed'>,
   now: Date,
-): Promise<string | null> {
+): Promise<Original | null> {
   if (!fromFeed?.postId) return null;
-  const [found] = await database.select().from(post).where(and(eq(post.id, fromFeed.postId), notHidden));
-  return found && isAhead(contentOf(found), now, person.timeZone) ? found.id : null;
+  const [found] = await database.select({ post, hidden: hidden(post) }).from(post).where(eq(post.id, fromFeed.postId));
+  return found && isAhead(contentOf(found.post), now, person.timeZone) ? { id: found.post.id, hidden: found.hidden } : null;
 }
 
 /** A Post, also once it has passed, for a person or for whoever has no account. A hidden one, only for its author. */
@@ -264,22 +269,22 @@ export async function postWithLink(database: Database, person: Person | null, li
 }
 
 /** An Opportunity that can be published, or that already has a Post, or that is a copy of one that is still ahead. */
-export type Publishable = Opportunity & { postId: string | null; originalId: string | null };
+export type Publishable = Opportunity & { postId: string | null; original: Original | null };
 
 /** What the person can choose to publish, the last one added first. What has passed is not there. */
 export async function publishable(database: Database, person: Person, now: Date): Promise<Publishable[]> {
   const original = alias(post, 'original');
   const rows = await database
-    .select({ opportunity, postId: post.id, original })
+    .select({ opportunity, postId: post.id, original, hidden: hidden(original) })
     .from(opportunity)
     .leftJoin(post, eq(post.opportunityId, opportunity.id))
-    .leftJoin(original, and(eq(original.id, opportunity.postId), visible(original)))
+    .leftJoin(original, eq(original.id, opportunity.postId))
     .where(eq(opportunity.userId, person.id))
     .orderBy(desc(opportunity.createdAt), opportunity.id);
   return rows
-    .map(({ opportunity: row, postId, original }) => {
+    .map(({ opportunity: row, postId, original, hidden }) => {
       const isCopy = !postId && original && isAhead(contentOf(original), now, person.timeZone);
-      return { ...opportunityFromRow(row), postId, originalId: isCopy ? original.id : null };
+      return { ...opportunityFromRow(row), postId, original: isCopy ? { id: original.id, hidden } : null };
     })
     .filter((one) => isAhead(one, now, person.timeZone));
 }

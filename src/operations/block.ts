@@ -6,8 +6,9 @@ import type { Transaction } from './email-quota';
 import type { Person } from './sign-in';
 
 /** Whether a Post is not of a blocked account. Whoever reads Posts for others asks for it. */
-export const visible = ({ userId }: { userId: PgColumn }): SQL => sql`${userId} <> all (array(select ${user.id} from ${user} where ${user.blockedAt} is not null))`;
+const visible = ({ userId }: { userId: PgColumn }): SQL => sql`${userId} <> all (array(select ${user.id} from ${user} where ${user.blockedAt} is not null))`;
 export const notHidden = visible(post);
+export const hidden = (table: { userId: PgColumn }) => sql<boolean>`not (${visible(table)})`;
 
 /** Whether the Administrator has an account blocked. To act on it, with its row locked: otherwise it may be blocked meanwhile. */
 export async function isBlocked(database: Database | Transaction, person: Person): Promise<boolean> {
@@ -16,7 +17,7 @@ export async function isBlocked(database: Database | Transaction, person: Person
 
 /** Whether a Post exists and nobody but its author can see it. */
 export async function isHidden(database: Database | Transaction, id: string): Promise<boolean> {
-  return (await database.$count(post, and(eq(post.id, id), sql`not (${notHidden})`))) > 0;
+  return (await database.$count(post, and(eq(post.id, id), hidden(post)))) > 0;
 }
 
 /** Blocks an account, or undoes it. Whoever calls it has its row locked. */

@@ -27,7 +27,7 @@ export default async function PublishPage() {
   }
   const moment = now();
   const own = await publishable(appDatabase(), person, moment);
-  if (own.every(({ postId, originalId }) => postId || originalId)) redirect('/feed/publish/new');
+  if (own.every(({ postId, original }) => postId || original)) redirect('/feed/publish/new');
   return (
     <>
       <FeedView />
@@ -42,8 +42,8 @@ function ChooseOpportunity({ own, now, timeZone }: { own: Publishable[]; now: Da
     <Layer title={t('choose')} under="/feed">
       <div className={styles.choose}>
         <ul>
-          {own.map(({ id, postId, originalId, title, ...dates }) => {
-            const existing = postId ?? originalId;
+          {own.map(({ id, postId, original, title, ...dates }) => {
+            const existing = postId ?? original?.id;
             const stands = standingOfPost(dates, now, timeZone);
             return (
               <li key={id}>
@@ -54,10 +54,13 @@ function ChooseOpportunity({ own, now, timeZone }: { own: Publishable[]; now: Da
                       <TimeLeftInWords date={stands.next} />
                     </p>
                   )}
+                  {!postId && original?.hidden && <p className={styles.note}>{t('copy')}</p>}
                 </div>
-                <ButtonLink href={existing ? `/feed/${existing}` : `/feed/publish/${id}`} scroll={!!existing} aria-describedby={`choose-${id}`}>
-                  {t(postId ? 'seeYourPost' : originalId ? 'seeThePost' : 'chooseThis')}
-                </ButtonLink>
+                {(postId || !original?.hidden) && (
+                  <ButtonLink href={existing ? `/feed/${existing}` : `/feed/publish/${id}`} scroll={!!existing} aria-describedby={`choose-${id}`}>
+                    {t(postId ? 'seeYourPost' : original ? 'seeThePost' : 'chooseThis')}
+                  </ButtonLink>
+                )}
               </li>
             );
           })}

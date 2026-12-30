@@ -1096,6 +1096,13 @@ test('the Administrator blocks an account and undoes it, and what was open when 
   const reader = await someone('198.51.100.68', 'irene@example.com', 'Irene');
   const prize = await publish(author, 'You have won a prize');
   const talk = await publish(reader, 'Radium talk');
+  await author.goto('/feed/publish/new');
+  const lottery = await publish(author, 'A lottery ticket');
+  await reader.goto(`${lottery}/add`);
+  await reader.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
+  await reader.getByRole('link', { name: 'Already in your Timeline' }).filter({ visible: true }).click();
+  await expect(reader.getByRole('dialog', { name: 'Details' })).toBeVisible();
+  const ticket = reader.url();
   const upvotes = (page: Page, number: string) => expect(page.getByRole('button', { name: `Upvote ${number}` }).filter({ visible: true })).toBeVisible();
 
   await author.goto(talk);
@@ -1129,7 +1136,7 @@ test('the Administrator blocks an account and undoes it, and what was open when 
   await expect(main(administrator).getByText('There is nothing to review.')).toBeVisible();
   const blocked = main(administrator).getByRole('region', { name: 'Blocked accounts' }).getByRole('listitem');
   await expect(blocked).toContainText('Gerty');
-  await expect(blocked).toContainText('1 hidden Post');
+  await expect(blocked).toContainText('2 hidden Posts');
   await expect(blocked).not.toContainText('gerty@example.com');
 
   await test.step('for anyone else its Post is not available, and nobody says why', async () => {
@@ -1152,6 +1159,24 @@ test('the Administrator blocks an account and undoes it, and what was open when 
     await expect(main(reader).getByRole('heading', { name: 'Nothing matches' })).toBeVisible();
     await reader.goto('/feed/mine');
     await expect(main(reader).getByRole('listitem').filter({ hasText: 'Radium talk' })).toContainText('0 Upvotes');
+  });
+
+  await test.step('a copy of one of its Posts cannot be published, which is said without a link nor why it is not seen', async () => {
+    const why = 'This is a copy of a Post that has not passed yet, so it cannot be published.';
+    await reader.goto(`${ticket}/publish`);
+    await expect(reader.getByRole('dialog', { name: 'Publish in the Feed' })).toContainText(why);
+    await expect(reader.getByRole('dialog').getByRole('button', { name: 'Publish' })).toHaveCount(0);
+    await reader.goto('/opportunities/new');
+    await reader.getByRole('dialog').getByLabel('Title').fill('A walk');
+    await reader.getByRole('dialog').getByLabel('Starts').fill('2027-05-12');
+    await reader.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(reader.getByRole('dialog', { name: 'Details' })).toBeVisible();
+    await reader.goto('/feed/publish');
+    const item = reader.getByRole('dialog').getByRole('listitem');
+    await expect(item.filter({ hasText: 'A walk' }).getByRole('link')).toHaveText('Choose');
+    await expect(item.filter({ hasText: 'A lottery ticket' })).toContainText(why);
+    await expect(item.filter({ hasText: 'A lottery ticket' }).getByRole('link')).toHaveCount(0);
+    await expect(reader.getByRole('dialog')).not.toContainText(/block/i);
   });
 
   await test.step('what its author had half done is not saved, says why and keeps the text', async () => {

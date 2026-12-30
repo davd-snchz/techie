@@ -69,9 +69,10 @@ test('blocking an account hides its Posts wherever they could be seen, and unblo
   for (const person of [null, bob, root]) expect(await openPost(database, person, id)).toBeNull();
   expect(await isHidden(database, id)).toBe(true);
   expect(await isHidden(database, 'never-existed')).toBe(false);
-  // The copy that someone has stays, and leads nowhere: they can publish it.
-  expect(await originalOf(database, bob, await copy(), now)).toBeNull();
-  expect(await publishable(database, bob, now)).toMatchObject([{ id: added.id, originalId: null }]);
+  // The copy that someone has stays. The Post still exists and has not passed, so the copy cannot be published.
+  expect(await originalOf(database, bob, await copy(), now)).toEqual({ id, hidden: true });
+  expect(await publishable(database, bob, now)).toMatchObject([{ id: added.id, original: { id, hidden: true } }]);
+  expect(await publishOpportunity(database, bob, added.id, draft, now, limits)).toEqual({ is: 'copy-of-hidden' });
   // Its author still has it.
   expect(await myPosts(database, ada)).toMatchObject([{ id }]);
   expect(await openPost(database, ada, id)).toMatchObject({ mine: true });
@@ -80,7 +81,26 @@ test('blocking an account hides its Posts wherever they could be seen, and unblo
   expect(await titlesFor(database, null)).toEqual([[draft.title, 'Honest money'], [draft.title, 'Honest money'], [draft.title, 'Honest money'], [draft.title, 'Honest money']]);
   expect(await openPost(database, bob, id)).toEqual(before);
   expect(await isHidden(database, id)).toBe(false);
-  expect(await originalOf(database, bob, await copy(), now)).toBe(id);
+  expect(await originalOf(database, bob, await copy(), now)).toEqual({ id, hidden: false });
+});
+
+test('a copy can be published once its original has passed or is deleted, also if it was hidden', async () => {
+  const { database, people: [root, ada, , bob] } = await techie();
+  const soon = { applicationWindow: { opens: null, closes: { date: '2027-03-10' } } };
+  const [passes, goes] = [await posted(database, ada, soon), await posted(database, ada, { title: 'Second' })];
+  const copies: string[] = [];
+  for (const id of [passes, goes]) {
+    const added = await addPost(database, bob, id, draft, now);
+    if (added.is === 'added') copies.push(added.id);
+  }
+  await blockAuthor(database, root, { postId: goes, seenEdits: 0 }, now);
+  const publish = (id: string, at: Date) => publishOpportunity(database, bob, id, draft, at, limits);
+
+  const afterwards = later(24 * 5);
+  expect(await publish(copies[0]!, afterwards)).toMatchObject({ is: 'published' });
+  expect(await publish(copies[1]!, afterwards)).toEqual({ is: 'copy-of-hidden' });
+  await deletePost(database, ada, goes, afterwards);
+  expect(await publish(copies[1]!, afterwards)).toMatchObject({ is: 'published' });
 });
 
 test('the Feed goes on twenty at a time however many hidden Posts are in between', async () => {

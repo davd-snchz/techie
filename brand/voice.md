@@ -122,6 +122,7 @@ is feminine in Spanish: "la Timeline".
 | A blocked account, for whoever it is of | We blocked your account. Nobody else can see your Posts, and your Upvotes do not count. You cannot publish, edit Posts, upvote or report. Your Timeline is as it was, and you can still add Posts and delete yours. | Hemos bloqueado tu cuenta. Nadie más puede ver tus publicaciones, y tus votos no cuentan. No puedes publicar, editar publicaciones, votar ni denunciar. Tu Timeline sigue como estaba, y todavía puedes añadir publicaciones y eliminar las tuyas. |
 | A Post of a blocked account, for anyone else | This Post is not available | Esta publicación no está disponible |
 | The same, for its author | Only you can see it while your account is blocked. | Solo tú puedes verla mientras tu cuenta esté bloqueada. |
+| Publishing a copy of it, for anyone else | This is a copy of a Post that has not passed yet, so it cannot be published. | Es una copia de una publicación que todavía no ha pasado y no se puede publicar. |
 | My Posts, over them | Only you can see them while your account is blocked. | Solo tú puedes verlas mientras tu cuenta esté bloqueada. |
 | Publishing or editing while blocked | Your account is blocked, so you cannot publish or edit Posts. | Tu cuenta está bloqueada y no puedes publicar ni editar publicaciones. |
 | Upvoting while blocked | Your account is blocked, so you cannot upvote. | Tu cuenta está bloqueada y no puedes votar. |

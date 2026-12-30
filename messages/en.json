@@ -678,6 +678,7 @@
     "public": "Anyone will be able to see it, with your Public Name, {name}. What you change here only changes the Post.",
     "publicAndSaved": "Anyone will be able to see it, with your Public Name, {name}. It is saved in your Timeline too.",
     "passed": "This Opportunity has passed, so it cannot be published.",
+    "copy": "This is a copy of a Post that has not passed yet, so it cannot be published.",
     "blocked": "Your account is blocked, so you cannot publish or edit Posts."
   },
   "MyPosts": {

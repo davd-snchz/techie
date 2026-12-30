@@ -40,7 +40,7 @@ export async function findSamePost(link: string): Promise<SamePost | null> {
 export async function publishChosen(id: string, form: FormData): Promise<Refused> {
   const published = await publishOpportunity(appDatabase(), await personOrSignIn(), id, draftIn(form), now(), feedLimits());
   // Drawing the page again says that it can no longer be published.
-  if (published.is === 'passed') redirect(`/feed/publish/${id}`);
+  if (published.is === 'passed' || published.is === 'copy-of-hidden') redirect(`/feed/publish/${id}`);
   return leadOn(published);
 }
 

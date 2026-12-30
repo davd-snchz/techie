@@ -18,10 +18,12 @@ type Props = { person: Person; opportunity: Opportunity; under: string };
 /** The preview of a Post, which can be changed before publishing it. If it already has one, or is a copy of one, it goes there. */
 export async function PublishPreview({ person, opportunity, under }: Props) {
   const moment = now();
-  const already = (await postOf(appDatabase(), person, opportunity.id)) ?? (await originalOf(appDatabase(), person, opportunity, moment));
+  const original = await originalOf(appDatabase(), person, opportunity, moment);
+  const already = (await postOf(appDatabase(), person, opportunity.id)) ?? (original?.hidden ? null : original?.id);
   if (already) redirect(`/feed/${already}`);
   if (await amBlocked()) return <CannotBePublished under={under} why="blocked" />;
   if (!isAhead(opportunity, moment, person.timeZone)) return <CannotBePublished under={under} why="passed" />;
+  if (original) return <CannotBePublished under={under} why="copy" />;
   const same = await postWithLink(appDatabase(), person, opportunity.link, moment);
   return <Preview person={person} opportunity={opportunity} under={under} now={moment} same={same && { id: same.id, title: same.title }} />;
 }
@@ -44,8 +46,8 @@ function Preview({ person: { publicName, timeZone }, opportunity, under, now, sa
   );
 }
 
-/** Why it is not published: the Opportunity has passed, or the account is blocked. */
-export function CannotBePublished({ under, why }: { under: string; why: 'passed' | 'blocked' }) {
+/** Why it is not published: the Opportunity has passed, it is a copy of a Post that others cannot see now, or the account is blocked. */
+export function CannotBePublished({ under, why }: { under: string; why: 'passed' | 'copy' | 'blocked' }) {
   const t = useTranslations('Publish');
   return (
     <Layer title={t('title')} under={under}>

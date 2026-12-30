@@ -30,14 +30,15 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
   const postId = await postOf(appDatabase(), person, opportunity.id);
   const post = postId ? await openPost(appDatabase(), person, postId) : null;
   const moment = now();
-  const originalId = await originalOf(appDatabase(), person, opportunity, moment);
+  const original = await originalOf(appDatabase(), person, opportunity, moment);
   const blocked = await amBlocked();
   return (
     <Details
       under={await viewAsked()}
       opportunity={opportunity}
       post={post}
-      originalId={originalId}
+      // While it is hidden, going to publish the copy says why it cannot be.
+      originalId={original && !original.hidden ? original.id : null}
       blocked={blocked}
       now={moment}
       timeZone={person.timeZone}
