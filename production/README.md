@@ -187,7 +187,7 @@ Rehearse before launching, every three months, and before moving to another comp
 - **What people delete**, or their whole account, is therefore gone from the copies in about 4 weeks, as the privacy page says. While the computer is off nothing is deleted from them, so it takes longer. If you change these times, change the page.
 - **If a copy fails**, it is tried again every 10 minutes. After more than two hours without a good one, `docker compose ps` says that `backup` is `unhealthy`.
 - **After changing `.env` or `compose.override.yaml`**, deploy: the copies have them as they were in the last deploy.
-- **To stop having backups**, take the four values and `backup` out of `.env`, and deploy. The bucket is deleted by hand.
+- **To stop having backups**, `docker compose stop backup`, and first delete the bucket on the website, with all its files. Then take the four values and `backup` out of `.env`, and deploy. The other way round, the privacy page would no longer name Backblaze while it still has the data of people, and nothing would delete it.
 
 ### The Administrator
 
