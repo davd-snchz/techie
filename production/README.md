@@ -94,6 +94,8 @@ docker compose exec app node scripts/administrator.ts                 # who has 
 
 For anyone else the address of the Reports does not exist, also for the Administrator without a session: sign in first.
 
+Once a day `jobs` writes to the email of each account with the mark, in its language, if any reported Post waits. The email says how many there are and leads to the list. If it does not leave, or it would leave new people without codes, it is for the next day.
+
 ### Accounts that nobody uses
 
 Once a day `jobs` deletes the accounts that nobody has used for 24 months, after an email that leaves at least 30 days before. An account stays if its email did not leave, or if Techie has not been running on 30 days since then, so a computer that was off, or whose clock jumps, deletes nothing.

@@ -23,15 +23,24 @@
   overflow-wrap: anywhere;
 }
 
+/* The Upvotes have a column of their own on the left. */
 .wide {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2) var(--space-6);
-  padding: var(--space-6) 0;
+  padding: var(--space-6) 0 var(--space-6) calc(56px + var(--space-6));
 }
 
 .wide > * {
   grid-column: 1;
+}
+
+.wide > .upvote {
+  position: absolute;
+  inset: var(--space-6) auto auto 0;
+  /* From the edge of the Post and not from its first column. */
+  grid-column: auto;
 }
 
 .wide .title a {
@@ -113,15 +122,37 @@
     display: block;
   }
 
-  .row h2 button {
+  .row h2 > button {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
     align-content: center;
     position: relative;
     width: 100%;
     min-height: 64px;
     padding: var(--space-3) 0;
+    padding-left: calc(40px + var(--space-3));
     text-align: start;
+  }
+
+  .row .upvotes {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: grid;
+    gap: var(--space-1);
+    align-content: center;
+    justify-items: center;
+    min-width: 40px;
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-body-s);
+    font-stretch: calc(var(--font-stretch-bold) * 1%);
+    font-weight: var(--font-weight-bold);
+    line-height: 1;
+  }
+
+  .row .upvotes svg {
+    width: 12px;
+    height: 12px;
   }
 
   .row .title {

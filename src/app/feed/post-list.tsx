@@ -5,7 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Copies, Copy } from '@/operations/add-post';
 import type { FeedPage, Post } from '@/operations/feed';
-import { addressOfFeed, type FeedSearch } from '@/rules/feed-search';
+import { alreadyHad } from '@/rules/feed-page';
+import { addressOfFeed, type FeedSearch, type Order } from '@/rules/feed-search';
 import { aheadEverywhere, isAhead, pageSize } from '@/rules/post';
 import { Button } from '../ui/button';
 import { ButtonLink } from '../ui/button-link';
@@ -20,6 +21,7 @@ import { AddButton } from './add/button';
 import styles from './post-list.module.css';
 import { Byline, PostFacts, PostShape } from './post-words';
 import { PostMore } from './report/more';
+import { UpvoteButton, UpvoteCount, UpvoteProblem, useUpvote } from './upvote';
 import { datesFor, standingFor, useViewer, type Viewer } from './viewer';
 
 type Loaded = FeedPage & {
@@ -50,10 +52,17 @@ const remember = (list: Left) => void (left = list);
  * The list from its first page, and what had been asked for after it if they come back. Then Next.js draws the same
  * first page, except around adding or reporting a Post. On going to the Feed again it starts afresh, without what is no longer there.
  */
-function goOn(first: FeedPage, address: string, reader: string | null, isBack: boolean): Loaded {
+function goOn(first: FeedPage, order: Order, address: string, reader: string | null, isBack: boolean): Loaded {
   const start = { ...first, first, shown: pageSize, open: null };
   if (left?.address !== address || left.reader !== reader || !(isBack || left.covered || left.first === first)) return start;
   const { posts, more, shown, open } = left;
+  if (order === 'most-voted') {
+    // Someone may have upvoted meanwhile, and the list does not move because of it.
+    const fresh = new Map(first.posts.map((post) => [post.id, post]));
+    const same = posts.map((post) => fresh.get(post.id) ?? post);
+    for (const { id } of posts) fresh.delete(id);
+    return { first, posts: same, more: more || fresh.size > 0, shown, open };
+  }
   const end = posts.findIndex(({ id }) => id === first.posts.at(-1)?.id);
   if (end === -1 || !first.more) return { ...start, open };
   return { first, posts: [...first.posts, ...posts.slice(end + 1)], more, shown, open };
@@ -85,13 +94,13 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
   const t = useTranslations('Feed');
   const viewer = useViewer(now, timeZone);
   const address = addressOfFeed(search);
-  const [last, setLast] = useState(() => goOn(first, address, reader, isBack));
+  const [last, setLast] = useState(() => goOn(first, search.order, address, reader, isBack));
   const [failed, setFailed] = useState(false);
   const list = useRef<HTMLUListElement>(null);
   /** Where the next Posts begin, to go on reading from there. */
   const goTo = useRef<number | null>(null);
 
-  const loaded = last.first === first ? last : goOn(first, address, reader, isBack);
+  const loaded = last.first === first ? last : goOn(first, search.order, address, reader, isBack);
   const { posts, more, shown, open } = loaded;
   const ahead = posts.filter((post) => (viewer ? isAhead(post, viewer.now, viewer.timeZone) : aheadEverywhere(post, now)));
   const inSight = ahead.slice(0, shown);
@@ -122,13 +131,14 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
   }, [added]);
 
   async function showMore() {
-    const lastOne = posts.at(-1);
-    if (!viewer || !lastOne) return;
+    if (!viewer) return;
     let next: Loaded = { ...loaded, shown: shown + pageSize };
     try {
       if (more && ahead.length < next.shown) {
-        const page = await moreOfTheFeed({ id: lastOne.id, publishedAt: lastOne.publishedAt }, viewer.timeZone, search);
-        next = { ...next, posts: [...posts, ...page.posts], more: page.more };
+        const page = await moreOfTheFeed(alreadyHad(search.order, posts), viewer.timeZone, search);
+        // With more of them than can be said one by one, some may come again.
+        const others = page.posts.filter(({ id }) => !posts.some((post) => post.id === id));
+        next = { ...next, posts: [...posts, ...others], more: page.more };
       }
       goTo.current = inSight.length;
       setLast(next);
@@ -141,6 +151,7 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
   const about = (post: Post): ItemProps => ({
     post,
     viewer,
+    hasAccount: !!timeZone,
     copy: copies[post.id],
     preview: addressOfFeed(search, `/feed/add/${post.id}`),
     report: addressOfFeed(search, `/feed/report/${post.id}`),
@@ -170,7 +181,7 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
 
 type PostProps = { post: Post; viewer: Viewer | null; copy: Copy | undefined };
 /** `preview` is where it is added, and `report` where it is reported. */
-type ItemProps = PostProps & { preview: string; report: string; reported: boolean };
+type ItemProps = PostProps & { hasAccount: boolean; preview: string; report: string; reported: boolean };
 
 /** The Next Date of a Post of the list. None of them has passed. */
 function nextOf({ post, viewer, copy }: PostProps) {
@@ -178,13 +189,17 @@ function nextOf({ post, viewer, copy }: PostProps) {
   return stands?.is === 'ahead' ? stands.next : null;
 }
 
-function WidePost({ post, viewer, copy, preview, report, reported }: ItemProps) {
+function WidePost({ post, viewer, hasAccount, copy, preview, report, reported }: ItemProps) {
   const t = useTranslations('Feed');
   const language = useLocale();
   const id = useId();
+  const upvote = useUpvote(post);
   const next = nextOf({ post, viewer, copy });
   return (
     <article className={styles.wide}>
+      <div className={styles.upvote}>
+        <UpvoteButton post={post} upvote={upvote} hasAccount={hasAccount} describedBy={id} />
+      </div>
       <h2 id={id} className={styles.title}>
         <Link href={`/feed/${post.id}`} prefetch={false}>
           {post.title}
@@ -203,6 +218,7 @@ function WidePost({ post, viewer, copy, preview, report, reported }: ItemProps) 
       <div className={styles.shape}>{next && viewer && <PostShape post={post} next={next} viewer={viewer} />}</div>
       <PostFacts post={post} />
       <Byline post={post} viewer={viewer} />
+      <UpvoteProblem upvote={upvote} />
       {post.mine ? (
         <p className={styles.mine}>{t('yours')}</p>
       ) : (
@@ -215,11 +231,14 @@ function WidePost({ post, viewer, copy, preview, report, reported }: ItemProps) 
   );
 }
 
+type RowProps = ItemProps & { isOpen: boolean; toggle: () => void };
+
 /** A thin row that opens in place. Only then it has the very large count. */
-function Row({ post, viewer, copy, preview, report, reported, isOpen, toggle }: ItemProps & { isOpen: boolean; toggle: () => void }) {
+function Row({ post, viewer, hasAccount, copy, preview, report, reported, isOpen, toggle }: RowProps) {
   const t = useTranslations('Feed');
   const add = useTranslations('AddPost');
   const id = useId();
+  const upvote = useUpvote(post);
   const next = nextOf({ post, viewer, copy });
   return (
     <article className={styles.row}>
@@ -232,7 +251,8 @@ function Row({ post, viewer, copy, preview, report, reported, isOpen, toggle }: 
               <span className={unseen.unseen}>{add('already')}</span>
             </span>
           )}{' '}
-          <span className={`${styles.when} ${next?.urgent ? styles.urgent : ''}`}>{next && <TimeLeftInWords date={next} />}</span>
+          <span className={`${styles.when} ${next?.urgent ? styles.urgent : ''}`}>{next && <TimeLeftInWords date={next} />}</span>{' '}
+          <UpvoteCount upvotes={upvote.upvotes} className={styles.upvotes} />
         </button>
       </h2>
       {isOpen && next && viewer && (
@@ -242,8 +262,10 @@ function Row({ post, viewer, copy, preview, report, reported, isOpen, toggle }: 
           <Dates dates={datesFor(post, viewer, copy)} />
           <PostFacts post={post} />
           {post.description && <p className={styles.description}>{post.description}</p>}
+          <UpvoteProblem upvote={upvote} />
           <div className={styles.buttons}>
             {!post.mine && <AddButton main copy={copy} preview={preview} />}
+            {!post.mine && <UpvoteButton post={post} upvote={upvote} hasAccount={hasAccount} flat />}
             {post.link && (
               <ButtonLink href={post.link} rel={writtenByPeople}>
                 <Icon name="open" />

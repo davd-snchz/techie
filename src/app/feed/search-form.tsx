@@ -89,6 +89,7 @@ export function SearchForm({ search, nothingMatches }: Props) {
           <Icon name="search" />
           {t('search')}
         </Button>
+        {search.order !== 'newest' && <input type="hidden" name="order" value={search.order} />}
       </form>
       <p role="status" className={unseen.unseen}>
         {hasSearched && !isSearching && (nothingMatches ? t('nothingMatches') : t('searched'))}
@@ -97,11 +98,11 @@ export function SearchForm({ search, nothingMatches }: Props) {
   );
 }
 
-/** The way back to the whole Feed. The button goes away with what it clears, so the focus goes to the top. */
-export function ClearSearch() {
+/** The way back to the whole Feed, in the same order. The button goes away with what it clears, so the focus goes to the top. */
+export function ClearSearch({ to }: { to: string }) {
   const t = useTranslations('Feed');
   return (
-    <ButtonLink href="/feed" onNavigate={() => document.querySelector<HTMLElement>('main h1')?.focus()}>
+    <ButtonLink href={to} onNavigate={() => document.querySelector<HTMLElement>('main h1')?.focus()}>
       {t('clear')}
     </ButtonLink>
   );

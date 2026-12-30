@@ -27,6 +27,7 @@ function Privacy({ name, email, google }: { name: string; email: string; google:
           <li>{t('settings')}</li>
           <li>{t('opportunities')}</li>
           <li>{t('posts')}</li>
+          <li>{t('upvotes')}</li>
           <li>{t('reports')}</li>
           <li>{t('notices')}</li>
           <li>{t('sessions')}</li>

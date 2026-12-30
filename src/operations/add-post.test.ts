@@ -141,7 +141,7 @@ test('later changes to a copy or to its Post never reach the other', async () =>
   const postId = await posted(database, ada);
   const id = idOf(await addPost(database, eve, postId, draft, now));
   await updateOpportunity(database, eve, id, { title: 'Mine', status: 'applied', link: null }, later);
-  expect(await openPost(database, eve, postId)).toEqual({ ...draft, id: postId, author: 'Ada', publishedAt: now, editedAt: null, mine: false });
+  expect(await openPost(database, eve, postId)).toEqual({ ...draft, id: postId, author: 'Ada', publishedAt: now, editedAt: null, mine: false, upvotes: 0, upvoted: false });
 
   await database.update(post).set({ title: 'Of Ada', place: 'Toledo' }).where(eq(post.id, postId));
   const copy = { ...draft, title: 'Mine', link: null, status: 'applied', fromFeed: { postId, at: now }, textFromFeed: true };

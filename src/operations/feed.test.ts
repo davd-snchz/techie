@@ -3,14 +3,16 @@ import { expect, test } from 'vitest';
 import { techieWith } from '../../tests/operations/people';
 import type { Database } from '@/database/client';
 import { post } from '@/database/schema';
+import { alreadyHad } from '@/rules/feed-page';
 import { wholeFeed, type FeedSearch } from '@/rules/feed-search';
 import { readOpportunity, type OpportunityDraft } from '@/rules/opportunity';
 import { addPost } from './add-post';
-import { deletePost, feedPage, forgetDeletedPosts, myPosts, openPost, originalOf, postOf, postWithLink, publishable, publishNew, publishOpportunity, updatePost, type FeedAsked, type Published } from './feed';
+import { deletePost, feedPage, forgetDeletedPosts, myPosts, openPost, originalOf, postOf, postWithLink, publishable, publishNew, publishOpportunity, updatePost, type FeedAsked, type Post, type Published } from './feed';
 import { createOpportunity, deleteOpportunity, insertOpportunity, openOpportunity, timelineOpportunities, updateOpportunity, type Opportunity } from './opportunities';
 import { deleteAccount, personalData } from './personal-data';
 import { changePublicName } from './settings';
 import type { Person } from './sign-in';
+import { setUpvote } from './upvotes';
 
 const now = new Date('2027-03-06T20:00:00Z');
 const hour = 60 * 60 * 1000;
@@ -54,7 +56,7 @@ test('a Post is a copy of an Opportunity as its preview says, and later changes 
 
   const postId = idOf(await publishOpportunity(database, ada, id, { ...draft, title: 'Beca Aurora 2027' }, now, limits));
   expect(postId).not.toBe(id);
-  const post = { ...draft, id: postId, title: 'Beca Aurora 2027', author: 'Ada', publishedAt: now, editedAt: null, mine: false };
+  const post = { ...draft, id: postId, title: 'Beca Aurora 2027', author: 'Ada', publishedAt: now, editedAt: null, mine: false, upvotes: 0, upvoted: false };
   // Exactly that: neither its Status nor whose it is.
   expect(await openPost(database, null, postId)).toEqual(post);
   expect(await openPost(database, ada, postId)).toEqual({ ...post, mine: true });
@@ -168,15 +170,14 @@ test('one that is created to publish it is saved in the Timeline too, and both o
 
 /** The titles of the Feed, page by page, for someone in a zone. */
 async function pagesOf(database: Database, asked: Partial<FeedAsked> = {}) {
-  const pages: string[][] = [];
-  let after: FeedAsked['after'];
+  const pages: Post[][] = [];
   for (let more = true; more; ) {
-    const page = await feedPage(database, { person: null, timeZone: 'Europe/Madrid', now, ...asked, after });
-    pages.push(page.posts.map(({ title }) => title));
-    after = page.posts.at(-1);
+    const had = alreadyHad(asked.search?.order ?? 'newest', pages.flat());
+    const page = await feedPage(database, { person: null, timeZone: 'Europe/Madrid', now, ...asked, ...had });
+    pages.push(page.posts);
     more = page.more;
   }
-  return pages;
+  return pages.map((page) => page.map(({ title }) => title));
 }
 
 test('the Feed has the newest first, twenty at a time, and what is published meanwhile neither repeats nor hides one', async () => {
@@ -247,7 +248,7 @@ test('nothing private leaves with the Feed or with a Post', async () => {
     expect(given).toHaveLength(3);
     for (const one of given) {
       expect(Object.keys(one!).toSorted()).toEqual(
-        ['applicationWindow', 'author', 'category', 'description', 'editedAt', 'event', 'id', 'link', 'mine', 'mode', 'place', 'publishedAt', 'title'],
+        ['applicationWindow', 'author', 'category', 'description', 'editedAt', 'event', 'id', 'link', 'mine', 'mode', 'place', 'publishedAt', 'title', 'upvoted', 'upvotes'],
       );
       expect(one).toMatchObject({ author: 'Ada', mine: false });
     }
@@ -365,10 +366,88 @@ test('a search goes on twenty at a time with the newest first, without what has 
   const many = Array.from({ length: 1200 }, (_, index) => ({ id: `other-${index}`, userId: ada.id, title: 'Job', category: 'job' as const, closesOn: '2027-05-01', publishedAt: now }));
   await database.insert(post).values(many);
 
-  const search = { text: 'rare', category: 'talk', mode: null } as const;
+  const search = { ...wholeFeed, text: 'rare', category: 'talk' } as const;
   const pages = await pagesOf(database, { search });
   expect(pages.map((page) => page.length)).toEqual([20, 5]);
   expect(pages.flat()).toEqual(titles.toReversed());
+});
+
+const mostVoted: FeedSearch = { ...wholeFeed, order: 'most-voted' };
+
+/** Many Posts of a person with these Upvotes, which nobody gave: only the number matters. */
+async function withUpvotes(database: Database, { id: userId }: Person, given: (Partial<typeof post.$inferInsert> & { title: string; upvotes: number })[]) {
+  const rows = given.map((one, index) => ({ closesOn: '2027-05-01', publishedAt: later(index - given.length), ...one, id: `post-${one.title.replaceAll(' ', '-')}`, userId }));
+  await database.insert(post).values(rows);
+}
+
+test('by Upvotes the most voted go first, however old they are, and ties go to the newest', async () => {
+  const { database, people: [ada, eve, bob] } = await techieWith('Ada', 'Eve', 'Bob');
+  const old = await posted(database, ada, { title: 'Old, with two' }, later(-500));
+  const one = await posted(database, ada, { title: 'With one' }, later(-3));
+  const newer = await posted(database, ada, { title: 'Newer, with one' }, later(-2));
+  await posted(database, ada, { title: 'With none' }, later(-1));
+  for (const [person, id] of [[eve, old], [bob, old], [eve, one], [eve, newer]] as const) await setUpvote(database, person, id, true, now);
+
+  expect(await pagesOf(database, { search: mostVoted })).toEqual([['Old, with two', 'Newer, with one', 'With one', 'With none']]);
+  expect((await pagesOf(database)).flat()[0]).toBe('With none');
+  await setUpvote(database, bob, old, false, now);
+  expect(await pagesOf(database, { search: mostVoted })).toEqual([['Newer, with one', 'With one', 'Old, with two', 'With none']]);
+});
+
+test('by Upvotes the Feed goes on twenty at a time, also in a search, without what has passed', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const passed = Array.from({ length: 1100 }, (_, index) => ({ title: `Passed ${index}`, upvotes: 1000, closesOn: '2027-03-01', category: 'talk' as const }));
+  // More of the others than what is looked at one by one.
+  const jobs = Array.from({ length: 1100 }, (_, index) => ({ title: `Job ${index}`, upvotes: 500, category: 'job' as const }));
+  const talks = Array.from({ length: 45 }, (_, index) => ({ title: `Talk ${index}`, upvotes: Math.floor(index / 3), category: 'talk' as const }));
+  await withUpvotes(database, ada, [...passed, ...jobs, ...talks]);
+
+  const pages = await pagesOf(database, { search: { ...mostVoted, category: 'talk' } });
+  expect(pages.map((page) => page.length)).toEqual([20, 20, 5]);
+  expect(pages.flat()).toEqual(talks.map(({ title }) => title).toReversed());
+  const { posts, more } = await feedPage(database, { person: null, timeZone: 'Europe/Madrid', now, search: mostVoted });
+  expect([posts.length, more, posts[0]!.title]).toEqual([20, true, 'Job 1099']);
+});
+
+test('nobody misses a Post nor has it twice because of the Upvotes that are given while they read', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const names = Array.from({ length: 50 }, (_, index) => `Post ${index}`);
+  await withUpvotes(database, ada, names.map((title, index) => ({ title, upvotes: 100 - index })));
+  const change = (title: string, upvotes: number) => database.update(post).set({ upvotes }).where(eq(post.title, title));
+
+  const had: Post[] = [];
+  const next = async () => {
+    const page = await feedPage(database, { person: null, timeZone: 'Europe/Madrid', now, search: mostVoted, ...alreadyHad('most-voted', had) });
+    had.push(...page.posts);
+    return page.posts.map(({ title }) => title);
+  };
+  await next();
+  // One that they had falls under where they are, and one that they did not have rises over it.
+  await change('Post 3', 0);
+  await change('Post 45', 500);
+  expect((await next())[0]).toBe('Post 45');
+  await change('Post 49', 1000);
+  await change('Post 45', 0);
+  await next();
+  expect(had.map(({ title }) => title).toSorted()).toEqual(names.toSorted());
+});
+
+test('by Upvotes there is an end also for whoever has more than what is said one by one', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  await withUpvotes(database, ada, Array.from({ length: 1050 }, (_, index) => ({ title: `Post ${index}`, upvotes: index % 7 })));
+  const titles = (await pagesOf(database, { search: mostVoted })).flat();
+  expect(titles).toHaveLength(1050);
+  expect(new Set(titles).size).toBe(1050);
+});
+
+test('without knowing the zone, by Upvotes the Feed also gives twenty that have not passed anywhere', async () => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  const today = Array.from({ length: 90 }, (_, index) => ({ title: `Today ${index}`, upvotes: 9, closesOn: '2027-03-06' }));
+  const ahead = Array.from({ length: 21 }, (_, index) => ({ title: `Ahead ${index}`, upvotes: 1 }));
+  await withUpvotes(database, ada, [...today, ...ahead]);
+  const page = await feedPage(database, { person: null, timeZone: null, now, search: mostVoted });
+  expect([page.posts.length, page.more]).toEqual([110, true]);
+  expect(new Set(page.posts.map(({ id }) => id)).size).toBe(110);
 });
 
 test('editing a Post changes only what it says, keeps when it was published and says when it was edited', async () => {
@@ -379,7 +458,7 @@ test('editing a Post changes only what it says, keeps when it was published and 
 
   const changes = { ...draft, title: 'Beca Aurora, second round', ...closing('2027-05-10'), link: 'https://example.com/second', place: null };
   expect(await updatePost(database, ada, id, changes, later(2))).toEqual({ is: 'updated' });
-  const edited = { ...changes, id, author: 'Ada', publishedAt: now, editedAt: later(2), mine: true };
+  const edited = { ...changes, id, author: 'Ada', publishedAt: now, editedAt: later(2), mine: true, upvotes: 0, upvoted: false };
   expect(await openPost(database, ada, id)).toEqual(edited);
   // It stays in its place of the Feed, and the Opportunity as it was.
   expect(await pagesOf(database)).toEqual([['Newer', 'Beca Aurora, second round']]);

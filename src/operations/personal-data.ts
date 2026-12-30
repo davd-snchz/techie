@@ -14,6 +14,7 @@ import {
   post,
   report,
   session,
+  upvote,
   user,
 } from '@/database/schema';
 import { nameOfAi } from '@/rules/access-target';
@@ -40,6 +41,7 @@ const everything = {
   accessOfConnectedAis: { table: oauthAccessToken, person: oauthAccessToken.userId, secrets: ['token'] },
   opportunities: { table: opportunity, person: opportunity.userId },
   posts: { table: post, person: post.userId, repeated: ['searchable'] },
+  upvotes: { table: upvote, person: upvote.userId },
   deletedPosts: { table: deletedPost, person: deletedPost.userId },
   // Those that the person made. That someone has reported one of their Posts is not told here, nor anywhere.
   reports: { table: report, person: report.userId },
