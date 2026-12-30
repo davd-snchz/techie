@@ -35,16 +35,16 @@ import { useWarningWords } from './warning-words';
 
 type FieldName = Exclude<Problem['field'], 'dates' | DateName>;
 /** What prevents saving: what is wrong in the form, that no more can be published today, or that the account is blocked in the Feed. */
-export type Refused = Problem[] | { refused: 'too-many-posts'; atMost: number } | { refused: 'blocked' };
+export type Refused = { is: 'wrong'; problems: Problem[] } | { is: 'too-many'; atMost: number } | { is: 'blocked' };
 
-type Answer = { written: FormData; refused: Refused } | { written: FormData; failed: true };
+type Answer = { written: FormData; refused: Refused | null } | { written: FormData; failed: true };
 
 /** Each date that is picked leads to the one that ends its part, if it is still empty. */
 const nextToPick: Partial<Record<DateName, DateName>> = { opens: 'closes', starts: 'ends' };
 
 type Props = {
-  /** Saves it and leads elsewhere, or says what prevents it. */
-  save: (form: FormData) => Promise<Refused>;
+  /** Saves it and leads elsewhere, or says what prevents it. Nothing if it leads there by itself. */
+  save: (form: FormData) => Promise<Refused | null>;
   /** What is in the form at the start, or nothing. */
   filledWith?: OpportunityContent;
   /** The Status it has or will have, which the calendar needs to know what is Urgent. */
@@ -70,8 +70,8 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
   const [answer, action] = useActionState(savingWith(save), null);
   /** What is wrong as the form is now. There is nothing until the person tries to save. */
   const [found, setFound] = useState<Problem[]>();
-  const problems = found ?? (answer && 'refused' in answer && Array.isArray(answer.refused) ? answer.refused : []);
-  const notAllowed = answer && 'refused' in answer && !Array.isArray(answer.refused) ? answer.refused : null;
+  const refused = answer && 'refused' in answer ? answer.refused : null;
+  const problems = found ?? (refused?.is === 'wrong' ? refused.problems : []);
   const start = answer ? fieldsIn(answer.written) : filledWith ? fieldsOf(filledWith) : () => undefined;
   const form = useRef<HTMLFormElement>(null);
   /** What the calendar draws. The fields keep what was written. */
@@ -226,7 +226,8 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
             {t(`problems.${code}`)}
           </ProblemWords>
         ))}
-        {notAllowed && <ProblemWords>{notAllowed.refused === 'blocked' ? t('blocked') : t('tooManyPosts', { atMost: notAllowed.atMost })}</ProblemWords>}
+        {refused?.is === 'blocked' && <ProblemWords>{t('blocked')}</ProblemWords>}
+        {refused?.is === 'too-many' && <ProblemWords>{t('tooManyPosts', { atMost: refused.atMost })}</ProblemWords>}
         {answer && 'failed' in answer && problems.length === 0 && <ProblemWords>{t('notSaved')}</ProblemWords>}
         <Button main>{t(to)}</Button>
       </div>

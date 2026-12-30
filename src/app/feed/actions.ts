@@ -11,7 +11,6 @@ import { closeNotice as close } from '@/operations/reports';
 import { setUpvote, type SetUpvote } from '@/operations/upvotes';
 import { readHad, type Had } from '@/rules/feed-page';
 import { readFeedSearch, type FeedSearch } from '@/rules/feed-search';
-import type { Problem } from '@/rules/opportunity';
 import { returnPath } from '@/rules/return-path';
 import { timeZoneOrUtc } from '@/rules/time-zone';
 import { draftIn } from '../(timeline)/opportunities/draft';
@@ -52,11 +51,10 @@ export async function publishWritten(form: FormData): Promise<Refused> {
 function leadOn(published: Published): Refused {
   switch (published.is) {
     case 'wrong':
-      return published.problems;
     case 'blocked':
-      return { refused: 'blocked' };
+      return published;
     case 'too-many':
-      return { refused: 'too-many-posts', atMost: feedLimits().postsPerDay };
+      return { is: 'too-many', atMost: feedLimits().postsPerDay };
     case 'already-published':
     case 'copy-of':
       redirect(`/feed/${published.id}`);
@@ -69,20 +67,19 @@ function leadOn(published: Published): Refused {
 }
 
 /** Saves the person's own copy of a Post. Says whether there is a new one, or what prevents it. */
-export async function addFromFeed(id: string, form: FormData): Promise<Problem[] | 'added' | 'not-added'> {
+export async function addFromFeed(id: string, form: FormData): Promise<Refused | { is: 'added' } | { is: 'not-added' }> {
   const added = await addPost(appDatabase(), await personOrSignIn(), id, draftIn(form), now());
-  if (added.is === 'wrong') return added.problems;
-  if (added.is !== 'added') return 'not-added';
+  if (added.is === 'wrong') return added;
+  if (added.is !== 'added') return { is: 'not-added' };
   revalidatePath('/', 'layout');
-  return 'added';
+  return { is: 'added' };
 }
 
 /** Saves what the form of a Post says and goes to it, or says what prevents it. */
 export async function editPost(id: string, form: FormData): Promise<Refused> {
   const updated = await updatePost(appDatabase(), await personOrSignIn(), id, draftIn(form), now());
   if (updated.is === 'not-found') notFound();
-  if (updated.is === 'blocked') return { refused: 'blocked' };
-  if (updated.is === 'wrong') return updated.problems;
+  if (updated.is === 'blocked' || updated.is === 'wrong') return updated;
   revalidatePath('/', 'layout');
   redirect(`/feed/${id}`);
 }

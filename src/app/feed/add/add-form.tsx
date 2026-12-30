@@ -13,10 +13,10 @@ export function AddForm({ post, doneAt, ...form }: Props) {
 
   async function save(written: FormData) {
     const added = await addFromFeed(post.id, written);
-    if (Array.isArray(added)) return added;
+    if (added.is !== 'added' && added.is !== 'not-added') return added;
     // If it was not added its page says why: it has passed, it no longer exists or the person already had it.
-    router.push(added === 'added' ? doneAt : `/feed/${post.id}`, { scroll: false });
-    return [];
+    router.push(added.is === 'added' ? doneAt : `/feed/${post.id}`, { scroll: false });
+    return null;
   }
 
   return <OpportunityForm {...form} save={save} filledWith={post} />;
