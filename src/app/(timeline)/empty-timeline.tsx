@@ -6,7 +6,7 @@ import { star } from './branch-shape';
 import styles from './empty-timeline.module.css';
 import { PassedLink } from './passed/link';
 
-/** Only the line and now, because nothing is ahead. The way out to the Feed comes here when it exists. */
+/** Only the line and now, because nothing is ahead. */
 export function EmptyTimeline({ today, hasPassed }: { today: React.ReactNode; hasPassed: boolean }) {
   const t = useTranslations('Timeline');
   const words = hasPassed ? 'allPassed' : 'nothing';
@@ -23,6 +23,9 @@ export function EmptyTimeline({ today, hasPassed }: { today: React.ReactNode; ha
       <ButtonLink main href="/opportunities/new" scroll={false}>
         <Icon name="add" />
         {t('add')}
+      </ButtonLink>
+      <ButtonLink quiet href="/feed">
+        {t('lookAtFeed')}
       </ButtonLink>
       <ButtonLink quiet href={connectedAisPath}>
         {t('connectAi')}
