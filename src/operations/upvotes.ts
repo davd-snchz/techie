@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import type { Database } from '@/database/client';
 import { post, upvote, user } from '@/database/schema';
 import { isAhead } from '@/rules/post';
+import { isHidden } from './block';
 import { contentOf } from './content';
 import type { Person } from './sign-in';
 
@@ -11,6 +12,10 @@ export type Upvotes = { upvotes: number; upvoted: boolean };
 export type SetUpvote =
   /** `own` and `passed` changed nothing, and say how things stand. */
   | ({ is: 'saved' | 'own' | 'passed' } & Upvotes)
+  /** The Administrator has blocked who asks. Their other Upvotes stay as they were. */
+  | { is: 'blocked' }
+  /** The Post is of a blocked account. */
+  | { is: 'hidden' }
   | { is: 'not-found' };
 
 /**
@@ -20,9 +25,12 @@ export type SetUpvote =
 export async function setUpvote(database: Database, person: Person, postId: string, give: boolean, now: Date): Promise<SetUpvote> {
   return database.transaction(async (transaction) => {
     // First the person and then the Post, in the same order as `deleteAccounts`, so that none waits for the other for ever.
-    const [voter] = await transaction.select({ id: user.id }).from(user).where(eq(user.id, person.id)).for('key share');
+    // Until the transaction ends the person is not blocked.
+    const [voter] = await transaction.select({ blockedAt: user.blockedAt }).from(user).where(eq(user.id, person.id)).for('share');
+    if (voter?.blockedAt) return { is: 'blocked' };
     const [row] = await transaction.select().from(post).where(eq(post.id, postId)).for('no key update');
     if (!voter || !row) return { is: 'not-found' };
+    if (await isHidden(transaction, postId)) return { is: 'hidden' };
 
     const theirs = and(eq(upvote.userId, person.id), eq(upvote.postId, postId));
     const upvoted = (await transaction.$count(upvote, theirs)) > 0;

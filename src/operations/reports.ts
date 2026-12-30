@@ -2,6 +2,7 @@ import { and, desc, eq, gt, gte, isNull, lte, or } from 'drizzle-orm';
 import type { Database } from '@/database/client';
 import { notice, post, report } from '@/database/schema';
 import { readReport, type Reason, type ReasonDraft, type ReasonProblem } from '@/rules/report';
+import { isBlocked, notHidden } from './block';
 import type { Transaction } from './email-quota';
 import { aDayBefore, lockAccount } from './feed';
 import type { Person } from './sign-in';
@@ -16,6 +17,9 @@ export type NotReportable =
   | { is: 'already' }
   /** A person deletes their own Post instead. */
   | { is: 'own' }
+  /** The Administrator has blocked who asks. */
+  | { is: 'blocked' }
+  /** Also if it is hidden. */
   | { is: 'not-found' };
 
 export type ReportDraft = ReasonDraft & {
@@ -27,7 +31,7 @@ export type Reported = { is: 'reported' } | { is: 'wrong'; problem: ReasonProble
 
 /** Whether a person can report a Post, also once it has passed, and which version of it they are looking at. */
 export async function postToReport(database: Database, person: Person, id: string): Promise<{ is: 'reportable'; seenEdits: number } | NotReportable> {
-  const [found] = await database.select(asSeen).from(post).where(eq(post.id, id));
+  const [found] = await database.select(asSeen).from(post).where(and(eq(post.id, id), notHidden));
   return standingWith(database, person, id, found);
 }
 
@@ -36,10 +40,10 @@ export async function reportPost(database: Database, person: Person, id: string,
   const read = readReport(draft);
 
   return database.transaction(async (transaction) => {
-    // Until the transaction ends the person reports nothing else, so that several at once do not all see room for one more.
+    // Until the transaction ends the person reports nothing else, so that several at once do not all see room for one more, and is not blocked.
     if (!(await lockAccount(transaction, person.id))) return { is: 'not-found' };
     // Nor does the Post change.
-    const [found] = await transaction.select(asSeen).from(post).where(eq(post.id, id)).for('share');
+    const [found] = await transaction.select(asSeen).from(post).where(and(eq(post.id, id), notHidden)).for('share');
     const stands = await standingWith(transaction, person, id, found);
     if (stands.is !== 'reportable') return stands;
     if (read.is === 'wrong') return read;
@@ -57,6 +61,7 @@ export async function reportPost(database: Database, person: Person, id: string,
 const asSeen = { author: post.userId, edits: post.edits };
 
 async function standingWith(database: Database | Transaction, person: Person, id: string, found: { author: string; edits: number } | undefined) {
+  if (await isBlocked(database, person)) return { is: 'blocked' } as const;
   if (!found) return { is: 'not-found' } as const;
   if (found.author === person.id) return { is: 'own' } as const;
   const theirs = await database

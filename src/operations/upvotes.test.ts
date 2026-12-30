@@ -132,5 +132,5 @@ test('the author is never told who upvoted, not even in their download, and whoe
   const ofAuthor = JSON.stringify([await personalData(auth, adaVisits.headers, now), await openPost(database, ada, id), await myPosts(database, ada)]);
   for (const secret of [eve.id, 'Eve', eve.email]) expect(ofAuthor).not.toContain(secret);
   expect(await personalData(auth, adaVisits.headers, now)).toMatchObject({ posts: [{ upvotes: 1 }], upvotes: [] });
-  expect((await personalData(auth, eveVisits.headers, now))!.upvotes).toEqual([{ userId: eve.id, postId: id }]);
+  expect((await personalData(auth, eveVisits.headers, now))!.upvotes).toEqual([{ userId: eve.id, postId: id, counts: true }]);
 });
