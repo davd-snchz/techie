@@ -4,6 +4,7 @@ import { and, desc, eq, getTableColumns, gt, lte, sql, type SQL } from 'drizzle-
 import type { Database } from '@/database/client';
 import { deletedPost, lastDayOf, opportunity, post, upvote, user } from '@/database/schema';
 import { calendarDay } from '@/rules/day';
+import type { Had } from '@/rules/feed-page';
 import { wholeFeed, type FeedSearch } from '@/rules/feed-search';
 import { readOpportunity, type OpportunityContent, type OpportunityDraft, type Problem } from '@/rules/opportunity';
 import { comparableLink } from '@/rules/possible-duplicate';
@@ -193,22 +194,21 @@ export type FeedAsked = {
   now: Date;
   /** Without it, the whole Feed. */
   search?: FeedSearch | undefined;
-  /** The last Post that they already have. */
-  after?: Pick<Post, 'id' | 'publishedAt'> | undefined;
-};
+} & Partial<Had>;
 
 /** Some Posts of the Feed, and whether there are others after them. */
 export type FeedPage = { posts: Post[]; more: boolean };
 
 /**
- * The next Posts of the Feed, the newest first. Without a zone, it gives twenty that have passed nowhere, and
+ * The next Posts of the Feed, besides the ones that whoever asks already has. Without a zone, it gives twenty that have passed nowhere, and
  * among them those that may have passed for whoever looks, for the browser to decide.
  */
-export async function feedPage(database: Database, { person, timeZone, now, search = wholeFeed, after }: FeedAsked): Promise<FeedPage> {
+export async function feedPage(database: Database, { person, timeZone, now, search = wholeFeed, after, had = [] }: FeedAsked): Promise<FeedPage> {
   const posts: Post[] = [];
   let certain = 0;
   const asked = { now, timeZone: timeZone ?? anywhereOnEarth, only: lookingFor(search), after };
-  for await (const found of currentPosts(database, person, asked)) {
+  const next = search.order === 'newest' ? currentPosts(database, person, asked) : mostVotedPosts(database, person, { ...asked, had });
+  for await (const found of next) {
     if (certain === pageSize) return { posts, more: true };
     posts.push(found);
     if (timeZone || aheadEverywhere(found, now)) certain += 1;
@@ -256,7 +256,7 @@ const nearby = 1000;
  */
 async function* currentPosts(database: Database, person: Person | null, { now, timeZone, after, only }: Current): AsyncGenerator<Post> {
   const batch = 2 * pageSize;
-  const matches = and(sql`${lastDayOf(post)} >= ${calendarDay(now, anywhereOnEarth)}::date`, only);
+  const matches = and(stillAhead(now), only);
   const newest = sql`order by ${post.publishedAt} desc, ${post.id} desc`;
   let last = after;
   while (true) {
@@ -280,6 +280,46 @@ async function* currentPosts(database: Database, person: Person | null, { now, t
     last = rows.at(-1)!.post;
   }
 }
+
+/**
+ * The Posts that have not passed in a zone and that whoever asks does not have, the most voted first. As the newest
+ * ones, but what has passed may have the most Upvotes, so not even the nearby ones can be read without leaving it
+ * out: the index of this order has the last day of each one.
+ */
+async function* mostVotedPosts(database: Database, person: Person | null, { now, timeZone, after, had, only }: Current & Pick<Had, 'had'>): AsyncGenerator<Post> {
+  const batch = 2 * pageSize;
+  const order = sql`order by ${post.upvotes} desc, ${post.publishedAt} desc, ${post.id} desc`;
+  let last = after;
+  let given = had;
+  while (true) {
+    const next = and(
+      stillAhead(now),
+      last && sql`(${post.upvotes}, ${post.publishedAt}, ${post.id}) < (${last.upvotes}, ${last.publishedAt.toISOString()}::timestamptz, ${last.id})`,
+      sql`${post.id} <> all (${sql.param(given)}::text[])`,
+    );
+    const inOrder = (ids: SQL) =>
+      postsFor(database, person)
+        .where(sql`${post.id} in (${ids})`)
+        .orderBy(desc(post.upvotes), desc(post.publishedAt), desc(post.id));
+
+    const near = sql`select * from ${post} where ${next} ${order} limit ${only ? nearby : batch}`;
+    let rows = await inOrder(sql`select ${post.id} from (${near}) as ${post} where ${only ?? sql`true`} ${order} limit ${batch}`);
+    if (only && rows.length < batch) {
+      const all = sql`select ${post.id}, ${post.upvotes}, ${post.publishedAt} from ${post} where ${and(next, only)}`;
+      rows = await inOrder(sql`with ${post} as materialized (${all}) select ${post.id} from ${post} ${order} limit ${batch}`);
+    }
+    for (const row of rows) {
+      const found = fromRow(row, person);
+      if (isAhead(found, now, timeZone)) yield found;
+    }
+    if (rows.length < batch) return;
+    last = rows.at(-1)!.post;
+    given = [...given, ...rows.map(({ post: { id } }) => id)];
+  }
+}
+
+/** Leaves out what has passed everywhere. */
+const stillAhead = (now: Date) => sql`${lastDayOf(post)} >= ${calendarDay(now, anywhereOnEarth)}::date`;
 
 /** Without what is only for the indexes, which can be as long as all the rest. */
 const columns = { ...getTableColumns(post), searchable: sql<string>`''` };

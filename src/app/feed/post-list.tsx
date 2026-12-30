@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FeedPage, Post } from '@/operations/feed';
+import { alreadyHad } from '@/rules/feed-page';
 import type { FeedSearch } from '@/rules/feed-search';
 import { datesOf } from '@/rules/next-date';
 import { aheadEverywhere, isAhead, pageSize } from '@/rules/post';
@@ -61,13 +62,14 @@ export function PostList({ first, search, now, timeZone, nothing }: Props) {
   }, [last]);
 
   async function showMore() {
-    const lastOne = posts.at(-1);
-    if (!viewer || !lastOne) return;
+    if (!viewer) return;
     let next: Loaded = { first, posts, more, shown: shown + pageSize };
     try {
       if (more && ahead.length < next.shown) {
-        const page = await moreOfTheFeed({ id: lastOne.id, publishedAt: lastOne.publishedAt }, viewer.timeZone, search);
-        next = { ...next, posts: [...posts, ...page.posts], more: page.more };
+        const page = await moreOfTheFeed(alreadyHad(search.order, posts), viewer.timeZone, search);
+        // With more of them than can be said one by one, some may come again.
+        const others = page.posts.filter(({ id }) => !posts.some((post) => post.id === id));
+        next = { ...next, posts: [...posts, ...others], more: page.more };
       }
       goTo.current = inSight.length;
       kept.set(first, next);

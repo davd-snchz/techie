@@ -5,6 +5,8 @@ import { notFound, redirect } from 'next/navigation';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { deletePost, feedPage, postWithLink, publishNew, publishOpportunity, updatePost, type FeedPage, type Published } from '@/operations/feed';
+import { setUpvote, type SetUpvote } from '@/operations/upvotes';
+import { readHad, type Had } from '@/rules/feed-page';
 import { readFeedSearch, type FeedSearch } from '@/rules/feed-search';
 import type { Problem } from '@/rules/opportunity';
 import { timeZoneOrUtc } from '@/rules/time-zone';
@@ -15,13 +17,11 @@ import { currentPerson, personOrSignIn } from '../person';
 import { feedLimits } from './limits';
 import { inTheList } from './in-the-list';
 
-/** The Posts that follow one in a search, for whoever looks. Anyone can call it, with anything. */
-export async function moreOfTheFeed(after: { id: string; publishedAt: Date }, browserTimeZone: string, search: FeedSearch): Promise<FeedPage> {
-  const { id, publishedAt } = after ?? {};
-  if (typeof id !== 'string' || !(publishedAt instanceof Date) || Number.isNaN(publishedAt.getTime())) return { posts: [], more: false };
+/** The Posts of a search besides the ones that whoever looks already has. Anyone can call it, with anything. */
+export async function moreOfTheFeed(had: Had, browserTimeZone: string, search: FeedSearch): Promise<FeedPage> {
   const person = await currentPerson();
   const timeZone = person?.timeZone ?? timeZoneOrUtc(browserTimeZone);
-  return inTheList(await feedPage(appDatabase(), { person, timeZone, now: now(), search: readFeedSearch(search ?? {}), after: { id, publishedAt } }));
+  return inTheList(await feedPage(appDatabase(), { person, timeZone, now: now(), search: readFeedSearch(search ?? {}), ...readHad(had) }));
 }
 
 /** The Post that already has a link, to say so while someone writes theirs. */
@@ -66,6 +66,15 @@ export async function editPost(id: string, form: FormData): Promise<Problem[]> {
   if (updated.is === 'wrong') return updated.problems;
   revalidatePath('/', 'layout');
   redirect(`/feed/${id}`);
+}
+
+/**
+ * Gives an Upvote to a Post or takes it back, and says how it stands. No page is drawn again, so that the list does
+ * not move: see `upvotes-said.ts`.
+ */
+export async function saveUpvote(id: string, give: boolean): Promise<SetUpvote | { is: 'signed-out' }> {
+  const person = await currentPerson();
+  return person ? setUpvote(appDatabase(), person, String(id), give === true, now()) : { is: 'signed-out' };
 }
 
 /** Deletes a Post for good, once its author has said yes. */
