@@ -15,7 +15,7 @@ It downloads the version, makes a backup if it brings a migration, applies its m
 |---|---|
 | The version cannot be downloaded, or a migration fails | It stops. The version that was running goes on, and the failed migration leaves nothing behind |
 | The new version does not answer within a minute, or its `jobs` do not start | The previous one starts again, over the database already migrated, and its `jobs` too if it has them |
-| The backup before a migration fails | It stops before migrating, and nothing changes. Read why, and deploy again |
+| The backup before a migration fails | It stops before migrating, and nothing changes. If Backblaze does not answer, that takes 15 minutes of trying |
 | Techie answers but the tunnel does not connect, or the copy after it fails | The new version stays, and the command ends with an error |
 
 - A version may ask for something new in `.env`. If it is missing, Compose says its name and nothing changes: write it as [`.env.example`](.env.example) says, and deploy again.
