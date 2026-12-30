@@ -417,8 +417,65 @@ test.describe('with less motion', () => {
   });
 });
 
-test('empty, it is still', async ({ page }) => {
+test('empty, its four curves turn too, and the same button stops them', async ({ page }) => {
+  await page.context().addCookies([{ name: 'galaxy', value: '8.2.without.on', url: `http://localhost:${process.env.BROWSER_TEST_PORT}` }]);
   await start(page, 'maria.w@example.com', 'Maria W', []);
-  await atRest(page);
-  await expect(button(page, 'Stop the turn')).toHaveCount(0);
+  const image = () => page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  const isStill = async () => {
+    await atRest(page);
+    const before = await image();
+    await page.waitForTimeout(500);
+    expect(await image()).toBe(before);
+  };
+
+  await test.step('it turns, with its curves even if they were hidden, and has no other control', async () => {
+    const line = tokens.color['line-on-ink'].$value;
+    expect(await pixelsOf(page, line)).toBeGreaterThan(100);
+    const before = await image();
+    await page.waitForTimeout(1500);
+    expect(await image()).not.toBe(before);
+    await expect(page.getByRole('main').getByRole('button')).toHaveCount(1);
+    await expect(page.getByRole('main').getByRole('link')).toHaveText(['Add']);
+  });
+
+  await test.step('in a hidden tab nothing is drawn', async () => {
+    const show = (visibility: string) =>
+      page.evaluate((state) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, value: state });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, visibility);
+    await show('hidden');
+    await isStill();
+    await show('visible');
+    const before = await timesDrawn(page);
+    await expect.poll(() => timesDrawn(page)).toBeGreaterThan(before + 5);
+  });
+
+  await test.step('stopped, it is remembered', async () => {
+    await stopTheTurn(page);
+    await isStill();
+    await page.reload();
+    await expect(button(page, 'Turn again')).toBeVisible();
+    await expect.poll(() => timesDrawn(page)).toBeGreaterThan(0);
+    await isStill();
+  });
+
+  await test.step('with less motion it is still, with nothing to stop', async () => {
+    await button(page, 'Turn again').click();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
+    await isStill();
+  });
+
+  await test.step('on a narrow phone the button is not over the message', async () => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 320, height: 568 });
+    const [stop, add, words] = await Promise.all(
+      [button(page, 'Stop the turn'), page.getByRole('main').getByRole('link', { name: 'Add' }), page.getByRole('main').getByText('Nothing here yet.')].map((each) => each.boundingBox()),
+    );
+    for (const other of [add!, words!]) {
+      const isClear = stop!.x >= other.x + other.width || stop!.x + stop!.width <= other.x || stop!.y >= other.y + other.height || stop!.y + stop!.height <= other.y;
+      expect(isClear).toBe(true);
+    }
+  });
 });

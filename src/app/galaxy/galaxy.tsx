@@ -55,16 +55,17 @@ export function Galaxy({ stars: all, total, kept }: Props) {
     return () => opened.close();
   }, []);
 
-  // Without any Star, nothing is drawn again.
-  const minutesPerTurn = isEmpty || turn === 'off' ? null : Number(minutes);
+  const minutesPerTurn = turn === 'off' ? null : Number(minutes);
+  // Empty, the curves are all there is, and nowhere says how to bring them back.
+  const hasLines = isEmpty || lines === 'with';
   useEffect(() => {
-    const set = () => sky.current?.set({ minutesPerTurn, lines: lines === 'with' });
+    const set = () => sky.current?.set({ minutesPerTurn, lines: hasLines });
     set();
     // What it does by itself depends on it.
     const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
     lessMotion.addEventListener('change', set);
     return () => lessMotion.removeEventListener('change', set);
-  }, [minutesPerTurn, lines]);
+  }, [minutesPerTurn, hasLines]);
 
   useEffect(() => {
     const signs = {
@@ -103,10 +104,18 @@ export function Galaxy({ stars: all, total, kept }: Props) {
     return () => window.removeEventListener('keydown', letGo);
   }, [choose]);
 
+  const stopButton = (
+    <button type="button" className={styles.turn} aria-label={t(`turn.${turn}`)} title={t(`turn.${turn}`)} onClick={() => change({ turn: turn === 'on' ? 'off' : 'on' })}>
+      <Icon name={turn === 'on' ? 'pause' : 'next'} />
+    </button>
+  );
+
   return (
     <>
       <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
-      {!isEmpty && (
+      {isEmpty ? (
+        <div className={styles.buttons}>{stopButton}</div>
+      ) : (
         <>
           <div className={styles.top}>
             <Choice
@@ -124,9 +133,7 @@ export function Galaxy({ stars: all, total, kept }: Props) {
           </div>
           <div className={styles.buttons}>
             <Options options={options} change={change} />
-            <button type="button" className={styles.turn} aria-label={t(`turn.${turn}`)} title={t(`turn.${turn}`)} onClick={() => change({ turn: turn === 'on' ? 'off' : 'on' })}>
-              <Icon name={turn === 'on' ? 'pause' : 'next'} />
-            </button>
+            {stopButton}
             <ZoomButton icon="add" name={t('closer')} disabled={days === periods.week} press={() => sky.current?.zoom(oneStep)} />
             <ZoomButton icon="less" name={t('further')} disabled={days >= periods.year} press={() => sky.current?.zoom(1 / oneStep)} />
           </div>
