@@ -12,7 +12,8 @@
 .whatTechieIs {
   justify-self: start;
   color: var(--role-text-muted);
-  font-size: var(--font-size-body-s);
+  /* It is one line also on a phone of 360. */
+  font-size: var(--font-size-meta);
   text-wrap: pretty;
 }
 
