@@ -8,6 +8,7 @@ import { forgetDeletedPosts } from '@/operations/feed';
 import { forgetExpired } from '@/operations/forget-expired';
 import { forgetReports } from '@/operations/reports';
 import { startDay } from '@/operations/running-days';
+import { reportsSummary } from './reports-summary';
 import { unusedAccounts } from './unused-accounts';
 
 /** What Techie does by itself once a day. Each one is given the moment and says in a line what it has done, without naming anyone. */
@@ -19,6 +20,7 @@ const daily: Record<string, (database: Database, now: Date) => Promise<string>> 
   },
   'deleted Posts': async (database, now) => `${await forgetDeletedPosts(database, now)} forgotten`,
   'Reports of deleted Posts': async (database, now) => `${await forgetReports(database, now)} forgotten`,
+  'summary of Reports': reportsSummary,
   'expired codes and sessions': async (database, now) => `${(await forgetExpired(database, now)).sessions} sessions deleted`,
 };
 

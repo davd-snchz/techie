@@ -673,6 +673,10 @@
     "tellAuthor": "What you want to tell its author (optional)",
     "tellAuthorWhy": "What you want to tell its author",
     "authorReads": "They will read it in My Posts. Write nothing that says who reported it.",
+    "summaryEmail": {
+      "subject": "{waiting, plural, one {# reported Post to review} other {# reported Posts to review}} in Techie",
+      "text": "{waiting, plural, one {# reported Post is waiting for you.} other {# reported Posts are waiting for you.}} You can review {waiting, plural, one {it} other {them}} here:\n{link}\n\nAs long as any is waiting, Techie writes to you at most once a day.\n"
+    },
     "answers": {
       "deleted": "Deleted. Its author will find the reason in My Posts.",
       "dismissed": "Dismissed. The Post stays as it is.",
