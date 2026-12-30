@@ -296,15 +296,17 @@
     "connectedAis": "Each AI you connect: its name, when you connected it and when it last used Techie. For an hour, the IP address from which a program asks to be connected, to limit how many do.",
     "codes": "For a day or two, each code you ask for, with your email and IP address. They are scrambled so that nobody can read them, and only serve to check the code and limit how many are sent.",
     "seen": "Who can see it",
-    "whoSees": "Anyone can see your Posts, with or without an account: what they say, your Public Name and when you published and last edited them. Never your email, nor what else is in your Timeline or what you did with it. Of your Upvotes they only see how many each Post has, never that one is yours, not even its author. Nobody else who uses Techie can see the rest, except what you write in a Report, which the Administrator reads without your name. There are no ads, and no other company measures what you do. These two make Techie work:",
+    "whoSees": "Anyone can see your Posts, with or without an account: what they say, your Public Name and when you published and last edited them. Never your email, nor what else is in your Timeline or what you did with it. Of your Upvotes they only see how many each Post has, never that one is yours, not even its author. Nobody else who uses Techie can see the rest, except what you write in a Report, which the Administrator reads without your name. There are no ads, and no other company measures what you do. These companies make Techie work:",
     "cloudflare": "Carries what travels between your browser and Techie.",
     "resend": "Sends our emails, so it sees your address and what they say.",
+    "backblaze": "Keeps our backups, encrypted: it cannot read them.",
     "yourAi": "If you connect an AI, it sees your Opportunities and your time zone, and so does the company behind it. We do not tell it your name or your email.",
     "cookies": "Cookies",
     "onlyNeeded": "Only the ones Techie needs: to keep you signed in, to send you codes, to give the Upvote you pressed once you sign in, and to remember your language and how you like to see the Timeline and the Galaxy. None is for ads or to follow you.",
     "leaving": "How to take it or delete it",
     "inSettings": "In <settings>Settings</settings> you can change it, download it and delete your account. The download is a JSON file with all of it, except the keys that keep you signed in and your AIs connected.",
     "deleting": "Deleting your account is immediate and permanent. Whoever added one of your Posts to their Timeline keeps their copy, without your Public Name.",
+    "inBackups": "What you delete, or your whole account, stays in the backups for about 4 weeks, or longer if Techie is switched off for part of them. They only serve to bring Techie back if its computer is lost.",
     "unused": "An account that nobody uses for 24 months is deleted too. We write to you at least 30 days before, and signing in once keeps it."
   },
   "Connect": {

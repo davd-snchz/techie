@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { signUp } from './account';
 import { testNow } from './now';
+import { startWithOwnClock } from './own-clock';
 
 test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid' });
 
@@ -23,12 +24,33 @@ for (const { locale, title, controller, settings, unused } of [
       await expect(page.getByText(/Anyone can see your Posts, with or without an account|Tus publicaciones puede verlas cualquiera, con cuenta o sin ella/)).toBeVisible();
       await expect(page.getByRole('link', { name: 'privacy@example.com' })).toHaveAttribute('href', 'mailto:privacy@example.com');
       for (const provider of ['Cloudflare', 'Resend']) await expect(page.getByText(provider, { exact: true })).toBeVisible();
-      // There are no backups yet: they arrive with issue #68.
+      // This Techie has no backups, so it does not say that it does.
       await expect(page.getByText(/Backblaze|backup|copias de seguridad/)).toHaveCount(0);
       await expect(page.getByRole('main').getByRole('link', { name: settings })).toHaveAttribute('href', '/settings');
 
       // Reading leaves nothing in the browser, so there is nothing to ask permission for.
       expect(await context.cookies()).toEqual([]);
+    });
+  });
+}
+
+for (const { locale, keeper, howLong } of [
+  { locale: 'en-GB', keeper: 'Keeps our backups, encrypted: it cannot read them.', howLong: 'stays in the backups for about 4 weeks' },
+  { locale: 'es-ES', keeper: 'Guarda nuestras copias de seguridad, cifradas: no puede leerlas.', howLong: 'sigue en las copias de seguridad unas 4 semanas' },
+]) {
+  test.describe(`where there are backups, a visitor whose browser is in ${locale}`, () => {
+    test.use({ locale });
+
+    test('reads who keeps them and for how long', async ({ page }) => {
+      const techie = await startWithOwnClock(testNow, { BACKUPS: 'yes' });
+      try {
+        await page.goto(`${techie.url}/privacy`);
+        await expect(page.getByText('Backblaze', { exact: true })).toBeVisible();
+        await expect(page.getByText(keeper)).toBeVisible();
+        await expect(page.getByText(howLong)).toBeVisible();
+      } finally {
+        await techie.stop();
+      }
     });
   });
 }
