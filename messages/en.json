@@ -11,6 +11,17 @@
       "stars": "Each one is a Star. The closer it is to the Black Hole, the less time is left.",
       "skip": "Skip the example Galaxy"
     },
+    "yourAi": {
+      "title": "Send your AI a screenshot.",
+      "connect": "Connect your assistant to Techie and send it a screenshot or a link. It reads the dates and adds the Opportunity to your Timeline.",
+      "limits": "It can see, create and edit your Opportunities, but not delete or publish them.",
+      "small": "Tried with Claude. Works over MCP.",
+      "screenshot": "Your screenshot",
+      "closes": "Applications close on {day}",
+      "message": "Your message",
+      "add": "Add it to Techie",
+      "timeline": "Your Timeline"
+    },
     "feed": {
       "title": "Found something good?",
       "publish": "Publish it, so others hear about it in time."

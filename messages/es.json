@@ -11,6 +11,17 @@
       "stars": "Cada una es una Estrella. Cuanto más cerca está del Agujero negro, menos tiempo queda.",
       "skip": "Saltar la Galaxia de ejemplo"
     },
+    "yourAi": {
+      "title": "Mándale una captura a tu IA.",
+      "connect": "Conecta tu asistente a Techie y pásale una captura o un enlace. Lee las fechas y añade la Oportunidad a tu Timeline.",
+      "limits": "Puede ver, crear y editar tus Oportunidades, pero no borrarlas ni publicarlas.",
+      "small": "Probado con Claude. Funciona por MCP.",
+      "screenshot": "Tu captura",
+      "closes": "El plazo cierra el {day}",
+      "message": "Tu mensaje",
+      "add": "Añádela a Techie",
+      "timeline": "Tu Timeline"
+    },
     "feed": {
       "title": "¿Has encontrado algo bueno?",
       "publish": "Publícalo y otros se enterarán a tiempo."

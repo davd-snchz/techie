@@ -119,7 +119,8 @@ test('only what exists is announced, and both ways in lead to the same screen', 
   for (const language of ['en', 'es'] as const) {
     await page.goto(`/${language}`);
     const { start, feed, signIn, skip } = words[language];
-    await expect(page.locator('body')).not.toContainText(/MCP|\bAI\b|\bIA\b/);
+    // Only the assistants that have been tried.
+    await expect(page.locator('body')).not.toContainText(/ChatGPT|OpenAI|Gemini|Copilot/i);
     await expect(page.getByRole('link')).toHaveText(['', 'Feed', signIn, start, feed, skip, start, feed, language === 'en' ? 'Privacy' : 'Privacidad']);
     for (const way of [signIn, start]) {
       await page.getByRole('link', { name: way }).first().click();
@@ -127,6 +128,45 @@ test('only what exists is announced, and both ways in lead to the same screen', 
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       await page.goto(`/${language}`);
     }
+  }
+});
+
+test('your AI is shown with a screenshot, a message and the Opportunity, which has the date of the example Timeline', async ({ page }) => {
+  for (const [language, { title: send, connect, limits, small, steps, left, name, day }] of Object.entries({
+    en: {
+      title: 'Send your AI a screenshot.',
+      connect: 'Connect your assistant to Techie and send it a screenshot or a link. It reads the dates and adds the Opportunity to your Timeline.',
+      limits: 'It can see, create and edit your Opportunities, but not delete or publish them.',
+      small: 'Tried with Claude. Works over MCP.',
+      steps: [/^Your screenshot.*Research grant.*Applications close on Fri 19 Mar 2027/, /^Your message.*Add it to Techie/, /^Your Timeline.*13 days left.*Research grant.*Fri 19 Mar 2027/],
+      left: '13 days left',
+      name: 'Research grant',
+      day: 'Fri 19 Mar 2027',
+    },
+    es: {
+      title: 'Mándale una captura a tu IA.',
+      connect: 'Conecta tu asistente a Techie y pásale una captura o un enlace. Lee las fechas y añade la Oportunidad a tu Timeline.',
+      limits: 'Puede ver, crear y editar tus Oportunidades, pero no borrarlas ni publicarlas.',
+      small: 'Probado con Claude. Funciona por MCP.',
+      steps: [/^Tu captura.*Beca de investigación.*El plazo cierra el vie 19 mar 2027/, /^Tu mensaje.*Añádela a Techie/, /^Tu Timeline.*Quedan 13 días.*Beca de investigación.*vie 19 mar 2027/],
+      left: 'Quedan 13 días',
+      name: 'Beca de investigación',
+      day: 'vie 19 mar 2027',
+    },
+  })) {
+    await page.goto(`/${language}`);
+    const part = main(page).getByRole('region', { name: send });
+    for (const said of [connect, limits, small, words[language as 'en' | 'es'].note]) await expect(part.getByText(said, { exact: true })).toBeVisible();
+    // Whoever does not see the drawing is told the same, in the same order.
+    await expect(part.getByRole('listitem')).toHaveText(steps);
+    await expect(part.getByText(left)).not.toHaveCSS('color', red);
+    // It is only a drawing.
+    for (const role of ['link', 'button', 'textbox', 'img'] as const) await expect(part.getByRole(role)).toHaveCount(0);
+
+    const ofTheTimeline = example(page).getByRole('list').getByRole('button', { name });
+    await ofTheTimeline.focus();
+    await page.keyboard.press('Enter');
+    await expect(example(page).getByRole('region')).toContainText(day);
   }
 });
 

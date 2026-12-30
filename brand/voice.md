@@ -162,7 +162,8 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 | Your AI, title | Send your AI a screenshot. | Mándale una captura a tu IA. |
 | Your AI | Connect your assistant to Techie and send it a screenshot or a link. It reads the dates and adds the Opportunity to your Timeline. | Conecta tu asistente a Techie y pásale una captura o un enlace. Lee las fechas y añade la Oportunidad a tu Timeline. |
 | Your AI, limits | It can see, create and edit your Opportunities, but not delete or publish them. | Puede ver, crear y editar tus Oportunidades, pero no borrarlas ni publicarlas. |
-| Your AI, small | Works over MCP. | Funciona por MCP. |
+| Your AI, small | Tried with Claude. Works over MCP. | Probado con Claude. Funciona por MCP. |
+| Your AI, the drawing | Your screenshot: Applications close on Fri 19 Mar 2027. Your message: Add it to Techie. Your Timeline. | Tu captura: El plazo cierra el vie 19 mar 2027. Tu mensaje: Añádela a Techie. Tu Timeline. |
 | Feed | Found something good? Publish it, so others hear about it in time. | ¿Has encontrado algo bueno? Publícalo y otros se enterarán a tiempo. |
 | On a Post, without an account | Techie shows you what's next, and how long you have. | Techie te enseña lo que viene y cuánto te queda. |
 | The image of a shared link, for a screen reader | What's next, and how long you have. The Galaxy of Techie: dates as Stars around a Black Hole. | Lo que viene, y cuánto te queda. La Galaxia de Techie: fechas como Estrellas alrededor de un Agujero negro. |
