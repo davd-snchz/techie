@@ -238,7 +238,11 @@ It needs the value of `BACKUP_REPOSITORY`, the password of the copies, and a key
 1. **If the old one was stolen**, first delete its key in Backblaze, under **Application Keys**, and create another. Do the same with everything else its `.env` had: the key of Resend, the token of the tunnel, the client of Google and the ping key of the alerts, which is also a secret of the repo. **If it still works**, stop Techie there: two at once would both be Techie.
 2. Do the steps 1, 2 and 4 of [Install it on a new computer](#install-it-on-a-new-computer), and enter `production/`. Do not write any `.env`.
 3. `./recover`. It asks for the four values, and brings back `.env`, `compose.override.yaml` and the database.
-4. If the old one was stolen, write the new values in `.env`, with another `AUTH_SECRET`, which closes every session.
+4. If the old one was stolen, write the new values in `.env`, with another `AUTH_SECRET`, which closes every session. The keys that sign the access of the AIs are encrypted with the old one, so delete them, or no AI could go on. Techie makes others by itself:
+
+   ```sh
+   docker compose exec db psql -U techie -d techie -c 'delete from jwks'
+   ```
 5. Read `compose.override.yaml`, if there is one: the networks that it names must exist here.
 6. `./deploy "$(cat .version)"`, open `/health`, and sign in.
 
