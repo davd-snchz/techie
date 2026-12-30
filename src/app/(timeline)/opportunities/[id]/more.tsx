@@ -7,9 +7,9 @@ import type { Opportunity } from '@/operations/opportunities';
 import { Button } from '../../../ui/button';
 import { DeleteQuestion } from '../../../ui/delete-question';
 import { Icon } from '../../../ui/icons';
+import styles from '../../../ui/menu.module.css';
 import { useOver } from '../../../use-over';
 import { removeOpportunity } from '../actions';
-import styles from './more.module.css';
 
 type Props = {
   opportunity: Opportunity;
