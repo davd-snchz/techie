@@ -23,6 +23,24 @@ export function alreadyHad(order: Order, posts: readonly Place[]): Had {
   };
 }
 
+type Pages<Post> = { posts: Post[]; more: boolean };
+
+/**
+ * What someone had of the Feed, with its first page as it is now. With the newest first, that page takes the place of
+ * what was in it. By Upvotes nothing moves, though someone may have upvoted meanwhile. Nothing if they cannot be joined.
+ */
+export function joinPages<Post extends { id: string }>(order: Order, first: Pages<Post>, had: Pages<Post>): Pages<Post> | null {
+  if (order === 'most-voted') {
+    const fresh = new Map(first.posts.map((post) => [post.id, post]));
+    const posts = had.posts.map((post) => fresh.get(post.id) ?? post);
+    for (const { id } of had.posts) fresh.delete(id);
+    return { posts, more: had.more || fresh.size > 0 };
+  }
+  const end = had.posts.findIndex(({ id }) => id === first.posts.at(-1)?.id);
+  if (end === -1 || !first.more) return null;
+  return { posts: [...first.posts, ...had.posts.slice(end + 1)], more: had.more };
+}
+
 /** Reads it from a browser. A place that is not right is the beginning. */
 export function readHad(given: unknown): Had {
   const { after, had } = (given ?? {}) as Partial<Record<keyof Had, unknown>>;

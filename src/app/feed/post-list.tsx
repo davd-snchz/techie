@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Copies, Copy } from '@/operations/add-post';
 import type { FeedPage, Post } from '@/operations/feed';
-import { alreadyHad } from '@/rules/feed-page';
+import { alreadyHad, joinPages } from '@/rules/feed-page';
 import { addressOfFeed, type FeedSearch, type Order } from '@/rules/feed-search';
 import { aheadEverywhere, isAhead, pageSize } from '@/rules/post';
 import { Button } from '../ui/button';
@@ -55,17 +55,9 @@ const remember = (list: Left) => void (left = list);
 function goOn(first: FeedPage, order: Order, address: string, reader: string | null, isBack: boolean): Loaded {
   const start = { ...first, first, shown: pageSize, open: null };
   if (left?.address !== address || left.reader !== reader || !(isBack || left.covered || left.first === first)) return start;
-  const { posts, more, shown, open } = left;
-  if (order === 'most-voted') {
-    // Someone may have upvoted meanwhile, and the list does not move because of it.
-    const fresh = new Map(first.posts.map((post) => [post.id, post]));
-    const same = posts.map((post) => fresh.get(post.id) ?? post);
-    for (const { id } of posts) fresh.delete(id);
-    return { first, posts: same, more: more || fresh.size > 0, shown, open };
-  }
-  const end = posts.findIndex(({ id }) => id === first.posts.at(-1)?.id);
-  if (end === -1 || !first.more) return { ...start, open };
-  return { first, posts: [...first.posts, ...posts.slice(end + 1)], more, shown, open };
+  const { shown, open } = left;
+  const joined = joinPages(order, first, left);
+  return joined ? { ...joined, first, shown, open } : { ...start, open };
 }
 
 const has = ({ posts }: FeedPage, id: string) => posts.some((post) => post.id === id);
