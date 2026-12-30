@@ -82,11 +82,29 @@ test('while the Galaxy turns, a name only goes where it has some room to spare, 
   expect(second({ stars: nearlyClosed, spare: 10 })).toBeNull();
   expect(second({ stars: nearlyClosed, spare: 10, before: [undefined, 'right'] })).toBe('right');
   // It leaves its side for another that will last, and not for one that will not.
-  expect(second({ stars: [around(90, 0), around(-118, 0)], spare: 10, before: [undefined, 'right'] })).toBe('below');
+  expect(second({ stars: [around(0, 0, 8), around(90, 0), around(-118, 0)], spare: 10, before: [undefined, 'right'] })).toBe('below');
 });
 
 test('while it turns, the first one is over a Star that goes by before it changes sides for a moment', () => {
-  const options = { stars: [around(60, 0), around(-118, 0), ...walls.slice(2)], before: ['right' as const] };
-  expect(sides([name(0, 0)], options)).toEqual(['left']);
-  expect(sides([name(0, 0)], { ...options, spare: 10 })).toEqual(['right']);
+  const around3 = { screen, stars: [around(60, 0), around(-118, 0), ...walls.slice(2)], closed: [], before: ['right' as const] };
+  const there = { left: 10, top: -15, right: 110, bottom: 15 };
+  expect(placeNames([name(0, 0)], around3)[0]?.side).toBe('left');
+  expect(placeNames([name(0, 0)], { ...around3, spare: 10, first: there })[0]?.box).toEqual(there);
+  // It changes for a place that is going to last.
+  expect(placeNames([name(0, 0)], { ...around3, stars: around3.stars.slice(0, 1), spare: 10, first: there })[0]?.side).toBe('left');
+});
+
+test('while it turns, the first one goes along the edge little by little', () => {
+  let first: Box | undefined;
+  let jumps = 0;
+  const buttons = { left: 120, top: -100, right: 200, bottom: 20 };
+  // Its Star goes all around, out of the screen and with others in its way.
+  for (let degrees = 0; degrees <= 360; degrees += 0.05) {
+    const angle = (degrees * Math.PI) / 180;
+    const [placed] = placeNames([name(320 * Math.cos(angle), 320 * Math.sin(angle))], { screen, stars: walls, closed: [buttons], before: [], spare: 10, first });
+    if (first && Math.hypot(placed!.box.left - first.left, placed!.box.top - first.top) > 3) jumps += 1;
+    first = placed!.box;
+  }
+  // Only to go past the buttons.
+  expect(jumps).toBeLessThanOrEqual(2);
 });
