@@ -7,6 +7,7 @@ import { connectedAis } from '@/operations/connected-ais';
 import { devices, type SignedInDevice } from '@/operations/devices';
 import { opensWithGoogle } from '@/operations/google-trip';
 import type { Person } from '@/operations/sign-in';
+import { landingPath } from '@/rules/language';
 import { dayOrNightChoices } from '@/rules/day-or-night';
 import { LanguageSwitch } from '../language-switch';
 import { personOrSignIn } from '../person';
@@ -111,6 +112,12 @@ function Settings({ person, google, ais, devices, done }: Props) {
       </section>
       <Devices devices={devices} timeZone={person.timeZone} />
       <YourData />
+      <section className={styles.setting}>
+        <h2>Techie</h2>
+        <div>
+          <ButtonLink href={landingPath(person.language)}>{t('whatTechieIs')}</ButtonLink>
+        </div>
+      </section>
     </Shell>
   );
 }
