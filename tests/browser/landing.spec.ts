@@ -173,7 +173,7 @@ test('your AI is shown with a screenshot, a message and the Opportunity, which h
 test('the Feed is found from the header and from both buttons, and its part shows invented Posts that nobody signs', async ({ page }) => {
   for (const [language, { title: found, text }] of Object.entries({
     en: { title: 'Found something good?', text: 'Publish it, so others hear about it in time.' },
-    es: { title: '¿Has encontrado algo bueno?', text: 'Publícalo y otros se enterarán a tiempo.' },
+    es: { title: '¿Has encontrado algo bueno?', text: 'Publícalo, para que otros se enteren a tiempo.' },
   })) {
     await page.goto(`/${language}`);
     const { note, feed } = words[language as 'en' | 'es'];
@@ -216,7 +216,7 @@ test('a shared link has a preview in the language of its address, or of whoever 
   const images = new Set<string>();
   for (const [language, { line, alt, feed }] of Object.entries({
     en: { line: words.en.line, alt: /Stars around a Black Hole/, feed: /others hear about it in time/ },
-    es: { line: words.es.line, alt: /Estrellas alrededor de un Agujero negro/, feed: /otros se enterarán a tiempo/ },
+    es: { line: words.es.line, alt: /Estrellas alrededor de un Agujero negro/, feed: /otros se enteren a tiempo/ },
   })) {
     const { says } = await previewOf(request, `/${language}`, 'fr');
     expect(says).toMatchObject({ 'og:title': `Techie · ${line}`, 'og:url': `${baseURL}/${language}`, 'og:locale': language, 'og:site_name': 'Techie', 'og:type': 'website', 'twitter:card': 'summary_large_image' });

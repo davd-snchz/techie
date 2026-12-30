@@ -56,7 +56,7 @@
         "title": "Online data course"
       },
       "master": {
-        "title": "Robotics master",
+        "title": "Master's in robotics",
         "place": "Barcelona"
       }
     }
@@ -552,7 +552,7 @@
       "start-missing": "Add the day it starts.",
       "ends-before-starting": "It ends before it starts. Check both dates.",
       "has-passed": "What has passed cannot be published.",
-      "not-a-link": "The link has to be a whole web address, such as https://example.com.",
+      "not-a-link": "The link has to be a full web address, such as https://example.com.",
       "link-too-long": "The link can have up to 2,000 characters.",
       "not-a-category": "Choose a Category from the list.",
       "not-a-mode": "Choose a mode from the list.",
@@ -566,7 +566,7 @@
       "same-link": "{status, select, discarded {You already have one with this link, and it is discarded: “{title}”.} other {You already have one with this link: “{title}”.}}",
       "same-title": "{status, select, discarded {You already have one with this title and one of these dates, and it is discarded.} other {You already have one with this title and one of these dates.}}",
       "moveIt": "Move it to {year}",
-      "moveBoth": "{years, plural, =1 {Move both dates to the next year} other {Move both dates # years on}}",
+      "moveBoth": "{years, plural, =1 {Move both dates to the next year} other {Move both dates # years later}}",
       "see": "See it",
       "seeApart": "See it, in another tab",
       "same-post": "There is already a Post with this link.",

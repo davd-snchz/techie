@@ -89,6 +89,9 @@ is feminine in Spanish: "la Timeline".
 | A date very far away | It is more than a year and a half away. Is 2029 the right year? | Falta más de año y medio. ¿Es 2029 el año correcto? |
 | A possible duplicate, by its link | You already have one with this link: “Drone contest”. See it | Ya tienes una con este enlace: «Concurso de drones». Verla |
 | A possible duplicate, by its title | You already have one with this title and one of these dates. See it | Ya tienes una con este título y alguna de estas fechas. Verla |
+| The same, when that one is discarded | You already have one with this link, and it is discarded: “Drone contest”. See it | Ya tienes una descartada con este enlace: «Concurso de drones». Verla |
+| Both dates, several years behind | Move both dates 2 years later | Mover las dos fechas 2 años más adelante |
+| A link that is not one | The link has to be a full web address, such as https://example.com. | El enlace tiene que ser una dirección web completa, como https://ejemplo.com. |
 | Nothing close | Nothing closes this week. | Esta semana no cierra nada. |
 | Black Hole | What has passed. | Lo que ya pasó. |
 | Nothing in the list of what has passed | Nothing has passed. | Todavía no ha pasado nada. |
@@ -152,19 +155,19 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 | Moment | English | Spanish |
 |---|---|---|
 | The line of the brand | What's next, and how long you have. | Lo que viene, y cuánto te queda. |
-| What it is for | Scholarships, hackathons, internships, jobs: every date in one place. | Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio. |
+| What it is for | Scholarships, hackathons, internships, jobs: every date in one place. | Becas, hackathons, prácticas, empleos: todas las fechas en un solo sitio. |
 | Buttons | Get started, See the Feed, Sign in | Empezar, Ver el Feed, Entrar |
 | On the examples | An example, with invented dates. | Un ejemplo, con fechas inventadas. |
 | On the Galaxy, title | The same dates, in a Galaxy. | Las mismas fechas, en una Galaxia. |
 | On the Galaxy | Each one is a Star. The closer it is to the Black Hole, the less time is left. | Cada una es una Estrella. Cuanto más cerca está del Agujero negro, menos tiempo queda. |
 | The link that skips it | Skip the example Galaxy | Saltar la Galaxia de ejemplo |
-| Names in the examples | City hackathon, Robotics talk, Research grant, Lab internship, Junior backend job, Student conference, Online data course, Robotics master | Hackathon de la ciudad, Charla de robótica, Beca de investigación, Prácticas en un laboratorio, Oferta de backend junior, Congreso de estudiantes, Curso de datos en línea, Máster en robótica |
+| Names in the examples | City hackathon, Robotics talk, Research grant, Lab internship, Junior backend job, Student conference, Online data course, Master's in robotics | Hackathon de la ciudad, Charla de robótica, Beca de investigación, Prácticas en un laboratorio, Oferta de backend junior, Congreso de estudiantes, Curso de datos en línea, Máster en robótica |
 | Your AI, title | Send your AI a screenshot. | Mándale una captura a tu IA. |
 | Your AI | Connect your assistant to Techie and send it a screenshot or a link. It reads the dates and adds the Opportunity to your Timeline. | Conecta tu asistente a Techie y pásale una captura o un enlace. Lee las fechas y añade la Oportunidad a tu Timeline. |
 | Your AI, limits | It can see, create and edit your Opportunities, but not delete or publish them. | Puede ver, crear y editar tus Oportunidades, pero no eliminarlas ni publicarlas. |
 | Your AI, small | Tried with Claude. Works over MCP. | Probado con Claude. Funciona por MCP. |
 | Your AI, the drawing | Your screenshot: Applications close on Fri 19 Mar 2027. Your message: Add it to Techie. Your Timeline. | Tu captura: El plazo cierra el vie 19 mar 2027. Tu mensaje: Añádela a Techie. Tu Timeline. |
-| Feed | Found something good? Publish it, so others hear about it in time. | ¿Has encontrado algo bueno? Publícalo y otros se enterarán a tiempo. |
+| Feed | Found something good? Publish it, so others hear about it in time. | ¿Has encontrado algo bueno? Publícalo, para que otros se enteren a tiempo. |
 | On a Post, without an account | Techie shows you what's next, and how long you have. | Techie te enseña lo que viene y cuánto te queda. |
 | The image of a shared link, for a screen reader | What's next, and how long you have. The Galaxy of Techie: dates as Stars around a Black Hole. | Lo que viene, y cuánto te queda. La Galaxia de Techie: fechas como Estrellas alrededor de un Agujero negro. |
 | Empty Timeline, ways out | Look at the Feed, Connect your AI | Mirar el Feed, Conectar tu IA |

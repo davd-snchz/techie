@@ -226,7 +226,7 @@ test.describe('a person who reads English', () => {
       await layer.getByText('More details').click();
       await layer.getByRole('button', { name: 'Add', exact: true }).click();
       await expect(link).toBeFocused();
-      await expect(link).toHaveAccessibleDescription('The link has to be a whole web address, such as https://example.com.');
+      await expect(link).toHaveAccessibleDescription('The link has to be a full web address, such as https://example.com.');
       await link.fill('https://www.example.com/aurora?year=2027');
     });
 

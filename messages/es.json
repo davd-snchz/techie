@@ -1,7 +1,7 @@
 {
   "FirstPage": {
     "line": "Lo que viene, <then>y cuánto te queda.</then>",
-    "purpose": "Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio.",
+    "purpose": "Becas, hackathons, prácticas, empleos: todas las fechas en un solo sitio.",
     "start": "Empezar",
     "seeFeed": "Ver el Feed",
     "toTimeline": "Ir a tu Timeline",
@@ -24,7 +24,7 @@
     },
     "feed": {
       "title": "¿Has encontrado algo bueno?",
-      "publish": "Publícalo y otros se enterarán a tiempo."
+      "publish": "Publícalo, para que otros se enteren a tiempo."
     },
     "today": "Hoy, {day}",
     "examples": {
@@ -563,10 +563,10 @@
       "date-passed": "Esta fecha ya pasó.",
       "closes-after-start": "Cierra después de que empiece el evento. Puede ser correcto, pero revisa las dos fechas.",
       "far-away": "Falta más de año y medio. ¿Es {year} el año correcto?",
-      "same-link": "{status, select, discarded {Ya tienes una con este enlace, descartada: «{title}».} other {Ya tienes una con este enlace: «{title}».}}",
-      "same-title": "{status, select, discarded {Ya tienes una con este título y alguna de estas fechas, descartada.} other {Ya tienes una con este título y alguna de estas fechas.}}",
+      "same-link": "{status, select, discarded {Ya tienes una descartada con este enlace: «{title}».} other {Ya tienes una con este enlace: «{title}».}}",
+      "same-title": "{status, select, discarded {Ya tienes una descartada con este título y alguna de estas fechas.} other {Ya tienes una con este título y alguna de estas fechas.}}",
       "moveIt": "Pasarla a {year}",
-      "moveBoth": "{years, plural, =1 {Pasar las dos fechas al año siguiente} other {Pasar las dos fechas # años más tarde}}",
+      "moveBoth": "{years, plural, =1 {Pasar las dos fechas al año siguiente} other {Mover las dos fechas # años más adelante}}",
       "see": "Verla",
       "seeApart": "Verla, en otra pestaña",
       "same-post": "Ya hay una publicación con este enlace.",
@@ -632,7 +632,7 @@
     "publish": "Publicar",
     "published": "Publicado en el Feed.",
     "nothing": "Todavía no hay nada publicado",
-    "foundSomething": "¿Has encontrado algo bueno? Publícalo y otros se enterarán a tiempo.",
+    "foundSomething": "¿Has encontrado algo bueno? Publícalo, para que otros se enteren a tiempo.",
     "search": "Buscar",
     "searchIn": "Título, descripción o lugar",
     "any": "Todas",
