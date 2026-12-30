@@ -529,7 +529,7 @@ test('adding from the middle of the Feed leaves the list as it was, and says if 
   await page.goto('/feed');
   const items = main(page).getByRole('listitem');
   await main(page).getByRole('button', { name: 'Show more' }).click();
-  await expect(items).toHaveCount(27);
+  await expect(items).toHaveCount(29);
   const aurora = items.filter({ hasText: 'Aurora grant' });
   await aurora.getByRole('link', { name: 'Add', exact: true }).scrollIntoViewIfNeeded();
   const height = () => page.evaluate(() => Math.round(scrollY));
@@ -545,13 +545,13 @@ test('adding from the middle of the Feed leaves the list as it was, and says if 
   // Closing it changes nothing.
   await preview.getByRole('link', { name: 'Close' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(items).toHaveCount(27);
+  await expect(items).toHaveCount(29);
   expect(Math.abs((await height()) - before)).toBeLessThan(5);
 
   await aurora.getByRole('link', { name: 'Add', exact: true }).click();
   await preview.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Added to your Timeline.')).toBeAttached();
-  await expect(items).toHaveCount(27);
+  await expect(items).toHaveCount(29);
   await expect(aurora.getByRole('link', { name: 'Already in your Timeline' }).filter({ visible: true })).toBeFocused();
   await expect(aurora.getByRole('link', { name: 'Already in your Timeline' }).filter({ visible: true })).toBeInViewport();
   await page.getByRole('navigation').getByRole('link', { name: 'Timeline' }).click();
