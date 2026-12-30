@@ -7,6 +7,7 @@
     "check": "node check.mjs",
     "marks": "node marks.mjs",
     "render": "node render.mjs",
+    "previews": "node render.mjs --assets og",
     "ui": "node ui/build.mjs",
     "galaxy": "node galaxy/build.mjs",
     "timeline": "node timeline/build.mjs",
