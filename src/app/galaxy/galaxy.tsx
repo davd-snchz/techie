@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { arms, periods, type Arm, type Period } from '@/rules/galaxy';
 import { Choice } from '../ui/choice';
 import { Icon } from '../ui/icons';
 import { useOver } from '../use-over';
+import { viewUnder } from '../view';
 import styles from './galaxy.module.css';
 import { listenToHands } from './gestures';
 import { Options } from './options';
@@ -16,6 +17,7 @@ import { openSky, type Sky } from './sky';
 import type { Focused, Star } from './star';
 import { StarList, type StarListHandle } from './star-list';
 import { useGalaxyOptions } from './use-galaxy-options';
+import { useKeptFocus } from './use-kept-focus';
 import { usePassing, type HasPassed } from './use-passing';
 
 /** In days. Those that fit are written. */
@@ -129,6 +131,10 @@ export function Galaxy({ stars: all, total, passed, kept }: Props) {
     window.addEventListener('keydown', letGo);
     return () => window.removeEventListener('keydown', letGo);
   }, [choose]);
+
+  const address = usePathname();
+  // Without a list, the name of the view says where the person is.
+  useKeptFocus(address === viewUnder(address), () => buttons.current?.stop() ?? document.querySelector<HTMLElement>('main h1'));
 
   const stopButton = (
     <button type="button" className={styles.turn} aria-label={t(`turn.${turn}`)} title={t(`turn.${turn}`)} onClick={() => change({ turn: turn === 'on' ? 'off' : 'on' })}>
