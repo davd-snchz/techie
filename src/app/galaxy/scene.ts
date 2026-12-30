@@ -199,10 +199,13 @@ export const pointedAt = (stars: readonly StarSeen[], pointer: Spot): StarSeen |
 type Free = { screen: Box; closed: Box[]; measure: Measure; before: Scene | null };
 
 /** It may be over anything but the Black Hole and the buttons. */
-function snippetOf({ star, date, x, y, reach }: StarSeen, { screen, closed, measure, before }: Free): Scene['snippet'] {
+function snippetOf({ star, date, x, y, home, reach }: StarSeen, { screen, closed, measure, before }: Free): Scene['snippet'] {
   const last = before?.snippet;
   const side = last?.star.id === star.id && last.date.name === date.name ? last.side : undefined;
-  const [placed] = placeNames([{ x, y, gap: gapOf(reach), ...measure.snippet(star, date) }], { screen, stars: [], closed, before: [side] });
+  // The thread of the one that is pulled is seen too.
+  const pieces = 8;
+  const thread = Array.from({ length: pieces + 1 }, (_, piece) => ({ x: home.x + ((x - home.x) * piece) / pieces, y: home.y + ((y - home.y) * piece) / pieces }));
+  const [placed] = placeNames([{ x, y, gap: gapOf(reach), ...measure.snippet(star, date) }], { screen, stars: [], lines: boxesOf(thread), closed, before: [side] });
   return placed ? { star, date, ...placed } : null;
 }
 

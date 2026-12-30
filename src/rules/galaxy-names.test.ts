@@ -25,6 +25,10 @@ test('a name goes to the right of its Star, and where it does not fit, to anothe
 /** On every side, and on every corner. */
 const walls = [around(60, 0), around(-60, 0), around(0, 25), around(0, -25), around(70, 25), around(70, -25), around(-70, 25), around(-70, -25)];
 
+test('a corner is as close to its own Star as it looks good, and is free although the Star is there', () => {
+  expect(sides([name(0, 0)], { stars: [around(0, 0, 8), around(60, 0), around(-60, 0), around(0, 25), around(0, -25)] })).toEqual(['below-right']);
+});
+
 test('no name is over another one, and the one that comes first chooses', () => {
   expect(sides([name(0, 0), name(120, 10)])).toEqual(['right', 'below']);
 });

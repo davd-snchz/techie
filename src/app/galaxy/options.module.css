@@ -21,7 +21,8 @@
   font-weight: var(--font-weight-medium);
 }
 
-.options form:not(:last-child) {
+.options > form:not(:last-child),
+.minutes {
   margin-bottom: var(--space-3);
 }
 

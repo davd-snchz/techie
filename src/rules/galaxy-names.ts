@@ -38,8 +38,8 @@ export function placeNames(names: readonly Name[], { screen, stars, lines = [], 
     const options = [...(last ? [last] : []), ...sides].map((side) => ({ side, box: boxAt(side, name) }));
     const free = options.find(({ side, box }) => {
       const needed = side === last ? box : widened(box, spare);
-      // Its own Star goes with it, and is always as close.
-      return isInside(needed, screen) && !taken.some((other) => overlap(needed, other) && (overlap(box, other) || !isIn(name, other)));
+      // Its own Star goes with it, and each place is already as far from it as it has to be.
+      return isInside(needed, screen) && !taken.some((other) => overlap(needed, other) && !isIn(name, other));
     });
     const placed = free ?? (index === 0 ? squeezed(options, screen, [...closed, itsStar(name)], stars, first) : null);
     if (placed) taken.push(placed.box);
