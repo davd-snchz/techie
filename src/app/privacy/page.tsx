@@ -15,10 +15,11 @@ export default async function PrivacyPage() {
 /** It only says what is true today: whatever changes what is kept, or who sees it, changes this page too. */
 function Privacy({ name, email, google, backups }: { name: string; email: string; google: boolean; backups: boolean }) {
   const t = useTranslations('Privacy');
+  const address = () => <a href={`mailto:${email}`}>{email}</a>;
   return (
     <Shell slim>
       <h1>{t('title')}</h1>
-      <p className={styles.controller}>{t.rich('controller', { name, email: () => <a href={`mailto:${email}`}>{email}</a> })}</p>
+      <p className={styles.controller}>{t.rich('controller', { name, email: address })}</p>
       <section className={styles.part}>
         <h2>{t('kept')}</h2>
         <ul>
@@ -34,6 +35,7 @@ function Privacy({ name, email, google, backups }: { name: string; email: string
           <li>{t('connectedAis')}</li>
           <li>{t('codes')}</li>
         </ul>
+        <p>{t('needed')}</p>
       </section>
       <section className={styles.part}>
         <h2>{t('seen')}</h2>
@@ -50,6 +52,7 @@ function Privacy({ name, email, google, backups }: { name: string; email: string
             </>
           )}
         </dl>
+        <p>{t('outsideEurope')}</p>
         <p>{t('yourAi')}</p>
       </section>
       <section className={styles.part}>
@@ -62,6 +65,11 @@ function Privacy({ name, email, google, backups }: { name: string; email: string
         <p>{t('deleting')}</p>
         {backups && <p>{t('inBackups')}</p>}
         <p>{t('unused')}</p>
+      </section>
+      <section className={styles.part}>
+        <h2>{t('rights')}</h2>
+        <p>{t.rich('whatYouCanAsk', { email: address })}</p>
+        <p>{t.rich('complain', { aepd: (words) => <a href="https://www.aepd.es">{words}</a> })}</p>
       </section>
     </Shell>
   );
