@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef } from 'react';
+import { Icon } from './icons';
 import styles from './layer.module.css';
 
 type Props = {
@@ -53,9 +54,7 @@ export function Layer({ title, under, wide = false, foot, children }: Props) {
       <header className={styles.header}>
         <h2 id={id}>{title}</h2>
         <Link href={under} scroll={false} className={styles.close} aria-label={t('close')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 2L12 9.8L20 2L22 4L14.2 12L22 20L20 22L12 14.2L4 22L2 20L9.8 12L2 4Z" />
-          </svg>
+          <Icon name="discard" />
         </Link>
       </header>
       <div className={styles.content}>{children}</div>

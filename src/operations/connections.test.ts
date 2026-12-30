@@ -55,7 +55,6 @@ describe('what Techie publishes', () => {
       client_id_metadata_document_supported: true,
       registration_endpoint: `${techie}/api/auth/oauth2/register`,
     });
-    console.log(server);
     // Nothing about addresses that are closed.
     const addresses = Object.entries(server).filter(([name]) => /_(endpoint|uri)$/.test(name));
     expect(addresses.map(([name]) => name).sort()).toEqual([
@@ -172,6 +171,38 @@ describe('the question', () => {
     const again = await question(visitor, new URL(asked.next, techie));
     expect(again.asked).toMatchObject({ is: 'asked', recent: true, name: 'Claude' });
     expect(await accept(again.page)).toMatchObject({ is: 'answered' });
+  });
+
+  test('connects once, however many times the button is pressed at once', async () => {
+    const auth = await start();
+    const visitor = await ada(auth);
+    const confirmed = (await visitor.person())!.id;
+    const ai = new Ai(auth);
+    const page = await follow(visitor, await ai.asks());
+    const press = () => answerConnection(auth, { query: page.searchParams, accept: true, confirmed, headers: visitor.headers, now: clock() });
+
+    const pressed = await Promise.all([press(), press(), press(), press()]);
+    const answered = pressed.flatMap((one) => (one.is === 'answered' ? [one.address] : []));
+    expect(answered.length).toBeGreaterThan(0);
+    expect(pressed.filter(({ is }) => is !== 'answered')).toEqual(Array(pressed.length - answered.length).fill({ is: 'not-asked' }));
+    expect(await auth.database.$count(oauthConsent)).toBe(1);
+    await ai.receives(new URL(answered.at(-1)!));
+    expect(await enters(ai)).toBe(true);
+  });
+
+  test('connects many programs at once, more than the connections to the database', async () => {
+    const auth = await start();
+    const visitor = await ada(auth);
+    const ais = Array.from({ length: 14 }, (_, i) => new Ai(auth, { ip: `203.0.113.${i + 1}` }));
+    const pages: URL[] = [];
+    for (const ai of ais) pages.push(await follow(visitor, await ai.asks()));
+
+    const back = await Promise.all(pages.map((page) => answers(visitor, page)));
+    expect(await auth.database.$count(oauthConsent)).toBe(ais.length);
+    for (const [i, ai] of ais.entries()) {
+      await ai.receives(back[i]!);
+      expect(await enters(ai)).toBe(true);
+    }
   });
 
   test('is about whoever signs in, also if it is another account than before', async () => {

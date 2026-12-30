@@ -75,6 +75,18 @@ describe('changing the email', () => {
     await ada.askForNewEmail(next);
     ada.mailIsDown = true;
     expect(await ada.changeEmail(next)).toMatchObject({ is: 'changed' });
+    expect(ada.waits).toBe(3);
+  });
+
+  test('an email server that refuses the message to the old address once does not lose it', async () => {
+    const { ada } = await adaSignedIn();
+    await ada.prove('change-email');
+    await ada.askForNewEmail(next);
+    ada.mailIsDown = true;
+    ada.mailIsBackAfterAWait = true;
+    await ada.changeEmail(next);
+    expect(ada.told).toEqual([old]);
+    expect(ada.waits).toBe(1);
   });
 
   test('refuses what is not an email, and the one they already have', async () => {

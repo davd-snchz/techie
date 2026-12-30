@@ -134,13 +134,46 @@ describe('find_opportunities', () => {
     expect(titles(await ai.use('find_opportunities', { page: 2 }))).toEqual(['Number 21']);
   });
 
-  test('says what is wrong in what it is asked, and does not ignore it', async () => {
+  test('says all that is wrong in what it is asked at once, with where it is and what to do', async () => {
     const { ai } = await someone(await start(), 'Ada');
-    for (const wrong of [{ from: '2027-02-30' }, { status: ['done'] }, { categories: ['job'] }]) {
-      const { failed, text } = await ai.use('find_opportunities', wrong);
-      expect(failed).toBe(true);
-      expect(text).toContain(Object.keys(wrong)[0]);
-    }
+    const { failed, answer } = await ai.use('find_opportunities', {
+      text: 'x'.repeat(201),
+      status: ['pending', 'done'],
+      category: 'job',
+      from: '2027-02-30',
+      include_passed: 'yes',
+      page: 0,
+      place: 'Málaga',
+    });
+    expect(failed).toBe(true);
+    const errors = answer.errors as { code: string; field: string; what_to_do: string }[];
+    expect(errors.map(({ code, field }) => `${field}: ${code}`)).toEqual([
+      'text: out_of_range',
+      'status.1: not_a_status',
+      'category: wrong_type',
+      'from: not_a_date',
+      'include_passed: wrong_type',
+      'page: out_of_range',
+      'place: unknown_field',
+    ]);
+    expect(errors.map(({ what_to_do }) => what_to_do)).toEqual([
+      'Shorten it to 200 characters at most.',
+      'Send one of: pending, applied, discarded.',
+      'Send it as a list.',
+      'Send a day that exists, as 2027-03-15.',
+      'Send true or false, without quotes.',
+      'Send 1 or more.',
+      'Leave it out: the tool has no such field.',
+    ]);
+    expect((await ai.use('find_opportunities', { page: 'two' })).answer.errors).toEqual([
+      { code: 'wrong_type', field: 'page', what_to_do: 'Send it as a whole number, without quotes.' },
+    ]);
+  });
+
+  test('takes null as something that is not asked', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    await has('Grant', closes('2027-03-20'));
+    expect(titles(await ai.use('find_opportunities', { text: null, status: null, from: null, page: null }))).toEqual(['Grant']);
   });
 });
 
@@ -194,6 +227,19 @@ describe('get_opportunity', () => {
     const none = await ai.use('get_opportunity', { id: 'nothing' });
     expect(none.failed).toBe(true);
     expect(none.answer.errors).toEqual([expect.objectContaining({ code: 'not_found', field: 'id' })]);
+  });
+
+  test('says all that is wrong in what it is asked at once', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const id = await has('Grant', closes('2027-03-20'));
+    const wrong = async (asked: Record<string, unknown>) =>
+      ((await ai.use('get_opportunity', asked)).answer.errors as { code: string; field: string }[]).map(({ code, field }) => `${field}: ${code}`);
+
+    expect(await wrong({})).toEqual(['id: not_found']);
+    expect(await wrong({ id: 7, title: 'Grant' })).toEqual(['id: wrong_type', 'title: unknown_field']);
+    expect(await wrong({ id, title: 'Grant' })).toEqual(['title: unknown_field']);
+    const { inputSchema } = (await ai.tools()).find(({ name }) => name === 'get_opportunity')!;
+    expect(inputSchema).toMatchObject({ required: ['id'], additionalProperties: false });
   });
 });
 
@@ -370,7 +416,9 @@ describe('create_opportunity', () => {
 
     expect((await ai.use('create_opportunity', { ...old, allow_duplicate: true })).failed).toBe(true);
     expect(await ai.use('create_opportunity', { ...old, allow_passed: true })).toMatchObject({ failed: false, answer: { passed: true } });
-    // Once applied, it is expected that the window has closed.
+    // Once applied, it is expected that the window has closed, but only the Event says that the year is right.
+    const misread = { title: 'Misread', ...window('2026-03-01'), status: 'applied' };
+    expect((await ai.use('create_opportunity', misread)).answer.errors).toEqual([{ ...passed, field: 'application_window.closes' }]);
     const applied = { title: 'Applied', ...window('2027-03-01'), event: { starts: { date: '2027-05-01' } }, status: 'applied' };
     expect((await ai.use('create_opportunity', applied)).failed).toBe(false);
   });
@@ -595,6 +643,26 @@ describe('update_opportunity', () => {
     ]);
     expect(await update({ place: 'Toledo' })).not.toHaveProperty('warnings');
     expect((await update({ application_window: { closes: { date: '2027-05-03' } } })).warnings).toMatchObject([{ code: 'closes_after_start' }]);
+  });
+
+  test('once applied, says that a window has passed only if the change writes it and nothing else says that its year is right', async () => {
+    const { ai, has } = await someone(await start(), 'Ada');
+    const update = (id: string, given: Record<string, unknown>) => ai.use('update_opportunity', { id, ...given });
+    const lastYear = { application_window: { closes: { date: '2026-03-20' } } };
+
+    const grant = await has('Grant', closes('2027-03-20'), 'applied');
+    const refused = await update(grant, lastYear);
+    expect(refused.failed).toBe(true);
+    expect(refused.answer.errors).toMatchObject([{ code: 'date_passed', field: 'application_window.closes' }]);
+    expect((await ai.use('get_opportunity', { id: grant })).answer).toMatchObject({ application_window: { closes: { date: '2027-03-20' } } });
+    expect((await update(grant, { ...lastYear, allow_passed: true })).failed).toBe(false);
+
+    const course = await has('Course', { ...closes('2027-03-20'), ...starts('2027-04-01') }, 'applied');
+    expect((await update(course, { application_window: { closes: { date: '2027-03-01' } } })).failed).toBe(false);
+    // The window was already there, and it is the Event that goes.
+    const without = await update(course, { event: null });
+    expect(without.failed).toBe(false);
+    expect(without.answer).not.toHaveProperty('warnings');
   });
 
   test('loses nothing of what is changed at once, and always leaves a part', async () => {

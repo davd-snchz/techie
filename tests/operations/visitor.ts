@@ -35,6 +35,9 @@ export class Visitor {
   /** The addresses that were told that they are no longer the one of an account. */
   readonly told: string[] = [];
   mailIsDown = false;
+  mailIsBackAfterAWait = false;
+  /** How many times something waited to send an email again. */
+  waits = 0;
   userAgent = '';
   /** To see that the answer does not take longer when an email leaves. */
   receivedBeforeTheAnswer = 0;
@@ -113,6 +116,10 @@ export class Visitor {
         almostOut: async (percentage) => leaves(() => this.alerts.push(percentage)),
         emailChanged: async ({ email }) => leaves(() => this.told.push(email)),
         afterAnswering: (then) => void after.push(then),
+        wait: async () => {
+          this.waits++;
+          if (this.mailIsBackAfterAWait) this.mailIsDown = false;
+        },
       });
     } finally {
       this.receivedBeforeTheAnswer = this.received.length - already;

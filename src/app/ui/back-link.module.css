@@ -11,9 +11,3 @@
 .back:hover {
   text-decoration: underline;
 }
-
-.back svg {
-  width: 20px;
-  height: 20px;
-  fill: currentcolor;
-}

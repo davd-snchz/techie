@@ -28,6 +28,8 @@ test('a new person signs up with Google and lands where they were going', async 
   await page.getByRole('button', { name: 'Create my account' }).click();
   await expect(page).toHaveURL('/settings');
   await expect(page.getByLabel('Public Name')).toHaveValue('Emmy N.');
+  // The email and the Google account are the same thing, so it is not a second way in.
+  await expect(page.getByText('link another as a second way in')).toBeVisible();
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();

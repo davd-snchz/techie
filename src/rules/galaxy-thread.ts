@@ -1,4 +1,4 @@
-import type { DateName } from './next-date';
+import { dateNames, type DateName } from './next-date';
 import type { Status } from './opportunity';
 
 /**
@@ -16,7 +16,7 @@ export const starsOf = <Date extends Named>(dates: readonly Date[]): Date[] =>
 
 /** What appears when an Opportunity is selected, from its dates still ahead. */
 export function alongTheArm(dates: readonly Named[], status: Status): Along[] {
-  const [opens, closes, starts, ends] = (['opens', 'closes', 'starts', 'ends'] as const).map((name) => has(dates, name));
+  const [opens, closes, starts, ends] = dateNames.map((name) => has(dates, name));
   const along: Along[] = [];
   if (closes) along.push(opens ? { is: 'not-open', from: 'opens', to: 'closes' } : { is: status === 'applied' ? 'hollow' : 'open', from: null, to: 'closes' });
   if (closes && (starts || ends)) along.push({ is: 'thread', from: 'closes', to: starts ? 'starts' : 'ends' });

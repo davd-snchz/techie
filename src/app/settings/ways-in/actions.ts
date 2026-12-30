@@ -1,11 +1,11 @@
 'use server';
 
+import { setTimeout } from 'node:timers/promises';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { appAuth } from '@/auth/app';
 import { now } from '@/clock';
-import { NotSent } from '@/mail/app';
 import { askForNewEmail, changeEmail } from '@/operations/change-email';
 import { signOutDevice, signOutOthers } from '@/operations/devices';
 import { startGoogle, type Errand } from '@/operations/google-trip';
@@ -13,7 +13,7 @@ import { askToProve, enterProof, purposes, type Purpose } from '@/operations/pro
 import { personOrSignIn } from '../../person';
 import type { CodeAnswer, SendProblem } from '../../sign-in/actions';
 import { browserSecret, forget, keep, keepSession, read } from '../../sign-in/cookies';
-import { afterAnswering, almostOut, emailChanged, emailCode } from '../../sign-in/emails';
+import { afterAnswering, almostOut, emailChanged, emailCode, orNotSent } from '../../sign-in/emails';
 import { step } from '../../sign-in/steps';
 import { newEmailPath, pathOf } from './paths';
 
@@ -92,7 +92,7 @@ export async function tryNewEmail(_: CodeAnswer | null, form: FormData): Promise
     code: String(form.get('code')),
     browser: await browserSecret(),
   };
-  const sending = { emailChanged, almostOut, afterAnswering };
+  const sending = { emailChanged, almostOut, afterAnswering, wait: (milliseconds: number) => setTimeout(milliseconds) };
   const result = await changeEmail(appAuth(), { ...given, headers: await headers(), now: now() }, sending);
   switch (result.is) {
     case 'wrong':
@@ -137,16 +137,6 @@ async function goToGoogle(errand: Errand, next: string): Promise<never> {
 async function asking(work: string) {
   const browser = await browserSecret();
   return { browser, known: await read('known'), pass: await read('pass'), work, headers: await headers(), now: now() };
-}
-
-async function orNotSent<Answer>(send: () => Promise<Answer | 'no-work'>): Promise<Exclude<Answer, 'no-work'> | 'not-sent'> {
-  try {
-    const answer = await send();
-    return answer === 'no-work' ? 'not-sent' : (answer as Exclude<Answer, 'no-work'>);
-  } catch (error) {
-    if (error instanceof NotSent) return 'not-sent';
-    throw error;
-  }
 }
 
 const toTryAgain = (result: { is: 'over' } | { is: 'wrong'; triesLeft: number }): CodeAnswer =>

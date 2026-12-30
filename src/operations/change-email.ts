@@ -37,7 +37,12 @@ export async function askForNewEmail(
 export type ChangeMail = AlertMail & {
   /** Tells an address that it is no longer the one of an account. */
   emailChanged: (account: OldEmail) => Promise<void>;
+  wait: (milliseconds: number) => Promise<void>;
 };
+
+const minute = 60 * 1000;
+/** How long to wait before telling the old address again, each time that the server refuses it. */
+const waits = [minute, 10 * minute, 60 * minute];
 
 /** `opensWithGoogle` says whether the person can still get in without the new address. */
 type OldEmail = { email: string; publicName: string; opensWithGoogle: boolean };
@@ -87,7 +92,7 @@ export async function changeEmail(
   if (!result) return { is: 'signed-out' };
   if (!('userId' in result)) return result;
 
-  mail.afterAnswering(() => mail.emailChanged(result.old));
+  mail.afterAnswering(() => tellOldAddress(result.old, mail));
   sendAlert(auth, result.alert, mail);
   const { headers } = await auth.better.api.openSession({
     body: { userId: result.userId },
@@ -95,6 +100,18 @@ export async function changeEmail(
     returnHeaders: true,
   });
   return { is: 'changed', cookies: headers.getSetCookie(), known: knownBrowser(auth, email, given.browser) };
+}
+
+/** Nobody else would tell them, so it insists for a while. If Techie stops meanwhile, the message is lost. */
+async function tellOldAddress(old: OldEmail, mail: ChangeMail): Promise<void> {
+  for (const wait of waits) {
+    try {
+      return await mail.emailChanged(old);
+    } catch {
+      await mail.wait(wait);
+    }
+  }
+  await mail.emailChanged(old);
 }
 
 /** Gives the Public Name of the account, or null if another one has the address. The database has the last word. */

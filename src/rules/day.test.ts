@@ -49,6 +49,13 @@ test('a time that the clocks skip is as late as it would have been', () => {
   expect(momentAt('2027-03-28', '02:30', 'Europe/Madrid')).toEqual(new Date('2027-03-28T01:30:00Z'));
 });
 
+test('a day whose last hour the clocks skip ends when they jump', () => {
+  // In Nuuk the clocks go from 23:00 to 00:00 that night. In Beirut it is the next day that has no beginning.
+  expect(momentAt('2027-03-27', '23:59', 'America/Nuuk')).toEqual(new Date('2027-03-28T00:59:00Z'));
+  expect(momentAt('2027-03-27', '23:59', 'Asia/Beirut')).toEqual(new Date('2027-03-27T21:59:00Z'));
+  expect(momentAt('2027-03-28', '23:59', 'Asia/Beirut')).toEqual(new Date('2027-03-28T20:59:00Z'));
+});
+
 test('a month is said over what happens in it, with its year only when it is not this one', () => {
   expect(monthOver('2027-04', '2027-03-06', 'en')).toBe('April');
   expect(monthOver('2027-04', '2027-03-06', 'es')).toBe('abril');

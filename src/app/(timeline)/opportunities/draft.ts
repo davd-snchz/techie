@@ -1,11 +1,9 @@
 import { hasTime } from '@/rules/exact-date';
-import type { DateName } from '@/rules/next-date';
+import { dateNames, type DateName } from '@/rules/next-date';
 import type { DraftDate, ExactDate, OpportunityContent, OpportunityDraft } from '@/rules/opportunity';
 
 /** What a field is given when it has something in it that is not a whole date, or a whole time. */
 export const unfinished = 'unfinished';
-
-export const dateNames = ['opens', 'closes', 'starts', 'ends'] as const satisfies DateName[];
 
 /** What each field says, or nothing if it is not there. */
 export type Fields = (name: string) => string | undefined;
@@ -20,7 +18,7 @@ export function fieldsIn(form: FormData): Fields {
 /** What the form says, as the rules read it. A part exists as soon as it has one of its dates. */
 export function draftIn(form: FormData): OpportunityDraft {
   const fields = fieldsIn(form);
-  const [opens, closes, starts, ends] = dateNames.map((name) => dateIn(fields, name)) as [Date, Date, Date, Date];
+  const [opens, closes, starts, ends] = dateNames.map((name) => dateIn(fields, name)) as [Written, Written, Written, Written];
   return {
     title: fields('title') ?? '',
     applicationWindow: opens || closes ? { opens, closes } : null,
@@ -33,10 +31,10 @@ export function draftIn(form: FormData): OpportunityDraft {
   };
 }
 
-type Date = DraftDate | null;
+type Written = DraftDate | null;
 
 /** What the form says in a date. Its time is there, even if empty, only when it has been asked for. */
-function dateIn(fields: Fields, name: DateName): Date {
+function dateIn(fields: Fields, name: DateName): Written {
   const date = fields(name) ?? '';
   const time = fields(`${name}Time`);
   if (time === undefined) return date ? { date } : null;
