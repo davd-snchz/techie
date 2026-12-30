@@ -143,6 +143,12 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
   /** The Stars are still apart as it was needed before the last change. */
   let crowded = false;
 
+  /**
+   * How far the Stars are moved for each number of days that has been asked. The keyboard goes through many that need the
+   * same. It is forgotten when the Stars, or what they take, are others.
+   */
+  const apart = new Map<number, number[]>();
+
   let isClosed = false;
   let frame: number | null = null;
   let lastFrame: number | null = null;
@@ -155,7 +161,8 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
     const inDisc = reachInDisc();
     const bodies = (stars: Moving[]) => stars.map(({ star, date, reach }) => ({ arm: star.arm, daysLeft: date.daysLeft, reach: reach * inDisc }));
     const there = bodies(floating);
-    const pushes = movedApart(there, days);
+    if (!apart.has(days)) apart.set(days, movedApart(there, days));
+    const pushes = apart.get(days)!;
     const others = selected ? bodies(selected.others) : [];
     return { floating: pushes, others: movedApart(others, days, there.map((body, index) => ({ ...body, push: pushes[index]! }))) };
   }
@@ -192,9 +199,12 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
       return looks.every((view) => (whole ? areSeen(stars, { view, daysThatFit: days, covered }) : isSeen(stars[0]!, { view, covered })));
     };
     let tries = mostTries;
-    for (let days = own; days < furthestAway; days *= 1.08) {
+    for (let days = own, step = 1.08; days < furthestAway; days *= step) {
       // What does not fit in its exact place is not worth the heavy part.
-      if (wouldBeSeen(days, covered) && (tries-- <= 0 || wouldBeSeen(days, covered, pushesFor(days)))) return days;
+      if (!wouldBeSeen(days, covered)) continue;
+      if (tries-- <= 0 || wouldBeSeen(days, covered, pushesFor(days))) return days;
+      // The arrows go from one Star to the next, so for only one it does not look for the least that is enough.
+      if (!whole) step = 1.25;
     }
     // With so little room that something is always over one of them, at least they are on the screen.
     for (let days = own; days < furthestAway; days *= 1.08) if (wouldBeSeen(days, [])) return days;
@@ -211,6 +221,8 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
 
   function byHand(days: number) {
     own = days;
+    // A gesture asks for many numbers of days, and never again for most.
+    apart.clear();
     for (const kept of [selected, focused]) if (kept) kept.zoomed = true;
     goTo(days);
   }
@@ -314,6 +326,7 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
       passed,
       pointer: pointer && !dragging ? fromCentre(pointer) : null,
       focused: focused?.on ?? null,
+      ring: look.focus.offset + look.focus.width,
       held,
       lines,
       turns: speed > 0 || dragging,
@@ -363,6 +376,7 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
     density = window.devicePixelRatio;
     canvas.width = Math.round(width * density);
     canvas.height = Math.round(height * density);
+    apart.clear();
     if (isPhone({ width }) !== isPhone(view)) leaned = false;
     view = { ...view, width, height, slant: leaned ? view.slant : usualSlant(width) };
     measureCovered();
@@ -429,6 +443,7 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
     },
     show(stars, back) {
       const before = new Map(floating.map((each) => [each.star.id, each]));
+      apart.clear();
       floating = stars.map((star) => ({ star, date: star, reach: reachOf(star.daysLeft, look), push: before.get(star.id)?.push ?? (back.has(star.id) ? hole - radiusOf(star.daysLeft, daysThatFit) : 0), pushTo: 0, pull: before.get(star.id)?.pull ?? null }));
       measureCovered();
       if (starFocused()) refit();
@@ -440,6 +455,7 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
       if (fallen.length === 0) return done();
       const ids = new Set(fallen.map(({ id }) => id));
       const there = new Map(floating.map((each) => [each.star.id, each]));
+      apart.clear();
       floating = floating.filter(({ star }) => !ids.has(star.id));
       moveApart();
       // Those that nobody saw pass begin apart from the others, and from each other.
@@ -470,6 +486,7 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
       const star = id === null ? undefined : floating.find((each) => each.star.id === id)?.star;
       if (!star && !selected) return;
       const { zoomed, turnedWith } = selected && selected.id === star?.id ? selected : untouched;
+      apart.clear();
       const before = new Map(selected?.id === star?.id ? selected?.others.map((each) => [each.date.name, each]) : []);
       for (const each of floating) {
         const reach = reachOf(each.date.daysLeft, look);

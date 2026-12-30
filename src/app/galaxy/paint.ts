@@ -310,9 +310,10 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
       }
       // Only for a moment, so it is no trouble for the words.
       for (const star of scene.falling) paintFalling(star);
-      if (scene.focused) paintFocus(scene.focused);
       if (scene.snippet) paintSnippet(scene.snippet);
       if (scene.passed) paintPassed(scene.passed);
+      // With no room for its snippet apart from it, the ring is still whole.
+      if (scene.focused) paintFocus(scene.focused);
     },
   };
 }
