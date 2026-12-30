@@ -1,6 +1,6 @@
 # Voice
 
-> Status: draft v0.4. Techie speaks English and Spanish. Neither is a translation of the
+> Status: draft v0.5. Techie speaks English and Spanish. Neither is a translation of the
 > other: each line is written to sound natural in its own language.
 
 ## In one line
