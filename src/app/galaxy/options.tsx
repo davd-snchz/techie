@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
-import { amounts, lines, minutesPerTurn, type GalaxyOptions } from '@/rules/galaxy-options';
+import { lines, minutesPerTurn, type GalaxyOptions } from '@/rules/galaxy-options';
+import { amounts } from '@/rules/kept-options';
 import { Choice } from '../ui/choice';
 import { Icon } from '../ui/icons';
 import styles from './options.module.css';

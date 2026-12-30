@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import type { Limb } from '@/rules/branches';
-import { amounts, chosenOnes, filters, type TimelineOptions } from '@/rules/timeline-options';
+import { amounts } from '@/rules/kept-options';
+import { chosenOnes, filters, type TimelineOptions } from '@/rules/timeline-options';
 import { Choice } from '../ui/choice';
 import { usePhone } from './opportunities/use-phone';
 import type { Shown } from './opportunity-words';
