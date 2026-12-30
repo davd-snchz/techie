@@ -76,6 +76,11 @@
   font-size: var(--font-size-meta);
 }
 
+.upvotes {
+  color: var(--role-text-muted);
+  font-size: var(--font-size-body-s);
+}
+
 .urgent {
   color: var(--role-urgent);
 }

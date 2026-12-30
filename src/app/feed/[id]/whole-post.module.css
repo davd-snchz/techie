@@ -8,7 +8,15 @@
   margin-inline: auto;
 }
 
+.top {
+  display: flex;
+  gap: var(--space-6);
+  align-items: flex-start;
+}
+
 .post header {
+  flex: 1;
+  min-width: 0;
   display: grid;
   gap: var(--space-2);
 }
@@ -87,7 +95,28 @@
   font-size: var(--font-size-body-s);
 }
 
+/* What can be done with it on a phone. On a wide screen the Upvote is beside the title. */
+.foot {
+  display: none;
+}
+
 @media (width <= 640px) {
+  .beside {
+    display: none;
+  }
+
+  /* Always in sight, over the bar of the navigation if there is one. */
+  .foot {
+    position: sticky;
+    bottom: var(--navigation-bar, 0);
+    display: flex;
+    gap: var(--space-2);
+    margin-inline: calc(-1 * var(--space-4));
+    border-top: var(--border-hairline) solid var(--role-border);
+    padding: var(--space-2) var(--space-4);
+    background: var(--role-bg);
+  }
+
   .post {
     padding: var(--space-2) var(--space-4) var(--space-6);
   }

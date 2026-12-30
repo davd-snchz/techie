@@ -18,6 +18,7 @@ import { writtenByPeople } from '../ui/web-link';
 import { moreOfTheFeed } from './actions';
 import styles from './post-list.module.css';
 import { Byline, PostFacts, PostShape } from './post-words';
+import { UpvoteButton, UpvoteCount, UpvoteProblem, useUpvote } from './upvote';
 import { standingFor, useViewer, type Viewer } from './viewer';
 
 type Loaded = FeedPage & { first: FeedPage; shown: number };
@@ -86,8 +87,14 @@ export function PostList({ first, search, now, timeZone, nothing }: Props) {
       <ul ref={list} className={styles.list}>
         {inSight.map((post) => (
           <li key={post.id} tabIndex={-1}>
-            <WidePost post={post} viewer={viewer} />
-            <Row post={post} viewer={viewer} isOpen={post.id === open} toggle={() => setOpen(post.id === open ? null : post.id)} />
+            <WidePost post={post} viewer={viewer} hasAccount={!!timeZone} />
+            <Row
+              post={post}
+              viewer={viewer}
+              hasAccount={!!timeZone}
+              isOpen={post.id === open}
+              toggle={() => setOpen(post.id === open ? null : post.id)}
+            />
           </li>
         ))}
       </ul>
@@ -101,7 +108,7 @@ export function PostList({ first, search, now, timeZone, nothing }: Props) {
   );
 }
 
-type PostProps = { post: Post; viewer: Viewer | null };
+type PostProps = { post: Post; viewer: Viewer | null; hasAccount: boolean };
 
 /** The Next Date of a Post of the list. None of them has passed. */
 function nextOf(post: Post, viewer: Viewer | null) {
@@ -109,13 +116,18 @@ function nextOf(post: Post, viewer: Viewer | null) {
   return stands?.is === 'ahead' ? stands.next : null;
 }
 
-function WidePost({ post, viewer }: PostProps) {
+function WidePost({ post, viewer, hasAccount }: PostProps) {
   const t = useTranslations('Feed');
   const language = useLocale();
+  const id = useId();
+  const upvote = useUpvote(post);
   const next = nextOf(post, viewer);
   return (
     <article className={styles.wide}>
-      <h2 className={styles.title}>
+      <div className={styles.upvote}>
+        <UpvoteButton post={post} upvote={upvote} hasAccount={hasAccount} describedBy={id} />
+      </div>
+      <h2 id={id} className={styles.title}>
         <Link href={`/feed/${post.id}`} prefetch={false}>
           {post.title}
         </Link>
@@ -133,22 +145,25 @@ function WidePost({ post, viewer }: PostProps) {
       <div className={styles.shape}>{next && viewer && <PostShape post={post} next={next} viewer={viewer} />}</div>
       <PostFacts post={post} />
       <Byline post={post} viewer={viewer} />
+      <UpvoteProblem upvote={upvote} />
       {post.mine && <p className={styles.mine}>{t('yours')}</p>}
     </article>
   );
 }
 
 /** A thin row that opens in place. Only then it has the very large count. */
-function Row({ post, viewer, isOpen, toggle }: PostProps & { isOpen: boolean; toggle: () => void }) {
+function Row({ post, viewer, hasAccount, isOpen, toggle }: PostProps & { isOpen: boolean; toggle: () => void }) {
   const t = useTranslations('Feed');
   const id = useId();
+  const upvote = useUpvote(post);
   const next = nextOf(post, viewer);
   return (
     <article className={styles.row}>
       <h2>
         <button type="button" aria-expanded={isOpen} aria-controls={isOpen ? id : undefined} onClick={toggle}>
           <span className={styles.title}>{post.title}</span>{' '}
-          <span className={`${styles.when} ${next?.urgent ? styles.urgent : ''}`}>{next && <TimeLeftInWords date={next} />}</span>
+          <span className={`${styles.when} ${next?.urgent ? styles.urgent : ''}`}>{next && <TimeLeftInWords date={next} />}</span>{' '}
+          <UpvoteCount upvotes={upvote.upvotes} className={styles.upvotes} />
         </button>
       </h2>
       {isOpen && next && viewer && (
@@ -158,7 +173,9 @@ function Row({ post, viewer, isOpen, toggle }: PostProps & { isOpen: boolean; to
           <Dates dates={datesOf({ ...post, status: 'pending' }, viewer.now, viewer.timeZone)} />
           <PostFacts post={post} />
           {post.description && <p className={styles.description}>{post.description}</p>}
+          <UpvoteProblem upvote={upvote} />
           <div className={styles.buttons}>
+            {!post.mine && <UpvoteButton post={post} upvote={upvote} hasAccount={hasAccount} flat />}
             {post.link && (
               <ButtonLink href={post.link} rel={writtenByPeople}>
                 <Icon name="open" />

@@ -194,7 +194,7 @@
   "DeleteAccount": {
     "title": "Delete your account?",
     "whose": "This is the account of <strong>{publicName}</strong>, {email}.",
-    "what": "We delete your email, your Public Name, your settings, all your Opportunities, all your Posts in the Feed, the connections of your AIs and your sessions on every device. It is immediate and permanent: nobody can bring it back.",
+    "what": "We delete your email, your Public Name, your settings, all your Opportunities, all your Posts in the Feed, your Upvotes, the connections of your AIs and your sessions on every device. It is immediate and permanent: nobody can bring it back.",
     "delete": "Delete for good",
     "keep": "Keep my account",
     "again": "To delete it, you need to have signed in within the last 10 minutes. Sign in again and you will come back here.",
@@ -212,11 +212,12 @@
     "settings": "What you choose in Settings: language, day or night, and time zones.",
     "opportunities": "Your Opportunities, with all that you or your AI write in them. If an AI adds or changes one, also its name and when, even after you disconnect it.",
     "posts": "What you publish in the Feed: a copy of the Opportunity, as you published or edited it, and when you did. If you delete a Post, for about a day we still keep when you published it, and nothing else, to limit how many are published.",
+    "upvotes": "The Posts you upvote, until you take it back or they are deleted.",
     "sessions": "Each session you have not closed: when it began, when you last used it, its browser and its IP address.",
     "connectedAis": "Each AI you connect: its name, when you connected it and when it last used Techie. For an hour, the IP address from which a program asks to be connected, to limit how many do.",
     "codes": "For about a day, each code you ask for, with your email and IP address. They are scrambled so that nobody can read them, and only serve to check the code and limit how many are sent.",
     "seen": "Who can see it",
-    "whoSees": "Anyone can see your Posts, with or without an account: what they say, your Public Name and when you published and last edited them. Never your email, nor what else is in your Timeline or what you did with it. Nobody else who uses Techie can see the rest. There are no ads, and no other company measures what you do. These three make Techie work:",
+    "whoSees": "Anyone can see your Posts, with or without an account: what they say, your Public Name and when you published and last edited them. Never your email, nor what else is in your Timeline or what you did with it. Of your Upvotes they only see how many each Post has, never that one is yours, not even its author. Nobody else who uses Techie can see the rest. There are no ads, and no other company measures what you do. These three make Techie work:",
     "cloudflare": "Carries what travels between your browser and Techie.",
     "resend": "Sends our emails, so it sees your address and what they say.",
     "backblaze": "Keeps our backups, encrypted.",
@@ -544,7 +545,12 @@
     "yours": "Your Post",
     "website": "Open website",
     "readAll": "Read it all",
-    "mine": "My Posts"
+    "mine": "My Posts",
+    "order": "Order",
+    "orders": {
+      "newest": "Newest",
+      "most-voted": "Most voted"
+    }
   },
   "Post": {
     "back": "Feed",
@@ -562,6 +568,15 @@
     "comesBack": "Correct its date and it comes back.",
     "onlyThePost": "What you change here only changes the Post. Anyone will see that you edited it, and when.",
     "timelineStays": "What you have in your Timeline stays."
+  },
+  "Upvote": {
+    "upvote": "Upvote",
+    "upvotes": "{upvotes, plural, one {Upvote} other {Upvotes}}",
+    "refused": {
+      "passed": "This Post has passed. It can no longer be upvoted.",
+      "gone": "This Post no longer exists.",
+      "not-saved": "That didn't save. Try again."
+    }
   },
   "Publish": {
     "choose": "What do you want to publish?",
@@ -582,7 +597,8 @@
     "ahead": "In the Feed",
     "passed": "Passed",
     "comeBack": "They are no longer in the Feed. Correct the date of one and it comes back.",
-    "edit": "Edit"
+    "edit": "Edit",
+    "upvotes": "{upvotes, plural, one {# Upvote} other {# Upvotes}}"
   },
   "DeleteQuestion": {
     "deleteThis": "Delete “{title}”?",

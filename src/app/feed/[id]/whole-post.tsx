@@ -9,6 +9,7 @@ import { Icon } from '../../ui/icons';
 import { TimeLeft } from '../../ui/time-left';
 import { domainOf, writtenByPeople } from '../../ui/web-link';
 import { Byline, PostShape } from '../post-words';
+import { UpvoteButton, UpvoteProblem, useUpvote } from '../upvote';
 import { standingFor, useViewer } from '../viewer';
 import { OwnPost } from './own-post';
 import styles from './whole-post.module.css';
@@ -19,6 +20,8 @@ export function WholePost({ post, now, timeZone }: { post: Post; now: Date; time
   const words = useTranslations('Opportunity');
   const viewer = useViewer(now, timeZone);
   const stands = viewer && standingFor(post, viewer);
+  const upvote = useUpvote(post);
+  const button = { post, upvote, hasAccount: !!timeZone, passed: stands?.is === 'passed' };
   const { title, category, mode, place, description, link } = post;
 
   return (
@@ -38,10 +41,16 @@ export function WholePost({ post, now, timeZone }: { post: Post; now: Date; time
           </span>
         </p>
       )}
-      <header>
-        <h1>{title}</h1>
-        <Byline post={post} viewer={viewer} />
-      </header>
+      <div className={styles.top}>
+        <div className={post.mine ? undefined : styles.beside}>
+          <UpvoteButton {...button} />
+        </div>
+        <header>
+          <h1>{title}</h1>
+          <Byline post={post} viewer={viewer} />
+        </header>
+      </div>
+      <UpvoteProblem upvote={upvote} />
       {viewer && stands ? (
         <>
           <div>
@@ -79,7 +88,13 @@ export function WholePost({ post, now, timeZone }: { post: Post; now: Date; time
           {t('noLink')}
         </p>
       )}
-      {post.mine && <OwnPost post={post} />}
+      {post.mine ? (
+        <OwnPost post={post} />
+      ) : (
+        <div className={styles.foot}>
+          <UpvoteButton {...button} flat />
+        </div>
+      )}
     </main>
   );
 }
