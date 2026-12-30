@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 import tokens from '../../brand/tokens.json' with { type: 'json' };
 import { signUp } from './account';
+import { setAdministrator } from './administrator';
 import { rgb } from './colour';
 import { visitorAt } from './known-proxy';
 
@@ -864,5 +865,140 @@ test('a visitor signs in to upvote a Post, the number changes at once and the li
     await page.goto('/feed/mine');
     await expect(main(page).getByRole('listitem').filter({ hasText: 'Star party' })).toContainText('1 Upvote');
     for (const secret of ['noether', 'Noether']) expect(all.includes(secret), `"${secret}" was sent to the author`).toBe(false);
+  });
+});
+
+test('a person reports a Post, and the Administrator deletes it or leaves it, without anyone saying who it was', async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  await page.goto('/feed/publish/new');
+  await signUp(page, 'wanda@example.com', 'Wanda');
+  const publishing = page.getByRole('dialog', { name: 'Publish in the Feed' });
+  await expect(publishing).toBeVisible();
+  const addresses: string[] = [];
+  for (const title of ['Win money from home', 'Honest course']) {
+    await page.goto('/feed/publish/new');
+    await publishing.getByLabel('Title').fill(title);
+    await publishing.getByLabel('Closes').fill('2027-05-10');
+    await publishing.getByRole('button', { name: 'Publish', exact: true }).click();
+    await main(page).getByRole('link', { name: title }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    addresses.push(page.url());
+    // One's own is not reported.
+    await expect(main(page).getByRole('button', { name: 'More' })).toHaveCount(0);
+  }
+  const [money, course] = addresses as [string, string];
+  const already = 'You already reported it';
+
+  await test.step('without an account it goes on to the reason after signing up, and then says that it is reported', async () => {
+    await asVisitor(browser, async (visitor) => {
+      const form = visitor.getByRole('dialog', { name: 'Report this Post' });
+      await visitor.goto(money);
+      await main(visitor).getByRole('button', { name: 'More' }).click();
+      await visitor.getByRole('link', { name: 'Report' }).click();
+      await signUp(visitor, 'ursula@example.com', 'Ursula');
+      await expect(visitor).toHaveURL(`${money}/report`);
+      await expect(form.getByText('Its author will not know who reported it')).toBeVisible();
+      await form.getByLabel('Anything else?').fill('It asks for a card');
+      await form.getByRole('button', { name: 'Report' }).click();
+      await expect(form.getByText('Choose a reason.')).toBeVisible();
+      await expect(form.getByLabel('Anything else?')).toHaveValue('It asks for a card');
+      await form.getByText('Misleading or fraudulent').click();
+      await form.getByRole('button', { name: 'Report' }).click();
+      await expect(form).toHaveCount(0);
+      await expect(main(visitor).getByRole('status')).toHaveText('Reported. The Administrator will look at it.');
+      await expect(main(visitor).getByText(already)).toBeVisible();
+      await expect(main(visitor).getByRole('button', { name: 'More' })).toHaveCount(0);
+      await visitor.goto(`${money}/report`);
+      await expect(visitor).toHaveURL(money);
+
+      // From what a search found, and back to it.
+      await visitor.goto('/feed?text=honest');
+      const item = main(visitor).getByRole('listitem');
+      await item.getByRole('button', { name: 'More' }).filter({ visible: true }).click();
+      await visitor.getByRole('link', { name: 'Report' }).click();
+      await form.getByText('Spam').click();
+      await form.getByRole('button', { name: 'Report' }).click();
+      await expect(form).toHaveCount(0);
+      expect(new URL(visitor.url()).searchParams.get('text')).toBe('honest');
+      await expect(seen(item, already)).toBeVisible();
+
+      // The page of the Administrator is like any address that does not exist.
+      const answers = ['reports', 'nothing'].map(async (page) => {
+        const answer = await visitor.request.get(`/settings/${page}`, { headers: { rsc: '1' } });
+        // Without the address that was asked for, nor what is different in each answer.
+        const same = (await answer.text()).replace(/"(reports|nothing)"/g, '').replace(/"[\w-]{21}[vm]"/g, '');
+        return [answer.status(), same.split('\n').toSorted()];
+      });
+      const [reports, nothing] = await Promise.all(answers);
+      expect(reports).toEqual(nothing);
+      expect(JSON.stringify(reports)).not.toMatch(/administrator\/|to review/);
+      expect((await visitor.goto('/settings/reports'))?.status()).toBe(404);
+      await visitor.goto('/settings');
+      await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('Settings');
+      await expect(visitor.getByRole('link', { name: 'See the Reports' })).toHaveCount(0);
+    }, visitorAt('198.51.100.63'));
+  });
+
+  await test.step('both stay in the Feed, and their author is told nothing', async () => {
+    await page.goto('/feed');
+    for (const title of ['Win money from home', 'Honest course']) await expect(seen(main(page), title)).toBeVisible();
+    await page.goto('/feed/mine');
+    await expect(main(page)).not.toContainText(/report/i);
+    expect(await (await page.request.get('/settings/download')).text()).not.toContain('It asks for a card');
+  });
+
+  await asVisitor(browser, async (administrator) => {
+    await administrator.goto('/settings');
+    await signUp(administrator, 'nora@example.com', 'Nora');
+    await expect(administrator.getByRole('heading', { level: 1 })).toHaveText('Settings');
+    await setAdministrator('nora@example.com');
+    await administrator.reload();
+    await expect(administrator.getByText('2 to review')).toBeVisible();
+    await administrator.getByRole('link', { name: 'See the Reports' }).click();
+    const reported = (title: string) => administrator.getByRole('article', { name: title });
+    await expect(reported('Win money from home')).toContainText('Misleading or fraudulent · 1 report');
+    await expect(reported('Win money from home')).toContainText('It asks for a card');
+    await expect(main(administrator)).not.toContainText('Ursula');
+
+    await test.step('one that was edited meanwhile is looked at again before deciding', async () => {
+      await page.goto(`${course}/edit`);
+      const form = page.getByRole('dialog', { name: 'Edit your Post' });
+      await form.getByLabel('Title').fill('Honest evening course');
+      await form.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Honest evening course');
+      await reported('Honest course').getByRole('button', { name: 'Dismiss report' }).click();
+      await expect(main(administrator).getByRole('status')).toContainText('nothing has been done');
+      await expect(reported('Honest evening course')).toContainText('Before its last edit');
+      await reported('Honest evening course').getByRole('button', { name: 'Dismiss report' }).click();
+      await expect(main(administrator).getByRole('status')).toHaveText('Dismissed. The Post stays as it is.');
+      await expect(reported('Honest evening course')).toHaveCount(0);
+    });
+
+    await reported('Win money from home').getByRole('button', { name: 'Delete Post' }).click();
+    const question = administrator.getByRole('alertdialog', { name: 'Delete “Win money from home”?' });
+    await expect(question.getByLabel('Misleading or fraudulent')).toBeChecked();
+    await question.getByText('Other', { exact: true }).click();
+    await question.getByRole('button', { name: 'Delete' }).click();
+    await expect(question).toBeVisible();
+    await question.getByLabel('What you want to tell its author').fill('It is not an Opportunity.');
+    await question.getByRole('button', { name: 'Delete' }).click();
+    await expect(main(administrator).getByRole('status')).toContainText('Deleted.');
+    await expect(main(administrator).getByText('There is nothing to review.')).toBeVisible();
+    expect((await administrator.goto(money))?.status()).toBe(404);
+    await administrator.goto(course);
+    await expect(administrator.getByRole('heading', { level: 1 })).toHaveText('Honest evening course');
+  }, visitorAt('198.51.100.64'));
+
+  await test.step('its author reads why at the top of "My Posts" until they close it', async () => {
+    await page.goto('/feed/mine');
+    const notice = main(page).getByRole('region', { name: 'We deleted your Post “Win money from home”.' });
+    await expect(notice).toContainText('It is not an Opportunity.');
+    await expect(notice).not.toContainText('Ursula');
+    await page.reload();
+    await notice.getByRole('button', { name: 'Understood' }).click();
+    await expect(notice).toHaveCount(0);
+    await page.reload();
+    await expect(main(page).getByRole('link', { name: 'Honest evening course' })).toBeVisible();
+    await expect(notice).toHaveCount(0);
   });
 });

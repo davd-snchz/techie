@@ -11,6 +11,8 @@ import { domainOf, writtenByPeople } from '../../ui/web-link';
 import { AddButton } from '../add/button';
 import { AddedNotice } from '../add/notice';
 import { Byline, PostShape } from '../post-words';
+import { PostMore } from '../report/more';
+import { ReportedNotice } from '../report/notice';
 import { UpvoteButton, UpvoteProblem, useUpvote } from '../upvote';
 import { datesFor, standingFor, useViewer } from '../viewer';
 import { OwnPost } from './own-post';
@@ -23,16 +25,20 @@ type Props = {
   /** What whoever looks has of it in their Timeline, and whether they have just added it. */
   copy: Copy | undefined;
   added: boolean;
+  /** Whether they have reported it, and whether they have just done so. */
+  reported: boolean;
+  justReported: boolean;
 };
 
 /** All that a Post says. What depends on the zone of a visitor is written by their browser. */
-export function WholePost({ post, now, timeZone, copy, added }: Props) {
+export function WholePost({ post, now, timeZone, copy, added, reported, justReported }: Props) {
   const t = useTranslations('Post');
   const words = useTranslations('Opportunity');
   const viewer = useViewer(now, timeZone);
   const stands = viewer && standingFor(post, viewer, copy);
   const upvote = useUpvote(post);
   const button = { post, upvote, hasAccount: !!timeZone, passed: stands?.is === 'passed' };
+  const canAdd = !!copy || stands?.is === 'ahead';
   const { title, category, mode, place, description, link } = post;
 
   return (
@@ -43,6 +49,7 @@ export function WholePost({ post, now, timeZone, copy, added }: Props) {
       ) : (
         <BackLink href="/feed">{t('back')}</BackLink>
       )}
+      {reported && justReported && <ReportedNotice />}
       {added && copy && <AddedNotice />}
       {stands?.is === 'passed' && (
         <p className={styles.passed}>
@@ -103,11 +110,12 @@ export function WholePost({ post, now, timeZone, copy, added }: Props) {
       {post.mine ? (
         <OwnPost post={post} />
       ) : (
-        <div className={styles.foot}>
-          {(copy || stands?.is === 'ahead') && <AddButton main copy={copy} preview={`/feed/${post.id}/add`} />}
+        <div className={`${styles.ways} ${canAdd ? styles.add : ''}`}>
+          {canAdd && <AddButton main copy={copy} preview={`/feed/${post.id}/add`} />}
           <div className={styles.upvote}>
             <UpvoteButton {...button} flat />
           </div>
+          <PostMore reported={reported} report={`/feed/${post.id}/report`} atStart />
         </div>
       )}
     </main>

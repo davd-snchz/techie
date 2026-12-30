@@ -69,6 +69,11 @@ async function everythingOf(auth: Auth, name: string): Promise<Visitor> {
   const deleted = await publishNew(auth.database, person, { ...own, title: `Deleted by ${name}` }, now, { postsPerDay: 10 });
   if (deleted.is === 'published') await deletePost(auth.database, person, deleted.id, now);
   expect(await setUpvote(auth.database, person, await postOfZoe(auth), true, now)).toMatchObject({ is: 'saved' });
+  const notice = { userId: person.id, postTitle: `Deleted from ${name}`, reason: 'spam', createdAt: now } as const;
+  await auth.database.insert(schema.notice).values(notice);
+  // One of a Post that no longer exists, for the rows of Eve to stay as they are when Ada leaves.
+  const report = { userId: person.id, seenEdits: 0, reason: 'other', words: `Written by ${name}`, reportedAt: now } as const;
+  await auth.database.insert(schema.report).values(report);
   return visitor;
 }
 
@@ -159,6 +164,8 @@ test('the download says when it was made, and has a name for each thing', async 
     posts: [{ title: 'Published by Ada', publishedAt: now }],
     upvotes: [{ postId: 'post-of-zoe' }],
     deletedPosts: [{ publishedAt: now }],
+    reports: [{ reason: 'other', words: 'Written by Ada', reportedAt: now }],
+    notices: [{ postTitle: 'Deleted from Ada', reason: 'spam' }],
   });
 });
 

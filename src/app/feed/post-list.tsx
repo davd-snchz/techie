@@ -20,6 +20,7 @@ import { moreOfTheFeed } from './actions';
 import { AddButton } from './add/button';
 import styles from './post-list.module.css';
 import { Byline, PostFacts, PostShape } from './post-words';
+import { PostMore } from './report/more';
 import { UpvoteButton, UpvoteCount, UpvoteProblem, useUpvote } from './upvote';
 import { datesFor, standingFor, useViewer, type Viewer } from './viewer';
 
@@ -34,26 +35,26 @@ type Left = Loaded & {
   /** Of which search, and whose. */
   address: string;
   reader: string | null;
-  /** Whether it was under the preview of a Post. */
-  adding: boolean;
+  /** Whether it was under a layer about a Post. */
+  covered: boolean;
   /** How far down they were. */
   height: number;
 };
 
 /**
  * How someone left the list, only in their browser and until they load the page again. So it is as long as it was
- * on coming back from a Post, or from adding one, wherever they were in it.
+ * on coming back from a Post, or from adding or reporting one, wherever they were in it.
  */
 let left: Left | undefined;
 const remember = (list: Left) => void (left = list);
 
 /**
  * The list from its first page, and what had been asked for after it if they come back. Then Next.js draws the same
- * first page, except around adding a Post. On going to the Feed again it starts afresh, without what is no longer there.
+ * first page, except around adding or reporting a Post. On going to the Feed again it starts afresh, without what is no longer there.
  */
 function goOn(first: FeedPage, order: Order, address: string, reader: string | null, isBack: boolean): Loaded {
   const start = { ...first, first, shown: pageSize, open: null };
-  if (left?.address !== address || left.reader !== reader || !(isBack || left.adding || left.first === first)) return start;
+  if (left?.address !== address || left.reader !== reader || !(isBack || left.covered || left.first === first)) return start;
   const { posts, more, shown, open } = left;
   if (order === 'most-voted') {
     // Someone may have upvoted meanwhile, and the list does not move because of it.
@@ -78,18 +79,21 @@ type Props = {
   /** What they have in their Timeline of each Post, and the one that they have just added. */
   copies: Copies;
   added: string | null;
-  /** Whether it is under the preview of a Post. */
-  adding: boolean;
+  /** The Posts that they have reported. */
+  reports: string[];
+  /** Whether they come back from a layer about a Post, or are still in it. */
+  isBack: boolean;
+  /** Whether it is under one. */
+  covered: boolean;
   /** What to say if all of them turn out to have passed for whoever looks. */
   nothing: React.ReactNode;
 };
 
 /** The Posts, as a list on a wide screen and as thin rows on a phone: the styles leave the one that fits. */
-export function PostList({ first, search, now, reader, timeZone, copies, added, adding, nothing }: Props) {
+export function PostList({ first, search, now, reader, timeZone, copies, added, reports, isBack, covered, nothing }: Props) {
   const t = useTranslations('Feed');
   const viewer = useViewer(now, timeZone);
   const address = addressOfFeed(search);
-  const isBack = adding || !!added;
   const [last, setLast] = useState(() => goOn(first, search.order, address, reader, isBack));
   const [failed, setFailed] = useState(false);
   const list = useRef<HTMLUListElement>(null);
@@ -108,15 +112,15 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
     goTo.current = null;
   }, [last]);
 
-  // Opening a preview and closing it draw the page again. In between it can be too short to stay where they were.
+  // Opening a layer and closing it draw the page again. In between it can be too short to stay where they were.
   useLayoutEffect(() => {
-    if (left?.address === address && (adding || left.adding)) scrollTo({ top: left.height, behavior: 'instant' });
+    if (left?.address === address && (covered || left.covered)) scrollTo({ top: left.height, behavior: 'instant' });
     return () => {
       if (left) remember({ ...left, height: scrollY });
     };
-  }, [address, adding]);
+  }, [address, covered]);
 
-  useEffect(() => remember({ ...loaded, address, reader, adding, height: scrollY }));
+  useEffect(() => remember({ ...loaded, address, reader, covered, height: scrollY }));
 
   // The button that was pressed is no longer there, and what replaces it says that it was added.
   useEffect(() => {
@@ -144,28 +148,24 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
     }
   }
 
+  const about = (post: Post): ItemProps => ({
+    post,
+    viewer,
+    hasAccount: !!timeZone,
+    copy: copies[post.id],
+    preview: addressOfFeed(search, `/feed/add/${post.id}`),
+    report: addressOfFeed(search, `/feed/report/${post.id}`),
+    reported: reports.includes(post.id),
+  });
+
   if (viewer && ahead.length === 0 && !more) return nothing;
   return (
     <>
       <ul ref={list} className={styles.list}>
         {inSight.map((post) => (
           <li key={post.id} tabIndex={-1} data-post={post.id}>
-            <WidePost
-              post={post}
-              viewer={viewer}
-              hasAccount={!!timeZone}
-              copy={copies[post.id]}
-              preview={addressOfFeed(search, `/feed/add/${post.id}`)}
-            />
-            <Row
-              post={post}
-              viewer={viewer}
-              hasAccount={!!timeZone}
-              copy={copies[post.id]}
-              preview={addressOfFeed(search, `/feed/add/${post.id}`)}
-              isOpen={post.id === open}
-              toggle={() => setLast({ ...loaded, open: post.id === open ? null : post.id })}
-            />
+            <WidePost {...about(post)} />
+            <Row {...about(post)} isOpen={post.id === open} toggle={() => setLast({ ...loaded, open: post.id === open ? null : post.id })} />
           </li>
         ))}
       </ul>
@@ -180,8 +180,8 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
 }
 
 type PostProps = { post: Post; viewer: Viewer | null; copy: Copy | undefined };
-/** `preview` is where it is added. */
-type ItemProps = PostProps & { preview: string; hasAccount: boolean };
+/** `preview` is where it is added, and `report` where it is reported. */
+type ItemProps = PostProps & { hasAccount: boolean; preview: string; report: string; reported: boolean };
 
 /** The Next Date of a Post of the list. None of them has passed. */
 function nextOf({ post, viewer, copy }: PostProps) {
@@ -189,7 +189,7 @@ function nextOf({ post, viewer, copy }: PostProps) {
   return stands?.is === 'ahead' ? stands.next : null;
 }
 
-function WidePost({ post, viewer, hasAccount, copy, preview }: ItemProps) {
+function WidePost({ post, viewer, hasAccount, copy, preview, report, reported }: ItemProps) {
   const t = useTranslations('Feed');
   const language = useLocale();
   const id = useId();
@@ -224,14 +224,17 @@ function WidePost({ post, viewer, hasAccount, copy, preview }: ItemProps) {
       ) : (
         <div className={styles.add}>
           <AddButton copy={copy} preview={preview} describedBy={id} />
+          <PostMore reported={reported} report={report} describedBy={id} />
         </div>
       )}
     </article>
   );
 }
 
+type RowProps = ItemProps & { isOpen: boolean; toggle: () => void };
+
 /** A thin row that opens in place. Only then it has the very large count. */
-function Row({ post, viewer, hasAccount, copy, preview, isOpen, toggle }: ItemProps & { isOpen: boolean; toggle: () => void }) {
+function Row({ post, viewer, hasAccount, copy, preview, report, reported, isOpen, toggle }: RowProps) {
   const t = useTranslations('Feed');
   const add = useTranslations('AddPost');
   const id = useId();
@@ -272,6 +275,7 @@ function Row({ post, viewer, hasAccount, copy, preview, isOpen, toggle }: ItemPr
             <ButtonLink href={`/feed/${post.id}`} prefetch={false}>
               {t('readAll')}
             </ButtonLink>
+            {!post.mine && <PostMore reported={reported} report={report} />}
           </div>
         </div>
       )}

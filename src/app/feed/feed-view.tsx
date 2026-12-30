@@ -16,19 +16,22 @@ import styles from './feed-view.module.css';
 import { inTheList } from './in-the-list';
 import { ownCopies } from './own-copies';
 import { PostList } from './post-list';
+import { ReportedNotice } from './report/notice';
+import { ownReports } from './report/own-reports';
 import { ClearSearch, SearchForm } from './search-form';
 
 type Given = {
   search?: FeedSearch;
-  /** The Post that the person has just published, and the one that they have just added, as the address says. */
+  /** The Post that the person has just published, added or reported, as the address says. */
   published?: string | string[] | undefined;
   added?: string | string[] | undefined;
-  /** Whether it is under the preview of a Post. */
-  adding?: boolean;
+  reported?: string | string[] | undefined;
+  /** Whether it is under a layer about one of its Posts. */
+  covered?: boolean;
 };
 
 /** The Feed, or what a search finds in it, for anyone. */
-export async function FeedView({ search = wholeFeed, published, added, adding = false }: Given) {
+export async function FeedView({ search = wholeFeed, published, added, reported, covered = false }: Given) {
   const person = await currentPerson();
   const timeZone = person?.timeZone ?? null;
   const moment = now();
@@ -36,7 +39,21 @@ export async function FeedView({ search = wholeFeed, published, added, adding = 
   const isNew = page.posts.some(({ id, mine }) => mine && id === published);
   const copies = await ownCopies();
   const justAdded = typeof added === 'string' && added in copies ? added : null;
-  return <Feed person={person} search={search} page={page} now={moment} isNew={isNew} copies={copies} added={justAdded} adding={adding} />;
+  const reports = await ownReports();
+  return (
+    <Feed
+      person={person}
+      search={search}
+      page={page}
+      now={moment}
+      isNew={isNew}
+      copies={copies}
+      added={justAdded}
+      reports={reports}
+      isReported={reports.some((id) => id === reported)}
+      covered={covered}
+    />
+  );
 }
 
 type Props = {
@@ -47,10 +64,12 @@ type Props = {
   isNew: boolean;
   copies: Copies;
   added: string | null;
-  adding: boolean;
+  reports: string[];
+  isReported: boolean;
+  covered: boolean;
 };
 
-function Feed({ person, search, page, now, isNew, copies, added, adding }: Props) {
+function Feed({ person, search, page, now, isNew, copies, added, reports, isReported, covered }: Props) {
   const t = useTranslations('Feed');
   const address = addressOfFeed(search);
   const isSearch = looksForSomething(search);
@@ -69,6 +88,7 @@ function Feed({ person, search, page, now, isNew, copies, added, adding }: Props
             {t('published')}
           </p>
         )}
+        {isReported && <ReportedNotice />}
         {added && <AddedNotice />}
         {(isSearch || !isEmpty) && <Order search={search} />}
         {(isSearch || !isEmpty) && <SearchForm search={search} nothingMatches={isEmpty} />}
@@ -84,7 +104,9 @@ function Feed({ person, search, page, now, isNew, copies, added, adding }: Props
             timeZone={person?.timeZone ?? null}
             copies={copies}
             added={added}
-            adding={adding}
+            reports={reports}
+            isBack={covered || !!added || isReported}
+            covered={covered}
             nothing={nothing}
           />
         )}

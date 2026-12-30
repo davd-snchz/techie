@@ -31,6 +31,11 @@
   overflow-wrap: anywhere;
 }
 
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
 .answers {
   display: flex;
   flex-wrap: wrap;

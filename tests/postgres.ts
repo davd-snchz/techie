@@ -9,3 +9,6 @@ export async function startPostgres(port?: number) {
   await migrateDatabase(url);
   return { url, stop: () => container.stop() };
 }
+
+/** Where the one that was given a port answers, for another process that knows the port. */
+export const postgresUrlAt = (port: number) => `postgres://test:test@localhost:${port}/test`;

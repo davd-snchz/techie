@@ -10,7 +10,7 @@ export default async function AddFromFeedPage({ params, searchParams }: PageProp
   const under = addressOfFeed(search);
   return (
     <>
-      <FeedView search={search} adding />
+      <FeedView search={search} covered />
       <AddPreview person={person} post={post} under={under} doneAt={`${under}${under.includes('?') ? '&' : '?'}added=${post.id}`} />
     </>
   );

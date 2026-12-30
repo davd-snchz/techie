@@ -1,6 +1,6 @@
 import { randomUUIDv7 } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { and, desc, eq, getTableColumns, gt, lte, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, gt, inArray, lte, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from '@/database/client';
 import { deletedPost, lastDayOf, opportunity, post, upvote, user } from '@/database/schema';
@@ -98,7 +98,7 @@ export async function publishNew(
 
 /** Until the transaction ends nothing else of the person is published, so that several at once do not all see room for one more. */
 async function reasonNotToPublish(transaction: Transaction, person: Person, now: Date, { postsPerDay }: FeedLimits): Promise<Published | null> {
-  if (!(await onePostAtATime(transaction, person))) return { is: 'not-found' };
+  if (!(await lockAccount(transaction, person.id))) return { is: 'not-found' };
   let today = 0;
   // Those that were deleted count too: otherwise, deleting would leave room to publish without end.
   for (const one of [post, deletedPost]) {
@@ -107,13 +107,14 @@ async function reasonNotToPublish(transaction: Transaction, person: Person, now:
   return today >= postsPerDay ? { is: 'too-many' } : null;
 }
 
-/** Locks the account until the transaction ends. Says whether it still exists. */
-async function onePostAtATime(transaction: Transaction, person: Person): Promise<boolean> {
-  const locked = await transaction.select({ id: user.id }).from(user).where(eq(user.id, person.id)).for('no key update');
+/** Locks an account until the transaction ends. Says whether it still exists. */
+export async function lockAccount(transaction: Transaction, userId: string): Promise<boolean> {
+  const locked = await transaction.select({ id: user.id }).from(user).where(eq(user.id, userId)).for('no key update');
   return locked.length > 0;
 }
 
-const aDayBefore = (now: Date) => new Date(now.getTime() - 24 * 60 * 60 * 1000);
+/** When something stops counting for a limit of a day. */
+export const aDayBefore = (now: Date) => new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
 async function insertPost(transaction: Transaction, person: Person, opportunityId: string, content: OpportunityContent, now: Date): Promise<Published> {
   // Of two Posts of the same moment, the one that was written later is the newest.
@@ -141,7 +142,7 @@ export async function updatePost(database: Database, person: Person, id: string,
     if (!isDeepStrictEqual(read.opportunity, before)) {
       await transaction
         .update(post)
-        .set({ ...postColumns(read.opportunity), editedAt: now })
+        .set({ ...postColumns(read.opportunity), editedAt: now, edits: row.edits + 1 })
         .where(ownedBy(person, id));
     }
     return { is: 'updated' };
@@ -153,14 +154,20 @@ export async function updatePost(database: Database, person: Person, id: string,
  * is for whoever calls it.
  */
 export async function deletePost(database: Database, person: Person, id: string, now: Date): Promise<'deleted' | 'not-found'> {
-  return database.transaction(async (transaction) => {
-    // So that nothing is published between the Post going away and being counted as deleted.
-    await onePostAtATime(transaction, person);
-    const [deleted] = await transaction.delete(post).where(ownedBy(person, id)).returning({ publishedAt: post.publishedAt });
-    if (!deleted) return 'not-found';
-    if (deleted.publishedAt > aDayBefore(now)) await transaction.insert(deletedPost).values({ ...deleted, userId: person.id });
-    return 'deleted';
-  });
+  return database.transaction(async (transaction) => ((await deleteForGood(transaction, person.id, id, now)) ? 'deleted' : 'not-found'));
+}
+
+/** Whoever deletes a Post does it here, so that it still counts for the limit of a day. Says whether it existed. */
+export async function deleteForGood(transaction: Transaction, authorId: string, id: string, now: Date): Promise<boolean> {
+  // So that nothing is published between the Post going away and being counted as deleted.
+  await lockAccount(transaction, authorId);
+  const [deleted] = await transaction
+    .delete(post)
+    .where(and(eq(post.id, id), eq(post.userId, authorId)))
+    .returning({ publishedAt: post.publishedAt });
+  if (!deleted) return false;
+  if (deleted.publishedAt > aDayBefore(now)) await transaction.insert(deletedPost).values({ ...deleted, userId: authorId });
+  return true;
 }
 
 /** Forgets the deleted Posts that no longer count for the limit of a day, and says how many. */
@@ -196,6 +203,12 @@ export async function originalOf(
 export async function openPost(database: Database, person: Person | null, id: string): Promise<Post | null> {
   const [row] = await postsFor(database, person).where(eq(post.id, id));
   return row ? fromRow(row, person) : null;
+}
+
+/** Some Posts by their ids, for the Administrator, with how many times each one was edited. */
+export async function postsById(database: Database, person: Person, ids: string[]): Promise<Map<string, { post: Post; edits: number }>> {
+  const rows = await postsFor(database, person).where(inArray(post.id, ids));
+  return new Map(rows.map((row) => [row.post.id, { post: fromRow(row, person), edits: row.post.edits }]));
 }
 
 /** All the Posts of a person, also those that have passed, the newest first. */

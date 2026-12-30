@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { useLocale, useTranslations } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
+import { cookies } from 'next/headers';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { timelineOpportunities, type Opportunity } from '@/operations/opportunities';
@@ -16,6 +17,7 @@ import { exactDate, timeLeftInText } from '../ui/time-left';
 import unseen from '../ui/unseen.module.css';
 import { Galaxy } from './galaxy';
 import styles from './galaxy.module.css';
+import { optionsCookie } from './options-cookie';
 import type { Star, StarDate } from './star';
 
 /** How the view is, unless the person has chosen one for all. */
@@ -33,16 +35,19 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function GalaxyLayout({ children }: { children: React.ReactNode }) {
   const person = await personOrSignIn();
   const opportunities = await timelineOpportunities(appDatabase(), person);
+  const kept = (await cookies()).get(optionsCookie)?.value;
   return (
     <>
-      <OwnGalaxy opportunities={opportunities} now={now()} timeZone={person.timeZone} />
+      <OwnGalaxy opportunities={opportunities} now={now()} timeZone={person.timeZone} kept={kept} />
       {/* A layer is day or night like the view under it. */}
       <div data-surface={surfaceOf(person.dayOrNight, ofTheGalaxy)}>{children}</div>
     </>
   );
 }
 
-function OwnGalaxy({ opportunities, now, timeZone }: { opportunities: Opportunity[]; now: Date; timeZone: string }) {
+type OwnProps = { opportunities: Opportunity[]; now: Date; timeZone: string; kept: string | undefined };
+
+function OwnGalaxy({ opportunities, now, timeZone, kept }: OwnProps) {
   const navigation = useTranslations('Navigation');
   const words = useTranslations('Opportunity');
   const status = useTranslations('Status');
@@ -67,7 +72,7 @@ function OwnGalaxy({ opportunities, now, timeZone }: { opportunities: Opportunit
     <Shell at="galaxy" ofTheView={ofTheGalaxy} full foot={false}>
       <main className={styles.stage}>
         <h1 className={unseen.unseen}>{navigation('galaxy')}</h1>
-        <Galaxy stars={stars} total={ahead.length} />
+        <Galaxy stars={stars} total={ahead.length} kept={kept} />
         {ahead.length === 0 && <Empty hasPassed={opportunities.length > 0} />}
         {/* The drawing says nothing to a screen reader. */}
         <ol className={unseen.unseen}>
