@@ -307,6 +307,7 @@
     "connectedAis": "Cada IA que conectas: su nombre, cuándo la conectaste y cuándo usó Techie por última vez. Si pasa 90 días sin usarlo, eliminamos la conexión. Durante una hora, la dirección IP desde la que un programa pide conectarse, para limitar cuántos lo hacen.",
     "codes": "Durante uno o dos días, cada código que pides, con tu correo y tu dirección IP. Van cifrados de forma que nadie puede leerlos, y solo sirven para comprobar el código y limitar cuántos se envían.",
     "needed": "Para tener cuenta hay que dar un correo y un nombre público, y decir que tienes 14 años o más. Lo demás que escribas es cosa tuya.",
+    "basis": "Usamos tus datos para darte el servicio que pides al crear la cuenta. Las direcciones IP, los límites y las denuncias, porque tenemos un interés legítimo en que Techie sea seguro y el Feed esté limpio.",
     "seen": "Quién puede verlo",
     "whoSees": "Tus publicaciones puede verlas cualquiera, con cuenta o sin ella: lo que dicen, tu nombre público y cuándo las publicaste y las editaste por última vez. Nunca tu correo, ni qué más hay en tu Timeline o qué hiciste con ello. De tus votos solo se ve cuántos tiene cada publicación, nunca que uno es tuyo, ni siquiera quien la publicó. Nadie más que use Techie puede ver el resto, salvo lo que escribes en una denuncia, que la Administración lee sin tu nombre. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas empresas hacen que Techie funcione:",
     "cloudflare": "Lleva lo que viaja entre tu navegador y Techie.",

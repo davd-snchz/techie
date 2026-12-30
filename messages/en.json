@@ -307,6 +307,7 @@
     "connectedAis": "Each AI you connect: its name, when you connected it and when it last used Techie. If it goes 90 days without using it, we delete the connection. For an hour, the IP address from which a program asks to be connected, to limit how many do.",
     "codes": "For a day or two, each code you ask for, with your email and IP address. They are scrambled so that nobody can read them, and only serve to check the code and limit how many are sent.",
     "needed": "To have an account you have to give an email and a Public Name, and say that you are 14 or older. What else you write is up to you.",
+    "basis": "We use your data to give you the service that you ask for when you create the account. The IP addresses, the limits and the Reports, because we have a legitimate interest in keeping Techie safe and the Feed clean.",
     "seen": "Who can see it",
     "whoSees": "Anyone can see your Posts, with or without an account: what they say, your Public Name and when you published and last edited them. Never your email, nor what else is in your Timeline or what you did with it. Of your Upvotes they only see how many each Post has, never that one is yours, not even its author. Nobody else who uses Techie can see the rest, except what you write in a Report, which the Administrator reads without your name. There are no ads, and no other company measures what you do. These companies make Techie work:",
     "cloudflare": "Carries what travels between your browser and Techie.",

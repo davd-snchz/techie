@@ -36,6 +36,7 @@ function Privacy({ name, email, google, backups }: { name: string; email: string
           <li>{t('codes')}</li>
         </ul>
         <p>{t('needed')}</p>
+        <p>{t('basis')}</p>
       </section>
       <section className={styles.part}>
         <h2>{t('seen')}</h2>
