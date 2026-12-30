@@ -1,5 +1,5 @@
 {
-  "id": "e3a9b5f4-4394-425e-a4ab-ca6ea94556ec",
+  "id": "30856e78-6e28-412c-adf2-a2b36af244d3",
   "prevId": "e0ff51bd-a9e9-4629-bd27-15fec7bda55a",
   "version": "7",
   "dialect": "postgresql",
@@ -2591,6 +2591,12 @@
           "notNull": true,
           "default": "now()"
         },
+        "last_galaxy_visit_at": {
+          "name": "last_galaxy_visit_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "warned_at": {
           "name": "warned_at",
           "type": "timestamp with time zone",
@@ -2609,12 +2615,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "reports_summary_at": {
-          "name": "reports_summary_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",

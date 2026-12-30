@@ -8,14 +8,14 @@ test.describe('a browser that asks for Spanish', () => {
   test('reads Techie in Spanish until the visitor changes it', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio.',
+      'Lo que viene, y cuánto te queda.',
     );
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-    await expect(page.getByText('Hoy, sáb 6 mar 2027')).toBeVisible();
+    await expect(page.getByText('sáb 6 mar 2027')).toBeVisible();
 
     await page.getByRole('button', { name: 'English' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Scholarships, hackathons, internships, jobs: every date in one place.',
+      "What's next, and how long you have.",
     );
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -28,7 +28,7 @@ test.describe('a browser that asks for neither English nor Spanish', () => {
   test('reads Techie in English, with the day of its own time zone', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.getByText('Today, Sun 7 Mar 2027')).toBeVisible();
+    await expect(page.getByText('Sun 7 Mar 2027')).toBeVisible();
   });
 });
 

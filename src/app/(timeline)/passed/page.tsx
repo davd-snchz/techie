@@ -1,5 +1,6 @@
+import { viewAsked } from '../../view-asked';
 import { WhatHasPassed } from './what-has-passed';
 
-export default function PassedPage() {
-  return <WhatHasPassed under="/" />;
+export default async function PassedPage() {
+  return <WhatHasPassed under={await viewAsked()} />;
 }

@@ -40,7 +40,7 @@ function shapes(): Record<Shape, Path2D> {
   };
 }
 
-function shapeFor({ name, daysLeft }: StarDate, week: number): Shape {
+function shapeFor({ name, daysLeft }: Pick<StarDate, 'name' | 'daysLeft'>, week: number): Shape {
   if (name === 'opens') return 'opening';
   if (name === 'closes') return daysLeft <= week ? 'closing-soon' : 'closing';
   return 'event';
@@ -92,6 +92,7 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
       height: lineOfName + lineOfCount,
     }),
     sign: (words) => ({ width: Math.max(widthOf(words, fonts.arm), widthOf(words, fonts.distance)), height: lineOfCount }),
+    title: (words) => ({ width: widthOf(words, fonts.title) + 2 * snippet.padding, height: snippet.line + snippet.padding }),
     snippet: ({ title }, { count, exact }) => {
       const lines = linesOf(title);
       const widest = Math.max(...lines.map((words) => widthOf(words, fonts.title)), widthOf(count, fonts.count), widthOf(exact, fonts.count));
@@ -194,11 +195,28 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
   }
 
   function paintStar({ date, x, y, reach, quiet }: Scene['stars'][number]) {
-    const shape = shapeFor(date, look.week);
     const { text, urgent } = quiet ? look.quiet.shape : colours;
-    const scale = reach / drawnAt;
     pen.save();
     pen.translate(x, y);
+    paintShape(date, reach, text, urgent);
+    pen.restore();
+  }
+
+  /** It is stretched towards the centre, which is what pulls it. */
+  function paintFalling({ date, x, y, reach, long, wide }: Scene['falling'][number]) {
+    const towards = Math.atan2(-y, -x);
+    pen.save();
+    pen.translate(x, y);
+    pen.rotate(towards);
+    pen.scale(long, wide);
+    pen.rotate(-towards);
+    paintShape(date, reach, colours.text, colours.urgent);
+    pen.restore();
+  }
+
+  function paintShape(date: Pick<StarDate, 'name' | 'daysLeft' | 'urgent'>, reach: number, text: string, urgent: string) {
+    const shape = shapeFor(date, look.week);
+    const scale = reach / drawnAt;
     pen.scale(scale, scale);
     pen.fillStyle = shape === 'opening' ? colours.ground : date.urgent ? urgent : text;
     pen.fill(paths[shape]);
@@ -207,7 +225,6 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
       pen.strokeStyle = text;
       pen.stroke(paths[shape]);
     }
-    pen.restore();
   }
 
   function paintName({ star, box, clear, quiet }: Scene['names'][number]) {
@@ -232,6 +249,13 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
     for (const words of linesOf(star.title)) put(words, snippet.line, fonts.title, colours.text);
     put(date.count, lineOfCount, fonts.count, date.urgent ? colours.urgent : colours.text);
     put(date.exact, lineOfCount, fonts.count, colours.muted);
+  }
+
+  function paintPassed({ words, box }: NonNullable<Scene['passed']>) {
+    pen.fillStyle = colours.ground;
+    pen.fillRect(box.left, box.top, box.right - box.left, box.bottom - box.top);
+    pen.textAlign = 'left';
+    write(words, box.left + snippet.padding, (box.top + box.bottom) / 2, fonts.title, colours.text);
   }
 
   return {
@@ -274,7 +298,10 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
         // The curve goes around the words, not through them.
         writeClear(words, x, y, fonts[kind], colours.muted);
       }
+      // Only for a moment, so it is no trouble for the words.
+      for (const star of scene.falling) paintFalling(star);
       if (scene.snippet) paintSnippet(scene.snippet);
+      if (scene.passed) paintPassed(scene.passed);
     },
   };
 }

@@ -1,13 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Branch } from '@/rules/branches';
 import { plant, rulerOf, scales, type Scale } from '@/rules/spikes';
 import { Choice } from '../ui/choice';
 import { exactDate, TimeLeft } from '../ui/time-left';
-import { Applied, Facts, Ways, type Shown } from './opportunity-words';
+import { Applied, Facts, Title, Ways, type Shown } from './opportunity-words';
 import { PassedLink } from './passed/link';
 import { SpikeLine } from './spike-line';
 import type { ViewProps } from './timeline';
@@ -92,9 +91,7 @@ function Panel({ opportunity, branch: { date } }: { opportunity: Shown; branch: 
       <div className={styles.words}>
         <h2 id={id} className={opportunity.title.length > 60 ? styles.long : ''}>
           <Applied status={opportunity.status} />
-          <Link href={`/opportunities/${opportunity.id}`} scroll={false}>
-            {opportunity.title}
-          </Link>
+          <Title of={opportunity} />
         </h2>
         <p className={styles.date}>{exactDate(date, language)}</p>
         <Facts opportunity={opportunity} inOneLine />
