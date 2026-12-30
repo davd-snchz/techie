@@ -4,10 +4,11 @@ import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { feedPage, type FeedPage } from '@/operations/feed';
 import type { Person } from '@/operations/sign-in';
-import { addressOfFeed, wholeFeed, type FeedSearch } from '@/rules/feed-search';
+import { addressOfFeed, cleared, looksForSomething, orders, wholeFeed, type FeedSearch } from '@/rules/feed-search';
 import { currentPerson } from '../person';
 import { Shell } from '../shell';
 import { ButtonLink } from '../ui/button-link';
+import { ChoiceLinks } from '../ui/choice';
 import { Icon } from '../ui/icons';
 import styles from './feed-view.module.css';
 import { inTheList } from './in-the-list';
@@ -29,9 +30,9 @@ type Props = { person: Person | null; search: FeedSearch; page: FeedPage; now: D
 function Feed({ person, search, page, now, isNew }: Props) {
   const t = useTranslations('Feed');
   const address = addressOfFeed(search);
-  const isSearch = address !== '/feed';
+  const isSearch = looksForSomething(search);
   const isEmpty = page.posts.length === 0;
-  const nothing = isSearch ? <NothingMatches /> : <Nothing hasAccount={!!person} />;
+  const nothing = isSearch ? <NothingMatches search={search} /> : <Nothing hasAccount={!!person} />;
   return (
     <Shell at="feed">
       <main className={styles.feed}>
@@ -45,6 +46,7 @@ function Feed({ person, search, page, now, isNew }: Props) {
             {t('published')}
           </p>
         )}
+        {(isSearch || !isEmpty) && <Order search={search} />}
         {(isSearch || !isEmpty) && <SearchForm search={search} nothingMatches={isEmpty} />}
         {isEmpty ? nothing : <PostList key={address} first={page} search={search} now={now} timeZone={person?.timeZone ?? null} nothing={nothing} />}
       </main>
@@ -70,14 +72,21 @@ function Publish({ hasAccount }: { hasAccount: boolean }) {
   );
 }
 
+/** The two tabs, which keep what is looked for. */
+function Order({ search }: { search: FeedSearch }) {
+  const t = useTranslations('Feed');
+  const options = orders.map((order) => ({ href: addressOfFeed({ ...search, order }), words: t(`orders.${order}`), isCurrent: order === search.order }));
+  return <ChoiceLinks label={t('order')} options={options} />;
+}
+
 /** There are others, but none like the ones looked for. */
-function NothingMatches() {
+function NothingMatches({ search }: { search: FeedSearch }) {
   const t = useTranslations('Feed');
   return (
     <div className={styles.nothing}>
       <h2>{t('nothingMatches')}</h2>
       <p>{t('tryOthers')}</p>
-      <ClearSearch />
+      <ClearSearch to={addressOfFeed(cleared(search))} />
     </div>
   );
 }
