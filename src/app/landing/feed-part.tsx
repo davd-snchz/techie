@@ -32,12 +32,12 @@ export function FeedPart({ now }: { now: string }) {
         <ul>
           {posts.map(({ opportunity: { id, title }, next }) => (
             <li key={id}>
-              <h3>{title}</h3>
+              <h3 className={shared.lead}>{title}</h3>
               <p>
                 <strong>
                   <TimeLeftInWords date={next} />
                 </strong>{' '}
-                <span className={styles.date}>{exactDate(next, language)}</span>
+                <span className={shared.date}>{exactDate(next, language)}</span>
               </p>
               <BranchShape branch={{ date: next, isNext: true, begun: false, lasts: false }} applied={false} />
             </li>
