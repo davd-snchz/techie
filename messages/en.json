@@ -163,7 +163,7 @@
     "or": "or",
     "email": "Email",
     "example": "you@example.com",
-    "stays": "You stay signed in on this device for 30 days.",
+    "stays": "You stay signed in on this device until you go 30 days without using Techie.",
     "noPassword": "We send you a code. No password.",
     "send": "Send code",
     "not-an-email": "That is not an email address. It looks like you@example.com.",

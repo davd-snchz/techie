@@ -192,7 +192,7 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 
 | Moment | English | Spanish |
 |---|---|---|
-| Under "Continue with Google", and under the button of the code | You stay signed in on this device for 30 days. | Tu sesión seguirá abierta 30 días en este dispositivo. |
+| Under "Continue with Google", and under the button of the code | You stay signed in on this device until you go 30 days without using Techie. | Tu sesión seguirá abierta en este dispositivo hasta que pases 30 días sin usar Techie. |
 
 ## Connecting an AI
 

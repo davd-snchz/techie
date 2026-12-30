@@ -163,7 +163,7 @@
     "or": "o",
     "email": "Correo",
     "example": "tu@ejemplo.com",
-    "stays": "Tu sesión seguirá abierta 30 días en este dispositivo.",
+    "stays": "Tu sesión seguirá abierta en este dispositivo hasta que pases 30 días sin usar Techie.",
     "noPassword": "Te enviamos un código. Sin contraseña.",
     "send": "Enviar código",
     "not-an-email": "Eso no es un correo. Tiene que ser como tu@ejemplo.com.",
