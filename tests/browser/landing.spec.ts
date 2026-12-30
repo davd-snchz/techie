@@ -18,7 +18,7 @@ const title = (page: Page) => page.getByRole('heading', { level: 1 });
 
 const words = {
   en: { line: 'What\'s next, and how long you have.', purpose: 'every date in one place', start: 'Get started', feed: 'See the Feed', signIn: 'Sign in', skip: 'Skip the example Galaxy', note: 'An example, with invented dates.', left: '4 days left' },
-  es: { line: 'Lo que viene, y cuánto te queda.', purpose: 'todas las fechas en un sitio', start: 'Empezar', feed: 'Ver el Feed', signIn: 'Entrar', skip: 'Saltar la Galaxia de ejemplo', note: 'Un ejemplo, con fechas inventadas.', left: 'Quedan 4 días' },
+  es: { line: 'Lo que viene, y cuánto te queda.', purpose: 'todas las fechas en un solo sitio', start: 'Empezar', feed: 'Ver el Feed', signIn: 'Entrar', skip: 'Saltar la Galaxia de ejemplo', note: 'Un ejemplo, con fechas inventadas.', left: 'Quedan 4 días' },
 };
 
 for (const [name, screen] of Object.entries({ 'a small phone': phone, 'a usual phone': { ...phone, viewport: { width: 390, height: 844 } }, 'a laptop': {} })) {
