@@ -2,6 +2,9 @@ import type { Spot } from './galaxy';
 
 /** How a Star is pulled from its place, pushes the others and springs back. Its date never changes, nor does its place. */
 
+/** The most that a Star can be pulled away from its place, before the screen makes it larger or smaller. */
+export const longestThread = 190;
+
 /** How far a Star is from its place, and how fast it goes, in pixels and seconds. One at rest has none. */
 export type Pull = Spot & { vx: number; vy: number };
 

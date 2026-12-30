@@ -1,5 +1,5 @@
 import { arms, edge, hole, nearest, radiusOf, spotOn, type Arm, type Spot } from '@/rules/galaxy';
-import { isInside, overlap, placeNames, type Box, type Side } from '@/rules/galaxy-names';
+import { isInside, overlap, placeNames, widened, type Box, type Side } from '@/rules/galaxy-names';
 import { alongTheArm, starsOf, type Along } from '@/rules/galaxy-thread';
 import type { DateName } from '@/rules/next-date';
 import { lookAt, starScale, unitOf, type Seen, type View } from './camera';
@@ -10,17 +10,21 @@ export type Signs = { arms: Record<Arm, string>; distances: { days: number; word
 
 /**
  * A Star that is somewhere on its Arm: that of the Next Date of an Opportunity or, if it is selected, of another one.
- * `reach` is how far its points go, before the screen makes it larger or smaller.
+ * `reach` is how far its points go, before the screen makes it larger or smaller, and `pulled` how far it is from its
+ * place, in pixels, if it has been pulled or pushed.
  */
-export type Floating = { star: Star; date: StarDate; radius: number; reach: number };
+export type Floating = { star: Star; date: StarDate; radius: number; reach: number; pulled?: Spot | null };
 
 type Size = { width: number; height: number };
 
 /** What the words take, which only a canvas knows. */
 export type Measure = { name: (star: Star) => Size; sign: (words: string) => Size; snippet: (star: Star, date: StarDate) => Size };
 
-/** `quiet` is for all but the one that is selected and the one under the pointer. */
-export type StarSeen = { star: Star; date: StarDate; x: number; y: number; reach: number; quiet: boolean; isChosen: boolean };
+/** `home` is its place, where it is unless it is pulled. `quiet` is for all but the one that is selected and the one under the pointer. */
+export type StarSeen = { star: Star; date: StarDate; x: number; y: number; home: Spot; reach: number; quiet: boolean; isChosen: boolean };
+
+/** One Star among those of all the Opportunities. */
+export type StarKey = { id: string; date: DateName };
 
 /** All that is seen at one moment, in pixels from the centre of the Galaxy. It is what `paint` draws. */
 export type Scene = {
@@ -32,6 +36,8 @@ export type Scene = {
   along: { is: Along['is']; leavesTheHole: boolean; urgent: boolean; line: (Seen & { left: number })[] }[];
   /** The furthest from the eye first. */
   stars: StarSeen[];
+  /** What ties those that are pulled to their places. `far` is how far it is stretched, in pixels. */
+  ties: { from: Spot; to: Spot; far: number; urgent: boolean; quiet: boolean }[];
   /** `clear` is for the one that is always written, which may be over a Star. */
   names: { star: Star; side: Side; box: Box; clear: boolean; quiet: boolean }[];
   /** Beside the Star that is selected, if it is applied to. */
@@ -40,8 +46,11 @@ export type Scene = {
   pointed: StarSeen | null;
   /** What it says. The Next Date of the one that is selected has a whole panel, and says nothing here. */
   snippet: { star: Star; date: StarDate; side: Side; box: Box } | null;
-  signs: { kind: 'arm' | 'distance'; words: string; x: number; y: number }[];
+  signs: Sign[];
 };
+
+/** `at` is where along its curve it is written: how far from the centre on an Arm, and the degrees around it for a distance. */
+type Sign = { kind: 'arm' | 'distance'; words: string; at: number; x: number; y: number };
 
 /** Further than this along its Arm, nothing is drawn. It is out of most screens. */
 const reachOfArms = 893;
@@ -51,6 +60,10 @@ const margin = 8;
 export const near = { mouse: 24, touch: 30 };
 /** How far the check goes from its middle. */
 export const checkReach = 9;
+/** Nearer its place than this, in pixels, nobody sees that a Star is not in it. The one in the hand is seen at once. */
+const unnoticed = 5;
+/** How much more room the words need to appear somewhere while the Galaxy turns, in pixels. */
+const spareWhileItTurns = 12;
 /** The tail of an Event that lasts very little is still seen. */
 const shortestTail = 40;
 
@@ -63,42 +76,59 @@ type Given = {
   selected: { id: string; others: readonly Floating[] } | null;
   /** Where the mouse is. */
   pointer: Spot | null;
+  /** The Star that the mouse holds. It speaks, wherever the mouse is. */
+  held: StarKey | null;
+  /** Whether the curves of the Arms are drawn. */
+  lines: boolean;
+  /** Whether the Galaxy turns, so that all of it moves. */
+  turns: boolean;
   signs: Signs | null;
   measure: Measure;
   /** What covers the Galaxy, such as its buttons, from the middle of the screen. */
   covered: readonly Box[];
-  /** The last scene. The names and the snippet stay on the side that they had. */
+  /** The last scene. The words stay where they were, if they can. */
   before: Scene | null;
 };
 
 /** Works out what is seen. It draws nothing, and remembers nothing. */
-export function compose({ view, daysThatFit, floating, selected, pointer, signs, measure, covered, before }: Given): Scene {
+export function compose({ view, daysThatFit, floating, selected, pointer, held, lines, turns, signs, measure, covered, before }: Given): Scene {
   const unit = unitOf(view);
-  const scale = starScale(view);
+  const spare = turns ? spareWhileItTurns : 0;
   const screen = screenOf(view);
   const holeReach = hole * unit;
   const closed = [around({ x: 0, y: 0 }, holeReach), ...covered.map((box) => withMargin(fromCentre(box, view)))];
 
   const isSelected = ({ star }: { star: Star }) => star.id === selected?.id;
   const place = (one: Floating) => {
-    const spot = lookAt(spotOn(one.star.arm, Math.min(one.radius, reachOfArms)), view);
-    return { ...one, ...spot, reach: one.reach * scale * spot.scale, quiet: !!selected && !isSelected(one), isChosen: isSelected(one), isThere: one.radius <= reachOfArms };
+    const { x, y, scale, reach } = homeOf(one, view);
+    const pulled = one.pulled ?? { x: 0, y: 0 };
+    return {
+      ...one,
+      ...{ x: x + pulled.x, y: y + pulled.y, home: { x, y }, pulled, scale, reach },
+      quiet: !!selected && !isSelected(one),
+      isChosen: isSelected(one),
+      isThere: isWithinTheArms(one),
+    };
   };
   const seen = floating.map(place);
   const there = [...seen, ...(selected?.others.map(place) ?? [])]
     .filter(({ isThere }) => isThere)
     .toSorted((one, other) => one.scale - other.scale);
-  const pointed = pointer && starAt(there, pointer, near.mouse);
+  const isHeld = ({ star, date }: { star: Star; date: StarDate }) => star.id === held?.id && date.name === held.date;
+  const pointed = there.find(isHeld) ?? (pointer && pointedAt(there, pointer));
   if (pointed) pointed.quiet = false;
   const speaks = pointed && !(pointed.isChosen && isNext(pointed)) ? pointed : null;
 
   const chosen = seen.find(isSelected);
   const check = chosen?.isThere && chosen.star.status === 'applied' ? besideStar(chosen) : null;
-  // A little less than the points, which are thin.
-  const starBoxes = [...there.map((star) => around(star, star.reach * 0.7)), ...(check ? [around(check, checkReach)] : [])];
+  // The words are placed as if no Star was pulled, so that they do not jump out of its way. A little less than the points, which are thin.
+  const starBoxes = [
+    ...there.map((star) => around(star.home, star.reach * 0.7)),
+    ...(chosen && check ? [around(besideStar({ ...chosen, ...chosen.home }), checkReach)] : []),
+  ];
 
   const along = chosen ? joined(chosen.star, [chosen, ...selected!.others], view, { daysThatFit, holeReach }) : [];
-  const isOnScreen = ({ x, y, isThere }: (typeof seen)[number]) => isThere && isInside(around({ x, y }, 0), withMargin(screen));
+  const isOnScreen = ({ home, isThere }: (typeof seen)[number]) => isThere && isInside(around(home, 0), withMargin(screen));
   // The first one is written even if its Star is not on the screen, and the one that is selected chooses its place next.
   const named = seen
     .filter((star, index) => index === 0 || isOnScreen(star))
@@ -107,25 +137,43 @@ export function compose({ view, daysThatFit, floating, selected, pointer, signs,
   // The panel already has the name of the one that is selected, so it is not written where there is no room.
   const isInTheWay = (star: { isChosen: boolean }, box: Box) => star.isChosen && closed.some((other) => overlap(box, other));
   const sides = new Map(before?.names.map(({ star, side }) => [star.id, side]));
-  const names = placeNames(
-    named.map(({ star, x, y, reach }) => ({ x, y, gap: gapOf(reach), ...measure.name(star) })),
-    { screen, stars: starBoxes, lines: along.flatMap(({ line }) => boxesOf(line)), closed, before: named.map(({ star }) => sides.get(star.id)) },
-  ).flatMap((placed, index) => (placed && !isInTheWay(named[index]!, placed.box) ? [{ star: named[index]!.star, ...placed, clear: index === 0, quiet: named[index]!.quiet }] : []));
+  const placedNames = placeNames(
+    named.map(({ star, home, reach }) => ({ ...home, gap: gapOf(reach), ...measure.name(star) })),
+    { screen, stars: starBoxes, lines: along.flatMap(({ line }) => boxesOf(line)), closed, before: named.map(({ star }) => sides.get(star.id)), spare, first: turns ? before?.names.find(({ clear }) => clear)?.box : undefined },
+  ).flatMap((placed, index) => {
+    const { star, quiet, pulled, isChosen } = named[index]!;
+    return placed && !isInTheWay({ isChosen }, placed.box) ? [{ star, ...placed, pulled, clear: index === 0, quiet }] : [];
+  });
+  const names = placedNames.map(({ pulled, ...name }) => ({ ...name, box: movedBy(name.box, pulled) }));
 
   return {
-    arms: arms.map((arm) => curve(arm, view)),
+    arms: lines ? arms.map((arm) => curve(arm, view)) : [],
     hole: holeReach,
     ring: { behind: halfRing(Math.PI, view), before: halfRing(0, view) },
     along,
-    stars: there,
+    // The one in the hand goes over the others.
+    stars: there.toSorted((one, other) => Number(isHeld(one)) - Number(isHeld(other))),
+    ties: there.flatMap((one) => {
+      const far = Math.hypot(one.pulled.x, one.pulled.y);
+      return far > (isHeld(one) ? 0 : unnoticed) ? [{ from: one.home, to: { x: one.x, y: one.y }, far, urgent: one.date.urgent, quiet: one.quiet }] : [];
+    }),
     // The snippet says the same, and more.
     names: names.filter(({ star }) => !(speaks && isNext(speaks) && star.id === speaks.star.id)),
     check,
     pointed,
     snippet: speaks && snippetOf(speaks, { screen, closed, measure, before }),
-    signs: signs ? placeSigns(signs, { view, daysThatFit, screen, measure, taken: [...closed, ...starBoxes, ...names.map(({ box }) => box)] }) : [],
+    signs: signs ? placeSigns(signs, { view, daysThatFit, screen, measure, taken: [...closed, ...starBoxes, ...placedNames.map(({ box }) => box)], spare, before }) : [],
   };
 }
+
+/** Where the place of a Star is seen, how much larger for being near, and how far its points go there. */
+export function homeOf({ star, radius, reach }: Pick<Floating, 'star' | 'radius' | 'reach'>, view: View): Seen & { reach: number } {
+  const spot = lookAt(spotOn(star.arm, Math.min(radius, reachOfArms)), view);
+  return { ...spot, reach: reach * starScale(view) * spot.scale };
+}
+
+/** Further than this there is nothing. */
+export const isWithinTheArms = ({ radius }: Pick<Floating, 'radius'>): boolean => radius <= reachOfArms;
 
 const isNext = ({ star, date }: { star: Star; date: StarDate }) => star.name === date.name;
 
@@ -143,6 +191,10 @@ export function starAt<Placed extends Spot & { reach: number }>(stars: readonly 
   }
   return closest;
 }
+
+/** The Star that a mouse points at. One that is still coming back to its place goes by, and nobody means it. */
+export const pointedAt = (stars: readonly StarSeen[], pointer: Spot): StarSeen | null =>
+  starAt(stars.filter(({ x, y, home }) => Math.hypot(x - home.x, y - home.y) <= unnoticed), pointer, near.mouse);
 
 type Free = { screen: Box; closed: Box[]; measure: Measure; before: Scene | null };
 
@@ -217,7 +269,9 @@ const screenOf = (view: View): Box => {
 /** The same box from the centre of the Galaxy, which may not be in the middle of the screen. */
 const fromCentre = ({ left, top, right, bottom }: Box, { moved: { x, y } }: View): Box => ({ left: left - x, top: top - y, right: right - x, bottom: bottom - y });
 
-const withMargin = ({ left, top, right, bottom }: Box): Box => ({ left: left - margin, top: top - margin, right: right + margin, bottom: bottom + margin });
+const withMargin = (box: Box): Box => widened(box, margin);
+
+const movedBy = ({ left, top, right, bottom }: Box, { x, y }: Spot): Box => ({ left: left + x, top: top + y, right: right + x, bottom: bottom + y });
 
 const around = ({ x, y }: Spot, reach: number): Box => ({ left: x - reach, top: y - reach, right: x + reach, bottom: y + reach });
 
@@ -239,31 +293,53 @@ const onCircle = (radius: number, angle: number, view: View): Seen =>
 /** Where a distance may be written, in degrees: first at the top, which is further from the eye and emptier. */
 const aroundTheHole = [-62, -118, 62, 118, -90, 90, -35, -145, 35, 145, 0, 180];
 
-type Room = { view: View; daysThatFit: number; screen: Box; measure: Measure; taken: Box[] };
+type Room = { view: View; daysThatFit: number; screen: Box; measure: Measure; taken: Box[]; spare: number; before: Scene | null };
 
-/** The names of the Arms and the distances give way to everything else. Each has a few places to go, and may have none. */
-function placeSigns(signs: Signs, { view, daysThatFit, screen, measure, taken }: Room): Scene['signs'] {
+/** Along its curve: where it would rather be, in order, how much is one step, how many it takes to give way, and where it ends. */
+type Curve = { first: number[]; step: number; steps: number; isOn: (at: number) => boolean; spot: (at: number) => Spot };
+
+/**
+ * The names of the Arms and the distances give way to everything else. Each has a few places to go, and may have none.
+ * One that is already written gives way little by little along its curve.
+ */
+function placeSigns(signs: Signs, { view, daysThatFit, screen, measure, taken, spare, before }: Room): Scene['signs'] {
   const placed: Scene['signs'] = [];
-  const place = (kind: 'arm' | 'distance', words: string, spots: Spot[]) => {
+  const place = (kind: Sign['kind'], words: string, { first, step, steps, isOn, spot }: Curve) => {
     const { width, height } = measure.sign(words);
-    for (const { x, y } of spots) {
+    const tryAt = (at: number, spare: number): boolean => {
+      const { x, y } = spot(at);
       const box = { left: x - width / 2 - 4, right: x + width / 2 + 4, top: y - height / 2 - 2, bottom: y + height / 2 + 2 };
-      if (!isInside(box, screen) || taken.some((other) => overlap(box, other))) continue;
+      const needed = widened(box, spare);
+      if (!isInside(needed, screen) || taken.some((other) => overlap(needed, other))) return false;
       taken.push(box);
-      placed.push({ kind, words, x, y });
-      return;
+      placed.push({ kind, words, at, x, y });
+      return true;
+    };
+    const last = before?.signs.find((sign) => sign.kind === kind && sign.words === words)?.at;
+    if (last !== undefined) {
+      for (let away = 0; away <= steps; away++) for (const at of [last - away * step, last + away * step]) if (isOn(at) && tryAt(at, 0)) return;
     }
+    first.some((at) => tryAt(at, spare));
   };
 
   // From the edge inwards, because on a narrow screen the edge is outside, and beyond it if it is full.
   const inwards = Array.from({ length: 24 }, (_, step) => edge * (1.06 - step * 0.03));
   const alongArm = [...inwards, ...Array.from({ length: 24 }, (_, step) => edge * (1.1 + step * 0.03))];
-  for (const arm of arms) place('arm', signs.arms[arm], alongArm.map((radius) => lookAt(spotOn(arm, radius), view)));
+  const [closest, furthest] = [Math.min(...alongArm), Math.max(...alongArm)];
+  for (const arm of arms) {
+    place('arm', signs.arms[arm], {
+      first: alongArm,
+      step: 2,
+      steps: 40,
+      isOn: (radius) => radius >= closest && radius <= furthest,
+      spot: (radius) => lookAt(spotOn(arm, radius), view),
+    });
+  }
 
   for (const { days, words } of signs.distances) {
     const radius = radiusOf(days, daysThatFit);
     if (radius < nearest + 45 || radius > edge) continue;
-    place('distance', words, aroundTheHole.map((degrees) => onCircle(radius, (degrees * Math.PI) / 180, view)));
+    place('distance', words, { first: aroundTheHole, step: 0.5, steps: 60, isOn: () => true, spot: (degrees) => onCircle(radius, (degrees * Math.PI) / 180, view) });
   }
   return placed;
 }

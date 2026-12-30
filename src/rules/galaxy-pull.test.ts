@@ -1,8 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Spot } from './galaxy';
-import { swing, type Pull } from './galaxy-pull';
+import { longestThread as longest, swing, type Pull } from './galaxy-pull';
 
-const longest = 190;
 type Star = { home: Spot; reach: number; pull: Pull | null };
 const star = (x: number, y = 0, reach = 12): Star => ({ home: { x, y }, reach, pull: null });
 

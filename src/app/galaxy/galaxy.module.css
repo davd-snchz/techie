@@ -35,11 +35,11 @@ main.stage {
 }
 
 .top form,
-.zoom {
+.buttons {
   background: var(--role-bg);
 }
 
-.zoom {
+.buttons {
   z-index: 0;
   grid-area: 1 / 1;
   display: grid;
@@ -48,7 +48,7 @@ main.stage {
   margin: var(--space-4);
 }
 
-.zoom button {
+.buttons > button {
   display: grid;
   place-content: center;
   width: 44px;
@@ -56,14 +56,21 @@ main.stage {
   border: var(--border-outline) solid var(--role-text-muted);
 }
 
-.zoom button:hover {
+.buttons > button:hover {
   border-color: var(--role-text);
 }
 
-.zoom button[aria-disabled='true'] {
+.buttons > button[aria-disabled='true'] {
   border-style: dashed;
   color: var(--role-text-muted);
   cursor: default;
+}
+
+/* Nothing turns by itself. */
+@media (prefers-reduced-motion: reduce) {
+  .buttons > .turn {
+    display: none;
+  }
 }
 
 .empty {
