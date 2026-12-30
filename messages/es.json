@@ -6,6 +6,11 @@
     "seeFeed": "Ver el Feed",
     "toTimeline": "Ir a tu Timeline",
     "example": "Un ejemplo, con fechas inventadas.",
+    "galaxy": {
+      "title": "Las mismas fechas, en una Galaxia.",
+      "stars": "Cada una es una Estrella. Cuanto más cerca está del Agujero negro, menos tiempo queda.",
+      "skip": "Saltar la Galaxia de ejemplo"
+    },
     "feed": {
       "title": "¿Has encontrado algo bueno?",
       "publish": "Publícalo y otros se enterarán a tiempo."

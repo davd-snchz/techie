@@ -5,12 +5,14 @@ import { redirect } from 'next/navigation';
 import { preload } from 'react-dom';
 import { now } from '@/clock';
 import { publicUrl } from '@/public-url';
+import { surfaceOf, type Surface } from '@/rules/day-or-night';
 import { landingPath, languages, type Language } from '@/rules/language';
 import { signInPath } from '@/rules/return-path';
 import { currentPerson } from '../person';
 import { described } from '../preview';
 import { Shell } from '../shell';
 import { ButtonLink } from '../ui/button-link';
+import { ExampleGalaxy } from './example-galaxy';
 import { ExampleTimeline } from './example-timeline';
 import { FeedPart } from './feed-part';
 import styles from './landing.module.css';
@@ -25,7 +27,7 @@ const fonts = [
 export async function LandingAt({ language }: { language: Language }) {
   const person = await currentPerson();
   if (person && person.language !== language) redirect(landingPath(person.language));
-  return <Landing signedIn={!!person} />;
+  return <Landing signedIn={!!person} ofTheGalaxy={surfaceOf(person?.dayOrNight ?? 'by-view', 'night')} />;
 }
 
 /** Search engines find each language at its own address, and at `/` whoever asks for another one. */
@@ -43,10 +45,11 @@ export async function landingMetadata(language: Language): Promise<Metadata> {
 }
 
 /** Only what exists is announced: each part comes here with what it is about. */
-function Landing({ signedIn }: { signedIn: boolean }) {
+function Landing({ signedIn, ofTheGalaxy }: { signedIn: boolean; ofTheGalaxy: Surface }) {
   // It is the first page that most people open. Without waiting for the styles to ask for them, its words do not move.
   for (const font of fonts) preload(font, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   const t = useTranslations('FirstPage');
+  const moment = now().toISOString();
   return (
     <Shell signIn>
       <main className={styles.landing}>
@@ -57,9 +60,10 @@ function Landing({ signedIn }: { signedIn: boolean }) {
             <Start signedIn={signedIn} />
           </div>
         </section>
-        <ExampleTimeline now={now().toISOString()} />
-        {/* Here go, in this order: the example Galaxy and "Your AI". */}
-        <FeedPart now={now().toISOString()} />
+        <ExampleTimeline now={moment} />
+        <ExampleGalaxy now={moment} surface={ofTheGalaxy} />
+        {/* Here goes "Your AI". */}
+        <FeedPart now={moment} />
         <Start signedIn={signedIn} />
       </main>
     </Shell>

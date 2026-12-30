@@ -152,6 +152,9 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 | What it is for | Scholarships, hackathons, internships, jobs: every date in one place. | Becas, hackathons, prácticas, ofertas: todas las fechas en un sitio. |
 | Buttons | Get started, See the Feed, Sign in | Empezar, Ver el Feed, Entrar |
 | On the examples | An example, with invented dates. | Un ejemplo, con fechas inventadas. |
+| On the Galaxy, title | The same dates, in a Galaxy. | Las mismas fechas, en una Galaxia. |
+| On the Galaxy | Each one is a Star. The closer it is to the Black Hole, the less time is left. | Cada una es una Estrella. Cuanto más cerca está del Agujero negro, menos tiempo queda. |
+| The link that skips it | Skip the example Galaxy | Saltar la Galaxia de ejemplo |
 | Names in the examples | City hackathon, Robotics talk, Research grant, Lab internship, Junior backend job, Student conference, Online data course, Robotics master | Hackathon de la ciudad, Charla de robótica, Beca de investigación, Prácticas en un laboratorio, Oferta de backend junior, Congreso de estudiantes, Curso de datos en línea, Máster en robótica |
 | Your AI, title | Send your AI a screenshot. | Mándale una captura a tu IA. |
 | Your AI | Connect your assistant to Techie and send it a screenshot or a link. It reads the dates and adds the Opportunity to your Timeline. | Conecta tu asistente a Techie y pásale una captura o un enlace. Lee las fechas y añade la Oportunidad a tu Timeline. |

@@ -9,7 +9,7 @@ import type { Sky } from './sky';
 export type HasPassed = { at: Date; ids: string[]; next: number | null };
 
 /** Has the Black Hole swallow what passes, and gives how many it has swallowed since the last visit that are still in it. */
-export function usePassing(sky: RefObject<Sky | null>, passed: HasPassed): number {
+export function usePassing(sky: RefObject<Pick<Sky, 'swallow'> | null>, passed: HasPassed): number {
   const router = useRouter();
   const address = usePathname();
   const isInSight = address === viewUnder(address);

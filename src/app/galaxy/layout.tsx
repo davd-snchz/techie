@@ -5,22 +5,20 @@ import { cookies } from 'next/headers';
 import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { timelineOpportunities, type Opportunity } from '@/operations/opportunities';
-import { branchesOf, type Branch } from '@/rules/branches';
 import { surfaceOf } from '@/rules/day-or-night';
-import { armOf, mostStars } from '@/rules/galaxy';
+import { mostStars } from '@/rules/galaxy';
 import { nextToPass, whatPassed } from '@/rules/passed';
 import { inOrder } from '@/rules/who-speaks-first';
 import { personOrSignIn } from '../person';
 import { Shell } from '../shell';
 import { ButtonLink } from '../ui/button-link';
 import { Icon } from '../ui/icons';
-import { exactDate, timeLeftInText } from '../ui/time-left';
 import unseen from '../ui/unseen.module.css';
 import { over } from '../view';
 import { Galaxy } from './galaxy';
 import styles from './galaxy.module.css';
 import { optionsCookie } from './options-cookie';
-import type { Star, StarDate } from './star';
+import { starOf } from './star-of';
 
 /** How the view is, unless the person has chosen one for all. */
 const ofTheGalaxy = 'night';
@@ -55,19 +53,8 @@ function OwnGalaxy({ opportunities, now, timeZone, kept }: OwnProps) {
   const language = useLocale();
   const ahead = inOrder(opportunities, now, timeZone);
 
-  const inWords = ({ date, isNext, begun }: Branch): StarDate => ({
-    name: date.name,
-    daysLeft: date.daysLeft,
-    urgent: date.urgent,
-    count: timeLeftInText(words, date, !isNext && !begun),
-    exact: exactDate(date, language),
-  });
-  const stars = ahead.slice(0, mostStars).map((one): Star => {
-    // Only what the Galaxy says travels to the browser.
-    const { id, title, status, link, category, mode, place } = one.opportunity;
-    const [next, ...others] = branchesOf(one, now, timeZone).map(inWords);
-    return { ...next!, id, title, status, link, category, mode, place, arm: armOf(category), next: one.next, others };
-  });
+  // Only what the Galaxy says travels to the browser.
+  const stars = ahead.slice(0, mostStars).map((one) => starOf(one, { now, timeZone, words, language }));
 
   const next = nextToPass(opportunities, now, timeZone);
   const passed = {

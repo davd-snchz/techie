@@ -15,6 +15,8 @@ type Options = {
   still: () => boolean;
   /** Says how many days fit from now on, whether the person chose it or a Star took it there. */
   onFit: (days: number) => void;
+  /** Whether pressing the Black Hole does something. */
+  opensHole: boolean;
 };
 
 export type Sky = {
@@ -98,9 +100,9 @@ const untouched: InSight = { zoomed: false, turnedWith: null };
 
 /**
  * The Galaxy on its canvas, over time. It holds where each Star is and where it is going, and it asks for a frame
- * only while something moves: at rest, and in a hidden tab, nothing runs.
+ * only while something moves: at rest, in a hidden tab, and out of sight in a longer page, nothing runs.
  */
-export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): Sky {
+export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole }: Options): Sky {
   const look = readLook(canvas);
   const painter = createPainter(canvas, look);
   const falls = createFalls(look);
@@ -150,6 +152,8 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
   const apart = new Map<number, number[]>();
 
   let isClosed = false;
+  /** The page has not been scrolled away from it. */
+  let isInSight = true;
   let frame: number | null = null;
   let lastFrame: number | null = null;
 
@@ -335,7 +339,7 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
       covered,
       before: seen,
     });
-    const hand = dragging || held?.pulled ? 'grabbing' : seen.pointed || seen.overHole ? 'pointer' : 'grab';
+    const hand = dragging || held?.pulled ? 'grabbing' : seen.pointed || (opensHole && seen.overHole) ? 'pointer' : 'grab';
     canvas.style.cursor = floating.length > 0 || seen.overHole ? hand : '';
     painter.paint(seen, view.moved, density);
   }
@@ -362,11 +366,13 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
   }
 
   function wake() {
-    if (!isClosed && frame === null && document.visibilityState === 'visible') frame = requestAnimationFrame(onFrame);
+    if (!isClosed && isSeenNow() && frame === null) frame = requestAnimationFrame(onFrame);
   }
 
+  const isSeenNow = () => isInSight && document.visibilityState === 'visible';
+
   function onVisibility() {
-    if (document.visibilityState === 'visible') return wake();
+    if (isSeenNow()) return wake();
     if (frame !== null) cancelAnimationFrame(frame);
     frame = lastFrame = null;
   }
@@ -421,6 +427,11 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
 
   const sizes = new ResizeObserver(resize);
   sizes.observe(canvas);
+  const sight = new IntersectionObserver((changes) => {
+    isInSight = changes.at(-1)!.isIntersecting;
+    onVisibility();
+  });
+  sight.observe(canvas);
   // Another screen may have more pixels without the page changing its size.
   let screen: MediaQueryList | null = null;
   function followScreen() {
@@ -556,6 +567,7 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
       isClosed = true;
       if (frame !== null) cancelAnimationFrame(frame);
       sizes.disconnect();
+      sight.disconnect();
       screen?.removeEventListener('change', onScreen);
       document.removeEventListener('visibilitychange', onVisibility);
       document.fonts.removeEventListener('loadingdone', onFonts);

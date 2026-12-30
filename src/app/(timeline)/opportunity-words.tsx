@@ -15,9 +15,10 @@ export type Shown = { id: string; title: string; status: Status } & Pick<Opportu
 
 /** Its name, which opens the details. */
 export function Title({ of: { id, title, invented } }: { of: Shown }) {
+  const over = useOver();
   if (invented) return title;
   return (
-    <Link href={`/opportunities/${id}`} scroll={false}>
+    <Link href={over(`/opportunities/${id}`)} scroll={false}>
       {title}
     </Link>
   );
