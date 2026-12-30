@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { Branch } from '@/rules/branches';
+import { inLastWeek } from '@/rules/next-date';
 import { closeness } from '@/rules/spikes';
 import { Hatch, star, stars } from '../ui/shapes';
 import styles from './branch-shape.module.css';
@@ -48,6 +49,6 @@ export function BranchShape({ branch: { date, isNext, lasts }, applied, first = 
 }
 
 /** An Event is larger in its last week. */
-const burstRadius = (daysLeft: number, isNext: boolean) => (isNext ? 14 : 9) + (daysLeft <= 7 ? 5 : 0);
+const burstRadius = (daysLeft: number, isNext: boolean) => (isNext ? 14 : 9) + (inLastWeek(daysLeft) ? 5 : 0);
 
 const round = (length: number) => Number(length.toFixed(2));

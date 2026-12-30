@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { bentLine } from '@/rules/bend';
+import { inLastWeek } from '@/rules/next-date';
 import { slant, speaking, type Spike } from '@/rules/spikes';
 import { Icon } from '../ui/icons';
 import { Hatch, star, stars } from '../ui/shapes';
@@ -39,7 +40,7 @@ export function SpeakingSpike({ spike, base }: { spike: Spike<Shown>; base: numb
   const applied = opportunity.status === 'applied';
   const opens = date.name === 'opens';
   const isEvent = side === 'down';
-  const burst = date.daysLeft <= 7 ? 22 : 18;
+  const burst = inLastWeek(date.daysLeft) ? 22 : 18;
   const tip = isEvent ? (
     <>
       {lasts && <path className={styles.solid} d="M0 -8L52 0L0 8Z" />}

@@ -30,7 +30,8 @@ type HalfDated = {
   event: { starts: ExactDate | null; ends: ExactDate | null } | null;
 };
 
-const urgentDays = 7;
+/** Whether a date is in its last week, when its shape is larger and a closing date may be urgent. */
+export const inLastWeek = (daysLeft: number) => daysLeft <= 7;
 
 /** Every date of an Opportunity: opens, closes, starts and ends. */
 export function datesOf(opportunity: Dated, now: Date, timeZone: string): DateSeen[] {
@@ -99,7 +100,7 @@ function windowDates({ status, applicationWindow }: HalfDated, now: Date, timeZo
   if (!applicationWindow) return [];
   const closes = optional('closes', applicationWindow.closes, now, timeZone).map((date) => ({
     ...date,
-    urgent: status === 'pending' && !date.passed && date.daysLeft <= urgentDays,
+    urgent: status === 'pending' && !date.passed && inLastWeek(date.daysLeft),
   }));
   return [...optional('opens', applicationWindow.opens, now, timeZone), ...closes];
 }
