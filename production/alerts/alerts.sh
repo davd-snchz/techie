@@ -144,7 +144,7 @@ try() {
   for check in $checks; do
     send "$check/fail" 'This is only a test: nothing is wrong.' || fail "The outside service does not take what is said about: $check"
   done
-  say 'Six emails have to arrive. When they have, press Enter to put the alerts back.'
+  say 'Six emails have to arrive, or one less for each alert that was already on. Then press Enter to put them back.'
   read -r _ || true
   for check in $checks; do send "$check" 'The test is over.' || fail "$check stays as in the test. Try again."; done
 }

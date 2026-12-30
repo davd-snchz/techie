@@ -52,7 +52,7 @@ The page is `src/app/measure/page.measure.tsx`, a name that only this build take
 
 ## Deploy it
 
-Each commit of `main` that passes every check leaves an image in GHCR, and `production/deploy <commit>` puts it in production. [`production/README.md`](production/README.md) says how, how to install Techie on a new computer, and how its backups are made, rehearsed and restored.
+Each commit of `main` that passes every check leaves an image in GHCR, and `production/deploy <commit>` puts it in production. [`production/README.md`](production/README.md) says how, how to install Techie on a new computer, how its backups are made, rehearsed and restored, how it warns when something fails, and how soon to update.
 
 ## Where things go
 
@@ -68,12 +68,14 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 | `src/proxy.ts` | Runs before each page: renews the session, and notes that the account is used |
 | `src/server.ts` | Serves the built app, and says which IP each visitor has. `next dev` does not use it |
 | `src/clock.ts` | The only place that asks what time it is, for the edges. `TECHIE_NOW` stops it at a moment |
+| `src/instrumentation.ts` | Next.js tells it each error of a page or an action |
+| `src/server-error.ts` | Leaves a sign of an error, for the alerts of production |
 | `src/public-url.ts` | The address people open, from `PUBLIC_URL`, for the links that leave Techie |
 | `src/database/`, `migrations/` | The tables, and the reviewed SQL that creates them |
 | `src/i18n/`, `messages/` | The languages, and the words of each one |
 | `src/brand/tokens.ts` | Offers `brand/tokens.json` as CSS variables: `var(--space-4)`, `var(--role-text)` |
-| `production/` | What runs Techie for real: its Compose file, `deploy`, `backup/`, which makes the encrypted copies, and `recover` |
-| `scripts/` | What is run by hand or on starting: the migrations, which of them are waiting, the mark of the Administrator, what measures the Galaxy and the tests of a previous version |
+| `production/` | What runs Techie for real: its Compose file, `deploy`, `backup/`, which makes the encrypted copies, `alerts/`, which tells when something fails, and `recover` |
+| `scripts/` | What is run by hand or on starting: the migrations, which of them are waiting, the mark of the Administrator, what measures the Galaxy, the tests of a previous version and the scan of the images |
 | `tests/` | The browser tests, and what the tests share. The others are next to what they test |
 
 - **Colours** are asked for by role. `data-surface="day"` or `data-surface="night"` on an element gives the roles inside it their values.
@@ -135,6 +137,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **What changes who can get into an account**, or closes its sessions, goes through `onOwnAccount`, in `src/operations/own-account.ts`, so that two at once leave one result. Only signing in does not, because there is no session yet: `joinGoogle` and `stillOpens` look at the account by themselves. An open session may be stolen, so changing a way in also needs a `Purpose` of its own in `src/operations/proof.ts`.
 - **A daily job** is one more line in `daily`, in `src/jobs/main.ts`. It may be repeated or miss a day, so its operation must do nothing twice.
 - **A use of an account** that does not come through `src/proxy.ts` calls `noteUse`, in `src/operations/unused-accounts.ts`: otherwise the account is deleted after 24 months.
+- **What fails and is caught**, so that Next.js does not see it, calls `noteServerError()`, in `src/server-error.ts`, if David should know: an alert leaves, at most once a day. The logs say what failed and never whose data it was: `src/database/query-failed.ts` and `logs.test.ts` see to the queries.
 - **An email** that leaves counts in the ones of the day: see `src/operations/email-quota.ts`. One that Techie sends by itself asks for its place with `takeEmailThatWaits()`, which gives way to the codes.
 - **The IP of a visitor** is in the header `visitorIpHeader`, of `src/rules/visitor-ip.ts`. No other header can be believed.
 - **In a browser test** the server's clock is stopped at `testNow`, in `tests/browser/now.ts`. `startWithOwnClock()`, in `tests/browser/own-clock.ts`, starts another server whose clock the test moves. `signUp`, in `tests/browser/account.ts`, creates an account.

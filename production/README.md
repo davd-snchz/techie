@@ -1,6 +1,6 @@
 # Techie in production
 
-One computer with Docker runs everything in [`compose.yaml`](compose.yaml): `app`, `jobs`, `db`, `migrate` and, if wanted, `tunnel` and `backup`. The versions are the images that GitHub Actions stores in `ghcr.io/davd-snchz/techie`, one for each commit of `main` that passed every check.
+One computer with Docker runs everything in [`compose.yaml`](compose.yaml): `app`, `jobs`, `db`, `migrate` and, if wanted, `tunnel`, `backup` and `alerts`. The versions are the images that GitHub Actions stores in `ghcr.io/davd-snchz/techie`, one for each commit of `main` that passed every check.
 
 ## Deploy a version
 
@@ -16,11 +16,11 @@ It downloads the version, makes a backup if it brings a migration, applies its m
 | The version cannot be downloaded, or a migration fails | It stops. The version that was running goes on, and the failed migration leaves nothing behind |
 | The new version does not answer within a minute, or its `jobs` do not start | The previous one starts again, over the database already migrated, and its `jobs` too if it has them |
 | The backup before a migration fails | It stops before migrating, and nothing changes. If Backblaze does not answer, that takes 15 minutes of trying |
-| Techie answers but the tunnel does not connect, or the copy after it fails | The new version stays, and the command ends with an error |
+| Techie answers but the tunnel does not connect, the copy after it fails or the alerts do not leave | The new version stays, and the command ends with an error |
 
 - A version may ask for something new in `.env`. If it is missing, Compose says its name and nothing changes: write it as [`.env.example`](.env.example) says, and deploy again.
 - Every migration must work with the version before it. Actions checks it against the version just before, so do not skip a version that carries a migration.
-- Without [backups](#the-backups), it says so at the end and migrates with no copy.
+- Without [backups](#the-backups), it says so at the end and migrates with no copy. Without [alerts](#the-alerts), or if the [logs](#the-logs) are kept for too long, it says so too.
 - To go back by hand, deploy the earlier commit without changing this folder, whose `deploy` knows which versions have `jobs`. The migrations are not undone.
 
 ## Install it on a new computer
@@ -29,10 +29,22 @@ It downloads the version, makes a backup if it brings a migration, applies its m
 2. Clone the repo into a folder only for production, apart from any copy used to develop, and enter `production/`.
 3. Write the secrets: `cp .env.example .env`, `chmod 600 .env`, and fill it in as it says.
 4. Let Docker download the images, which are private: create a [classic token](https://github.com/settings/tokens) with only `read:packages`, and give it to `docker login ghcr.io --username davd-snchz`.
-5. Prepare the email, Google if wanted, who answers for the data and the way in, below.
-6. Deploy a version, and open <https://techie.davdsanchz.es/health>. It must say `{"healthy":true}`.
+5. Prepare the logs, the email, Google if wanted, who answers for the data and the way in, below.
+6. Deploy a version, and open <https://techie.davdsanchz.es/health>. It must say `"healthy":true`, and the version.
 
 This installs an empty Techie. To bring back one that existed, see [Recover it](#recover-it).
+
+### The logs
+
+All the services write in the journal of the computer, which can delete what is old. It has to be told to, once:
+
+```sh
+sudo mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nMaxRetentionSec=14day\nMaxFileSec=1day\n' | sudo tee /etc/systemd/journald.conf.d/14-days.conf
+sudo systemctl restart systemd-journald
+```
+
+The journal is one for the whole computer, so the rest of it is also kept 14 days. It deletes whole files, and the second line makes one each day: without it they would stay much longer.
 
 ### The email
 
@@ -63,6 +75,7 @@ The privacy page names who is responsible for the data of people and where to wr
 Techie does not know what stands in front of it. The address `https://techie.davdsanchz.es` must never change, because each Connected AI keeps it.
 
 - **Cloudflare Tunnel.** In the Cloudflare dashboard, create a tunnel for Techie alone and give it the public hostname `techie.davdsanchz.es` with the service `http://app:3000`. That also creates the DNS record. Put its token in `.env` as `TUNNEL_TOKEN`, add `tunnel` to `COMPOSE_PROFILES`, and deploy.
+  If the tunnel runs outside of this folder, give it `--protocol http2` too, as [`compose.yaml`](compose.yaml) says.
 - **Anything else**, such as Caddy on the same computer: leave both out of `.env`, and send the visits to `127.0.0.1:3220`.
 
 Techie limits the codes that each visitor asks for, so it must know their IP, and it only believes the header `VISITOR_IP_HEADER` when it comes from `TRUSTED_PROXY`. The tunnel needs nothing. Anything else needs both lines in `.env`: Caddy on the same computer writes `X-Forwarded-For`, and arrives from the address that `docker network inspect techie-production_entrance` calls `Gateway`. If they are wrong, all visitors share the limit of one.
@@ -90,6 +103,31 @@ Optional, but without them losing the computer loses everything. Each hour that 
 7. Deploy, also if it is the same version: `./deploy "$(cat .version)"`. It ends with the first copy. From then on the privacy page says that Backblaze keeps the backups.
 8. [Rehearse](#look-after-the-backups) a restore.
 
+### The alerts
+
+Optional, but without them nobody says that Techie has stopped. `alerts` tells [Healthchecks.io](https://healthchecks.io) each hour that all goes well, or at once that something does not, and it writes to David. It also writes when nobody tells it anything, so an alert arrives with the whole computer off. Its free plan has 20 checks, and this uses 6.
+
+| Check | It writes when |
+|---|---|
+| `app` | Techie, or the address that people open, does not answer for 5 minutes with the computer on. Or nobody has said anything for a week |
+| `backup` | A backup fails, or 3 days go by without one, also if the computer is off |
+| `rehearsal` | The last good rehearsal is more than three months old, or there is none |
+| `disk` | Less than 10 GB are left. `DISK_FREE_GB` changes it |
+| `errors` | A page, an email or a daily job fails. Once, and again only after a whole day without errors |
+| `security` | What is on `main` or what runs has a known flaw with a correction, or no scan is made in 8 days |
+
+It writes once when something starts to go wrong, and once when it is well again. While it goes on it says nothing more, unless you ask for reminders in **Account Settings**, **Email Reports**. What leaves this computer are the sentences written in [`alerts.sh`](alerts/alerts.sh), and nothing of Techie or of its errors.
+
+1. Create an account in Healthchecks.io, with two-factor sign-in, and a project called Techie. The email of the account is where it writes: see in **Integrations** that it is there and confirmed.
+2. In the **Settings** of the project, create the ping key and a read-write API key.
+3. In `.env`, write `ALERTS_URL=https://hc-ping.com/<ping key>` and add `alerts` to `COMPOSE_PROFILES`.
+4. Create the 6 checks: `docker compose run --rm --build alerts setup`. It asks for the API key, which is not kept. Then delete that key in the website.
+5. In the repo on GitHub, under **Settings**, **Secrets and variables**, **Actions**, create the secret `ALERTS_URL` with the same value. The weekly scan uses it.
+6. Deploy, also if it is the same version: `./deploy "$(cat .version)"`. It ends with an error if a check does not exist or the key is wrong.
+7. Set all of them off, as below, and run the scan: `gh workflow run images.yml`.
+
+To stop having them, take `ALERTS_URL` and `alerts` out of `.env`, deploy, and pause the checks in the website. Without backups, pause `backup` and `rehearsal`.
+
 ## Look after it
 
 In this folder:
@@ -105,6 +143,24 @@ In this folder:
 | `./deploy "$(cat .version)"` | Starts it again after that |
 
 After a restart of the computer everything that was running comes back by itself.
+
+They keep 14 days, also of what no longer exists, such as each `migrate`. Nothing in them says who anyone is or what they wrote: no emails, codes, tokens or text of Opportunities. `docker compose logs` only has those of the containers of now. The ones of before a deploy: `journalctl CONTAINER_NAME=techie-production-app-1`.
+
+### Try the alerts
+
+```sh
+docker compose exec alerts alerts try
+```
+
+It sets off the 6 at once, waits for you to see the emails, and then says that all is well. In less than an hour each one says again how things really are, except `security`, which waits for the next scan. To set one off for real:
+
+| Check | How |
+|---|---|
+| `app` | `docker compose stop app`, and wait 5 minutes. To start it: `./deploy "$(cat .version)"` |
+| `disk` | `DISK_FREE_GB=999999` in `.env`, and deploy. Then take it out, and deploy |
+| `errors` | `docker compose exec app touch signs/error` |
+| `rehearsal` | It goes off by itself until the first rehearsal |
+| `backup` | A wrong `BACKUP_KEY` in `.env`, and deploy. It may take 15 minutes |
 
 ### Look after the backups
 
@@ -137,6 +193,24 @@ For anyone else the address of the Reports does not exist, also for the Administ
 
 Once a day `jobs` writes to the email of each account with the mark, in its language, if any reported Post waits. The email says how many there are and leads to the list. If it does not leave, or it would leave new people without codes, it is for the next day.
 
+### Updates
+
+| What | How soon |
+|---|---|
+| A critical flaw that can be used from outside | The day you see it. If it cannot be, `docker compose stop tunnel` until it is corrected |
+| Any other flaw | Within a week |
+| Ordinary versions | Once a month |
+
+- **Flaws in what npm brings** arrive at once: GitHub writes, and Dependabot opens a pull request with the correction.
+- **Flaws in the images** come from the scan of each Monday, `.github/workflows/images.yml`, which looks at what is on `main` and at what is running, as `/health` says. It counts only what already has a correction: high and critical in the image of Techie, and only critical in the others, which nobody reaches from outside. Its result is in **Actions**, and `scripts/scan-images.sh <image>` does the same here.
+- **To correct one in an image**: merge the pull request of Dependabot, if there is one. If it is in something of Alpine, **Re-run all jobs** in the last run of Checks on `main` makes the image again with what Alpine has corrected. Then deploy.
+- **One that does not reach Techie** goes in `.github/trivy/ignore.yaml`, with why and until when. Otherwise it hides the next one, because the alert is already on.
+- **Ordinary versions** come from Dependabot on the first day of each month: npm, the actions, and all the images together, those of the Compose files included. After merging, deploy: `backup` and `alerts` are built here, from this folder, so `git pull` first.
+- **Another major version of Postgres or of Node** is changed by hand. Postgres needs its data moved.
+- GitHub stops the weekly scan after 60 days without changes in the repo. The alert `security` says so, and it is turned on again in **Actions**.
+
+On GitHub this needs, once, in **Settings**, **Advanced Security**: **Dependabot alerts** and **Dependabot security updates**. And in your own notifications, **Dependabot alerts** by email.
+
 ### Accounts that nobody uses
 
 Once a day `jobs` deletes the accounts that nobody has used for 24 months, after an email that leaves at least 30 days before. An account stays if its email did not leave, or if Techie has not been running on 30 days since then, so a computer that was off, or whose clock jumps, deletes nothing.
@@ -151,7 +225,7 @@ It needs the value of `BACKUP_REPOSITORY`, the password of the copies, and a key
 
 ### On a new computer
 
-1. **If the old one was stolen**, first delete its key in Backblaze, under **Application Keys**, and create another. Do the same with everything else its `.env` had: the key of Resend, the token of the tunnel and the client of Google. **If it still works**, stop Techie there: two at once would both be Techie.
+1. **If the old one was stolen**, first delete its key in Backblaze, under **Application Keys**, and create another. Do the same with everything else its `.env` had: the key of Resend, the token of the tunnel, the client of Google and the ping key of the alerts, which is also a secret of the repo. **If it still works**, stop Techie there: two at once would both be Techie.
 2. Do the steps 1, 2 and 4 of [Install it on a new computer](#install-it-on-a-new-computer), and enter `production/`. Do not write any `.env`.
 3. `./recover`. It asks for the four values, and brings back `.env`, `compose.override.yaml` and the database.
 4. If the old one was stolen, write the new values in `.env`, with another `AUTH_SECRET`, which closes every session.
