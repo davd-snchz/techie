@@ -5,7 +5,7 @@ umask 077
 
 home=/var/lib/postgresql
 settings=$home/settings
-# With it, /tmp/copied says when the last good copy of this container ended. The health of the service looks at it.
+# Its age says when the last good copy of this container ended. The health of the service looks at it.
 copied=/tmp/copied
 # What `alerts` looks at, to tell David.
 signs=/signs
