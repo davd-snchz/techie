@@ -1,0 +1,9 @@
+.meter {
+  border-spacing: var(--space-2) 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter th {
+  font-weight: inherit;
+  text-align: start;
+}
