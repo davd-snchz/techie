@@ -63,7 +63,12 @@ copy() {
 # week's. After that, Backblaze still keeps for 4 days what has been deleted here: 4 weeks in all.
 forget() {
   repository forget --quiet --group-by '' --keep-hourly 24 --keep-daily 7 --keep-weekly 4 --keep-tag "$asked_for"
-  repository forget --quiet --group-by '' --keep-within 22d
+  # Counted from the last copy, so after a long absence the first new one would take away all the others: they wait for
+  # copies of three days.
+  local since days
+  since=$(date -u -d "@$(($(date +%s) - 22 * 86400))" +%F)
+  days=$(repository snapshots --json | grep -o '"time":"[0-9-]*' | cut -d '"' -f 4 | awk -v since="$since" '$0 > since' | sort -u | wc -l)
+  ((days < 3)) || repository forget --quiet --group-by '' --keep-within 22d
   # Forgetting only takes them off the list. This deletes what they had, once a day because it moves more data.
   if [[ -z $(find "$home/pruned" -mmin -1430 2> /dev/null) ]]; then
     repository prune --quiet --max-unused 0
@@ -115,11 +120,6 @@ what_is_in_it() {
     (select count(*) from opportunity), (select count(*) from post))"
 }
 
-# Restores the last copy into a Postgres of its own, inside this container, that nobody else reaches.
-rehearse() {
-  local name found
-  say 'Reading all the copies, to see that none is damaged'
-  repository check --quiet --no-cache --read-data
 # Whether Backblaze deletes for good what is deleted here, 4 days later: `yes`, `no`, or nothing if it does not say.
 # Only its own address knows, and the key of the copies can ask there.
 bucket_forgets() {
@@ -137,6 +137,11 @@ bucket_forgets() {
   if grep -o '{[^{}]*}' <<< "$rules" | grep -F '"fileNamePrefix":""' | grep -q '"daysFromHidingToDeleting":4[,}]'; then echo yes; else echo no; fi
 }
 
+# Restores the last copy into a Postgres of its own, inside this container, that nobody else reaches.
+rehearse() {
+  local name found
+  say 'Reading all the copies, to see that none is damaged'
+  repository check --quiet --no-cache --read-data
   say 'Bringing the last one'
   repository snapshots --no-cache --compact latest
   bring
@@ -156,16 +161,16 @@ bucket_forgets() {
   found=$(what_is_in_it) || fail 'THE REHEARSAL FAILED: the database of the copy does not have the tables of Techie.'
   say "It has $found, and version $(cat "$work/settings/.version" 2> /dev/null || echo unknown)."
   [[ $found != '0 accounts,'* ]] || fail 'THE REHEARSAL FAILED: the copy has no accounts, so it would bring nobody back.'
-  # When the last good rehearsal was, because `alerts` tells when the next one is late.
-  touch "$home/rehearsed" "$signs/rehearsed"
-  say 'THE REHEARSAL WORKED.'
-}
-
   case $(bucket_forgets) in
     yes) ;;
     no) fail 'THE REHEARSAL FAILED: the copy is good, but the bucket does not have its rule, which deletes for good what people delete. README.md says how to give it.' ;;
     *) say 'Backblaze did not say whether the bucket has its rule. README.md says how to see it.' ;;
   esac
+  # When the last good rehearsal was, because `alerts` tells when the next one is late.
+  touch "$home/rehearsed" "$signs/rehearsed"
+  say 'THE REHEARSAL WORKED.'
+}
+
 # Fills an empty database, never one that has something.
 restore() {
   [[ $(ask "select count(*) from pg_tables where schemaname not in ('pg_catalog', 'information_schema')") == 0 ]] ||

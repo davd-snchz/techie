@@ -183,6 +183,7 @@ It sets off the 6 at once, waits for you to see the emails, and then says that a
 Rehearse before launching, every three months, and before moving to another computer.
 
 - **What is kept**: the last copy of each of 24 hours, 7 days and 4 weeks, and the ones made by `now` or before a migration. None for more than 22 days. Backblaze keeps for 4 more days what is deleted there.
+- **After a long time off**, the copies of before are not deleted by their age until there are new ones of three different days, in case the computer comes back damaged. Until then those of the line above stay however old they are, and what people had deleted stays in them.
 - **What people delete**, or their whole account, is therefore gone from the copies in about 4 weeks, as the privacy page says. While the computer is off nothing is deleted from them, so it takes longer. If you change these times, change the page.
 - **If a copy fails**, it is tried again every 10 minutes. After more than two hours without a good one, `docker compose ps` says that `backup` is `unhealthy`.
 - **After changing `.env` or `compose.override.yaml`**, deploy: the copies have them as they were in the last deploy.
