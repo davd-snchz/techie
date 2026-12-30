@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-/** What a canvas has been asked to draw. */
+/** What a canvas has been asked to draw. Every place is from its corner, because the page may move under what is still. */
 type Drawn = { times: number; words: string[]; places: { x: number; y: number }[]; shapes: { x: number; y: number }[]; rounds: { x: number; y: number; radius: number }[] };
 type WithDrawn = typeof globalThis & { drawn: Drawn };
 
@@ -19,24 +19,23 @@ export async function listenToCanvas(page: Page): Promise<void> {
       drawn.rounds = [];
       return clearRect.apply(this, area);
     };
-    const onPage = (context: CanvasRenderingContext2D, at: { x: number; y: number }) => {
+    const inCanvas = (context: CanvasRenderingContext2D, at: { x: number; y: number }) => {
       const { x, y } = context.getTransform().transformPoint(at);
-      const { left, top, width } = context.canvas.getBoundingClientRect();
-      const density = context.canvas.width / width;
-      return { x: left + x / density, y: top + y / density };
+      const density = context.canvas.width / context.canvas.getBoundingClientRect().width;
+      return { x: x / density, y: y / density };
     };
     // A Star is drawn around its middle.
     CanvasRenderingContext2D.prototype.fill = function (this: CanvasRenderingContext2D, ...what: unknown[]) {
-      if (what[0] instanceof Path2D) drawn.shapes.push(onPage(this, { x: 0, y: 0 }));
+      if (what[0] instanceof Path2D) drawn.shapes.push(inCanvas(this, { x: 0, y: 0 }));
       return (fill as (...what: unknown[]) => void).apply(this, what);
     };
     CanvasRenderingContext2D.prototype.arc = function (x, y, radius, ...angles) {
-      drawn.rounds.push({ ...onPage(this, { x, y }), radius });
+      drawn.rounds.push({ ...inCanvas(this, { x, y }), radius });
       return arc.call(this, x, y, radius, ...angles);
     };
     CanvasRenderingContext2D.prototype.fillText = function (text, ...where) {
       drawn.words.push(text);
-      drawn.places.push(onPage(this, { x: where[0], y: where[1] }));
+      drawn.places.push(inCanvas(this, { x: where[0], y: where[1] }));
       return fillText.call(this, text, ...where);
     };
   });
@@ -45,6 +44,15 @@ export async function listenToCanvas(page: Page): Promise<void> {
 /** The words of the last drawing, in the order they were written. */
 export const wordsDrawn = (page: Page) => page.evaluate(() => (globalThis as WithDrawn).drawn.words);
 
+/** From the corner of the canvas to the page, where it is now. */
+async function onPage<Place extends { x: number; y: number }>(page: Page, places: Place[]): Promise<Place[]> {
+  const { left, top } = await page.locator('canvas').evaluate((canvas) => {
+    const { left, top } = canvas.getBoundingClientRect();
+    return { left, top };
+  });
+  return places.map((place) => ({ ...place, x: left + place.x, y: top + place.y }));
+}
+
 /** Where some words of the last drawing begin, on the page. */
 export async function placeOf(page: Page, words: string): Promise<{ x: number; y: number }> {
   const place = await page.evaluate((wanted) => {
@@ -52,17 +60,19 @@ export async function placeOf(page: Page, words: string): Promise<{ x: number; y
     return places[words.indexOf(wanted)];
   }, words);
   if (!place) throw new Error(`“${words}” is not drawn`);
-  return place;
+  return (await onPage(page, [place]))[0]!;
 }
 
 /** Where the shapes of the last drawing are, on the page: the Stars, and while one is pulled, also the mark in its place. */
-export const shapesDrawn = (page: Page) => page.evaluate(() => (globalThis as WithDrawn).drawn.shapes);
+export const shapesDrawn = async (page: Page) => onPage(page, await page.evaluate(() => (globalThis as WithDrawn).drawn.shapes));
+
+const roundsDrawn = async (page: Page) => onPage(page, await page.evaluate(() => (globalThis as WithDrawn).drawn.rounds));
 
 /** The Black Hole, on the page. */
-export const holeDrawn = (page: Page) => page.evaluate(() => (globalThis as WithDrawn).drawn.rounds[0]!);
+export const holeDrawn = async (page: Page) => (await roundsDrawn(page))[0]!;
 
 /** The ring around what has the keyboard, on the page, if it is drawn. The first round thing is always the Black Hole. */
-export const ringDrawn = (page: Page) => page.evaluate(() => (globalThis as WithDrawn).drawn.rounds[1] ?? null);
+export const ringDrawn = async (page: Page) => (await roundsDrawn(page))[1] ?? null;
 
 /** How many times it has been drawn. */
 export const timesDrawn = (page: Page) => page.evaluate(() => (globalThis as WithDrawn).drawn.times);
