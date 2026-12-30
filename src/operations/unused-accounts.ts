@@ -5,7 +5,7 @@ import { runningDays, user } from '@/database/schema';
 import type { Language } from '@/rules/language';
 import { daysOfWarning, deletedFrom, unusedAt, warningDueAt } from '@/rules/unused-account';
 import { deleteAccounts } from './delete-accounts';
-import { takeWarningEmail } from './email-quota';
+import { takeEmailThatWaits } from './email-quota';
 
 const hour = 60 * 60 * 1000;
 const day = 24 * hour;
@@ -64,7 +64,7 @@ export async function warnUnusedAccounts(
       .limit(codes.warningsPerDay);
 
     for (const { id, email, language, timeZone, lastUsedAt } of due) {
-      if (!(await takeWarningEmail(database, codes, now))) break;
+      if (!(await takeEmailThatWaits(database, codes, 'unused-account', now))) break;
       let left: Date;
       try {
         left = await send({ email, language, timeZone, lastUsedAt, deletedFrom: deletedFrom(now) });

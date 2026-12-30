@@ -64,6 +64,11 @@ export async function reportedPosts(database: Database, person: Person): Promise
 /** How many Posts wait for the Administrator, or nothing for anyone else. */
 export async function postsToReview(database: Database, person: Person): Promise<number | null> {
   if (!(await isAdministrator(database, person))) return null;
+  return postsWaiting(database);
+}
+
+/** The same number, for what Techie does by itself. */
+export async function postsWaiting(database: Database): Promise<number> {
   return database.$count(post, inArray(post.id, database.select({ id: report.postId }).from(report).where(waiting)));
 }
 
