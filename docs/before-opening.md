@@ -110,4 +110,4 @@ This is a list of what to look at, not legal advice. Whoever answers for the dat
 2. Read the articles of the table, and see whether they have been modified.
 3. Write to the contact address of the privacy page from another email.
 
-**What must be seen:** the page says all that Techie keeps, who receives it and for how long, and nothing that is not true. The message arrives. If Techie begins to earn money, with advertising, payments or donations, the last two rows change: look at them before.
+**What must be seen:** the page says all that Techie keeps, who receives it and for how long, and nothing that is not true. The message arrives. If Techie begins to earn money, with advertising, payments or donations, the last two rows change: look at them before. People are told before that too, and they can take their data with them or delete it.
