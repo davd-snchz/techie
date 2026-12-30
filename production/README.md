@@ -113,7 +113,7 @@ Optional, but without them nobody says that Techie has stopped. `alerts` tells [
 | `backup` | A backup fails, or 3 days go by without one, also if the computer is off |
 | `rehearsal` | The last good rehearsal is more than three months old, or there is none |
 | `disk` | Less than 10 GB are left. `DISK_FREE_GB` changes it |
-| `errors` | A page, an email or a daily job fails. Once, and again only after a whole day without errors |
+| `errors` | A page, an email, a daily job or what an AI asks for fails. Once, and again only after a whole day without errors |
 | `security` | What is on `main` or what runs has a known flaw with a correction, or no scan is made in 8 days |
 
 It writes once when something starts to go wrong, and once when it is well again. While it goes on it says nothing more, unless you ask for reminders in **Account Settings**, **Email Reports**. What leaves this computer are the sentences written in [`alerts.sh`](alerts/alerts.sh), and nothing of Techie or of its errors.

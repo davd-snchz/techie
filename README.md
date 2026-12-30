@@ -69,7 +69,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 | `src/server.ts` | Serves the built app, and says which IP each visitor has. `next dev` does not use it |
 | `src/clock.ts` | The only place that asks what time it is, for the edges. `TECHIE_NOW` stops it at a moment |
 | `src/instrumentation.ts` | Next.js tells it each error of a page or an action |
-| `src/server-error.ts` | Leaves a sign of an error, for the alerts of production |
+| `src/server-error.ts` | Leaves a sign of an error, for the alerts of production, and says it in the logs with nothing personal |
 | `src/public-url.ts` | The address people open, from `PUBLIC_URL`, for the links that leave Techie |
 | `src/database/`, `migrations/` | The tables, and the reviewed SQL that creates them |
 | `src/i18n/`, `messages/` | The languages, and the words of each one |
@@ -138,7 +138,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **What changes who can get into an account**, or closes its sessions, goes through `onOwnAccount`, in `src/operations/own-account.ts`, so that two at once leave one result. Only signing in does not, because there is no session yet: `joinGoogle` and `stillOpens` look at the account by themselves. An open session may be stolen, so changing a way in also needs a `Purpose` of its own in `src/operations/proof.ts`.
 - **A daily job** is one more line in `daily`, in `src/jobs/main.ts`. It may be repeated or miss a day, so its operation must do nothing twice.
 - **A use of an account** that does not come through `src/proxy.ts` calls `noteUse`, in `src/operations/unused-accounts.ts`: otherwise the account is deleted after 24 months.
-- **What fails and is caught**, so that Next.js does not see it, calls `noteServerError()`, in `src/server-error.ts`, if David should know: an alert leaves, at most once a day. The logs say what failed and never whose data it was: `src/database/query-failed.ts` and `logs.test.ts` see to the queries.
+- **What fails and is caught**, so that Next.js does not see it, calls `reportServerError()`, in `src/server-error.ts`, if David should know: it writes a line in the logs, and an alert leaves, at most once a day. `noteServerError()` is only the alert, for who has already written the line. The tools of the AIs go through it in `counted()`, and the addresses of Better Auth in `answerOf()`. The logs say what failed and never whose data it was: `src/database/query-failed.ts` and `logs.test.ts` see to the queries.
 - **An email** that leaves counts in the ones of the day: see `src/operations/email-quota.ts`. One that Techie sends by itself asks for its place with `takeEmailThatWaits()`, which gives way to the codes.
 - **The IP of a visitor** is in the header `visitorIpHeader`, of `src/rules/visitor-ip.ts`. No other header can be believed.
 - **In a browser test** the server's clock is stopped at `testNow`, in `tests/browser/now.ts`. `startWithOwnClock()`, in `tests/browser/own-clock.ts`, starts another server whose clock the test moves. `signUp`, in `tests/browser/account.ts`, creates an account.
