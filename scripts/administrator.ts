@@ -19,7 +19,11 @@ const { administrators, setAdministrator } = await import('../src/operations/adm
 
 const database = appDatabase();
 try {
-  if (order && email && (await setAdministrator(database, email, order === 'give')) === 'no-account') {
+  const done = order && email ? await setAdministrator(database, email, order === 'give') : 'done';
+  if (done === 'blocked') {
+    console.error(`The account of ${email} is blocked. The Administrator has to unblock it first.`);
+    process.exitCode = 1;
+  } else if (done === 'no-account') {
     console.error(`No account has the email ${email}. Whoever is going to have the mark signs up first.`);
     process.exitCode = 1;
   } else {

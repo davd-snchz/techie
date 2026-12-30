@@ -111,10 +111,11 @@ test('the Administrator sees each reported Post as anyone sees it, with the reas
 
   const list = (await reportedPosts(database, root))!;
   expect(list).toEqual([
-    { post: await openPost(database, root, course), seenEdits: 0, reports: [{ id: expect.any(Number), reason: 'spam', words: null, beforeEdit: false }] },
+    { post: await openPost(database, root, course), seenEdits: 0, canBlock: true, reports: [{ id: expect.any(Number), reason: 'spam', words: null, beforeEdit: false }] },
     {
       post: await openPost(database, root, money),
       seenEdits: 1,
+      canBlock: true,
       reports: [
         { id: expect.any(Number), reason: 'misleading', words: 'It asks for a card', beforeEdit: true },
         { id: expect.any(Number), reason: 'other', words: null, beforeEdit: false },

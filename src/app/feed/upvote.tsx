@@ -16,7 +16,7 @@ export type Upvote = Upvotes & {
   /** Gives it or takes it back. */
   change: () => Promise<void>;
   /** Why the last change was not saved. */
-  refused: 'passed' | 'gone' | 'not-saved' | null;
+  refused: 'passed' | 'gone' | 'hidden' | 'blocked' | 'not-saved' | null;
 };
 
 /** The Upvotes of a Post, with the one of whoever looks as they want it: if the server refuses, it goes back to how it was. */
@@ -33,6 +33,7 @@ export function useUpvote(post: Post): Upvote {
       // The session is over, or was closed somewhere else.
       if (answer.is === 'signed-out') return router.push(signInFrom(post));
       if (answer.is === 'not-found') return setRefused('gone');
+      if (answer.is === 'hidden' || answer.is === 'blocked') return setRefused(answer.is);
       keepSaid(post.id, answer);
       setRefused(answer.is === 'saved' ? null : answer.is === 'passed' ? 'passed' : 'not-saved');
     } catch {
@@ -50,6 +51,8 @@ type Props = {
   post: Post;
   upvote: Upvote;
   hasAccount: boolean;
+  /** Whether whoever looks is blocked, and only sees the number. */
+  blocked: boolean;
   passed?: boolean;
   /** In a single line, to go with other buttons. */
   flat?: boolean;
@@ -57,11 +60,11 @@ type Props = {
   describedBy?: string;
 };
 
-/** The button that upvotes a Post. On one's own it is only the number, and without an account it leads to sign-in. */
-export function UpvoteButton({ post, upvote: { upvotes, upvoted, change }, hasAccount, passed = false, flat = false, describedBy }: Props) {
+/** The button that upvotes a Post. On one's own, or while blocked, it is only the number, and without an account it leads to sign-in. */
+export function UpvoteButton({ post, upvote: { upvotes, upvoted, change }, hasAccount, blocked, passed = false, flat = false, describedBy }: Props) {
   const t = useTranslations('Upvote');
   const look = `${styles.upvote} ${flat ? styles.flat : ''}`;
-  if (post.mine) return <UpvoteCount upvotes={upvotes} className={look} />;
+  if (post.mine || blocked) return <UpvoteCount upvotes={upvotes} className={look} />;
 
   const words = (
     <>

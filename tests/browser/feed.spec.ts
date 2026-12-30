@@ -1015,3 +1015,134 @@ test('a person reports a Post, and the Administrator deletes it or leaves it, wi
     await expect(notice).toHaveCount(0);
   });
 });
+
+test('the Administrator blocks an account and undoes it, and what was open when it was blocked gives no way round', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const someone = async (ip: string, email: string, name: string) => {
+    const context = await browser.newContext({ ...inMadrid, ...visitorAt(ip) });
+    const page = await context.newPage();
+    await page.goto('/feed/publish/new');
+    await signUp(page, email, name);
+    await expect(page.getByRole('dialog', { name: 'Publish in the Feed' })).toBeVisible();
+    return page;
+  };
+  const publish = async (page: Page, title: string) => {
+    const form = page.getByRole('dialog', { name: 'Publish in the Feed' });
+    await form.getByLabel('Title').fill(title);
+    await form.getByLabel('Closes').fill('2027-05-12');
+    await form.getByRole('button', { name: 'Publish', exact: true }).click();
+    await main(page).getByRole('link', { name: title }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    return page.url();
+  };
+  const author = await someone('198.51.100.67', 'gerty@example.com', 'Gerty');
+  const reader = await someone('198.51.100.68', 'irene@example.com', 'Irene');
+  const prize = await publish(author, 'You have won a prize');
+  const talk = await publish(reader, 'Radium talk');
+  const upvotes = (page: Page, number: string) => expect(page.getByRole('button', { name: `Upvote ${number}` }).filter({ visible: true })).toBeVisible();
+
+  await author.goto(talk);
+  await author.getByRole('button', { name: 'Upvote 0' }).filter({ visible: true }).click();
+  await upvotes(author, '1');
+  await reader.goto(`${prize}/report`);
+  await reader.getByRole('dialog').getByText('Spam').click();
+  await reader.getByRole('dialog').getByRole('button', { name: 'Report' }).click();
+  await expect(main(reader).getByRole('status')).toContainText('Reported.');
+  // What each one has half done.
+  await reader.goto(`${prize}/add`);
+  const adding = reader.getByRole('dialog', { name: 'Add to your Timeline' });
+  await expect(adding.getByLabel('Title')).toHaveValue('You have won a prize');
+  const editing = author.getByRole('dialog', { name: 'Edit your Post' });
+  const writing = await author.context().newPage();
+  await author.goto(`${prize}/edit`);
+  await editing.getByLabel('Title').fill('You have won another prize');
+  await writing.goto('/feed/publish/new');
+  const publishing = writing.getByRole('dialog', { name: 'Publish in the Feed' });
+  await publishing.getByLabel('Title').fill('One more prize');
+  await publishing.getByLabel('Closes').fill('2027-05-12');
+  const voting = await author.context().newPage();
+  await voting.goto(talk);
+
+  const administrator = await someone('198.51.100.69', 'lise@example.com', 'Lise');
+  await setAdministrator('lise@example.com');
+  await administrator.goto('/settings/reports');
+  const status = main(administrator).getByRole('status');
+  await administrator.getByRole('article', { name: 'You have won a prize' }).getByRole('button', { name: 'Block account' }).click();
+  await expect(status).toContainText('Blocked. Its Posts are hidden');
+  await expect(main(administrator).getByText('There is nothing to review.')).toBeVisible();
+  const blocked = main(administrator).getByRole('region', { name: 'Blocked accounts' }).getByRole('listitem');
+  await expect(blocked).toContainText('Gerty');
+  await expect(blocked).toContainText('1 hidden Post');
+  await expect(blocked).not.toContainText('gerty@example.com');
+
+  await test.step('for anyone else its Post is not available, and nobody says why', async () => {
+    await adding.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(reader).toHaveURL(prize);
+    for (const page of [reader, administrator]) {
+      await page.goto(prize);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('This Post is not available');
+      expect(await page.content()).not.toMatch(/blocked by|You have won|Gerty/);
+      await expect(page).toHaveTitle('Techie');
+    }
+    for (const way of ['add', 'edit', 'report']) {
+      await reader.goto(`${prize}/${way}`);
+      await expect(reader).toHaveURL(prize);
+    }
+    await reader.goto('/feed?text=prize');
+    await expect(main(reader).getByRole('heading', { name: 'Nothing matches' })).toBeVisible();
+    await reader.goto('/feed/mine');
+    await expect(main(reader).getByRole('listitem').filter({ hasText: 'Radium talk' })).toContainText('0 Upvotes');
+  });
+
+  await test.step('what its author had half done is not saved, says why and keeps the text', async () => {
+    const why = 'Your account is blocked, so you cannot publish or edit Posts.';
+    await editing.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(editing.getByText(why)).toBeVisible();
+    await expect(editing.getByLabel('Title')).toHaveValue('You have won another prize');
+    await publishing.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(publishing.getByText(why)).toBeVisible();
+    await expect(publishing.getByLabel('Title')).toHaveValue('One more prize');
+    await voting.getByRole('button', { name: 'Upvote 1' }).filter({ visible: true }).click();
+    await expect(main(voting).getByText('Your account is blocked, so you cannot upvote.')).toBeVisible();
+    await writing.goto('/feed/publish');
+    await expect(publishing.getByText(why)).toBeVisible();
+    await writing.goto(`${talk}/report`);
+    await expect(writing.getByRole('dialog').getByText('so you cannot report Posts')).toBeVisible();
+  });
+
+  await test.step('they are told in "My Posts" until they close it, and are only offered what they can do', async () => {
+    await author.goto('/feed/mine');
+    const notice = main(author).getByRole('region', { name: 'We blocked your account.' });
+    await expect(notice).toBeVisible();
+    await notice.getByRole('button', { name: 'Understood' }).click();
+    await expect(notice).toHaveCount(0);
+    await author.reload();
+    await expect(main(author).getByRole('heading', { name: 'Hidden' })).toBeVisible();
+    await expect(notice).toHaveCount(0);
+    await expect(main(author).getByRole('link', { name: 'Edit' })).toHaveCount(0);
+    await main(author).getByRole('link', { name: 'You have won a prize' }).click();
+    await expect(main(author).getByText('Only you can see it while your account is blocked.')).toBeVisible();
+    await expect(main(author).getByRole('button', { name: 'Delete' })).toBeVisible();
+    await expect(main(author).getByRole('link', { name: 'Edit' })).toHaveCount(0);
+
+    await author.goto('/feed?text=radium');
+    const item = main(author).getByRole('listitem');
+    await expect(main(author).getByRole('link', { name: 'Publish' })).toHaveCount(0);
+    await expect(item.getByRole('button', { name: 'Upvote' })).toHaveCount(0);
+    await expect(item.getByRole('button', { name: 'More' })).toHaveCount(0);
+    await item.getByRole('link', { name: 'Add' }).filter({ visible: true }).click();
+    await author.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(main(author).getByRole('status').filter({ hasText: 'Added to your Timeline.' })).toBeVisible();
+  });
+
+  await administrator.goto('/settings/reports');
+  await blocked.getByRole('button', { name: 'Unblock' }).click();
+  await expect(status).toHaveText('Unblocked. Its Posts and its Upvotes are back.');
+  await expect(administrator.getByRole('article', { name: 'You have won a prize' })).toBeVisible();
+  await expect(blocked).toHaveCount(0);
+  await reader.goto(prize);
+  await expect(reader.getByRole('heading', { level: 1 })).toHaveText('You have won a prize');
+  await reader.goto('/feed/mine');
+  await expect(main(reader).getByRole('listitem').filter({ hasText: 'Radium talk' })).toContainText('1 Upvote');
+  for (const page of [author, reader, administrator]) await page.context().close();
+});

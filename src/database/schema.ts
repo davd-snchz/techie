@@ -34,6 +34,10 @@ export const user = pgTable(
     warnedOnDay: integer('warned_on_day'),
     /** Whether they are the Administrator. Only a command on the server changes it: see `setAdministrator`. */
     administrator: boolean('administrator').notNull().default(false),
+    /** Since when the Administrator has it blocked, or nothing. Meanwhile its Posts are hidden: see `src/operations/block.ts`. */
+    blockedAt: moment('blocked_at'),
+    /** When the person closed the notice that says so. */
+    blockReadAt: moment('block_read_at'),
     /** When the last summary of the Reports left for them, if they are the Administrator. */
     reportsSummaryAt: moment('reports_summary_at'),
     createdAt: moment('created_at').notNull(),
@@ -42,6 +46,8 @@ export const user = pgTable(
   (table) => [
     // With the collation of Postgres itself, so that capitals are the same on every computer.
     uniqueIndex('user_public_name_unique').on(sql`lower(${table.publicName} collate "pg_c_utf8")`),
+    // The few that are blocked, which every page of the Feed leaves out.
+    index('user_blocked').on(table.id).where(sql`${table.blockedAt} is not null`),
   ],
 );
 
@@ -433,7 +439,7 @@ export const post = pgTable(
     /** What `comparableLink` makes of the link, to find the Posts that have the same one. */
     comparableLink: text('comparable_link'),
     searchable: tsvector('searchable').generatedAlwaysAs((): SQL => searchable(post)),
-    /** How many rows it has in `upvote`. A trigger of Postgres, in the migration, keeps it whoever writes them. */
+    /** How many rows of `upvote` count for it. A trigger of Postgres, in the migration, keeps it whoever writes them. */
     upvotes: integer('upvotes').notNull().default(0),
     publishedAt: moment('published_at').notNull(),
     /** When its author last changed it, or nothing if they never did. */
@@ -466,6 +472,8 @@ export const upvote = pgTable(
     postId: text('post_id')
       .notNull()
       .references(() => post.id, { onDelete: 'cascade' }),
+    /** Not while whoever gave it is blocked. */
+    counts: boolean('counts').notNull().default(true),
   },
   (table) => [primaryKey({ columns: [table.userId, table.postId] }), index('upvote_post_id').on(table.postId)],
 );

@@ -84,7 +84,7 @@ After a restart of the computer everything that was running comes back by itself
 
 ### The Administrator
 
-Whoever has this mark sees the Reports in Settings, and can delete a reported Post or dismiss its Reports. Only this command changes it, and it works at once. The account must exist, so sign up first:
+Whoever has this mark sees the Reports in Settings, and can delete a reported Post, dismiss its Reports or block its author, and unblock them there. Nobody blocks an account with the mark, and a blocked account is not given it. Only this command changes it, and it works at once. The account must exist, so sign up first:
 
 ```sh
 docker compose exec app node scripts/administrator.ts give <email>

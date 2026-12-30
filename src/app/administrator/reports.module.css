@@ -53,7 +53,24 @@
   background: var(--role-panel);
 }
 
-.reported h2 {
+.accounts {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.blocked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  border: var(--border-hairline) solid var(--role-border);
+  padding: var(--space-3) var(--space-4);
+}
+
+.reported h2,
+.accounts h2,
+.accounts h3 {
   font-family: var(--font-family-display);
   font-size: var(--font-size-body-l);
   font-stretch: calc(var(--font-stretch-bold) * 1%);

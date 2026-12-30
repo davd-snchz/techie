@@ -276,7 +276,7 @@
     "title": "Privacidad",
     "controller": "{name} es responsable del tratamiento de tus datos en Techie. Para cualquier cosa sobre ellos, escribe a <email></email>.",
     "kept": "Qué guardamos",
-    "account": "Tu correo, para enviarte códigos, avisarte si cambia y escribirte antes de borrar una cuenta que nadie usa. Tu nombre público, cuándo usaste Techie por última vez y cuándo viste la Galaxia por última vez.",
+    "account": "Tu correo, para enviarte códigos, avisarte si cambia y escribirte antes de borrar una cuenta que nadie usa. Tu nombre público, cuándo usaste Techie por última vez y cuándo viste la Galaxia por última vez. Si la Administración bloquea tu cuenta, desde cuándo, y cuándo cerraste el aviso.",
     "google": "Si entras con Google, el número que identifica tu cuenta de Google. No pedimos tu nombre ni tu foto. Google sabe que entras en Techie.",
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
     "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas, tú o tu IA. Si una IA añade o cambia una, también su nombre y cuándo, aunque luego la desconectes. Si añades una desde el Feed, también de qué publicación y cuándo. Si esa publicación se elimina, solo que vino del Feed y cuándo. Un duplicado también conserva que sus palabras vinieron de ahí.",
@@ -549,7 +549,8 @@
       "seePostApart": "Ver «{title}», en otra pestaña"
     },
     "publish": "Publicar",
-    "tooManyPosts": "Ya has publicado {atMost, plural, one {# vez} other {# veces}} en las últimas 24 horas, y es el máximo. Tu texto sigue aquí, prueba más tarde."
+    "tooManyPosts": "Ya has publicado {atMost, plural, one {# vez} other {# veces}} en las últimas 24 horas, y es el máximo. Tu texto sigue aquí, prueba más tarde.",
+    "blocked": "Tu cuenta está bloqueada y no puedes publicar ni editar publicaciones."
   },
   "Calendar": {
     "label": "Calendario",
@@ -641,7 +642,9 @@
     "editedOn": "editada el {day}",
     "comesBack": "Corrige su fecha y volverá.",
     "onlyThePost": "Lo que cambies aquí solo cambia la publicación. Cualquiera verá que la has editado, y cuándo.",
-    "timelineStays": "Lo que tienes en tu Timeline se queda."
+    "timelineStays": "Lo que tienes en tu Timeline se queda.",
+    "hidden": "Esta publicación no está disponible",
+    "onlyYou": "Solo tú puedes verla mientras tu cuenta esté bloqueada."
   },
   "Upvote": {
     "upvote": "Votar",
@@ -649,7 +652,9 @@
     "refused": {
       "passed": "Esta publicación ya pasó. Ya no se puede votar.",
       "gone": "Esta publicación ya no existe.",
-      "not-saved": "No se ha guardado. Prueba otra vez."
+      "not-saved": "No se ha guardado. Prueba otra vez.",
+      "hidden": "Esta publicación no está disponible.",
+      "blocked": "Tu cuenta está bloqueada y no puedes votar."
     }
   },
   "Publish": {
@@ -662,7 +667,8 @@
     "title": "Publicar en el Feed",
     "public": "Podrá verla cualquiera, con tu nombre público, {name}. Lo que cambies aquí solo cambia la publicación.",
     "publicAndSaved": "Podrá verla cualquiera, con tu nombre público, {name}. También se guarda en tu Timeline.",
-    "passed": "Esta Oportunidad ya pasó y no se puede publicar."
+    "passed": "Esta Oportunidad ya pasó y no se puede publicar.",
+    "blocked": "Tu cuenta está bloqueada y no puedes publicar ni editar publicaciones."
   },
   "MyPosts": {
     "title": "Mis publicaciones",
@@ -673,7 +679,10 @@
     "passed": "Ya pasaron",
     "comeBack": "Ya no están en el Feed. Corrige la fecha de una y volverá.",
     "edit": "Editar",
-    "upvotes": "{upvotes, plural, one {# voto} other {# votos}}"
+    "upvotes": "{upvotes, plural, one {# voto} other {# votos}}",
+    "blocked": "Tu cuenta está bloqueada y no puedes publicar.",
+    "hidden": "Ocultas",
+    "onlyYou": "Solo tú puedes verlas mientras tu cuenta esté bloqueada."
   },
   "DeleteQuestion": {
     "deleteThis": "¿Eliminar «{title}»?",
@@ -711,7 +720,8 @@
       "words-too-long": "Puede tener hasta {most} caracteres."
     },
     "tooMany": "Ya has denunciado {most} publicaciones en las últimas 24 horas, y es el máximo. Prueba más tarde.",
-    "notSent": "No se ha enviado. Tu texto sigue aquí, prueba otra vez."
+    "notSent": "No se ha enviado. Tu texto sigue aquí, prueba otra vez.",
+    "blocked": "Tu cuenta está bloqueada y no puedes denunciar publicaciones."
   },
   "Notices": {
     "deleted": {
@@ -720,7 +730,9 @@
       "offensive": "Hemos eliminado tu publicación «{title}». Motivo: ofensiva.",
       "other": "Hemos eliminado tu publicación «{title}». El motivo:"
     },
-    "understood": "Entendido"
+    "understood": "Entendido",
+    "blocked": "Hemos bloqueado tu cuenta.",
+    "whatItMeans": "Nadie más puede ver tus publicaciones, y tus votos no cuentan. No puedes publicar, editar publicaciones, votar ni denunciar. Tu Timeline sigue como estaba, y todavía puedes añadir publicaciones y eliminar las tuyas."
   },
   "Reports": {
     "title": "Denuncias",
@@ -744,7 +756,15 @@
       "deleted": "Eliminada. Su autor verá el motivo en Mis publicaciones.",
       "dismissed": "Hecho. La publicación se queda como está.",
       "changed": "Su autor ha editado esta publicación desde que abriste la lista, así que no se ha hecho nada. Vuelve a mirarla.",
-      "gone": "Esa publicación ya no existe, así que no quedaba nada por hacer."
-    }
+      "gone": "Esa publicación ya no existe, así que no quedaba nada por hacer.",
+      "blocked": "Bloqueada. Sus publicaciones están ocultas y sus votos no cuentan. Puedes deshacerlo más abajo.",
+      "unblocked": "Desbloqueada. Han vuelto sus publicaciones y sus votos.",
+      "administrator": "Esa cuenta también es de la Administración y no se puede bloquear.",
+      "accountGone": "Esa cuenta ya no existe, así que no quedaba nada por hacer."
+    },
+    "block": "Bloquear cuenta",
+    "unblock": "Desbloquear",
+    "blockedAccounts": "Cuentas bloqueadas",
+    "blockedOn": "Bloqueada el {day} · {count, plural, =0 {sin publicaciones} one {# publicación oculta} other {# publicaciones ocultas}}"
   }
 }
