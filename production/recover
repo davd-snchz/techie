@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Brings Techie back from its backups, into an empty database: ./recover [copy]
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+say() { printf '\n%s\n' "$*"; }
+fail() { say "$@" >&2; exit 1; }
+
+exec 9> .lock
+flock --nonblock 9 || fail 'A deploy or another recovery is running.'
+
+copy=${1:-latest}
+notes=()
+
+# A new computer: the settings are in the copy too.
+if [[ ! -f .env ]]; then
+  say 'There is no .env here, so it comes from the copy. What you write is not shown.'
+  read -rp 'Repository (s3:https://<endpoint>/<bucket>): ' repository
+  read -rp 'keyID: ' key_id
+  read -rsp 'applicationKey: ' key; echo
+  read -rsp 'Password of the backups: ' password; echo
+  image=$(docker build --quiet backup) || fail 'What reads the backups could not be prepared.'
+  brought=$(mktemp -d .brought.XXXXXX)
+  trap 'rm -rf "$brought"' EXIT
+  printf '%s\n' "$repository" "$key_id" "$key" "$password" |
+    docker run --rm --interactive --cap-drop ALL "$image" bring-settings "$copy" > "$brought/settings.tar" ||
+    fail 'The settings could not be brought. Nothing has changed.'
+  tar -x -C "$brought" -f "$brought/settings.tar"
+  # The key may be another one than in the copy: the old one is deleted if the computer was stolen.
+  {
+    grep -v '^BACKUP_' "$brought/.env"
+    printf "BACKUP_%s='%s'\n" REPOSITORY "$repository" KEY_ID "$key_id" KEY "$key" PASSWORD "$password"
+  } > "$brought/.env.new"
+  chmod 600 "$brought/.env.new"
+  # compose.yaml is the one of the repo, which goes with this command. The one of the copy is to compare.
+  if ! cmp -s compose.yaml "$brought/compose.yaml"; then
+    cp "$brought/compose.yaml" compose.yaml.from-backup
+    notes+=('compose.yaml was not like this one: the one of the copy is in compose.yaml.from-backup.')
+  fi
+  for file in compose.override.yaml .version; do [[ ! -f $brought/$file ]] || cp "$brought/$file" "$file"; done
+  mv "$brought/.env.new" .env
+  [[ ! -f compose.override.yaml ]] || notes+=('Read compose.override.yaml: what it asks of this computer must exist here.')
+fi
+
+say 'Starting the database'
+docker compose up --detach --wait --wait-timeout 60 db || fail 'The database does not answer.'
+say 'Restoring'
+docker compose --progress quiet run --rm --build --no-deps -T backup restore "$copy" < /dev/null || fail 'Nothing has been restored.'
+
+for note in "${notes[@]}"; do say "$note"; done
+say "Now start it: ./deploy $(cat .version 2> /dev/null || echo '<commit>')"
