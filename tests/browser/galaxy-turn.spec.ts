@@ -37,7 +37,7 @@ const pressed = (page: Page) => page.getByRole('group', { name: 'How much time f
 test('it turns by itself once every two minutes, slower while someone looks at a Star, until it is stopped', async ({ page }) => {
   test.slow();
   await page.clock.install();
-  await start(page, 'henrietta@example.com', 'Henrietta', [closing('Aurora grant', '2027-03-12')]);
+  await start(page, 'henrietta.swan@example.com', 'Henrietta Swan', [closing('Aurora grant', '2027-03-12')]);
   await page.clock.pauseAt(new Date(Date.now() + 60_000));
   const middle = await page.locator('canvas').evaluate((canvas) => {
     const { left, top, width, height } = canvas.getBoundingClientRect();
@@ -165,7 +165,7 @@ test('while it turns, every date of the one that is selected stays in sight', as
 const three = [closing('Aurora grant', '2027-03-11'), closing('Comet course', '2027-03-12'), closing('Lab job', '2027-03-09', 'job')];
 
 test('with a mouse the background turns the Galaxy, and a Star is pulled on its thread', async ({ page }) => {
-  await start(page, 'williamina@example.com', 'Williamina', three);
+  await start(page, 'williamina.p@example.com', 'Williamina P', three);
   await stopTheTurn(page);
   await atRest(page);
   const canvas = page.locator('canvas');
@@ -267,7 +267,7 @@ test('with a mouse the background turns the Galaxy, and a Star is pulled on its 
 
 test('its options are seen at once, and the browser remembers them', async ({ page }) => {
   const line = tokens.color['line-on-ink'].$value;
-  await start(page, 'antonia@example.com', 'Antonia', Array.from({ length: 35 }, (_, index) => closing(`Grant ${index + 1}`, `2027-03-${String(8 + (index % 7)).padStart(2, '0')}`, (['scholarship', 'job', 'hackathon', 'talk'] as const)[index % 4])));
+  await start(page, 'antonia.maury@example.com', 'Antonia Maury', Array.from({ length: 35 }, (_, index) => closing(`Grant ${index + 1}`, `2027-03-${String(8 + (index % 7)).padStart(2, '0')}`, (['scholarship', 'job', 'hackathon', 'talk'] as const)[index % 4])));
   await stopTheTurn(page);
   await atRest(page);
   const options = page.getByRole('region', { name: 'Galaxy options' });
@@ -326,7 +326,7 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 
   test('one finger turns, two zoom, a touch selects and no Star is pulled', async ({ page }) => {
-    await start(page, 'annie@example.com', 'Annie', three);
+    await start(page, 'annie.jump@example.com', 'Annie Jump', three);
     await stopTheTurn(page);
     await atRest(page);
     const client = await page.context().newCDPSession(page);
