@@ -1,6 +1,4 @@
-import { viewAsked } from '../../view-asked';
-import { WhatHasPassed } from './what-has-passed';
-
-export default async function PassedPage() {
-  return <WhatHasPassed under={await viewAsked()} />;
+/** The layout is already the whole list. */
+export default function PassedPage() {
+  return null;
 }

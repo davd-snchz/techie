@@ -2,15 +2,20 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useActionState, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useActionState, useRef, useState } from 'react';
 import { saveStatus, StatusChange } from '../../(timeline)/opportunities/status-change';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icons';
+import { useKeptFocus } from '../../use-kept-focus';
+import { over } from '../../view';
 import styles from './page.module.css';
 
 /** What was discarded, each one with a button to recover it, which can be undone. */
 export function DiscardedList({ opportunities }: { opportunities: { id: string; title: string }[] }) {
   const t = useTranslations('Discarded');
+  const list = useRef<HTMLUListElement>(null);
+  useKeptFocus(usePathname() === '/settings/discarded', () => document.querySelector<HTMLElement>('main h1'), list);
   const [answer, action] = useActionState(saveStatus, null);
   /** Kept because, once recovered, it is no longer in the list. */
   const [recovered, setRecovered] = useState('');
@@ -21,10 +26,10 @@ export function DiscardedList({ opportunities }: { opportunities: { id: string; 
     <>
       <StatusChange answer={shown} words={t('recovered', { title: recovered })} action={action} />
       {opportunities.length === 0 && <p>{t('none')}</p>}
-      <ul className={styles.list}>
+      <ul ref={list} className={styles.list}>
         {opportunities.map(({ id, title }) => (
           <li key={id}>
-            <Link id={`discarded-${id}`} href={`/opportunities/${id}`}>
+            <Link id={`discarded-${id}`} href={over('/settings/discarded', `/opportunities/${id}`)} scroll={false}>
               {title}
             </Link>
             <form action={action} onSubmit={() => setRecovered(title)}>

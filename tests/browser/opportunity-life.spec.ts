@@ -46,9 +46,13 @@ test('an Opportunity is applied to, discarded, recovered, edited, duplicated and
     await expect(page.getByText('Nothing is discarded.')).toBeVisible();
     await said.getByRole('button', { name: 'Undo' }).click();
     await page.getByRole('link', { name: 'Aurora congress' }).click();
-    await expect(page).toHaveURL(address);
+    await expect(page).toHaveURL(/\/settings\/discarded\/opportunities\/[^/]+$/);
     await status.getByRole('button', { name: 'Pending' }).click();
-    await expect(said).toContainText('Pending again.');
+    await expect(details.getByRole('status')).toContainText('Pending again.');
+    await details.getByRole('link', { name: 'Close' }).click();
+    await expect(page).toHaveURL('/settings/discarded');
+    await expect(page.getByText('Nothing is discarded.')).toBeVisible();
+    await page.goto(address);
   });
 
   await test.step('a new closing date brings back what had passed', async () => {

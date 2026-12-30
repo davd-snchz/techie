@@ -152,6 +152,7 @@ Tried in [its own prototype](https://github.com/davd-snchz/techie/issues/21).
 
 One layer in the centre, over the view it was opened from. On a phone it fills the screen. Reading and editing look alike: words on the left, a calendar on the right, or below on a phone.
 It is day or night like the view under it, so over the Galaxy it is night by default. Opened from its own address, it is over the Timeline, and the address that it has over the Galaxy opens it there.
+The list of what has passed, over the Timeline or the Galaxy, and the one of the discarded ones do the same: what is opened from them has an address over the list, which stays under it. Closing it goes back to the list, also after editing it, with the focus on the same one, or at the start of the list if it is no longer there.
 
 - **Calendar**: two months, or one on a phone, with arrows. It opens on the month of the Next Date. The days of the Application Window are a grey band, the closing date is a black point, or red if it is urgent, and each day of the Event is a burst. A key says so in words, and the dates are always written too.
 - **Details**: the title, the very large count, every date, the website, the Category, the place, where it came from and the description. At the foot, the Status as three tabs, "Edit" as the main button, and "More" with Duplicate, the Feed button and Delete. The website is a link that shows its domain.
