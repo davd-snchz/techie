@@ -33,11 +33,22 @@ With Node 26 and Docker, once: `npm ci` and `npx playwright install chromium`.
 | `npm run test:rules` | Rules, with no database |
 | `npm run test:operations` | Operations, on a real Postgres that it starts and removes |
 | `npm run test:browser` | Builds the app and visits it with Playwright, over another Postgres of its own |
+| `npm run measure` | Serves the Galaxy to a phone, to see how smooth it is: [below](#measure-the-galaxy-on-a-phone) |
 | `npm run db:generate -- --name=<what-changes>` | Writes the migration after a change in `src/database/schema.ts`. Read the SQL before committing it |
 
 The tests choose free ports and do not need Compose, so several worktrees can run them at once. GitHub Actions runs the same commands on each pull request and on `main`.
 
 When a change carries a migration, Actions also runs the operation tests of the previous version over the new database. To do it here: `scripts/test-previous-version.sh origin/main`.
+
+### Measure the Galaxy on a phone
+
+1. `npm run measure` on the computer, and wait for the address that it writes, such as `http://192.168.1.20:3230/measure`. It builds what production runs, over the same `.next/` as `npm run check`, so not both at once. `PORT` changes the port.
+2. Open that address on the phone, on the same Wi-Fi, charged and without battery saving.
+3. It has 200 invented Opportunities, and the numbers under Week, Month and Year are frames a second: in the last second, usually, and in the slowest second. `longest` is the slowest single frame. "At rest" is without a finger on the screen, while it turns, and "Touched" with one. The first second after loading does not count.
+4. In Week, and then in Year: a minute without touching it, half a minute turning it with a finger, and half a minute with two, closer and further. "Dropped" says what it has given up. Reload the page to start afresh.
+5. Ctrl+C on the computer.
+
+The page is `src/app/measure/page.measure.tsx`, a name that only this build takes for a page (see `next.config.ts`), so production does not have it. It needs neither Docker nor a database, and nobody can sign in there.
 
 ## Deploy it
 
@@ -62,7 +73,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 | `src/i18n/`, `messages/` | The languages, and the words of each one |
 | `src/brand/tokens.ts` | Offers `brand/tokens.json` as CSS variables: `var(--space-4)`, `var(--role-text)` |
 | `production/` | What runs Techie for real: its Compose file and `deploy` |
-| `scripts/` | What is run by hand or on starting: the migrations, the mark of the Administrator and the tests of a previous version |
+| `scripts/` | What is run by hand or on starting: the migrations, the mark of the Administrator, what measures the Galaxy and the tests of a previous version |
 | `tests/` | The browser tests, and what the tests share. The others are next to what they test |
 
 - **Colours** are asked for by role. `data-surface="day"` or `data-surface="night"` on an element gives the roles inside it their values.
@@ -78,6 +89,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 - **The Galaxy** is drawn from `scene.ts`, which works out what is seen, by `paint.ts`. `sky.ts` holds what changes over time: what fits, where the disc is and which Star is selected. What is beside the canvas, such as the panel, covers it: nothing is written there. What appears with a selected Star comes from `alongTheArm()`, in `src/rules/galaxy-thread.ts`.
 - **What the Black Hole swallows** comes from `passedSinceVisit()`, in `src/operations/galaxy-visit.ts`: what has passed since `user.lastGalaxyVisitAt`, which every device shares. `followPassing()`, in `src/app/galaxy/passing.ts`, decides when the browser asks: when the person comes, when they come back to the tab and when the next one passes, with one timer. A visit counts once all of them have fallen, with nothing over the Galaxy. What another device has already seen fall leaves an open Galaxy without falling: the page is asked for again when the moment of its next one has come.
 - **What moves in the Galaxy**: how fast it turns comes from `src/rules/galaxy-turn.ts`, and how a Star is pulled, pushes and springs back from `swing()`, in `src/rules/galaxy-pull.ts`. `gestures.ts` decides whether the hand presses, pulls, turns or zooms. `sky.ts` asks for frames only while something moves: whatever starts to move calls `wake()`, and says in `advance()` until when. While it turns, the words keep their place with `spare` and `before`.
+- **What the Galaxy drops** when it cannot keep up comes from `keepUp()`, in `src/rules/galaxy-smooth.ts`, which `sky.ts` tells how long each frame took. It starts to look again after loading or a hidden tab, and nothing that it drops comes back by itself. While a hand turns the Galaxy the frames go on, with nothing drawn if nothing changes, only to be measured.
 - **The Galaxy without seeing it** is `star-list.tsx`: a button for each Star that is drawn, in the same order, and the Black Hole. It is what gets the focus, and `sky.focus()` draws the ring and the snippet of whatever has it. The list knows nothing of what moves, so it costs nothing in each frame. `useKeptFocus()` takes the focus back to what opened a layer, and to the list when what had it goes away. `ringDrawn()`, in `tests/browser/canvas.ts`, says where the ring is.
 - **In a browser test the Galaxy never rests** by itself: `stopTheTurn()`, in `tests/browser/canvas.ts`, and then `atRest()`. To let minutes go by, `page.clock`, as in `galaxy-turn.spec.ts`.
 - **A faded colour** comes from `faded()`, in `src/rules/contrast.ts`, which never goes below a contrast.

@@ -145,7 +145,7 @@ Tried in [its own prototype](https://github.com/davd-snchz/techie/issues/21).
 - **Reduced motion**: the zoom and the selection jump to the result. Dragging still turns the Galaxy, because the person moves it, but Stars cannot be pulled. What passed while the person was away is said in a line under Week, Month and Year: "2 have passed since your last visit". A screen reader hears that line with motion too.
 - **How many**: 200 pending or applied Opportunities. With more, the first 200 are drawn, and a line says how many there are and leads to the Timeline.
 - **How smooth**: 60 frames a second, and never under 30 while it is touched. The reference phone is a Samsung Galaxy A51 with an up-to-date Chrome.
-- **When it cannot keep up** (still to come, in [its own ticket](https://github.com/davd-snchz/techie/issues/56)), it drops things in this order, without saying so: sharpness, the collisions between Stars, and last the turn. Never the Stars, the names or the red.
+- **When it cannot keep up** it drops things in this order, without saying so: sharpness, the collisions between Stars, and last the turn. Never the Stars, the names or the red. The first two go below 45 frames a second, and the turn only below 28, because a browser may limit a page to 30 to save battery. It takes some seconds of slow frames, and what is dropped does not come back until the Galaxy is opened again, so nothing flickers. Asking for the turn with its button tries it again.
 - **At rest**: when nothing changes, nothing is drawn again. In a hidden tab it stops.
 
 ### The details and the form
