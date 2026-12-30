@@ -15,11 +15,13 @@ type Props = {
   opportunity: Opportunity;
   /** Its Post, if it has one, and whether it has left the Feed. */
   post: { id: string; passed: boolean } | null;
+  /** The Post that it is a copy of, while it is not worth publishing it again. */
+  originalId: string | null;
   canBePublished: boolean;
 };
 
 /** What is done to an Opportunity less often: duplicating it, publishing it and, after asking, deleting it. */
-export function More({ opportunity: { id, title }, post, canBePublished }: Props) {
+export function More({ opportunity: { id, title }, post, originalId, canBePublished }: Props) {
   const t = useTranslations('Opportunity');
   const over = useOver();
   const htmlId = useId();
@@ -37,10 +39,10 @@ export function More({ opportunity: { id, title }, post, canBePublished }: Props
           <Icon name="duplicate" />
           {t('duplicate')}
         </Link>
-        {post ? (
-          <Link href={`/feed/${post.id}`}>
+        {post || originalId ? (
+          <Link href={`/feed/${post?.id ?? originalId}`}>
             <Icon name="feed" />
-            {t('seeYourPost')}
+            {t(post ? 'seeYourPost' : 'seeThePost')}
           </Link>
         ) : (
           canBePublished && (

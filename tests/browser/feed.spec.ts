@@ -119,8 +119,8 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
     await expect(visitor).toHaveTitle(`${sneaky} · Techie`);
     await expect(main(visitor).locator('img')).toHaveCount(0);
     await expect(main(visitor).getByText('Read javascript:alert(1) and https://evil.example/<b>now</b>')).toBeVisible();
-    // Its own link, and the way back to the Feed. None comes from the description.
-    await expect(main(visitor).getByRole('link')).toHaveCount(2);
+    // The way back to the Feed, its own link and "Add". None comes from the description.
+    await expect(main(visitor).getByRole('link')).toHaveCount(3);
     const link = main(visitor).getByRole('link', { name: 'www.example.com' });
     await expect(link).toHaveAttribute('href', 'https://www.example.com/aurora');
     await expect(link).toHaveAttribute('rel', 'nofollow ugc noreferrer');
@@ -210,6 +210,7 @@ test('a Post leaves the Feed by the zone of whoever looks, and its page says tha
     await expect(main(visitor).getByText('Closes today')).toBeVisible();
     await expect(main(visitor).getByText('This Post has passed.')).toHaveCount(0);
     await expect(main(visitor).getByText('This Post has no link.')).toBeVisible();
+    await expect(main(visitor).getByRole('link', { name: 'Add', exact: true })).toBeVisible();
     address = visitor.url();
   });
   await asVisitor(
@@ -222,6 +223,7 @@ test('a Post leaves the Feed by the zone of whoever looks, and its page says tha
       await visitor.goto(address);
       await expect(main(visitor).getByText('This Post has passed. It is no longer in the Feed.')).toBeVisible();
       await expect(main(visitor).getByText('Closed on 6 Mar')).toBeVisible();
+      await expect(main(visitor).getByRole('link', { name: 'Add', exact: true })).toHaveCount(0);
     },
     { timezoneId: 'Pacific/Auckland' },
   );
@@ -399,6 +401,202 @@ test('deleting the account takes its Posts away, and their addresses no longer e
     await visitor.goto('/feed');
     await expect(main(visitor).getByRole('listitem').first()).toContainText('Radio meetup');
   });
+});
+
+test('a person publishes and another one adds it: a visitor comes back from signing in to the same preview', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await page.goto('/feed/publish/new');
+  await signUp(page, 'emmy@example.com', 'Emmy');
+  const publishing = page.getByRole('dialog', { name: 'Publish in the Feed' });
+  await publishing.getByLabel('Title').fill('Drone contest');
+  await publishing.getByLabel('Closes').fill('2027-03-12');
+  await publishing.getByLabel('Starts').fill('2027-04-12');
+  await publishing.getByLabel('Link').fill('https://drones.example/2027');
+  await publishing.getByRole('button', { name: 'Publish', exact: true }).click();
+  await main(page).getByRole('link', { name: 'Drone contest' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Drone contest');
+  const post = page.url();
+  // It is theirs, so they already have it.
+  await expect(main(page).getByRole('link', { name: 'Add', exact: true })).toHaveCount(0);
+  await page.goto(`${post}/add`);
+  await expect(page).toHaveURL(post);
+
+  const context = await browser.newContext(inMadrid);
+  const other = await context.newPage();
+  const preview = other.getByRole('dialog', { name: 'Add to your Timeline' });
+  const details = other.getByRole('dialog', { name: 'Details' });
+
+  await test.step('the preview is the same form, filled in, and says that it is their own copy', async () => {
+    await other.goto(post);
+    await main(other).getByRole('link', { name: 'Add', exact: true }).click();
+    await expect(other).toHaveURL(`/sign-in?${new URLSearchParams({ next: `${new URL(post).pathname}/add` })}`);
+    await signUp(other, 'marie@example.com', 'Marie');
+    await expect(other).toHaveURL(`${post}/add`);
+    await expect(preview.getByText('This is your own copy.')).toBeVisible();
+    await expect(preview.getByLabel('Title')).toHaveValue('Drone contest');
+    await expect(preview.getByLabel('Closes')).toHaveValue('2027-03-12');
+    await expect(preview.getByLabel('Link')).toBeVisible();
+    await preview.getByLabel('Title').fill('');
+    await preview.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(preview.getByText('Give it a title.')).toHaveCount(2);
+    await preview.getByLabel('Title').fill('Drones, with Ana');
+    await preview.getByRole('button', { name: 'Add', exact: true }).click();
+  });
+
+  await test.step('it leaves them where they were, and the Post leads to the copy, which says where it came from', async () => {
+    await expect(other).toHaveURL(`${post}?added`);
+    await expect(other.getByRole('dialog')).toHaveCount(0);
+    await expect(other.getByRole('status').filter({ hasText: 'Added to your Timeline.' })).toBeVisible();
+    await expect(other.getByRole('heading', { level: 1 })).toHaveText('Drone contest');
+    await expect(main(other).getByText('6 days left')).toHaveCSS('color', red);
+    await expect(main(other).getByRole('link', { name: 'Add', exact: true })).toHaveCount(0);
+    await main(other).getByRole('link', { name: 'Already in your Timeline' }).click();
+    await expect(details.getByRole('heading', { name: 'Drones, with Ana' })).toBeVisible();
+    await expect(details.getByRole('button', { name: 'Pending' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(details.getByText('A Post in the Feed, Sat 6 Mar 2027')).toBeVisible();
+    await expect(details.getByRole('link', { name: 'A Post' })).toHaveAttribute('href', new URL(post).pathname);
+    await details.getByRole('button', { name: 'More' }).click();
+    await expect(other.getByRole('link', { name: 'Publish in the Feed' })).toHaveCount(0);
+    await expect(other.getByRole('link', { name: 'See the Post' })).toHaveAttribute('href', new URL(post).pathname);
+    await other.keyboard.press('Escape');
+  });
+  let copy = other.url();
+
+  await test.step('once they have applied nothing in the Post is red, and it cannot be added twice nor published', async () => {
+    await details.getByRole('button', { name: 'Applied' }).click();
+    await expect(other.getByRole('status').filter({ hasText: 'Applied.' })).toBeVisible();
+    await other.goto(post);
+    await expect(main(other).getByText('6 days left')).toBeVisible();
+    await expect(main(other).getByText('6 days left')).not.toHaveCSS('color', red);
+    await expect(main(other).getByText('Fri 12 Mar 2027')).not.toHaveCSS('color', red);
+    await other.goto('/feed');
+    const inList = main(other).getByRole('listitem').filter({ hasText: 'Drone contest' });
+    await expect(seen(inList, '6 days left')).not.toHaveCSS('color', red);
+    await expect(inList.getByRole('link', { name: 'Already in your Timeline' })).toHaveAttribute('href', new URL(copy).pathname);
+    for (const again of [`${post}/add`, post.replace('/feed/', '/feed/add/'), `${copy}/publish`]) {
+      await other.goto(again);
+      await expect(other).toHaveURL(post);
+    }
+  });
+
+  await test.step('a discarded copy is still theirs, and without it the Post can be added again', async () => {
+    await other.goto(copy);
+    await details.getByRole('button', { name: 'Discarded' }).click();
+    await expect(other.getByRole('status').filter({ hasText: 'Discarded.' })).toBeVisible();
+    await other.goto(post);
+    await expect(main(other).getByText('6 days left')).not.toHaveCSS('color', red);
+    await main(other).getByRole('link', { name: 'Already in your Timeline' }).click();
+    await expect(details.getByRole('button', { name: 'Discarded' })).toHaveAttribute('aria-pressed', 'true');
+    await details.getByRole('button', { name: 'More' }).click();
+    await other.getByRole('button', { name: 'Delete' }).click();
+    await other.getByRole('alertdialog', { name: 'Delete “Drones, with Ana”?' }).getByRole('button', { name: 'Delete' }).click();
+    await expect(other.getByRole('dialog')).toHaveCount(0);
+    await other.goto(post);
+    await main(other).getByRole('link', { name: 'Add', exact: true }).click();
+    await preview.getByRole('button', { name: 'Add', exact: true }).click();
+    await main(other).getByRole('link', { name: 'Already in your Timeline' }).click();
+    await expect(details.getByRole('heading', { name: 'Drone contest' })).toBeVisible();
+    await expect(other).not.toHaveURL(copy);
+    copy = other.url();
+  });
+
+  await test.step('nothing of its author is left once their account is deleted, and then it can be published', async () => {
+    await page.goto('/settings/delete');
+    await expect(page.getByText('keeps their copy')).toBeVisible();
+    await page.getByRole('button', { name: 'Delete for good' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your account no longer exists');
+    await other.goto(copy);
+    await expect(details.getByText('The Feed, Sat 6 Mar 2027. That Post no longer exists.')).toBeVisible();
+    await expect(details).not.toContainText('Emmy');
+    await details.getByRole('button', { name: 'More' }).click();
+    await expect(other.getByRole('link', { name: 'Publish in the Feed' })).toBeVisible();
+    expect((await other.goto(`${post}/add`))?.status()).toBe(404);
+    await expect(other.getByRole('heading', { level: 1 })).toHaveText('This Post does not exist');
+  });
+  await context.close();
+});
+
+test('adding from the middle of the Feed leaves the list as it was, and says if it could be repeated', async ({ page, browser }) => {
+  await page.goto('/opportunities/new');
+  await signUp(page, 'grete@example.com', 'Grete');
+  await page.getByLabel('Title').fill('Aurora, from its website');
+  await page.getByLabel('Closes').fill('2027-03-10');
+  await page.getByText('More details').click();
+  await page.getByLabel('Link').fill('https://example.com/aurora/');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Details' })).toBeVisible();
+
+  await page.goto('/feed');
+  const items = main(page).getByRole('listitem');
+  await main(page).getByRole('button', { name: 'Show more' }).click();
+  await expect(items).toHaveCount(29);
+  const aurora = items.filter({ hasText: 'Aurora grant' });
+  await aurora.getByRole('link', { name: 'Add', exact: true }).scrollIntoViewIfNeeded();
+  const height = () => page.evaluate(() => Math.round(scrollY));
+  const before = await height();
+  expect(before).toBeGreaterThan(1000);
+  await aurora.getByRole('link', { name: 'Add', exact: true }).click();
+
+  const preview = page.getByRole('dialog', { name: 'Add to your Timeline' });
+  await expect(preview.getByText('You already have one with this link.')).toBeVisible();
+  await expect(preview.getByText('“Aurora, from its website”')).toBeVisible();
+  await preview.getByRole('button', { name: 'Go to the link' }).click();
+  await expect(preview.getByLabel('Link')).toBeFocused();
+  // Closing it changes nothing.
+  await preview.getByRole('link', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(items).toHaveCount(29);
+  expect(Math.abs((await height()) - before)).toBeLessThan(5);
+
+  await aurora.getByRole('link', { name: 'Add', exact: true }).click();
+  await preview.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText('Added to your Timeline.')).toBeAttached();
+  await expect(items).toHaveCount(29);
+  await expect(aurora.getByRole('link', { name: 'Already in your Timeline' }).filter({ visible: true })).toBeFocused();
+  await expect(aurora.getByRole('link', { name: 'Already in your Timeline' }).filter({ visible: true })).toBeInViewport();
+  await page.getByRole('navigation').getByRole('link', { name: 'Timeline' }).click();
+  await expect(main(page).getByRole('button', { name: 'Aurora grant' })).toBeVisible();
+
+  // Going there again is not coming back: what was deleted meanwhile must not be in the list.
+  await page.getByRole('navigation').getByRole('link', { name: 'Feed' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Feed');
+  await expect(items).toHaveCount(20);
+
+  await test.step('from a search, it goes back to that search', async () => {
+    await page.goto('/feed?text=radio');
+    await expect(items).toHaveCount(2);
+    const meetup = items.filter({ hasText: 'Radio meetup' });
+    await meetup.getByRole('link', { name: 'Add', exact: true }).click();
+    await expect(page).toHaveURL(/\/feed\/add\/[^?]+\?text=radio$/);
+    await preview.getByRole('link', { name: 'Close' }).click();
+    await expect(page).toHaveURL('/feed?text=radio');
+    await meetup.getByRole('link', { name: 'Add', exact: true }).click();
+    await preview.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page).toHaveURL(/\/feed\?text=radio&added=/);
+    await expect(items).toHaveCount(2);
+    await expect(main(page).getByLabel('Search')).toHaveValue('radio');
+    await expect(meetup.getByRole('link', { name: 'Already in your Timeline' }).filter({ visible: true })).toBeFocused();
+  });
+
+  const state = await page.context().storageState();
+  await asVisitor(
+    browser,
+    async (own) => {
+      await own.goto('/feed');
+      await main(own).getByRole('button', { name: 'Show more' }).click();
+      const row = main(own).getByRole('button', { name: 'Aurora grant' });
+      await expect(row).toHaveAccessibleName(/Already in your Timeline/);
+      await row.click();
+      await expect(main(own).getByRole('link', { name: 'Already in your Timeline' })).toBeVisible();
+      await main(own).getByRole('button', { name: 'Course 3' }).click();
+      await main(own).getByRole('link', { name: 'Add', exact: true }).click();
+      await own.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
+      await expect(main(own).getByRole('button', { name: 'Course 3' })).toHaveAttribute('aria-expanded', 'true');
+      await expect(main(own).getByRole('link', { name: 'Already in your Timeline' })).toBeFocused();
+      expect(await own.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    },
+    { ...phone, storageState: state },
+  );
 });
 
 test('an author keeps their Posts right: they edit one, bring it back once it has passed, and delete it', async ({ page, browser }) => {

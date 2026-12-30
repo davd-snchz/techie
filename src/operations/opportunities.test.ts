@@ -49,6 +49,8 @@ test('a person creates an Opportunity, which starts as pending, and opens it', a
     ...facts,
     addedByAi: null,
     editedByAi: null,
+    fromFeed: null,
+    textFromFeed: false,
   });
 });
 
@@ -334,8 +336,8 @@ test('what a new Opportunity is compared with is all that the person has, discar
 
   const { applicationWindow, event, link } = draft;
   const [first, second] = [
-    { id, title: 'Beca Aurora', status: 'pending', applicationWindow, event, link },
-    { id: discarded, title: 'Beca Boreal', status: 'discarded', applicationWindow, event, link },
+    { id, title: 'Beca Aurora', status: 'pending', applicationWindow, event, link, textFromFeed: false },
+    { id: discarded, title: 'Beca Boreal', status: 'discarded', applicationWindow, event, link, textFromFeed: false },
   ];
   const all = await comparableOpportunities(database, ada);
   expect(all).toHaveLength(2);

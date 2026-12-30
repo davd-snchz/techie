@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import type { OpportunityDates, OpportunityDraft } from './opportunity';
-import { aheadEverywhere, readPost, standingOfPost } from './post';
+import type { OpportunityDates, OpportunityDraft, Status } from './opportunity';
+import { aheadEverywhere, datesOfPost, readPost, standingOfPost } from './post';
 
 const madrid = 'Europe/Madrid';
 const now = new Date('2027-03-06T20:00:00Z');
@@ -18,6 +18,21 @@ test('a Post counts as pending: by its Application Window even if its Event is s
   expect(standingOfPost({ ...closing('2027-03-05'), event }, now, madrid)).toMatchObject({ is: 'passed', last: { name: 'closes' } });
   expect(standingOfPost({ ...closing('2027-03-10'), event }, now, madrid)).toMatchObject({ is: 'ahead', next: { name: 'closes', urgent: true } });
   expect(standingOfPost({ applicationWindow: null, event }, now, madrid)).toMatchObject({ is: 'ahead', next: { name: 'starts' } });
+});
+
+test('its closing date is not urgent for whoever has already applied or discarded their copy, and nothing else changes', () => {
+  const post = { ...closing('2027-03-10'), event: { starts: day('2027-04-01'), ends: null } };
+  const urgent = (own?: Status) => {
+    const stands = standingOfPost(post, now, madrid, own);
+    const dates = datesOfPost(post, now, madrid, own).map((date) => [date.name, date.urgent]);
+    return stands.is === 'ahead' ? [stands.next.name, stands.next.urgent, dates] : stands;
+  };
+  const calm = ['closes', false, [['closes', false], ['starts', false]]];
+  expect(urgent()).toEqual(['closes', true, [['closes', true], ['starts', false]]]);
+  expect(urgent('pending')).toEqual(urgent());
+  expect(urgent('applied')).toEqual(calm);
+  expect(urgent('discarded')).toEqual(calm);
+  expect(standingOfPost(closing('2027-03-05'), now, madrid, 'applied')).toMatchObject({ is: 'passed', last: { name: 'closes' } });
 });
 
 test('what has passed cannot be published, and the date that made it pass says so', () => {

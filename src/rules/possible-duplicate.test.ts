@@ -4,6 +4,7 @@ import { possibleDuplicate, type Comparable } from './possible-duplicate';
 
 const madrid = 'Europe/Madrid';
 const aurora: Comparable = {
+  textFromFeed: false,
   id: 'aurora',
   title: 'Beca Aurora',
   status: 'pending',
