@@ -1,5 +1,5 @@
 import { longestThread } from '@/rules/galaxy-pull';
-import { star as shapeOf } from '../(timeline)/branch-shape';
+import { hatch, star, stars } from '../ui/shapes';
 import type { Look } from './look';
 import { checkReach, type Measure, type Scene } from './scene';
 import type { StarDate } from './star';
@@ -19,8 +19,6 @@ const threadWidth = 2;
 const tie = { thick: 3.4, thin: 1.2, stretched: longestThread };
 /** The mark that a Star leaves in its place while it is pulled. */
 const homeReach = 7;
-/** The lines of a blade that is not open yet. */
-const hatch = { apart: 7, width: 2, turned: (-35 * Math.PI) / 180 };
 /** The same check as the icon, from its middle. */
 const check = 'M-13 1L-5 10L13 -14L-6 1Z';
 const checkDrawnAt = 13;
@@ -30,12 +28,12 @@ const drawnAt = 100;
 type Shape = 'closing' | 'closing-soon' | 'opening' | 'event' | 'home';
 
 function shapes(): Record<Shape, Path2D> {
-  const path = (reach: number, look: Omit<Parameters<typeof shapeOf>[2], 'y'>) => new Path2D(shapeOf(0, reach, { ...look, y: 0 }));
+  const path = (reach: number, look: Parameters<typeof star>[3]) => new Path2D(star(0, 0, reach, look));
   return {
     closing: path(drawnAt, { points: 4, waist: 0.17 }),
     'closing-soon': path(drawnAt, { points: 4, waist: 0.17, minor: 0.45 }),
-    opening: path(drawnAt, { points: 4, waist: 0.28 }),
-    event: path(drawnAt * 0.8, { points: 12, waist: 0.4 }),
+    opening: path(drawnAt, stars.opening),
+    event: path(drawnAt * 0.8, stars.event),
     home: path(drawnAt, { points: 4, waist: 0.71 }),
   };
 }
@@ -165,7 +163,7 @@ export function createPainter(canvas: HTMLCanvasElement, look: Look) {
     const far = Math.max(...spine.map(({ x, y }) => Math.hypot(x, y))) + bladeWidth;
     pen.save();
     pen.clip(blade);
-    pen.rotate(hatch.turned);
+    pen.rotate((hatch.turned * Math.PI) / 180);
     pen.fillStyle = colours.text;
     for (let x = -far; x < far; x += hatch.apart) pen.fillRect(x, -far, hatch.width, 2 * far);
     pen.restore();

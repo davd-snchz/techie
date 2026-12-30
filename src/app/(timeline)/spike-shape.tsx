@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { bentLine } from '@/rules/bend';
 import { slant, speaking, type Spike } from '@/rules/spikes';
 import { Icon } from '../ui/icons';
-import { star } from './branch-shape';
+import { Hatch, star, stars } from '../ui/shapes';
 import type { Shown } from './opportunity-words';
 import styles from './spike-shape.module.css';
 
@@ -43,7 +43,7 @@ export function SpeakingSpike({ spike, base }: { spike: Spike<Shown>; base: numb
   const tip = isEvent ? (
     <>
       {lasts && <path className={styles.solid} d="M0 -8L52 0L0 8Z" />}
-      <path className={styles.solid} d={star(0, burst, { points: 12, waist: 0.5, y: 0 })} />
+      <path className={styles.solid} d={star(0, 0, burst, stars.event)} />
     </>
   ) : (
     <>
@@ -53,7 +53,7 @@ export function SpeakingSpike({ spike, base }: { spike: Spike<Shown>; base: numb
         d={opens ? `M0 -13L${speaking.blade} 0L12 13L7 1.5Z` : `M${-speaking.blade} -13L0 0L${12 - speaking.blade} 13L${7 - speaking.blade} 1.5Z`}
       />
       {date.name === 'closes' && date.daysLeft === 0 && !applied && (
-        <path className={styles.solid} d={star(0, 24, { points: 4, waist: 0.12, minor: 0.42, y: 0 })} />
+        <path className={styles.solid} d={star(0, 0, 24, stars.closesToday)} />
       )}
     </>
   );
@@ -79,15 +79,6 @@ export function SpeakingSpike({ spike, base }: { spike: Spike<Shown>; base: numb
         </g>
       </g>
     </g>
-  );
-}
-
-function Hatch({ id }: { id: string }) {
-  return (
-    <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
-      <rect className={styles.ground} width="6" height="6" />
-      <rect className={styles.solid} width="2" height="6" />
-    </pattern>
   );
 }
 

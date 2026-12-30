@@ -4,9 +4,9 @@ import { isTip } from '@/rules/bend';
 import { dayInWords, shortDay, weekdayAndDay } from '@/rules/day';
 import { datesWritten, furtherOn, nowAt, slant, speaking, spikeAt, type Ruler, type Spike } from '@/rules/spikes';
 import { Button } from '../ui/button';
+import { star, stars } from '../ui/shapes';
 import { exactDate, TimeLeftInWords } from '../ui/time-left';
 import unseen from '../ui/unseen.module.css';
-import { star } from './branch-shape';
 import { Applied, type Shown } from './opportunity-words';
 import styles from './spike-line.module.css';
 import { SpeakingSpike, SpikesAtRest } from './spike-shape';
@@ -105,7 +105,7 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
           <div className={styles.blade} style={{ '--now': `${nowAt}px`, top: base.up } as React.CSSProperties} />
           <div className={styles.edge} style={{ top: base.down }} />
           <svg className={styles.drawing} aria-hidden="true">
-            <path className={styles.now} d={star(nowAt, 40, { points: 4, waist: 0.16, minor: 0.5, y: base.up })} />
+            <path className={styles.now} d={star(nowAt, base.up, 40, stars.now)} />
           </svg>
           <Today day={today} />
           <ol ref={buttons} aria-label={t('spikes')} onKeyDown={walk}>

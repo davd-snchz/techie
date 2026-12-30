@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { Branch } from '@/rules/branches';
 import { closeness } from '@/rules/spikes';
+import { Hatch, star, stars } from '../ui/shapes';
 import styles from './branch-shape.module.css';
 
 type Props = {
@@ -28,23 +29,18 @@ export function BranchShape({ branch: { date, isNext, lasts }, applied, first = 
 
   return (
     <svg className={look} viewBox={`0 0 ${size.width} ${height}`} aria-hidden="true">
-      {opening && (
-        <pattern id={hatch} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
-          <rect className={styles.ground} width="7" height="7" />
-          <rect className={styles.solid} width="2" height="7" />
-        </pattern>
-      )}
+      {opening && <Hatch id={hatch} />}
       <path
         className={`${styles.blade} ${applied && !opening ? styles.hollow : ''}`}
         style={opening ? { fill: `url(#${hatch})` } : undefined}
         d={`M0 ${middle - size.half}L${round(tip)} ${middle}L0 ${middle + size.half}Z`}
       />
-      {opening && <path className={styles.outlined} d={star(tip + 4, isNext ? 14 : 11, { points: 4, waist: 0.2 })} />}
-      {closesToday && <path className={styles.solid} d={star(tip, 23, { points: 4, waist: 0.12, minor: 0.42 })} />}
+      {opening && <path className={styles.outlined} d={star(tip + 4, middle, isNext ? 14 : 11, stars.opening)} />}
+      {closesToday && <path className={styles.solid} d={star(tip, middle, 23, stars.closesToday)} />}
       {isEvent && (
         <>
           {lasts && <path className={styles.solid} d={`M${round(tip + 6)} ${middle - 6}L${round(tip + 42)} ${middle}L${round(tip + 6)} ${middle + 6}Z`} />}
-          <path className={styles.solid} d={star(tip + 6, burstRadius(date.daysLeft, isNext), { points: 12, waist: 0.5 })} />
+          <path className={styles.solid} d={star(tip + 6, middle, burstRadius(date.daysLeft, isNext), stars.event)} />
         </>
       )}
     </svg>
@@ -53,19 +49,5 @@ export function BranchShape({ branch: { date, isNext, lasts }, applied, first = 
 
 /** An Event is larger in its last week. */
 const burstRadius = (daysLeft: number, isNext: boolean) => (isNext ? 14 : 9) + (daysLeft <= 7 ? 5 : 0);
-
-/** A star of straight needles. `minor` puts shorter ones between them. */
-export function star(x: number, radius: number, { points, waist, minor, y = middle }: { points: number; waist: number; minor?: number; y?: number }): string {
-  const needles = minor ? points * 2 : points;
-  const at = (length: number, turn: number) => {
-    const angle = turn * 2 * Math.PI - Math.PI / 2;
-    return `${round(x + length * Math.cos(angle))} ${round(y + length * Math.sin(angle))}`;
-  };
-  const corners = Array.from({ length: needles }, (_, needle) => [
-    at(minor && needle % 2 ? radius * minor : radius, needle / needles),
-    at(radius * waist, (needle + 0.5) / needles),
-  ]);
-  return `M${corners.flat().join('L')}Z`;
-}
 
 const round = (length: number) => Number(length.toFixed(2));

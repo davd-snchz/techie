@@ -24,8 +24,7 @@
   stroke-width: var(--border-outline);
 }
 
-.hollow,
-.ground {
+.hollow {
   fill: var(--role-bg);
 }
 

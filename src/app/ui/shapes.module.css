@@ -1,0 +1,7 @@
+.ground {
+  fill: var(--role-bg);
+}
+
+.line {
+  fill: currentcolor;
+}

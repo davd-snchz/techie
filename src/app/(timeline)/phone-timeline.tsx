@@ -4,8 +4,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { inGroups, type Group } from '@/rules/branches';
 import { monthOver } from '@/rules/day';
+import { star, stars } from '../ui/shapes';
 import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
-import { BranchShape, star } from './branch-shape';
+import { BranchShape } from './branch-shape';
 import { Applied, Facts, Title, Ways, type Shown } from './opportunity-words';
 import { PassedLink } from './passed/link';
 import styles from './phone-timeline.module.css';
@@ -35,7 +36,7 @@ export function PhoneTimeline({ limbs, today, todayInWords, hasPassed, choice, n
         <div className={styles.top}>
           <p className={styles.now}>
             <svg viewBox="0 0 48 48" aria-hidden="true">
-              <path d={star(24, 22, { points: 4, waist: 0.16, minor: 0.5 })} />
+              <path d={star(24, 24, 22, stars.now)} />
             </svg>
             {todayInWords}
           </p>

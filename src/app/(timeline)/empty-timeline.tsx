@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import { connectedAisPath } from '../settings/connected-ais/path';
 import { ButtonLink } from '../ui/button-link';
 import { Icon } from '../ui/icons';
-import { star } from './branch-shape';
+import { star, stars } from '../ui/shapes';
 import styles from './empty-timeline.module.css';
 import { PassedLink } from './passed/link';
 
@@ -14,7 +14,7 @@ export function EmptyTimeline({ today, hasPassed }: { today: React.ReactNode; ha
     <div className={styles.empty}>
       <svg viewBox="0 0 300 90" aria-hidden="true">
         <path d="M0 41L300 45L0 50Z" />
-        <path className={styles.now} d={star(60, 40, { points: 4, waist: 0.16, minor: 0.5, y: 45 })} />
+        <path className={styles.now} d={star(60, 45, 40, stars.now)} />
       </svg>
       <p className={styles.today}>{today}</p>
       <p>
