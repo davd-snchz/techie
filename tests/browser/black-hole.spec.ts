@@ -162,7 +162,7 @@ test('an Opportunity that passes while the Galaxy is open falls then, without a 
     expect(await starsDrawn(page)).toEqual([2]);
     await techie.setClock('2027-03-06T20:00:00Z');
     await expect.poll(() => starsDrawn(page), { timeout: 10_000 }).toEqual([2, 1]);
-    await expect(page.getByRole('main').getByRole('listitem')).toHaveText([/^Ahead/]);
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveText([/^Ahead/, 'Black Hole. 1 has passed']);
     await expect.poll(() => lastVisitOf(email)).toEqual(new Date('2027-03-06T20:00:00Z'));
     await atRest(page);
     await page.reload();

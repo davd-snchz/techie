@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { arms, periods, type Arm, type Period } from '@/rules/galaxy';
 import { Choice } from '../ui/choice';
 import { Icon } from '../ui/icons';
@@ -13,7 +13,8 @@ import { listenToHands } from './gestures';
 import { Options } from './options';
 import { Panel } from './panel';
 import { openSky, type Sky } from './sky';
-import type { Star } from './star';
+import type { Focused, Star } from './star';
+import { StarList, type StarListHandle } from './star-list';
 import { useGalaxyOptions } from './use-galaxy-options';
 import { usePassing, type HasPassed } from './use-passing';
 
@@ -42,17 +43,23 @@ export function Galaxy({ stars: all, total, passed, kept }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const sky = useRef<Sky>(null);
   const panel = useRef<HTMLElement>(null);
+  const buttons = useRef<StarListHandle>(null);
   const [days, setDays] = useState(periods.week);
   const [options, change] = useGalaxyOptions(kept);
   const { amount, minutes, lines, turn } = options;
   const stars = useMemo(() => (amount === 'all' ? all : all.slice(0, Number(amount))), [all, amount]);
   const [chosen, choose] = useChosen();
+  /** Pressing the one that is selected lets go of it. */
+  const press = useCallback((id: string | null) => choose((before) => (id === before ? null : id)), [choose]);
+  const focus = useCallback((on: Focused | null) => sky.current?.focus(on), []);
   const selected = stars.find(({ id }) => id === chosen);
   const selectedId = selected?.id ?? null;
   const isEmpty = stars.length === 0;
   const isHoleEmpty = passed.ids.length === 0;
   const router = useRouter();
   const list = useOver()('/passed');
+  const openHole = useCallback(() => router.push(list, { scroll: false }), [router, list]);
+  const hasPassed = t('passed', { count: passed.ids.length });
   /** What was in the Black Hole the last time that the Stars were shown. */
   const wasInHole = useRef(new Set<string>());
 
@@ -84,8 +91,8 @@ export function Galaxy({ stars: all, total, passed, kept }: Props) {
       arms: Object.fromEntries(arms.map((arm) => [arm, t(`arms.${arm}`)])) as Record<Arm, string>,
       distances: distances.map((days) => ({ days, words: t('distance', { days }) })),
     };
-    sky.current?.write(isEmpty ? null : signs, t('passed', { count: passed.ids.length }));
-  }, [t, isEmpty, passed]);
+    sky.current?.write(isEmpty ? null : signs, hasPassed);
+  }, [t, isEmpty, hasPassed]);
 
   useEffect(() => {
     sky.current?.show(stars, new Set(stars.map(({ id }) => id).filter((id) => wasInHole.current.has(id))));
@@ -100,16 +107,19 @@ export function Galaxy({ stars: all, total, passed, kept }: Props) {
       zoom: (factor) => sky.current?.zoom(factor),
       point: (spot) => sky.current?.point(spot),
       press: (spot, hand) => {
-        if (sky.current?.isHole(spot)) return router.push(list, { scroll: false });
-        const id = sky.current?.at(spot, hand) ?? null;
-        choose((before) => (id === before ? null : id));
+        if (sky.current?.isHole(spot)) {
+          // What opens the layer has the focus, so that it comes back here.
+          buttons.current?.hole()?.focus({ preventScroll: true });
+          return openHole();
+        }
+        press(sky.current?.at(spot, hand) ?? null);
       },
       take: (spot) => sky.current?.take(spot) ?? false,
       pull: (spot) => sky.current?.pull(spot),
       turn: (across, down) => sky.current?.turn(across, down),
       letGo: () => sky.current?.letGo(),
     });
-  }, [isEmpty, isHoleEmpty, choose, router, list]);
+  }, [isEmpty, isHoleEmpty, press, openHole]);
 
   useEffect(() => {
     const letGo = (event: KeyboardEvent) => {
@@ -150,18 +160,17 @@ export function Galaxy({ stars: all, total, passed, kept }: Props) {
           {swallowed > 0 && <p className={styles.line}>{t('sinceVisit', { count: swallowed })}</p>}
         </div>
       </div>
+      {!(isEmpty && isHoleEmpty) && <StarList ref={buttons} stars={stars} selectedId={selectedId} passed={hasPassed} focus={focus} press={press} openHole={openHole} />}
+      {selected && <Panel key={selected.id} ref={panel} star={selected} />}
       {isEmpty ? (
         <div className={styles.buttons}>{stopButton}</div>
       ) : (
-        <>
-          <div className={styles.buttons}>
-            <Options options={options} change={change} />
-            {stopButton}
-            <ZoomButton icon="add" name={t('closer')} disabled={days === periods.week} press={() => sky.current?.zoom(oneStep)} />
-            <ZoomButton icon="less" name={t('further')} disabled={days >= periods.year} press={() => sky.current?.zoom(1 / oneStep)} />
-          </div>
-          {selected && <Panel key={selected.id} ref={panel} star={selected} />}
-        </>
+        <div className={styles.buttons}>
+          <Options options={options} change={change} />
+          {stopButton}
+          <ZoomButton icon="add" name={t('closer')} disabled={days === periods.week} press={() => sky.current?.zoom(oneStep)} />
+          <ZoomButton icon="less" name={t('further')} disabled={days >= periods.year} press={() => sky.current?.zoom(1 / oneStep)} />
+        </div>
       )}
     </>
   );

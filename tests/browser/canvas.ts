@@ -1,21 +1,22 @@
 import { expect, type Page } from '@playwright/test';
 
 /** What a canvas has been asked to draw. */
-type Drawn = { times: number; words: string[]; places: { x: number; y: number }[]; shapes: { x: number; y: number }[] };
+type Drawn = { times: number; words: string[]; places: { x: number; y: number }[]; shapes: { x: number; y: number }[]; rounds: { x: number; y: number; radius: number }[] };
 type WithDrawn = typeof globalThis & { drawn: Drawn };
 
 /** Listens to the canvas of every page from here on, because its words cannot be read from outside. */
 export async function listenToCanvas(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const drawn: Drawn = { times: 0, words: [], places: [], shapes: [] };
+    const drawn: Drawn = { times: 0, words: [], places: [], shapes: [], rounds: [] };
     (globalThis as WithDrawn).drawn = drawn;
-    const { clearRect, fill, fillText } = CanvasRenderingContext2D.prototype;
+    const { arc, clearRect, fill, fillText } = CanvasRenderingContext2D.prototype;
     // Each drawing starts by clearing the whole canvas.
     CanvasRenderingContext2D.prototype.clearRect = function (...area) {
       drawn.times += 1;
       drawn.words = [];
       drawn.places = [];
       drawn.shapes = [];
+      drawn.rounds = [];
       return clearRect.apply(this, area);
     };
     const onPage = (context: CanvasRenderingContext2D, at: { x: number; y: number }) => {
@@ -28,6 +29,10 @@ export async function listenToCanvas(page: Page): Promise<void> {
     CanvasRenderingContext2D.prototype.fill = function (this: CanvasRenderingContext2D, ...what: unknown[]) {
       if (what[0] instanceof Path2D) drawn.shapes.push(onPage(this, { x: 0, y: 0 }));
       return (fill as (...what: unknown[]) => void).apply(this, what);
+    };
+    CanvasRenderingContext2D.prototype.arc = function (x, y, radius, ...angles) {
+      drawn.rounds.push({ ...onPage(this, { x, y }), radius });
+      return arc.call(this, x, y, radius, ...angles);
     };
     CanvasRenderingContext2D.prototype.fillText = function (text, ...where) {
       drawn.words.push(text);
@@ -52,6 +57,9 @@ export async function placeOf(page: Page, words: string): Promise<{ x: number; y
 
 /** Where the shapes of the last drawing are, on the page: the Stars, and while one is pulled, also the mark in its place. */
 export const shapesDrawn = (page: Page) => page.evaluate(() => (globalThis as WithDrawn).drawn.shapes);
+
+/** The ring around what has the keyboard, on the page, if it is drawn. The first round thing is always the Black Hole. */
+export const ringDrawn = (page: Page) => page.evaluate(() => (globalThis as WithDrawn).drawn.rounds[1] ?? null);
 
 /** How many times it has been drawn. */
 export const timesDrawn = (page: Page) => page.evaluate(() => (globalThis as WithDrawn).drawn.times);
