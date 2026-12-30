@@ -1,10 +1,12 @@
-import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 import tokens from '../../brand/tokens.json' with { type: 'json' };
-import { signUp } from './account';
+import { signIn, signUp } from './account';
 import { setAdministrator } from './administrator';
 import { rgb } from './colour';
+import { pretendGoogle } from './google-page';
 import { visitorAt } from './known-proxy';
 import { codeIn, lastEmail } from './mail';
+import { startOtherSite } from './other-site';
 
 const red = rgb(tokens.color.edge.$value);
 const inMadrid = { locale: 'en-GB', timezoneId: 'Europe/Madrid' };
@@ -24,6 +26,13 @@ async function asVisitor(browser: Browser, visit: (page: Page) => Promise<void>,
 const main = (page: Page) => page.getByRole('main');
 /** Each Post is there twice, for a wide screen and for a phone, and only one is in sight. */
 const seen = (where: Locator, words: string) => where.getByText(words).filter({ visible: true });
+
+/** Presses it and waits for the server to have answered. */
+async function pressAndSave(page: Page, button: Locator) {
+  const saved = page.waitForEvent('requestfinished', (request) => request.method() === 'POST');
+  await button.click();
+  await saved;
+}
 
 test('before anyone publishes the Feed says so, and it is in the navigation without an account', async ({ page }) => {
   await page.goto('/feed');
@@ -119,8 +128,8 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
     await expect(visitor).toHaveTitle(`${sneaky} · Techie`);
     await expect(main(visitor).locator('img')).toHaveCount(0);
     await expect(main(visitor).getByText('Read javascript:alert(1) and https://evil.example/<b>now</b>')).toBeVisible();
-    // The way back to the Feed, its own link, the Upvote, which leads to sign-in, and "Add". None comes from the description.
-    await expect(main(visitor).getByRole('link')).toHaveCount(4);
+    // The way back to the Feed, its own link and "Add". None comes from the description.
+    await expect(main(visitor).getByRole('link')).toHaveCount(3);
     const link = main(visitor).getByRole('link', { name: 'www.example.com' });
     await expect(link).toHaveAttribute('href', 'https://www.example.com/aurora');
     await expect(link).toHaveAttribute('rel', 'nofollow ugc noreferrer');
@@ -743,13 +752,15 @@ test('a visitor signs in to upvote a Post, the number changes at once and the li
       return go;
     };
 
-    await test.step('without an account it leads to sign-in and back to the same Post', async () => {
+    await test.step('without an account it leads to sign-in and back to the same Post, with the Upvote given', async () => {
       await voter.goto(address);
-      await main(voter).getByRole('link', { name: 'Upvote 0' }).click();
+      await main(voter).getByRole('button', { name: 'Upvote 0' }).click();
       await signUp(voter, 'noether@example.com', 'Noether');
       await expect(voter).toHaveURL(address);
+      await expect(button).toHaveAccessibleName('Upvote 1');
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      await pressAndSave(voter, button);
       await expect(button).toHaveAccessibleName('Upvote 0');
-      await expect(button).toHaveAttribute('aria-pressed', 'false');
     });
 
     await test.step('the number does not wait for the server, and goes back if it was not saved', async () => {
@@ -762,12 +773,15 @@ test('a visitor signs in to upvote a Post, the number changes at once and the li
       await expect(button).toHaveAccessibleName('Upvote 0');
       await expect(button).toHaveAttribute('aria-pressed', 'false');
 
+      let saved = 0;
+      voter.on('requestfinished', (request) => void (request.method() === 'POST' && (saved += 1)));
       go = hold();
       for (let times = 0; times < 3; times += 1) await button.click();
       await expect(button).toHaveAccessibleName('Upvote 1');
       go('on');
       await expect(main(voter).getByRole('alert')).toHaveCount(0);
-      await voter.waitForLoadState('networkidle');
+      // One after another, and loading the page again would cut the ones that are left.
+      await expect.poll(() => saved).toBe(3);
       await voter.reload();
       await expect(button).toHaveAccessibleName('Upvote 1');
       await expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -1135,6 +1149,16 @@ test('the Administrator blocks an account and undoes it, and what was open when 
     await expect(main(author).getByRole('status').filter({ hasText: 'Added to your Timeline.' })).toBeVisible();
   });
 
+  await test.step('if they press Upvote before signing in, it is not given and the Post says why', async () => {
+    await asVisitor(browser, async (page) => {
+      await page.goto('/feed?text=radium');
+      await main(page).getByRole('button', { name: 'Upvote 0' }).filter({ visible: true }).click();
+      await signIn(page, 'gerty@example.com', 2);
+      await expect(page).toHaveURL(`${talk}?refused`);
+      await expect(main(page).getByText('Your account is blocked, so you cannot upvote.')).toBeVisible();
+    }, visitorAt('198.51.100.67'));
+  });
+
   await administrator.goto('/settings/reports');
   await blocked.getByRole('button', { name: 'Unblock' }).click();
   await expect(status).toHaveText('Unblocked. Its Posts and its Upvotes are back.');
@@ -1145,4 +1169,354 @@ test('the Administrator blocks an account and undoes it, and what was open when 
   await reader.goto('/feed/mine');
   await expect(main(reader).getByRole('listitem').filter({ hasText: 'Radium talk' })).toContainText('1 Upvote');
   for (const page of [author, reader, administrator]) await page.context().close();
+});
+
+test.describe('what a visitor presses goes on after signing in', () => {
+  const ofThisFile = visitorAt('198.51.100.66');
+  const asGoogle = (sub: string, email: string) => ({ sub, email, email_verified: true, name: 'Someone', picture: 'https://lh3.googleusercontent.example/x' });
+  const itemsOf = (page: Page) => main(page).getByRole('listitem');
+  const upvoteOf = (page: Page, title: string) => itemsOf(page).filter({ hasText: title }).getByRole('button', { name: /^Upvote/ }).filter({ visible: true });
+  const only = (page: Page) => main(page).getByRole('button', { name: /^Upvote/ }).filter({ visible: true });
+  let author: BrowserContext;
+  const addresses: Record<string, string> = {};
+
+  /** Publishes one more, and gives its address. */
+  async function publish(title: string, closes = '2027-06-10') {
+    const page = await author.newPage();
+    await page.goto('/feed/publish/new');
+    const form = page.getByRole('dialog', { name: 'Publish in the Feed' });
+    await form.getByLabel('Title').fill(title);
+    await form.getByLabel('Closes').fill(closes);
+    await form.getByRole('button', { name: 'Publish', exact: true }).click();
+    await page.waitForURL(/published=/);
+    addresses[title] = `/feed/${new URL(page.url()).searchParams.get('published')}`;
+    await page.close();
+    return addresses[title];
+  }
+
+  /** How many Upvotes anyone sees. */
+  async function upvotes(browser: Browser, address: string) {
+    let seen = '';
+    await asVisitor(browser, async (page) => {
+      await page.goto(address);
+      seen = (await only(page).innerText()).replace(/\D/g, '');
+    }, ofThisFile);
+    return Number(seen);
+  }
+
+  test.beforeAll(async ({ browser }) => {
+    author = await browser.newContext({ ...inMadrid, ...ofThisFile });
+    const page = await author.newPage();
+    await page.goto('/feed');
+    await page.getByRole('link', { name: 'Sign in' }).click();
+    await signUp(page, 'tycho@example.com', 'Tycho');
+    await expect(page).toHaveURL('/feed');
+    await page.close();
+  });
+  test.afterAll(() => author.close());
+
+  test('from far down the Feed a new account gives the Upvote, once, and it is found where it was', async ({ browser }) => {
+    test.setTimeout(90_000);
+    await asVisitor(browser, async (page) => {
+      await page.goto('/feed');
+      await main(page).getByRole('button', { name: 'Show more' }).click();
+      await expect(itemsOf(page).nth(20)).toBeAttached();
+      await upvoteOf(page, 'Course 3').click();
+      await expect(page).toHaveURL(/\/sign-in\?next=/);
+      const signingIn = page.url();
+      await signUp(page, 'tycho.reader@example.com', 'Tycho reader');
+      const button = upvoteOf(page, 'Course 3');
+      await expect(page).toHaveURL(/\/feed\?upvoted=[\w-]+$/);
+      await expect(button).toHaveAccessibleName('Upvote 1');
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      await expect(button).toBeInViewport({ ratio: 1 });
+      await expect(button).toBeFocused();
+
+      // Loading it again does nothing, and once it is taken back nothing gives it another time.
+      await page.reload();
+      await expect(button).toHaveAccessibleName('Upvote 1');
+      await expect(button).toBeInViewport({ ratio: 1 });
+      await pressAndSave(page, button);
+      await expect(button).toHaveAccessibleName('Upvote 0');
+      await page.reload();
+      await expect(button).toHaveAccessibleName('Upvote 0');
+      await page.goBack();
+      await expect(page).toHaveURL(/\/feed(\?upvoted=.*)?$/);
+      await page.goto(signingIn);
+      await expect(page).toHaveURL('/feed');
+      await main(page).getByRole('button', { name: 'Show more' }).click();
+      await expect(button).toHaveAccessibleName('Upvote 0');
+    }, ofThisFile);
+  });
+
+  test('on a phone, from a search and with Google, the same row is open', async ({ browser }) => {
+    await asVisitor(browser, async (page) => {
+      await pretendGoogle(page, asGoogle('100000000000000000661', 'kepler@gmail.com'));
+      await page.goto('/feed?order=most-voted&text=course');
+      await main(page).getByRole('button', { name: 'Show more' }).click();
+      await expect(itemsOf(page).nth(20)).toBeAttached();
+      const row = itemsOf(page).nth(20).getByRole('button').first();
+      const title = (await itemsOf(page).nth(20).locator('h2 button span').first().innerText()).trim();
+      await row.click();
+      await upvoteOf(page, title).click();
+      await page.getByRole('button', { name: 'Continue with Google' }).click();
+      await page.getByRole('link', { name: 'Accept' }).click();
+      await page.getByLabel('Public Name').fill('Johannes K.');
+      await page.getByLabel('I am 14 or older').check();
+      await page.getByRole('button', { name: 'Create my account' }).click();
+      await expect(page).toHaveURL(/\/feed\?order=most-voted&text=course&upvoted=/);
+      const button = main(page).getByRole('button', { name: /^Upvote/, pressed: true }).filter({ visible: true });
+      await expect(button).toHaveAccessibleName('Upvote 1');
+      await expect(button).toBeInViewport({ ratio: 1 });
+      await expect(main(page).getByRole('button', { expanded: true })).toHaveAccessibleName(new RegExp(`^${title}`));
+    }, { ...phone, ...ofThisFile });
+  });
+
+  test('adding from far down opens the preview over the same place', async ({ browser }) => {
+    await asVisitor(browser, async (page) => {
+      await page.goto('/feed');
+      await main(page).getByRole('button', { name: 'Show more' }).click();
+      const item = itemsOf(page).filter({ hasText: 'Course 5' });
+      await item.getByRole('link', { name: 'Add', exact: true }).click();
+      await signUp(page, 'brahe@example.com', 'Brahe');
+      const preview = page.getByRole('dialog', { name: 'Add to your Timeline' });
+      await expect(preview.getByLabel('Title')).toHaveValue('Course 5');
+      await preview.getByRole('link', { name: 'Close' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(item.getByRole('link', { name: 'Add', exact: true })).toBeInViewport({ ratio: 1 });
+      await page.goto('/');
+      await expect(main(page).getByText('Course 5')).toHaveCount(0);
+    }, ofThisFile);
+  });
+
+  test('publishing opens the form with nothing to choose from, and the choice with something', async ({ browser }) => {
+    await asVisitor(browser, async (page) => {
+      const email = 'huygens@example.com';
+      await page.goto('/feed');
+      await main(page).getByRole('link', { name: 'Publish' }).click();
+      await signUp(page, email, 'Huygens');
+      await expect(page).toHaveURL('/feed/publish/new');
+      await page.goto('/opportunities/new');
+      await page.getByLabel('Title').fill('Saturn grant');
+      await page.getByLabel('Closes').fill('2027-06-10');
+      await page.getByRole('button', { name: 'Add', exact: true }).click();
+      await expect(page.getByRole('dialog', { name: 'Details' })).toBeVisible();
+      await page.context().clearCookies();
+      await page.goto('/feed');
+      await main(page).getByRole('link', { name: 'Publish' }).click();
+      await signIn(page, email, 2);
+      await expect(page).toHaveURL('/feed/publish');
+      await expect(page.getByRole('dialog').getByText('Saturn grant')).toBeVisible();
+    }, ofThisFile);
+  });
+
+  test('without JavaScript it is given all the same, pressing once', async ({ browser }) => {
+    const address = await publish('Comet watch');
+    await asVisitor(browser, async (page) => {
+      await pretendGoogle(page, asGoogle('100000000000000000662', 'halley@gmail.com'));
+      await page.goto(address);
+      await only(page).click();
+      await page.getByRole('button', { name: 'Continue with Google' }).click();
+      await page.getByRole('link', { name: 'Accept' }).click();
+      await page.getByLabel('Public Name').fill('Halley');
+      await page.getByLabel('I am 14 or older').check();
+      await page.getByRole('button', { name: 'Create my account' }).click();
+      await expect(page).toHaveURL(address);
+      await expect(only(page)).toHaveAttribute('aria-pressed', 'true');
+    }, { ...ofThisFile, javaScriptEnabled: false });
+    expect(await upvotes(browser, address)).toBe(1);
+  });
+
+  test('one already given stays, and with what no longer makes sense the page says how things stand', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const [kept, gone] = [await publish('Moon talk'), await publish('Mars talk')];
+    const email = 'cassini@example.com';
+    await asVisitor(browser, async (page) => {
+      await page.goto(kept);
+      await only(page).click();
+      await signUp(page, email, 'Cassini');
+      await expect(only(page)).toHaveAccessibleName('Upvote 1');
+
+      await page.context().clearCookies();
+      await page.goto(kept);
+      await only(page).click();
+      await signIn(page, email, 2);
+      await expect(page).toHaveURL(kept);
+      await expect(only(page)).toHaveAccessibleName('Upvote 1');
+      await expect(only(page)).toHaveAttribute('aria-pressed', 'true');
+
+      await page.context().clearCookies();
+      await page.goto(gone);
+      await only(page).click();
+      const own = await author.newPage();
+      await own.goto(gone);
+      await main(own).getByRole('button', { name: 'Delete' }).click();
+      await own.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+      await expect(own).toHaveURL('/feed/mine');
+      await own.close();
+      await signIn(page, email, 3);
+      await expect(page).toHaveURL(gone);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('This Post does not exist');
+    }, ofThisFile);
+
+    // The author, who had signed out.
+    await asVisitor(browser, async (page) => {
+      await page.goto(kept);
+      await only(page).click();
+      await signIn(page, 'tycho@example.com', 2);
+      await expect(page).toHaveURL(kept);
+      await expect(main(page).getByText('1 Upvote')).toBeAttached();
+      await expect(only(page)).toHaveCount(0);
+    }, ofThisFile);
+  });
+
+  test('from the Feed, one that has passed in the zone of the account leads to its page', async ({ browser }) => {
+    const address = await publish('Eclipse tonight', '2027-03-06');
+    const email = 'seki@example.com';
+    // In Tokyo it is already Sunday.
+    await asVisitor(browser, async (page) => {
+      await page.goto('/settings');
+      await signUp(page, email, 'Seki');
+      await expect(page).toHaveURL('/settings');
+    }, { ...ofThisFile, timezoneId: 'Asia/Tokyo' });
+    await asVisitor(browser, async (page) => {
+      await page.goto('/feed?text=eclipse');
+      await upvoteOf(page, 'Eclipse tonight').click();
+      await signIn(page, email, 2);
+      await expect(page).toHaveURL(address);
+      await expect(main(page).getByText('This Post has passed.')).toBeVisible();
+      await expect(only(page)).toHaveAccessibleName('Upvote 0');
+      await expect(only(page)).toBeDisabled();
+    }, ofThisFile);
+  });
+
+  test('if the session is over while someone looks, an Upvote goes on and taking it back does not', async ({ browser }) => {
+    const address = await publish('Titan talk');
+    const email = 'bonnie@example.com';
+    await asVisitor(browser, async (page) => {
+      await page.goto('/feed');
+      await page.getByRole('link', { name: 'Sign in' }).click();
+      await signUp(page, email, 'Bonnie');
+      await expect(page).toHaveURL('/feed');
+      await page.context().clearCookies();
+      await upvoteOf(page, 'Titan talk').click();
+      await signIn(page, email, 2);
+      await expect(page).toHaveURL(/\/feed\?upvoted=/);
+      await expect(upvoteOf(page, 'Titan talk')).toHaveAttribute('aria-pressed', 'true');
+
+      await page.context().clearCookies();
+      await upvoteOf(page, 'Titan talk').click();
+      await expect(page.getByLabel('Email')).toBeVisible();
+      expect(page.url()).not.toContain('ticket');
+      await signIn(page, email, 3);
+      await expect(page).toHaveURL('/feed');
+      await expect(upvoteOf(page, 'Titan talk')).toHaveAttribute('aria-pressed', 'true');
+    }, ofThisFile);
+    expect(await upvotes(browser, address)).toBe(1);
+  });
+
+  test('giving up gives nothing, also on signing in later by another way', async ({ browser }) => {
+    const address = await publish('Venus talk');
+    await asVisitor(browser, async (page) => {
+      await page.goto(address);
+      await only(page).click();
+      await expect(page.getByLabel('Email')).toBeVisible();
+      await page.goBack();
+      await expect(only(page)).toHaveAccessibleName('Upvote 0');
+      await page.getByRole('link', { name: 'Sign in' }).click();
+      await signUp(page, 'galilei@example.com', 'Galilei');
+      await expect(page).toHaveURL(address);
+      await expect(only(page)).toHaveAttribute('aria-pressed', 'false');
+    }, ofThisFile);
+    expect(await upvotes(browser, address)).toBe(0);
+  });
+
+  test('each tab goes on with its own, and one where someone has already signed in gives it at once', async ({ browser }) => {
+    const [first, second, third] = [await publish('Io talk'), await publish('Europa talk'), await publish('Ganymede talk')];
+    await asVisitor(browser, async (page) => {
+      const [other, still] = [await page.context().newPage(), await page.context().newPage()];
+      await page.goto(first);
+      await only(page).click();
+      await expect(page.getByLabel('Email')).toBeVisible();
+      await other.goto(second);
+      await still.goto(third);
+      await only(other).click();
+      await expect(other.getByLabel('Email')).toBeVisible();
+
+      await signUp(page, 'marius@example.com', 'Marius');
+      await expect(page).toHaveURL(first);
+      await expect(only(page)).toHaveAttribute('aria-pressed', 'true');
+      // The one that was signing in is back at its Post, where nothing has been done.
+      await other.reload();
+      await expect(other).toHaveURL(second);
+      await expect(only(other)).toHaveAttribute('aria-pressed', 'false');
+      await only(still).click();
+      await expect(only(still)).toHaveAttribute('aria-pressed', 'true');
+      await expect(only(still)).toHaveAccessibleName('Upvote 1');
+    }, ofThisFile);
+  });
+
+  test('another site cannot give it, with a session or without one', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const address = await publish('Pluto talk');
+    const id = address.split('/').at(-1)!;
+    // Who prepares it presses the button in their own browser, and copies all that they are given.
+    const techie = new URL(test.info().project.use.baseURL!).origin;
+    let ticket = '';
+    let button: Record<string, string> = {};
+    await asVisitor(browser, async (page) => {
+      const html = await (await page.request.get(address)).text();
+      const action = /name="(\$ACTION_ID_[0-9a-f]+)"/.exec(html)![1]!;
+      button = { [action]: '', post: id, from: address };
+      // From Techie itself it does lead to sign-in, so what the other site sends is right.
+      const sent = await page.request.post(address, { headers: { origin: techie }, multipart: button, maxRedirects: 0 });
+      expect([sent.status(), sent.headers().location]).toEqual([303, expect.stringContaining('ticket')]);
+      await page.context().clearCookies();
+      await page.goto(address);
+      await only(page).click();
+      await expect(page.getByLabel('Email')).toBeVisible();
+      ticket = new URL(page.url()).searchParams.get('next')!;
+      expect(ticket).toContain('ticket=');
+    }, ofThisFile);
+
+    const site = await startOtherSite(techie, {
+      links: { ticket, signIn: `/sign-in?${new URLSearchParams({ next: ticket })}`, upvoted: `/feed?upvoted=${id}` },
+      form: { to: address, fields: button },
+    });
+    const presses = [['/', 'ticket'], ['/', 'signIn'], ['/', 'upvoted'], ['/', 'form'], ['/quiet', 'form']] as const;
+    try {
+      for (const signedIn of [true, false]) {
+        await asVisitor(browser, async (page) => {
+          const email = signedIn ? 'ptolemy@example.com' : 'copernicus@example.com';
+          const name = signedIn ? 'Ptolemy' : 'Copernicus';
+          if (signedIn) {
+            await page.goto('/settings');
+            await signUp(page, email, name);
+            await expect(page).toHaveURL('/settings');
+          }
+          for (const [from, press] of presses) {
+            await page.goto(site.url + from);
+            const left = page.waitForResponse((response) => response.request().isNavigationRequest() && !response.url().startsWith(site.url));
+            await page.getByRole('button', { name: press, exact: true }).click();
+            await left;
+            await page.waitForLoadState();
+            expect((await page.context().cookies()).map((cookie) => cookie.name), press).not.toContain('techie.asked');
+          }
+          // Whoever goes on from the prepared link signs in, and nothing else.
+          if (!signedIn) {
+            await page.goto(site.url);
+            await page.getByRole('button', { name: 'signIn', exact: true }).click();
+            await signUp(page, email, name);
+            await expect(page).toHaveURL(address);
+          }
+          await page.goto(address);
+          await expect(only(page)).toHaveAttribute('aria-pressed', 'false');
+          await expect(only(page)).toHaveAccessibleName('Upvote 0');
+        }, ofThisFile);
+      }
+    } finally {
+      site.stop();
+    }
+    expect(await upvotes(browser, address)).toBe(0);
+  });
 });

@@ -30,15 +30,17 @@ type Props = {
   /** Whether they have reported it, and whether they have just done so. */
   reported: boolean;
   justReported: boolean;
+  /** Whether they have just signed in to upvote it and could not. */
+  upvoteRefused: boolean;
 };
 
 /** All that a Post says. What depends on the zone of a visitor is written by their browser. */
-export function WholePost({ post, now, timeZone, blocked, copy, added, reported, justReported }: Props) {
+export function WholePost({ post, now, timeZone, blocked, copy, added, reported, justReported, upvoteRefused }: Props) {
   const t = useTranslations('Post');
   const words = useTranslations('Opportunity');
   const viewer = useViewer(now, timeZone);
   const stands = viewer && standingFor(post, viewer, copy);
-  const upvote = useUpvote(post);
+  const upvote = useUpvote(post, `/feed/${post.id}`, blocked && upvoteRefused ? 'blocked' : null);
   const button = { post, upvote, hasAccount: !!timeZone, blocked, passed: stands?.is === 'passed' };
   const canAdd = !!copy || stands?.is === 'ahead';
   const { title, category, mode, place, description, link } = post;

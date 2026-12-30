@@ -15,7 +15,7 @@ export default async function PostPage({ params, searchParams }: PageProps<'/fee
     notFound();
   }
   const asked = await searchParams;
-  return <PostView post={post} added={'added' in asked} justReported={'reported' in asked} />;
+  return <PostView post={post} added={'added' in asked} justReported={'reported' in asked} upvoteRefused={'refused' in asked} />;
 }
 
 export async function generateMetadata({ params }: PageProps<'/feed/[id]'>): Promise<Metadata> {

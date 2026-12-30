@@ -12,11 +12,14 @@ import { setUpvote, type SetUpvote } from '@/operations/upvotes';
 import { readHad, type Had } from '@/rules/feed-page';
 import { readFeedSearch, type FeedSearch } from '@/rules/feed-search';
 import type { Problem } from '@/rules/opportunity';
+import { returnPath } from '@/rules/return-path';
 import { timeZoneOrUtc } from '@/rules/time-zone';
 import { draftIn } from '../(timeline)/opportunities/draft';
 import type { Refused } from '../(timeline)/opportunities/opportunity-form';
 import type { SamePost } from '../(timeline)/opportunities/use-same-post';
 import { currentPerson, personOrSignIn } from '../person';
+import { afterUpvote, signInToUpvote } from '../sign-in/arrive';
+import { step } from '../sign-in/steps';
 import { feedLimits } from './limits';
 import { inTheList } from './in-the-list';
 
@@ -86,9 +89,19 @@ export async function editPost(id: string, form: FormData): Promise<Refused> {
  * Gives an Upvote to a Post or takes it back, and says how it stands. No page is drawn again, so that the list does
  * not move: see `upvotes-said.ts`.
  */
-export async function saveUpvote(id: string, give: boolean): Promise<SetUpvote | { is: 'signed-out' }> {
+export async function saveUpvote(id: string, give: boolean, from: string): Promise<SetUpvote | { is: 'signed-out'; signIn: string }> {
   const person = await currentPerson();
-  return person ? setUpvote(appDatabase(), person, String(id), give === true, now()) : { is: 'signed-out' };
+  if (person) return setUpvote(appDatabase(), person, String(id), give === true, now());
+  // One is given after signing in, but never taken back.
+  return { is: 'signed-out', signIn: give === true ? await signInToUpvote(String(id), from) : step('email', from) };
+}
+
+/** What a visitor presses. It leads to sign-in, or gives the Upvote if they have already signed in in another tab. */
+export async function askToUpvote(form: FormData): Promise<void> {
+  const [id, from] = [String(form.get('post')), returnPath(form.get('from'))];
+  const person = await currentPerson();
+  if (!person) redirect(await signInToUpvote(id, from));
+  redirect(afterUpvote({ postId: id, ...(await setUpvote(appDatabase(), person, id, true, now())) }, from));
 }
 
 /** Deletes a Post for good, once its author has said yes. */

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { returnPath } from '@/rules/return-path';
+import { returnPath, takeTicket } from '@/rules/return-path';
 import { currentPerson } from '../../person';
 import { Shell } from '../../shell';
 import { sendCodeAgain, tryCode } from '../actions';
@@ -12,7 +12,7 @@ import { CodeForm } from './code-form';
 
 export default async function CodePage({ searchParams }: PageProps<'/sign-in/code'>) {
   const next = returnPath((await searchParams).next);
-  if (await currentPerson()) redirect(next);
+  if (await currentPerson()) redirect(takeTicket(next).place);
   const email = await read('email');
   if (!email) redirect(step('email', next));
   return <Code email={email} next={next} onlyAccounts={!!(await read('onlyAccounts'))} googleInstead={(await googleWay()).instead} />;

@@ -12,10 +12,12 @@ type Props = {
   /** Whether the person has just added it, or reported it. */
   added?: boolean;
   justReported?: boolean;
+  /** Whether they have just signed in to upvote it and could not. */
+  upvoteRefused?: boolean;
 };
 
 /** The page of a Post, also under the form that adds, edits or reports it. */
-export async function PostView({ post, added = false, justReported = false }: Props) {
+export async function PostView({ post, added = false, justReported = false, upvoteRefused = false }: Props) {
   const person = await currentPerson();
   const copy = (await ownCopies())[post.id];
   const reported = (await ownReports()).includes(post.id);
@@ -30,6 +32,7 @@ export async function PostView({ post, added = false, justReported = false }: Pr
         added={added}
         reported={reported}
         justReported={justReported}
+        upvoteRefused={upvoteRefused}
       />
     </Shell>
   );
