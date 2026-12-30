@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Copies, Copy } from '@/operations/add-post';
 import type { FeedPage, Post } from '@/operations/feed';
 import { addressOfFeed, type FeedSearch } from '@/rules/feed-search';
@@ -34,6 +34,8 @@ type Left = Loaded & {
   reader: string | null;
   /** Whether it was under the preview of a Post. */
   adding: boolean;
+  /** How far down they were. */
+  height: number;
 };
 
 /**
@@ -97,7 +99,15 @@ export function PostList({ first, search, now, reader, timeZone, copies, added, 
     goTo.current = null;
   }, [last]);
 
-  useEffect(() => remember({ ...loaded, address, reader, adding }));
+  // Opening a preview and closing it draw the page again. In between it can be too short to stay where they were.
+  useLayoutEffect(() => {
+    if (left?.address === address && (adding || left.adding)) scrollTo({ top: left.height, behavior: 'instant' });
+    return () => {
+      if (left) remember({ ...left, height: scrollY });
+    };
+  }, [address, adding]);
+
+  useEffect(() => remember({ ...loaded, address, reader, adding, height: scrollY }));
 
   // The button that was pressed is no longer there, and what replaces it says that it was added.
   useEffect(() => {
