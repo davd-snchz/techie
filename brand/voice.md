@@ -161,7 +161,7 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 | Names in the examples | City hackathon, Robotics talk, Research grant, Lab internship, Junior backend job, Student conference, Online data course, Robotics master | Hackathon de la ciudad, Charla de robótica, Beca de investigación, Prácticas en un laboratorio, Oferta de backend junior, Congreso de estudiantes, Curso de datos en línea, Máster en robótica |
 | Your AI, title | Send your AI a screenshot. | Mándale una captura a tu IA. |
 | Your AI | Connect your assistant to Techie and send it a screenshot or a link. It reads the dates and adds the Opportunity to your Timeline. | Conecta tu asistente a Techie y pásale una captura o un enlace. Lee las fechas y añade la Oportunidad a tu Timeline. |
-| Your AI, limits | It can see, create and edit your Opportunities, but not delete or publish them. | Puede ver, crear y editar tus Oportunidades, pero no borrarlas ni publicarlas. |
+| Your AI, limits | It can see, create and edit your Opportunities, but not delete or publish them. | Puede ver, crear y editar tus Oportunidades, pero no eliminarlas ni publicarlas. |
 | Your AI, small | Tried with Claude. Works over MCP. | Probado con Claude. Funciona por MCP. |
 | Your AI, the drawing | Your screenshot: Applications close on Fri 19 Mar 2027. Your message: Add it to Techie. Your Timeline. | Tu captura: El plazo cierra el vie 19 mar 2027. Tu mensaje: Añádela a Techie. Tu Timeline. |
 | Feed | Found something good? Publish it, so others hear about it in time. | ¿Has encontrado algo bueno? Publícalo y otros se enterarán a tiempo. |
@@ -176,7 +176,7 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 |---|---|---|
 | Who asks | It says it is **Claude**, and it wants to use the account of **Ada**, ada@example.com. | Dice que es **Claude** y quiere usar la cuenta de **Ada**, ada@example.com. |
 | What it can do | See, create and edit your Opportunities. | Ver, crear y editar tus Oportunidades. |
-| What it cannot do | Delete or publish them, see your email or change your account. | Borrarlas ni publicarlas, ver tu correo ni cambiar tu cuenta. |
+| What it cannot do | Delete or publish them, see your email or change your account. | Eliminarlas ni publicarlas, ver tu correo ni cambiar tu cuenta. |
 | Where the access goes | The access is sent to **claude.ai**. | El acceso se envía a **claude.ai**. |
 | A program on the device | Techie cannot check which program it is. Connect only if you have just started it yourself. | Techie no puede comprobar qué programa es. Conéctalo solo si acabas de abrirlo tú. |
 | Signed in too long ago | To connect it, you need to have signed in within the last 10 minutes, so that nobody can do it from a session you left open. Sign in again and you will come back here. | Para conectarla tienes que haber entrado en los últimos 10 minutos, para que nadie pueda hacerlo desde una sesión que te hayas dejado abierta. Vuelve a entrar y seguirás desde aquí. |

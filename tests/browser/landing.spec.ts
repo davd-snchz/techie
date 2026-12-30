@@ -146,7 +146,7 @@ test('your AI is shown with a screenshot, a message and the Opportunity, which h
     es: {
       title: 'Mándale una captura a tu IA.',
       connect: 'Conecta tu asistente a Techie y pásale una captura o un enlace. Lee las fechas y añade la Oportunidad a tu Timeline.',
-      limits: 'Puede ver, crear y editar tus Oportunidades, pero no borrarlas ni publicarlas.',
+      limits: 'Puede ver, crear y editar tus Oportunidades, pero no eliminarlas ni publicarlas.',
       small: 'Probado con Claude. Funciona por MCP.',
       steps: [/^Tu captura.*Beca de investigación.*El plazo cierra el vie 19 mar 2027/, /^Tu mensaje.*Añádela a Techie/, /^Tu Timeline.*Quedan 13 días.*Beca de investigación.*vie 19 mar 2027/],
       left: 'Quedan 13 días',

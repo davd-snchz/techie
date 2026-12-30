@@ -14,7 +14,7 @@
     "yourAi": {
       "title": "Mándale una captura a tu IA.",
       "connect": "Conecta tu asistente a Techie y pásale una captura o un enlace. Lee las fechas y añade la Oportunidad a tu Timeline.",
-      "limits": "Puede ver, crear y editar tus Oportunidades, pero no borrarlas ni publicarlas.",
+      "limits": "Puede ver, crear y editar tus Oportunidades, pero no eliminarlas ni publicarlas.",
       "small": "Probado con Claude. Funciona por MCP.",
       "screenshot": "Tu captura",
       "closes": "El plazo cierra el {day}",
@@ -262,7 +262,7 @@
     "send": "Enviar código",
     "otherWay": "Demostrarlo de otra forma",
     "same": "Ese ya es tu correo.",
-    "taken": "Esa dirección ya tiene otra cuenta en Techie. Usa otra, o entra en esa cuenta y bórrala antes.",
+    "taken": "Esa dirección ya tiene otra cuenta en Techie. Usa otra, o entra en esa cuenta y elimínala antes.",
     "few-left": "Hoy solo podemos enviar unos pocos códigos más. Abre en este navegador el enlace de cualquier correo con un código enviado a esa dirección y pide otro, o vuelve mañana.",
     "none-left": "Hoy no podemos enviar más códigos. Vuelve mañana.",
     "choose": "Ahora elige la cuenta de Google que quieres vincular. Solo guardamos el número que la identifica.",
@@ -277,25 +277,25 @@
     "title": "Tus datos",
     "what": "Todo lo que Techie guarda sobre ti, en un archivo JSON. <privacy>Qué guardamos y quién puede verlo</privacy>",
     "download": "Descargar mis datos",
-    "delete": "Borrar la cuenta"
+    "delete": "Eliminar la cuenta"
   },
   "DeleteAccount": {
-    "title": "¿Borrar tu cuenta?",
+    "title": "¿Eliminar tu cuenta?",
     "whose": "Es la cuenta de <strong>{publicName}</strong>, {email}.",
-    "what": "Borramos tu correo, tu nombre público, tus ajustes, todas tus Oportunidades, todas tus publicaciones del Feed, tus votos, las conexiones de tus IA y tus sesiones en todos los dispositivos. Es inmediato y para siempre: nadie puede recuperarla. Quien haya añadido una publicación tuya a su Timeline conserva su copia, sin tu nombre público.",
-    "delete": "Borrar para siempre",
+    "what": "Eliminamos tu correo, tu nombre público, tus ajustes, todas tus Oportunidades, todas tus publicaciones del Feed, tus votos, las conexiones de tus IA y tus sesiones en todos los dispositivos. Es inmediato y para siempre: nadie puede recuperarla. Quien haya añadido una publicación tuya a su Timeline conserva su copia, sin tu nombre público.",
+    "delete": "Eliminar para siempre",
     "keep": "Conservar mi cuenta",
-    "again": "Para borrarla tienes que haber entrado en los últimos 10 minutos. Vuelve a entrar y seguirás desde aquí.",
+    "again": "Para eliminarla tienes que haber entrado en los últimos 10 minutos. Vuelve a entrar y seguirás desde aquí.",
     "signIn": "Volver a entrar",
     "deleted": "Tu cuenta ya no existe",
-    "gone": "Hemos borrado todo lo que había en ella.",
+    "gone": "Hemos eliminado todo lo que había en ella.",
     "start": "Ir a la portada"
   },
   "Privacy": {
     "title": "Privacidad",
     "controller": "{name} es responsable del tratamiento de tus datos en Techie. Para cualquier cosa sobre ellos, escribe a <email></email>.",
     "kept": "Qué guardamos",
-    "account": "Tu correo, para enviarte códigos, avisarte si cambia y escribirte antes de borrar una cuenta que nadie usa. Tu nombre público, cuándo usaste Techie por última vez y cuándo viste la Galaxia por última vez. Si la Administración bloquea tu cuenta, desde cuándo, y cuándo cerraste el aviso.",
+    "account": "Tu correo, para enviarte códigos, avisarte si cambia y escribirte antes de eliminar una cuenta que nadie usa. Tu nombre público, cuándo usaste Techie por última vez y cuándo viste la Galaxia por última vez. Si la Administración bloquea tu cuenta, desde cuándo, y cuándo cerraste el aviso.",
     "google": "Si entras con Google, el número que identifica tu cuenta de Google. No pedimos tu nombre ni tu foto. Google sabe que entras en Techie.",
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
     "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas, tú o tu IA. Si una IA añade o cambia una, también su nombre y cuándo, aunque luego la desconectes. Si añades una desde el Feed, también de qué publicación y cuándo. Si esa publicación se elimina, solo que vino del Feed y cuándo. Un duplicado también conserva que sus palabras vinieron de ahí.",
@@ -303,8 +303,8 @@
     "upvotes": "Las publicaciones que votas, hasta que quitas el voto o se eliminan.",
     "reports": "Las publicaciones que denuncias: cuál, el motivo, lo que escribes sobre ella y cuándo. Lo guardamos con tu cuenta para que cada persona denuncie una publicación una sola vez, mientras la publicación exista y durante uno o dos días después de que se elimine, para limitar cuántas se denuncian. La Administración ve el motivo y lo que escribes, pero no que fuiste tú. A quien la publicó no le decimos nada.",
     "notices": "Si la Administración elimina una de tus publicaciones, su título y el motivo, hasta que cierres el aviso en Mis publicaciones. Si alguien solo la ha denunciado, no te lo decimos, y tampoco está en tu descarga.",
-    "sessions": "Cada sesión que no has cerrado: cuándo empezó, cuándo la usaste por última vez, su navegador y su dirección IP. Se cierra sola 30 días después de la última vez que la usas, y entonces la borramos.",
-    "connectedAis": "Cada IA que conectas: su nombre, cuándo la conectaste y cuándo usó Techie por última vez. Si pasa 90 días sin usarlo, borramos la conexión. Durante una hora, la dirección IP desde la que un programa pide conectarse, para limitar cuántos lo hacen.",
+    "sessions": "Cada sesión que no has cerrado: cuándo empezó, cuándo la usaste por última vez, su navegador y su dirección IP. Se cierra sola 30 días después de la última vez que la usas, y entonces la eliminamos.",
+    "connectedAis": "Cada IA que conectas: su nombre, cuándo la conectaste y cuándo usó Techie por última vez. Si pasa 90 días sin usarlo, eliminamos la conexión. Durante una hora, la dirección IP desde la que un programa pide conectarse, para limitar cuántos lo hacen.",
     "codes": "Durante uno o dos días, cada código que pides, con tu correo y tu dirección IP. Van cifrados de forma que nadie puede leerlos, y solo sirven para comprobar el código y limitar cuántos se envían.",
     "needed": "Para tener cuenta hay que dar un correo y un nombre público, y decir que tienes 14 años o más. Lo demás que escribas es cosa tuya.",
     "seen": "Quién puede verlo",
@@ -316,13 +316,13 @@
     "yourAi": "Si conectas una IA, ve tus Oportunidades y tu zona horaria, y también la empresa que hay detrás. No le decimos tu nombre ni tu correo.",
     "cookies": "Cookies",
     "onlyNeeded": "Solo las que Techie necesita: para mantener tu sesión abierta, enviarte códigos, dar el voto que habías pulsado antes de entrar y recordar tu idioma y cómo te gusta ver la Timeline y la Galaxia. Ninguna es para anuncios ni para seguirte. Tu sesión sigue abierta aunque cierres el navegador, hasta que la cierres tú o pases 30 días sin usar Techie. Ninguna cookie dura más de un año.",
-    "leaving": "Cómo llevártelo o borrarlo",
-    "inSettings": "En <settings>Ajustes</settings> puedes cambiarlo, descargarlo y borrar tu cuenta. La descarga es un archivo JSON con todo, menos las claves que mantienen tu sesión abierta y tus IA conectadas.",
-    "deleting": "Borrar la cuenta es inmediato y para siempre. Quien haya añadido una publicación tuya a su Timeline conserva su copia, sin tu nombre público.",
-    "inBackups": "Lo que borras, o tu cuenta entera, sigue en las copias de seguridad unas 4 semanas, o más si Techie pasa apagado parte de ellas. Solo sirven para recuperar Techie si se pierde su ordenador.",
-    "unused": "También se borra la cuenta que nadie usa durante 24 meses. Te escribimos al menos 30 días antes, y basta con entrar una vez para conservarla.",
+    "leaving": "Cómo llevártelo o eliminarlo",
+    "inSettings": "En <settings>Ajustes</settings> puedes cambiarlo, descargarlo y eliminar tu cuenta. La descarga es un archivo JSON con todo, menos las claves que mantienen tu sesión abierta y tus IA conectadas.",
+    "deleting": "Eliminar la cuenta es inmediato y para siempre. Quien haya añadido una publicación tuya a su Timeline conserva su copia, sin tu nombre público.",
+    "inBackups": "Lo que eliminas, o tu cuenta entera, sigue en las copias de seguridad unas 4 semanas, o más si Techie pasa apagado parte de ellas. Solo sirven para recuperar Techie si se pierde su ordenador.",
+    "unused": "También se elimina la cuenta que nadie usa durante 24 meses. Te escribimos al menos 30 días antes, y basta con entrar una vez para conservarla.",
     "rights": "Tus derechos",
-    "whatYouCanAsk": "Puedes pedirnos tus datos, corregirlos o borrarlos, llevártelos a otro servicio, y limitar cómo los usamos u oponerte. Casi todo puedes hacerlo tú en Ajustes. Para lo demás, escribe a <email></email>. Es gratis, y la ley nos da un mes para responder.",
+    "whatYouCanAsk": "Puedes pedirnos tus datos, corregirlos o eliminarlos, llevártelos a otro servicio, y limitar cómo los usamos u oponerte. Casi todo puedes hacerlo tú en Ajustes. Para lo demás, escribe a <email></email>. Es gratis, y la ley nos da un mes para responder.",
     "complain": "Si crees que no tratamos tus datos como debemos, puedes reclamar ante la <aepd>Agencia Española de Protección de Datos</aepd>, la autoridad de España, o ante la de tu país."
   },
   "Connect": {
@@ -332,7 +332,7 @@
     "can": "Podrá",
     "canDo": "Ver, crear y editar tus Oportunidades.",
     "cannot": "No podrá",
-    "cannotDo": "Borrarlas ni publicarlas, ver tu correo ni cambiar tu cuenta.",
+    "cannotDo": "Eliminarlas ni publicarlas, ver tu correo ni cambiar tu cuenta.",
     "toSite": "El acceso se envía a <strong>{domain}</strong>.",
     "onlySite": "Cualquier IA puede decir cualquier nombre. Conéctala solo si conoces ese sitio y acabas de venir de él.",
     "toProgram": "El acceso se envía a <strong>un programa de este dispositivo</strong>, en {address}.",
@@ -350,7 +350,7 @@
   "ConnectedAis": {
     "title": "IA conectadas",
     "none": "No hay ninguna IA conectada.",
-    "what": "Pueden ver, crear y editar tus Oportunidades. No pueden borrarlas ni publicarlas.",
+    "what": "Pueden ver, crear y editar tus Oportunidades. No pueden eliminarlas ni publicarlas.",
     "sameName": "Cada IA elige su nombre, y otra puede usar el mismo. Fíjate en adónde puede enviarse su acceso y desde cuándo. Si no reconoces alguna, desconéctala.",
     "unnamed": "Una IA sin nombre",
     "goesTo": "Su acceso puede enviarse a <places></places>.",
@@ -621,7 +621,7 @@
   },
   "UnusedAccountEmail": {
     "subject": "Entra antes del {day} para conservar tu cuenta de Techie",
-    "text": "Entra una vez y tu cuenta seguirá como está:\n{link}\n\nSi nadie la usa antes del {day}, la borraremos con todo lo que hay en ella. Después nadie podrá recuperarla.\n\nTechie lo hace con las cuentas que nadie usa durante 24 meses, y la tuya no se usa desde el {lastUse}.\n\nSi ya no la quieres, no tienes que hacer nada.\n"
+    "text": "Entra una vez y tu cuenta seguirá como está:\n{link}\n\nSi nadie la usa antes del {day}, la eliminaremos con todo lo que hay en ella. Después nadie podrá recuperarla.\n\nTechie lo hace con las cuentas que nadie usa durante 24 meses, y la tuya no se usa desde el {lastUse}.\n\nSi ya no la quieres, no tienes que hacer nada.\n"
   },
   "AlmostOutEmail": {
     "subject": "Techie ha enviado el {percentage} % de los correos del día",
