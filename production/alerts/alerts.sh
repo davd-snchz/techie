@@ -80,7 +80,8 @@ look_at_errors() {
 
 # An old copy says nothing, because the computer may have been off: the service counts the 3 days.
 look_at_backups() {
-  if [ "$signs/copy-failed" -nt "$signs/copied" ]; then
+  # Also if none has ever worked, when there is no `copied` to compare.
+  if [ -e "$signs/copy-failed" ] && ! [ "$signs/copied" -nt "$signs/copy-failed" ]; then
     tell backup bad 'A backup failed, and it is tried again every 10 minutes. Look at: docker compose logs backup'
   elif recent copied 130; then
     tell backup good 'There is a new backup.'
