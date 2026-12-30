@@ -110,10 +110,12 @@ export function WholePost({ post, now, timeZone, copy, added, reported, justRepo
       {post.mine ? (
         <OwnPost post={post} />
       ) : (
-        <div className={`${styles.ways} ${canAdd ? styles.add : ''}`}>
-          {canAdd && <AddButton main copy={copy} preview={`/feed/${post.id}/add`} />}
-          <div className={styles.upvote}>
-            <UpvoteButton {...button} flat />
+        <div className={styles.ways}>
+          <div className={canAdd ? styles.add : styles.upvote}>
+            {canAdd && <AddButton main copy={copy} preview={`/feed/${post.id}/add`} />}
+            <div className={styles.upvote}>
+              <UpvoteButton {...button} flat />
+            </div>
           </div>
           <PostMore reported={reported} report={`/feed/${post.id}/report`} atStart />
         </div>
