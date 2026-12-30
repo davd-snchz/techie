@@ -163,7 +163,7 @@ It is day or night like the view under it, so over the Galaxy it is night by def
 ### The Feed
 
 - **Wide**: one column. Each Post has its Upvotes on the left, then its title, the time left with the exact date, its blade or burst, the Category, the place, the domain of its link, and its author with the date of publication. "Add" and "More" are on the right. Nothing in the list has the very large count. The title opens the Post's own page.
-- **Phone**: thin rows, with the Upvotes as a number, the title and the time left. Touching one opens it in place, and only one is open: the very large count, every date, the facts, the description cut at five lines, and all its buttons. "Read it all" opens its own page.
+- **Phone**: thin rows, with the Upvotes as a number, the title and the time left. Touching one opens it in place, and only one is open: the very large count, every date, the facts, the description cut at five lines, and all its buttons, none of them the main one, which is "Publish". "Read it all" opens its own page.
 - **Its own page**: the title, the author and the dates of publication and editing, the very large count, the blade or burst, every date, the description, and the link in a box with its domain. On a phone, "Add", the Upvote and "More" stay at the bottom.
 - **Red**: a Post counts as pending, so its closing date is red in its last week. If the person's own copy is applied or discarded, it is ink.
 - **Order**: two tabs, Newest and Most voted. Next to them, the search and the filters by Category and mode. The modes are In person and Online, and what is both is in each. Twenty Posts, and a button for twenty more.

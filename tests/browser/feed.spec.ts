@@ -300,6 +300,11 @@ test('on a phone the Feed is thin rows, and only one is open', async ({ browser 
       await expect(aurora!).toHaveAttribute('aria-expanded', 'true');
       await expect(seen(main(visitor), 'Wed 10 Mar 2027')).toBeVisible();
       await expect(main(visitor).getByRole('link', { name: 'Open website' })).toHaveAttribute('rel', 'nofollow ugc noreferrer');
+      // The main button of the view is "Publish", and there is only one.
+      const inside = (name: string) =>
+        main(visitor).getByRole('link', { name, exact: true }).filter({ visible: true }).evaluate((link) => getComputedStyle(link, '::before').backgroundColor);
+      expect(await inside('Publish')).toBe(rgb(tokens.color.ink.$value));
+      expect(await inside('Add')).toBe('rgba(0, 0, 0, 0)');
       await again!.click();
       await expect(aurora!).toHaveAttribute('aria-expanded', 'false');
       await expect(main(visitor).getByRole('link', { name: 'Open website' })).toHaveCount(0);

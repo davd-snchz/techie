@@ -311,7 +311,7 @@ function Row({ post, viewer, hasAccount, blocked, copy, preview, report, reporte
           {post.description && <p className={styles.description}>{post.description}</p>}
           <UpvoteProblem upvote={upvote} />
           <div className={styles.buttons}>
-            {!post.mine && <AddButton main copy={copy} preview={preview} />}
+            {!post.mine && <AddButton copy={copy} preview={preview} />}
             {!post.mine && <UpvoteButton post={post} upvote={upvote} hasAccount={hasAccount} blocked={blocked} flat />}
             {post.link && (
               <ButtonLink href={post.link} rel={writtenByPeople}>
