@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FeedPage, Post } from '@/operations/feed';
+import type { FeedSearch } from '@/rules/feed-search';
 import { datesOf } from '@/rules/next-date';
 import { aheadEverywhere, isAhead, pageSize } from '@/rules/post';
 import { Button } from '../ui/button';
@@ -28,6 +29,7 @@ const kept = new WeakMap<FeedPage, Loaded>();
 
 type Props = {
   first: FeedPage;
+  search: FeedSearch;
   now: Date;
   /** The one of the account. Without it, the one of the browser counts. */
   timeZone: string | null;
@@ -36,7 +38,7 @@ type Props = {
 };
 
 /** The Posts, as a list on a wide screen and as thin rows on a phone: the styles leave the one that fits. */
-export function PostList({ first, now, timeZone, nothing }: Props) {
+export function PostList({ first, search, now, timeZone, nothing }: Props) {
   const t = useTranslations('Feed');
   const viewer = useViewer(now, timeZone);
   const [last, setLast] = useState<Loaded | undefined>(() => kept.get(first));
@@ -64,7 +66,7 @@ export function PostList({ first, now, timeZone, nothing }: Props) {
     let next: Loaded = { first, posts, more, shown: shown + pageSize };
     try {
       if (more && ahead.length < next.shown) {
-        const page = await moreOfTheFeed({ id: lastOne.id, publishedAt: lastOne.publishedAt }, viewer.timeZone);
+        const page = await moreOfTheFeed({ id: lastOne.id, publishedAt: lastOne.publishedAt }, viewer.timeZone, search);
         next = { ...next, posts: [...posts, ...page.posts], more: page.more };
       }
       goTo.current = inSight.length;

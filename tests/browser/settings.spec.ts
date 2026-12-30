@@ -98,3 +98,23 @@ test('a device in another zone is offered it, and nothing changes until the pers
   await expect(offer).toBeHidden();
   await travelling.close();
 });
+
+test('the button of a form that is being sent says so, and the others only rest', async ({ page }) => {
+  await signIn(page, 'wu@example.com', { newName: 'Chien-Shiung' });
+  let answer = () => {};
+  const waits = new Promise<void>((resolve) => (answer = resolve));
+  await page.route('/settings', async (route) => {
+    if (route.request().method() === 'POST') await waits;
+    await route.continue();
+  });
+
+  const save = page.getByRole('button', { name: 'Save name' });
+  await save.click();
+  await expect(save).toHaveAttribute('aria-busy', 'true');
+  await expect(save).toBeDisabled();
+  await expect(page.locator('[aria-busy=true]')).toHaveCount(1);
+  answer();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
+  await expect(save).toBeEnabled();
+  await expect(page.locator('[aria-busy=true]')).toHaveCount(0);
+});

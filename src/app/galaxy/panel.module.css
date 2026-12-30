@@ -17,7 +17,7 @@
 
 /* "tomorrow" fits. */
 .panel p b[class] {
-  font-size: 60px;
+  font-size: var(--font-size-count-panel);
 }
 
 .panel h2 {
@@ -86,11 +86,11 @@
   /* The count in one line leaves more of the Galaxy in sight. */
   .panel p b {
     display: inline;
-    font-size: 60px;
+    font-size: var(--font-size-count-panel);
   }
 
   .panel p b[class] {
-    font-size: 38px;
+    font-size: var(--font-size-count-panel-word);
   }
 
   /* Both buttons in one line, on a narrow phone too. */

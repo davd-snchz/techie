@@ -99,7 +99,7 @@
 
 .title {
   font-family: var(--font-family-display);
-  font-size: 22px;
+  font-size: var(--font-size-title);
   font-stretch: calc(var(--font-stretch-black) * 1%);
   font-weight: var(--font-weight-black);
   letter-spacing: var(--font-tracking-display);
@@ -145,7 +145,7 @@
 
 .when {
   font-family: var(--font-family-display);
-  font-size: 18px;
+  font-size: var(--font-size-row);
   font-stretch: calc(var(--font-stretch-bold) * 1%);
   font-weight: var(--font-weight-black);
   line-height: 1.2;
@@ -173,7 +173,7 @@
 }
 
 .later .when {
-  font-size: 15px;
+  font-size: var(--font-size-row-quiet);
   font-weight: var(--font-weight-bold);
 }
 

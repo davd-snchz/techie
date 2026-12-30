@@ -32,6 +32,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .tip {
+    transition: opacity var(--motion-quick) var(--motion-ease-out);
+  }
+
   .grows {
     animation: grow var(--motion-move) var(--motion-ease-out);
   }

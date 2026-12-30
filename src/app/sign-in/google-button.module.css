@@ -5,19 +5,19 @@
   font-display: swap;
 }
 
-/* The light theme of Google's rules, with its own margins: 12, 10 and 12. */
+/* The light theme of Google's rules. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--google-button-gap);
   min-height: 44px;
   border: var(--border-hairline) solid var(--google-button-stroke);
   border-radius: var(--google-button-radius);
-  padding: 0 12px;
+  padding: 0 var(--google-button-margin);
   background: var(--google-button-fill);
   color: var(--google-button-text);
-  font: 500 14px/20px var(--google-button-font);
+  font: var(--google-button-weight) var(--google-button-size) / var(--google-button-leading) var(--google-button-font);
 }
 
 .button:disabled {

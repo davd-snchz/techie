@@ -40,7 +40,7 @@ test('an Opportunity is applied to, discarded, recovered, edited, duplicated and
     await expect(details.getByText('Closed on 1 Mar')).toBeHidden();
 
     await page.goto('/settings');
-    await page.getByRole('link', { name: 'Discarded' }).click();
+    await page.getByRole('link', { name: 'See what is discarded' }).click();
     await page.getByRole('button', { name: 'Recover' }).click();
     await expect(said).toContainText('“Aurora congress” is pending again.');
     await expect(page.getByText('Nothing is discarded.')).toBeVisible();

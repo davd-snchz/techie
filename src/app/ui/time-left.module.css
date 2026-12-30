@@ -1,6 +1,6 @@
 .count {
   font-family: var(--font-family-display);
-  font-size: 22px;
+  font-size: var(--font-size-title);
   font-stretch: calc(var(--font-stretch-bold) * 1%);
   font-weight: var(--font-weight-bold);
   line-height: 1.2;
@@ -11,12 +11,12 @@
   font-size: var(--font-size-count-xl);
   font-stretch: calc(var(--font-stretch-black) * 1%);
   font-weight: var(--font-weight-black);
-  letter-spacing: -0.05em;
+  letter-spacing: var(--font-tracking-count);
   line-height: 0.92;
 }
 
 .count .word {
-  font-size: 88px;
+  font-size: var(--font-size-count-word);
   letter-spacing: var(--font-tracking-display);
   line-height: 1.05;
 }
@@ -34,11 +34,11 @@
 
 @media (width <= 640px) {
   .count b {
-    font-size: 96px;
+    font-size: var(--font-size-count-xl-phone);
   }
 
   /* "tomorrow" still fits on a narrow phone. */
   .count .word {
-    font-size: min(58px, 13.4vw);
+    font-size: min(var(--font-size-count-word-phone), 13.4vw);
   }
 }
