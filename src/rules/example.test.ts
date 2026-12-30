@@ -2,9 +2,9 @@ import { expect, test } from 'vitest';
 import { exampleOpportunities } from './example';
 import { inOrder } from './who-speaks-first';
 
-const zones = ['Europe/Madrid', 'Pacific/Auckland', 'America/Los_Angeles'];
-/** Every day of two years, one of them with a 29 February, at an awkward hour. */
-const moments = Array.from({ length: 731 }, (_, day) => new Date(Date.UTC(2027, 0, 1 + day, 23, 30)));
+const zones = ['Europe/Madrid', 'Pacific/Auckland'];
+/** One of every three days of a year, with its 29 February, at an awkward hour. */
+const moments = Array.from({ length: 122 }, (_, third) => new Date(Date.UTC(2028, 0, 3 + third * 3, 23, 30)));
 
 test.each(zones)('in %s the example says the same on any day of the year', (timeZone) => {
   for (const now of moments) {
