@@ -254,4 +254,5 @@ Rendered by `templates/`. Platform sizes change: check them again on the day you
 
 - The Galaxy turns once every two minutes. While a Star is selected, pulled or under the pointer it slows down to a seventh, without stopping.
 - The swallow plays once when an Opportunity passes: the star follows its curve, stretches towards the Black Hole and falls in. What passed while the person was away is swallowed when they come back to the Galaxy, once.
+- Several fall one after another. Those that nobody saw pass start close to the Black Hole, on their Arms. A Star that falls is never red, because its date has passed.
 - With reduced motion everything is still, a swallowed Star simply disappears and a line says how many have passed. Nothing is lost: shape and size already say it.

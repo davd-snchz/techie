@@ -124,7 +124,9 @@
     },
     "distance": "{days, plural, =1 {mañana} =365 {1 año} other {# días}}",
     "firstOnes": "Se muestran las {shown} primeras de {total}.",
-    "all": "Ver todas en la Timeline"
+    "all": "Ver todas en la Timeline",
+    "passed": "{count, plural, =0 {Todavía no ha pasado nada} =1 {Ya pasó 1} other {Ya pasaron #}}",
+    "sinceVisit": "{count, plural, =1 {Ha pasado 1} other {Han pasado #}} desde tu última visita"
   },
   "SignIn": {
     "title": "Entrar",
@@ -267,7 +269,7 @@
     "title": "Privacidad",
     "controller": "{name} es responsable del tratamiento de tus datos en Techie. Para cualquier cosa sobre ellos, escribe a <email></email>.",
     "kept": "Qué guardamos",
-    "account": "Tu correo, para enviarte códigos, avisarte si cambia y escribirte antes de borrar una cuenta que nadie usa. Tu nombre público y cuándo usaste Techie por última vez.",
+    "account": "Tu correo, para enviarte códigos, avisarte si cambia y escribirte antes de borrar una cuenta que nadie usa. Tu nombre público, cuándo usaste Techie por última vez y cuándo viste la Galaxia por última vez.",
     "google": "Si entras con Google, el número que identifica tu cuenta de Google. No pedimos tu nombre ni tu foto. Google sabe que entras en Techie.",
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
     "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas, tú o tu IA. Si una IA añade o cambia una, también su nombre y cuándo, aunque luego la desconectes. Si añades una desde el Feed, también de qué publicación y cuándo. Si esa publicación se elimina, solo que vino del Feed y cuándo. Un duplicado también conserva que sus palabras vinieron de ahí.",

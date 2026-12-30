@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { arms, periods, type Arm, type Period } from '@/rules/galaxy';
 import { Choice } from '../ui/choice';
 import { Icon } from '../ui/icons';
+import { useOver } from '../use-over';
 import styles from './galaxy.module.css';
 import { listenToHands } from './gestures';
 import { Options } from './options';
@@ -14,6 +15,7 @@ import { Panel } from './panel';
 import { openSky, type Sky } from './sky';
 import type { Star } from './star';
 import { useGalaxyOptions } from './use-galaxy-options';
+import { usePassing, type HasPassed } from './use-passing';
 
 /** In days. Those that fit are written. */
 const distances = [1, 3, 7, 14, 30, 90, 180, 365];
@@ -26,6 +28,7 @@ type Props = {
   stars: Star[];
   /** How many Opportunities are ahead, which may be more than the Stars. */
   total: number;
+  passed: HasPassed;
   /** The cookie with the options, as the server was given it. */
   kept: string | undefined;
 };
@@ -34,7 +37,7 @@ type Props = {
  * The Opportunities as Stars around the Black Hole. Without any, only its curves. One can be selected, and stays so
  * under the layer with its details.
  */
-export function Galaxy({ stars: all, total, kept }: Props) {
+export function Galaxy({ stars: all, total, passed, kept }: Props) {
   const t = useTranslations('Galaxy');
   const canvas = useRef<HTMLCanvasElement>(null);
   const sky = useRef<Sky>(null);
@@ -47,6 +50,11 @@ export function Galaxy({ stars: all, total, kept }: Props) {
   const selected = stars.find(({ id }) => id === chosen);
   const selectedId = selected?.id ?? null;
   const isEmpty = stars.length === 0;
+  const isHoleEmpty = passed.ids.length === 0;
+  const router = useRouter();
+  const list = useOver()('/passed');
+  /** What was in the Black Hole the last time that the Stars were shown. */
+  const wasInHole = useRef(new Set<string>());
 
   useEffect(() => {
     const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -67,24 +75,32 @@ export function Galaxy({ stars: all, total, kept }: Props) {
     return () => lessMotion.removeEventListener('change', set);
   }, [minutesPerTurn, hasLines]);
 
+  const swallowed = usePassing(sky, passed);
+  // The line takes room from the names.
+  useEffect(() => sky.current?.measureAgain(), [swallowed]);
+
   useEffect(() => {
     const signs = {
       arms: Object.fromEntries(arms.map((arm) => [arm, t(`arms.${arm}`)])) as Record<Arm, string>,
       distances: distances.map((days) => ({ days, words: t('distance', { days }) })),
     };
-    sky.current?.write(isEmpty ? null : signs);
-  }, [t, isEmpty]);
+    sky.current?.write(isEmpty ? null : signs, t('passed', { count: passed.ids.length }));
+  }, [t, isEmpty, passed]);
 
-  useEffect(() => sky.current?.show(stars), [stars]);
+  useEffect(() => {
+    sky.current?.show(stars, new Set(stars.map(({ id }) => id).filter((id) => wasInHole.current.has(id))));
+    wasInHole.current = new Set(passed.ids);
+  }, [stars, passed]);
   // After `show`, because it is about the same Stars.
   useEffect(() => sky.current?.select(selectedId, panel.current), [selectedId, stars]);
 
   useEffect(() => {
-    if (isEmpty) return;
+    if (isEmpty && isHoleEmpty) return;
     return listenToHands(canvas.current!, {
       zoom: (factor) => sky.current?.zoom(factor),
       point: (spot) => sky.current?.point(spot),
       press: (spot, hand) => {
+        if (sky.current?.isHole(spot)) return router.push(list, { scroll: false });
         const id = sky.current?.at(spot, hand) ?? null;
         choose((before) => (id === before ? null : id));
       },
@@ -93,7 +109,7 @@ export function Galaxy({ stars: all, total, kept }: Props) {
       turn: (across, down) => sky.current?.turn(across, down),
       letGo: () => sky.current?.letGo(),
     });
-  }, [isEmpty, choose]);
+  }, [isEmpty, isHoleEmpty, choose, router, list]);
 
   useEffect(() => {
     const letGo = (event: KeyboardEvent) => {
@@ -113,11 +129,9 @@ export function Galaxy({ stars: all, total, kept }: Props) {
   return (
     <>
       <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
-      {isEmpty ? (
-        <div className={styles.buttons}>{stopButton}</div>
-      ) : (
-        <>
-          <div className={styles.top}>
+      <div className={styles.top}>
+        {!isEmpty && (
+          <>
             <Choice
               label={t('period')}
               name="period"
@@ -126,11 +140,20 @@ export function Galaxy({ stars: all, total, kept }: Props) {
               action={(form) => sky.current?.fit(periods[form.get('period') as Period])}
             />
             {amount === 'all' && total > stars.length && (
-              <p className={styles.firstOnes}>
+              <p className={styles.line}>
                 {t('firstOnes', { shown: stars.length, total })} <Link href="/">{t('all')}</Link>
               </p>
             )}
-          </div>
+          </>
+        )}
+        <div className={styles.sinceVisit} aria-live="polite">
+          {swallowed > 0 && <p className={styles.line}>{t('sinceVisit', { count: swallowed })}</p>}
+        </div>
+      </div>
+      {isEmpty ? (
+        <div className={styles.buttons}>{stopButton}</div>
+      ) : (
+        <>
           <div className={styles.buttons}>
             <Options options={options} change={change} />
             {stopButton}
