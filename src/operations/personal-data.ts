@@ -5,12 +5,14 @@ import type { Auth } from '@/auth/auth';
 import {
   account,
   deletedPost,
+  notice,
   oauthAccessToken,
   oauthClient,
   oauthConsent,
   oauthRefreshToken,
   opportunity,
   post,
+  report,
   session,
   user,
 } from '@/database/schema';
@@ -39,6 +41,9 @@ const everything = {
   opportunities: { table: opportunity, person: opportunity.userId },
   posts: { table: post, person: post.userId, repeated: ['searchable'] },
   deletedPosts: { table: deletedPost, person: deletedPost.userId },
+  // Those that the person made. That someone has reported one of their Posts is not told here, nor anywhere.
+  reports: { table: report, person: report.userId },
+  notices: { table: notice, person: notice.userId },
 } satisfies Record<string, Kept>;
 
 /** All that Techie keeps of whoever is asking, for them to take away. Only their secrets, and what is there twice, are left out. */

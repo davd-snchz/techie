@@ -171,7 +171,9 @@ It is day or night like the view under it, so over the Galaxy it is night by def
 - **Already added**: "Already in your Timeline" with a check replaces "Add", and opens the copy. In the rows of a phone, only the check.
 - **Publish and add** use the form above, in its layer. Afterwards, adding leaves the person where they were; publishing goes to Newest, with the new Post first.
 - **Duplicates**: a line at the top of the form says so and leads to the link. The detail is under the link: when publishing, the other Post with its Upvote; when adding, the person's own one, with a way to see it.
-- **Report** is under "More", asks for a reason, and then says "You already reported it".
+- **Report** is under "More", asks for a reason, and then says "You already reported it" where "More" was. One's own Post has none.
+- **What the Administrator did** is a box at the top of "My Posts", with the bin, the title, the reason and "Understood", which closes it. It never says that someone reported the Post.
+- **Reports**, for the Administrator, is a page of Settings with a box for each reported Post: what anyone can read of it, how many Reports there are for each reason, what was written in them, and whether they are from before its last edit. It never says whose they are. "Delete Post" asks first, with the reason that its author will read; "Dismiss" is quiet.
 - **Edited** is said next to the author: "edited on 26 Dec".
 - **Passed**: the page says so at the top, in grey, with no "Add" and with the Upvote disabled.
 - **Empty**: "Nothing has been published yet", with speed lines and "Publish", is not the same as "Nothing matches", with a button that clears the search and the filters.

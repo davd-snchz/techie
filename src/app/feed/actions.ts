@@ -6,6 +6,7 @@ import { now } from '@/clock';
 import { appDatabase } from '@/database/app';
 import { addPost } from '@/operations/add-post';
 import { deletePost, feedPage, postWithLink, publishNew, publishOpportunity, updatePost, type FeedPage, type Published } from '@/operations/feed';
+import { closeNotice as close } from '@/operations/reports';
 import { readFeedSearch, type FeedSearch } from '@/rules/feed-search';
 import type { Problem } from '@/rules/opportunity';
 import { timeZoneOrUtc } from '@/rules/time-zone';
@@ -82,4 +83,11 @@ export async function removePost(form: FormData): Promise<void> {
   await deletePost(appDatabase(), await personOrSignIn(), String(form.get('id')), now());
   revalidatePath('/', 'layout');
   redirect('/feed/mine');
+}
+
+/** Forgets what the Administrator did to a Post of the person, once they have read it. */
+export async function closeNotice(form: FormData): Promise<void> {
+  const id = Number(form.get('id'));
+  if (Number.isInteger(id)) await close(appDatabase(), await personOrSignIn(), id);
+  revalidatePath('/feed/mine');
 }

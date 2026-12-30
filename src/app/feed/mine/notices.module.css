@@ -1,0 +1,24 @@
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  border: var(--border-outline) solid var(--role-text);
+  padding: var(--space-3) var(--space-4);
+}
+
+.notice > svg {
+  flex: none;
+}
+
+.words {
+  display: grid;
+  flex: 1 1 200px;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.why {
+  white-space: pre-line;
+}

@@ -234,11 +234,13 @@
     "settings": "Lo que eliges en Ajustes: idioma, día o noche y zonas horarias.",
     "opportunities": "Tus Oportunidades, con todo lo que escribes en ellas, tú o tu IA. Si una IA añade o cambia una, también su nombre y cuándo, aunque luego la desconectes. Si añades una desde el Feed, también de qué publicación y cuándo. Si esa publicación se elimina, solo que vino del Feed y cuándo. Un duplicado también conserva que sus palabras vinieron de ahí.",
     "posts": "Lo que publicas en el Feed: una copia de la Oportunidad, tal como la publicaste o editaste, y cuándo lo hiciste. Si eliminas una publicación, durante uno o dos días aún guardamos cuándo la publicaste, y nada más, para limitar cuántas se publican.",
+    "reports": "Las publicaciones que denuncias: cuál, el motivo, lo que escribes sobre ella y cuándo. Lo guardamos con tu cuenta para que cada persona denuncie una publicación una sola vez, mientras la publicación exista y durante uno o dos días después de que se elimine, para limitar cuántas se denuncian. La Administración ve el motivo y lo que escribes, pero no que fuiste tú. A quien la publicó no le decimos nada.",
+    "notices": "Si la Administración elimina una de tus publicaciones, su título y el motivo, hasta que cierres el aviso en Mis publicaciones. Si alguien solo la ha denunciado, no te lo decimos, y tampoco está en tu descarga.",
     "sessions": "Cada sesión que no has cerrado: cuándo empezó, cuándo la usaste por última vez, su navegador y su dirección IP.",
     "connectedAis": "Cada IA que conectas: su nombre, cuándo la conectaste y cuándo usó Techie por última vez. Durante una hora, la dirección IP desde la que un programa pide conectarse, para limitar cuántos lo hacen.",
     "codes": "Durante uno o dos días, cada código que pides, con tu correo y tu dirección IP. Van cifrados de forma que nadie puede leerlos, y solo sirven para comprobar el código y limitar cuántos se envían.",
     "seen": "Quién puede verlo",
-    "whoSees": "Tus publicaciones puede verlas cualquiera, con cuenta o sin ella: lo que dicen, tu nombre público y cuándo las publicaste y las editaste por última vez. Nunca tu correo, ni qué más hay en tu Timeline o qué hiciste con ello. Nadie más que use Techie puede ver el resto. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas dos hacen que Techie funcione:",
+    "whoSees": "Tus publicaciones puede verlas cualquiera, con cuenta o sin ella: lo que dicen, tu nombre público y cuándo las publicaste y las editaste por última vez. Nunca tu correo, ni qué más hay en tu Timeline o qué hiciste con ello. Nadie más que use Techie puede ver el resto, salvo lo que escribes en una denuncia, que la Administración lee sin tu nombre. No hay anuncios, y ninguna otra empresa mide lo que haces. Estas dos hacen que Techie funcione:",
     "cloudflare": "Lleva lo que viaja entre tu navegador y Techie.",
     "resend": "Envía nuestros correos, así que ve tu dirección y lo que dicen.",
     "yourAi": "Si conectas una IA, ve tus Oportunidades y tu zona horaria, y también la empresa que hay detrás. No le decimos tu nombre ni tu correo.",
@@ -623,5 +625,59 @@
     "add": "Añadir",
     "already": "Ya está en tu Timeline",
     "added": "Añadida a tu Timeline."
+  },
+  "Report": {
+    "more": "Más",
+    "report": "Denunciar",
+    "already": "Ya la has denunciado",
+    "reported": "Denunciada. La Administración la revisará.",
+    "title": "Denunciar publicación",
+    "anonymous": "Su autor no sabrá quién la denuncia, y la Administración tampoco.",
+    "why": "¿Qué tiene de malo?",
+    "reasons": {
+      "spam": "Spam",
+      "misleading": "Engañosa o fraudulenta",
+      "offensive": "Ofensiva",
+      "other": "Otro"
+    },
+    "anythingElse": "¿Algo más? (opcional)",
+    "cancel": "Cancelar",
+    "problems": {
+      "reason-missing": "Elige un motivo.",
+      "words-missing": "Escribe cuál es el motivo.",
+      "words-too-long": "Puede tener hasta {most} caracteres."
+    },
+    "tooMany": "Ya has denunciado {most} publicaciones en las últimas 24 horas, y es el máximo. Prueba más tarde.",
+    "notSent": "No se ha enviado. Tu texto sigue aquí, prueba otra vez."
+  },
+  "Notices": {
+    "deleted": {
+      "spam": "Hemos eliminado tu publicación «{title}». Motivo: spam.",
+      "misleading": "Hemos eliminado tu publicación «{title}». Motivo: engañosa o fraudulenta.",
+      "offensive": "Hemos eliminado tu publicación «{title}». Motivo: ofensiva.",
+      "other": "Hemos eliminado tu publicación «{title}». El motivo:"
+    },
+    "understood": "Entendido"
+  },
+  "Reports": {
+    "title": "Denuncias",
+    "toReview": "{count, plural, =0 {Nada por revisar.} other {# por revisar}}",
+    "see": "Ver las denuncias",
+    "none": "No hay nada por revisar.",
+    "ofReason": "{reason} · {count, plural, one {# denuncia} other {# denuncias}}",
+    "beforeEdit": "Antes de su última edición",
+    "whatItSays": "Qué dice",
+    "delete": "Eliminar publicación",
+    "dismiss": "{count, plural, one {Descartar denuncia} other {Descartar denuncias}}",
+    "reason": "Motivo",
+    "tellAuthor": "Qué quieres decirle a su autor (opcional)",
+    "tellAuthorWhy": "Qué quieres decirle a su autor",
+    "authorReads": "Lo leerá en Mis publicaciones. No escribas nada que diga quién la denunció.",
+    "answers": {
+      "deleted": "Eliminada. Su autor verá el motivo en Mis publicaciones.",
+      "dismissed": "Hecho. La publicación se queda como está.",
+      "changed": "Su autor ha editado esta publicación desde que abriste la lista, así que no se ha hecho nada. Vuelve a mirarla.",
+      "gone": "Esa publicación ya no existe, así que no quedaba nada por hacer."
+    }
   }
 }

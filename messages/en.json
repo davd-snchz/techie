@@ -234,11 +234,13 @@
     "settings": "What you choose in Settings: language, day or night, and time zones.",
     "opportunities": "Your Opportunities, with all that you or your AI write in them. If an AI adds or changes one, also its name and when, even after you disconnect it. If you add one from the Feed, also from which Post and when. If that Post is deleted, only that it came from the Feed and when. A duplicate also keeps that its words came from there.",
     "posts": "What you publish in the Feed: a copy of the Opportunity, as you published or edited it, and when you did. If you delete a Post, for a day or two we still keep when you published it, and nothing else, to limit how many are published.",
+    "reports": "The Posts you report: which one, the reason, what you write about it and when. We keep it with your account so that each person reports a Post once, for as long as the Post exists, and for a day or two after it is deleted, to limit how many are reported. The Administrator sees the reason and what you write, but not that it was you. The author of the Post is told nothing.",
+    "notices": "If the Administrator deletes one of your Posts, its title and the reason, until you close the notice in My Posts. If someone has only reported it, we do not tell you, and your download does not have it either.",
     "sessions": "Each session you have not closed: when it began, when you last used it, its browser and its IP address.",
     "connectedAis": "Each AI you connect: its name, when you connected it and when it last used Techie. For an hour, the IP address from which a program asks to be connected, to limit how many do.",
     "codes": "For a day or two, each code you ask for, with your email and IP address. They are scrambled so that nobody can read them, and only serve to check the code and limit how many are sent.",
     "seen": "Who can see it",
-    "whoSees": "Anyone can see your Posts, with or without an account: what they say, your Public Name and when you published and last edited them. Never your email, nor what else is in your Timeline or what you did with it. Nobody else who uses Techie can see the rest. There are no ads, and no other company measures what you do. These two make Techie work:",
+    "whoSees": "Anyone can see your Posts, with or without an account: what they say, your Public Name and when you published and last edited them. Never your email, nor what else is in your Timeline or what you did with it. Nobody else who uses Techie can see the rest, except what you write in a Report, which the Administrator reads without your name. There are no ads, and no other company measures what you do. These two make Techie work:",
     "cloudflare": "Carries what travels between your browser and Techie.",
     "resend": "Sends our emails, so it sees your address and what they say.",
     "yourAi": "If you connect an AI, it sees your Opportunities and your time zone, and so does the company behind it. We do not tell it your name or your email.",
@@ -623,5 +625,59 @@
     "add": "Add",
     "already": "Already in your Timeline",
     "added": "Added to your Timeline."
+  },
+  "Report": {
+    "more": "More",
+    "report": "Report",
+    "already": "You already reported it",
+    "reported": "Reported. The Administrator will look at it.",
+    "title": "Report this Post",
+    "anonymous": "Its author will not know who reported it, and neither will the Administrator.",
+    "why": "What is wrong with it?",
+    "reasons": {
+      "spam": "Spam",
+      "misleading": "Misleading or fraudulent",
+      "offensive": "Offensive",
+      "other": "Other"
+    },
+    "anythingElse": "Anything else? (optional)",
+    "cancel": "Cancel",
+    "problems": {
+      "reason-missing": "Choose a reason.",
+      "words-missing": "Say what the reason is.",
+      "words-too-long": "It can have up to {most} characters."
+    },
+    "tooMany": "You have already reported {most} Posts in the last 24 hours, and that is the most you can. Try again later.",
+    "notSent": "That didn't get sent. Your text is still here, try again."
+  },
+  "Notices": {
+    "deleted": {
+      "spam": "We deleted your Post “{title}”. Reason: spam.",
+      "misleading": "We deleted your Post “{title}”. Reason: misleading or fraudulent.",
+      "offensive": "We deleted your Post “{title}”. Reason: offensive.",
+      "other": "We deleted your Post “{title}”. The reason:"
+    },
+    "understood": "Understood"
+  },
+  "Reports": {
+    "title": "Reports",
+    "toReview": "{count, plural, =0 {Nothing to review.} other {# to review}}",
+    "see": "See the Reports",
+    "none": "There is nothing to review.",
+    "ofReason": "{reason} · {count, plural, one {# report} other {# reports}}",
+    "beforeEdit": "Before its last edit",
+    "whatItSays": "What it says",
+    "delete": "Delete Post",
+    "dismiss": "{count, plural, one {Dismiss report} other {Dismiss reports}}",
+    "reason": "Reason",
+    "tellAuthor": "What you want to tell its author (optional)",
+    "tellAuthorWhy": "What you want to tell its author",
+    "authorReads": "They will read it in My Posts. Write nothing that says who reported it.",
+    "answers": {
+      "deleted": "Deleted. Its author will find the reason in My Posts.",
+      "dismissed": "Dismissed. The Post stays as it is.",
+      "changed": "Its author has edited this Post since you opened the list, so nothing has been done. Look at it again.",
+      "gone": "That Post no longer exists, so there was nothing left to do."
+    }
   }
 }
