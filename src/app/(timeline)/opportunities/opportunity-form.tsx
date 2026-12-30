@@ -22,7 +22,7 @@ import type { Comparable } from '@/rules/possible-duplicate';
 import { readPost } from '@/rules/post';
 import { warningsAbout, type Warning } from '@/rules/warnings';
 import { Button } from '../../ui/button';
-import { Field, LongField, Problem as Notice } from '../../ui/field';
+import { Field, LongField, Problem as ProblemWords } from '../../ui/field';
 import { Icon, type IconName } from '../../ui/icons';
 import { Options } from '../../ui/options';
 import beside from './beside-calendar.module.css';
@@ -181,7 +181,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
       <Field {...field('title')} warnings={warningsOf('title')} autoComplete="off" autoFocus />
       <div className={styles.dates} role="group" aria-describedby={datesMissing ? `${id}-dates` : `${id}-enough`}>
         {datesMissing ? (
-          <Notice id={`${id}-dates`}>{t('problems.dates-missing')}</Notice>
+          <ProblemWords id={`${id}-dates`}>{t('problems.dates-missing')}</ProblemWords>
         ) : (
           <p id={`${id}-enough`} className={styles.note}>
             {t('oneDateIsEnough')}
@@ -221,13 +221,13 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
       </details>
       <div className={styles.end}>
         {problems.map(({ field, code }) => (
-          <Notice key={`${field} ${code}`} quiet>
+          <ProblemWords key={`${field} ${code}`} quiet>
             {(code === 'not-a-date' || code === 'not-a-time' || code === 'not-a-time-zone') && `${t(field)}: `}
             {t(`problems.${code}`)}
-          </Notice>
+          </ProblemWords>
         ))}
-        {notAllowed && <Notice>{notAllowed.refused === 'blocked' ? t('blocked') : t('tooManyPosts', { atMost: notAllowed.atMost })}</Notice>}
-        {answer && 'failed' in answer && problems.length === 0 && <Notice>{t('notSaved')}</Notice>}
+        {notAllowed && <ProblemWords>{notAllowed.refused === 'blocked' ? t('blocked') : t('tooManyPosts', { atMost: notAllowed.atMost })}</ProblemWords>}
+        {answer && 'failed' in answer && problems.length === 0 && <ProblemWords>{t('notSaved')}</ProblemWords>}
         <Button main>{t(to)}</Button>
       </div>
     </form>

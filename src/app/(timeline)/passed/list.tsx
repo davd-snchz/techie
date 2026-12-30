@@ -11,7 +11,7 @@ import { Icon } from '../../ui/icons';
 import { PassedInWords } from '../../ui/time-left';
 import unseen from '../../ui/unseen.module.css';
 import { useOver } from '../../use-over';
-import { saveStatus, StatusNotice } from '../opportunities/status-notice';
+import { saveStatus, StatusChange } from '../opportunities/status-change';
 import styles from './list.module.css';
 
 type Shown = { id: string; title: string; status: Status };
@@ -29,7 +29,7 @@ export function PassedList({ passed }: { passed: Passed<Shown>[] }) {
 
   return (
     <div className={styles.passed}>
-      <StatusNotice answer={shown} words={status('changed.appliedWithEvent')} action={action} />
+      <StatusChange answer={shown} words={status('changed.appliedWithEvent')} action={action} />
       {passed.length === 0 && <p>{t('none')}</p>}
       <ul className={styles.list}>
         {passed.map(({ opportunity: { id, title, status: current }, last, asks }) => (

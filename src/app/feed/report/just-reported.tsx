@@ -3,10 +3,10 @@ import { Icon } from '../../ui/icons';
 import styles from '../feed-view.module.css';
 
 /** Said once a Post has been reported. */
-export function ReportedNotice() {
+export function JustReported() {
   const t = useTranslations('Report');
   return (
-    <p role="status" className={styles.notice}>
+    <p role="status" className={styles.done}>
       <Icon name="report" />
       {t('reported')}
     </p>

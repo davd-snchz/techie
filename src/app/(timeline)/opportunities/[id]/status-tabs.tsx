@@ -5,7 +5,7 @@ import { useActionState } from 'react';
 import { statuses } from '@/rules/opportunity';
 import type { Opportunity } from '@/operations/opportunities';
 import { Choice } from '../../../ui/choice';
-import { saveStatus, StatusNotice } from '../status-notice';
+import { saveStatus, StatusChange } from '../status-change';
 import { statusForm } from './status-form';
 
 export function StatusTabs({ opportunity: { id, status }, eventAhead }: { opportunity: Opportunity; eventAhead: boolean }) {
@@ -15,7 +15,7 @@ export function StatusTabs({ opportunity: { id, status }, eventAhead }: { opport
 
   return (
     <>
-      <StatusNotice answer={answer} words={t(`changed.${said}`)} action={action} />
+      <StatusChange answer={answer} words={t(`changed.${said}`)} action={action} />
       <Choice
         id={statusForm}
         label={t('label')}

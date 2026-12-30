@@ -496,7 +496,7 @@ export const deletedPost = pgTable(
 );
 
 /**
- * A notice of a person to the Administrator that a Post should not be in the Feed. Its author never knows that it
+ * What a person sends to the Administrator when a Post should not be in the Feed. Its author never knows that it
  * exists, and the Administrator is never told whose it is. It is kept as long as the Post is, so that nobody reports
  * the same thing twice. Without its Post it only counts for the limit of a day: see `forgetReports`.
  */

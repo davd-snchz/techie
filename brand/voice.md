@@ -37,6 +37,7 @@ is feminine in Spanish: "la Timeline".
 | Post | Post | Publicación |
 | Upvote | Upvote | Voto |
 | Report | Report | Denuncia. The button: "Denunciar" |
+| Notice | Notice | Aviso |
 | Public Name | Public Name | Nombre público |
 | Administrator | Administrator | Administración |
 | Status | Status | Estado |

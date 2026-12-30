@@ -95,7 +95,7 @@ export async function forgetReports(database: Database, now: Date): Promise<numb
   return forgotten.length;
 }
 
-/** What the Administrator did to a Post of the person. */
+/** What tells a person that the Administrator deleted a Post of theirs. The one of a block comes from their account. */
 export type Notice = { id: number; postTitle: string; reason: Reason; words: string | null };
 
 /** What the person has not closed yet, the newest first. */

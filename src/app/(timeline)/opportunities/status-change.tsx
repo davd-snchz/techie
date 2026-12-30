@@ -5,7 +5,7 @@ import type { Status } from '@/rules/opportunity';
 import { Button } from '../../ui/button';
 import { Problem } from '../../ui/field';
 import { changeStatus } from './actions';
-import styles from './status-notice.module.css';
+import styles from './status-change.module.css';
 
 /** What came of changing the Status of an Opportunity. */
 export type StatusAnswer = { is: 'changed'; id: string; status: Status; previous: Status } | { is: 'failed' } | null;
@@ -25,13 +25,13 @@ export async function saveStatus(before: StatusAnswer, form: FormData): Promise<
  * Says what changed and offers to undo it. Always there, because a screen reader only says what changes
  * inside a status it already knew.
  */
-export function StatusNotice({ answer, words, action }: { answer: StatusAnswer; words: string; action: (form: FormData) => void }) {
+export function StatusChange({ answer, words, action }: { answer: StatusAnswer; words: string; action: (form: FormData) => void }) {
   const t = useTranslations('Status');
   return (
     <div role="status">
       {answer?.is === 'failed' && <Problem quiet>{t('notSaved')}</Problem>}
       {answer?.is === 'changed' && (
-        <form action={action} className={styles.notice}>
+        <form action={action} className={styles.changed}>
           <p>{words}</p>
           <input type="hidden" name="id" value={answer.id} />
           <input type="hidden" name="status" value={answer.previous} />

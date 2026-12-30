@@ -67,8 +67,12 @@ A person's mark that a **Post** is worth seeing. Each person gives at most one p
 _Avoid_: Like, rating
 
 **Report**:
-A person's notice to the **Administrator** that a **Post** should not be in the **Feed**. It never hides the **Post** by itself.
+What a person sends to the **Administrator** when a **Post** should not be in the **Feed**. It never hides the **Post** by itself.
 _Avoid_: Flag, complaint
+
+**Notice**:
+What tells a person that the **Administrator** has deleted a **Post** of theirs, with the reason, or has blocked their account. It is at the top of their **Posts** until they close it, and never says that there was a **Report**.
+_Avoid_: Notification, message, warning
 
 **Public Name**:
 The unique name a person chooses when creating their account, shown on their **Posts**. It is never taken from their email address or their Google account.

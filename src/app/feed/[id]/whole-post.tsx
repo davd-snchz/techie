@@ -11,10 +11,10 @@ import { Icon } from '../../ui/icons';
 import { TimeLeft } from '../../ui/time-left';
 import { domainOf, writtenByPeople } from '../../ui/web-link';
 import { AddButton } from '../add/button';
-import { AddedNotice } from '../add/notice';
+import { JustAdded } from '../add/just-added';
 import { Byline, PostShape } from '../post-words';
 import { PostMore } from '../report/more';
-import { ReportedNotice } from '../report/notice';
+import { JustReported } from '../report/just-reported';
 import { UpvoteButton, UpvoteProblem, useUpvote } from '../upvote';
 import { datesFor, standingFor, useViewer } from '../viewer';
 import { OwnPost } from './own-post';
@@ -62,8 +62,8 @@ export function WholePost({ post, now, timeZone, blocked, copy, added, reported,
       ) : (
         <BackLink href="/feed">{t('back')}</BackLink>
       )}
-      {reported && justReported && <ReportedNotice />}
-      {added && copy && <AddedNotice />}
+      {reported && justReported && <JustReported />}
+      {added && copy && <JustAdded />}
       {post.mine && blocked && (
         <p className={styles.passed}>
           <Icon name="block" />

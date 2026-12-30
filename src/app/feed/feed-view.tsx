@@ -11,13 +11,13 @@ import { Shell } from '../shell';
 import { ButtonLink } from '../ui/button-link';
 import { ChoiceLinks } from '../ui/choice';
 import { Icon } from '../ui/icons';
-import { AddedNotice } from './add/notice';
+import { JustAdded } from './add/just-added';
 import styles from './feed-view.module.css';
 import { inTheList } from './in-the-list';
 import { amBlocked } from './own-block';
 import { ownCopies } from './own-copies';
 import { PostList } from './post-list';
-import { ReportedNotice } from './report/notice';
+import { JustReported } from './report/just-reported';
 import { ownReports } from './report/own-reports';
 import { ClearSearch, SearchForm } from './search-form';
 
@@ -92,13 +92,13 @@ function Feed({ person, blocked, search, page, now, isNew, copies, added, report
           {(isSearch || !isEmpty) && <Publish hasAccount={!!person} canPublish={!blocked} />}
         </header>
         {isNew && (
-          <p role="status" className={styles.notice}>
+          <p role="status" className={styles.done}>
             <Icon name="feed" />
             {t('published')}
           </p>
         )}
-        {isReported && <ReportedNotice />}
-        {added && <AddedNotice />}
+        {isReported && <JustReported />}
+        {added && <JustAdded />}
         {(isSearch || !isEmpty) && <Order search={search} />}
         {(isSearch || !isEmpty) && <SearchForm search={search} nothingMatches={isEmpty} />}
         {isEmpty ? (
