@@ -136,7 +136,7 @@ export function WholePost({ post, now, timeZone, blocked, copy, added, reported,
               <UpvoteButton {...button} flat />
             </div>
           </div>
-          {(reported || !blocked) && <PostMore reported={reported} report={`/feed/${post.id}/report`} atStart />}
+          <PostMore reported={reported} blocked={blocked} report={`/feed/${post.id}/report`} atStart />
         </div>
       )}
     </main>

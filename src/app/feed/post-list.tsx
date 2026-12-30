@@ -263,7 +263,7 @@ function WidePost({ post, viewer, hasAccount, blocked, copy, preview, report, re
       ) : (
         <div className={styles.add}>
           <AddButton copy={copy} preview={preview} describedBy={id} />
-          {(reported || !blocked) && <PostMore reported={reported} report={report} describedBy={id} />}
+          <PostMore reported={reported} blocked={blocked} report={report} describedBy={id} />
         </div>
       )}
     </article>
@@ -314,7 +314,7 @@ function Row({ post, viewer, hasAccount, blocked, copy, preview, report, reporte
             <ButtonLink href={`/feed/${post.id}`} prefetch={false}>
               {t('readAll')}
             </ButtonLink>
-            {!post.mine && (reported || !blocked) && <PostMore reported={reported} report={report} />}
+            {!post.mine && <PostMore reported={reported} blocked={blocked} report={report} />}
           </div>
         </div>
       )}

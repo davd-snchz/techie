@@ -9,6 +9,8 @@ import styles from './more.module.css';
 type Props = {
   /** Whether the person has already reported the Post. */
   reported: boolean;
+  /** Whether their account is blocked, so that they cannot report. */
+  blocked: boolean;
   /** Where the reason is chosen. */
   report: string;
   /** The id of its title, where there are several. */
@@ -18,7 +20,7 @@ type Props = {
 };
 
 /** What is done less often to someone else's Post: today, only reporting it. */
-export function PostMore({ reported, report, describedBy, atStart = false }: Props) {
+export function PostMore({ reported, blocked, report, describedBy, atStart = false }: Props) {
   const t = useTranslations('Report');
   const id = useId();
   if (reported) {
@@ -29,6 +31,7 @@ export function PostMore({ reported, report, describedBy, atStart = false }: Pro
       </p>
     );
   }
+  if (blocked) return null;
   return (
     <div>
       <Button type="button" quiet popoverTarget={id} aria-describedby={describedBy}>
