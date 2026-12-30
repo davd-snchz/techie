@@ -3,6 +3,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, time, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { dayOrNightChoices } from '../rules/day-or-night.ts';
 import { languages } from '../rules/language.ts';
+import { aMarkInPostgres } from '../rules/marks.ts';
 import { categories, modes, statuses } from '../rules/opportunity.ts';
 import { reasons } from '../rules/report.ts';
 
@@ -416,7 +417,7 @@ const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
  */
 const searchable = (table: Content) => {
   const written = sql`${table.title} || ' ' || coalesce(${table.place}, '') || ' ' || coalesce(${table.description}, '')`;
-  const withoutAccents = sql`regexp_replace(normalize(${written}, NFKD), '[\\u0300-\\u036f]', '', 'g')`;
+  const withoutAccents = sql`regexp_replace(normalize(${written}, NFKD), '${sql.raw(aMarkInPostgres)}', '', 'g')`;
   // Only words are left, so Postgres does not take any of it for an address, a file or a label.
   const words = sql`regexp_replace(${withoutAccents}, '[^[:alnum:]]+' collate "pg_c_utf8", ' ', 'g')`;
   return sql`to_tsvector('simple', ${words}) || array_to_tsvector(array_remove(array['#' || ${table.category}, '@' || ${table.mode}], null))`;

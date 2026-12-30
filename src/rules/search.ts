@@ -1,3 +1,4 @@
+import { aMark } from './marks';
 import { datesOf } from './next-date';
 import type { OpportunityDates } from './opportunity';
 
@@ -10,7 +11,7 @@ export function saysAll(written: readonly (string | null)[], lookedFor: string):
 }
 
 /** Without accents or capitals, which nobody has to write to find something. */
-export const plain = (written: string) => written.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+export const plain = (written: string) => written.normalize('NFKD').replace(aMark, '').toLowerCase();
 
 /** Whether any date of an Opportunity falls between two days of the person, or its Event is under way then. */
 export function hasDateBetween(

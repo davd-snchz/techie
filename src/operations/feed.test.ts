@@ -331,6 +331,18 @@ test('a search finds each word in the title, the description or the place, witho
   for (const text of ["' | beca", "hack' & !x", 'beca:*A', '\\', '%', '\0']) await expect(found(database, { text }), text).resolves.toBeDefined();
 });
 
+test.each([
+  ['Japanese', '東京ハッカソン グループ', ['東京', 'グループ', 'グル']],
+  ['Hindi', 'हिन्दी प्रतियोगिता', ['हिन्दी', 'प्रतियोगिता', 'प्रति']],
+  ['Arabic with its vowels', 'مُسَابَقَة البرمجة', ['مُسَابَقَة', 'مسابقة', 'البرمجة']],
+  ['Spanish', 'Investigación en Málaga, 1ª edición', ['investigacion', 'málaga', 'MALAGA', '1ª', 'edicion']],
+  ['English', "The Zoë Café's R&D hackathon", ['zoe', 'café', 'r', 'hack']],
+])('a Post in %s is found by its own words', async (_, title, words) => {
+  const { database, people: [ada] } = await techieWith('Ada');
+  await posted(database, ada, { title });
+  for (const text of words) expect(await found(database, { text }), text).toEqual([title]);
+});
+
 test('an edited Post is found by what it says now', async () => {
   const { database, people: [ada] } = await techieWith('Ada');
   const id = await posted(database, ada, { title: 'Old name', category: 'job' });
