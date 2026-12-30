@@ -31,11 +31,43 @@ start_jobs() {
   esac
 }
 
+# Whether the version brings migrations that the database does not have. Those from before this question existed
+# do not know, so they count as bringing them. `all` is a new database, with nothing to copy.
+pending_migrations() {
+  compose "$1" --progress quiet run --rm --no-deps -T --entrypoint sh migrate \
+    -c 'if [ -f scripts/pending-migrations.ts ]; then node scripts/pending-migrations.ts; else echo some; fi' < /dev/null
+}
+
+# Gives `backup` what it cannot see from its container: the files of this folder that are not in the database.
+keep_settings() {
+  local files=(.env compose.yaml) file
+  for file in compose.override.yaml .version; do [[ ! -f $file ]] || files+=("$file"); done
+  tar -c "${files[@]}" | compose "$1" --progress quiet run --rm --no-deps -T backup keep-settings
+}
+
+services=$(compose "$version" config --services) || fail 'The settings are not right. Nothing has changed.'
+values=$(compose "$version" config --environment | grep -cE '^BACKUP_(REPOSITORY|KEY_ID|KEY|PASSWORD)=.' || true)
+if grep -qx backup <<< "$services"; then
+  [[ $values == 4 ]] || fail 'COMPOSE_PROFILES asks for backups, but a value of BACKUP_ is missing in .env. Nothing has changed.'
+  backups=yes
+else
+  [[ $values == 0 ]] || fail 'There are values of BACKUP_ in .env, but no `backup` in COMPOSE_PROFILES. Nothing has changed.'
+  backups=
+fi
+
 say "Downloading $version"
 compose "$version" pull app || fail 'It could not be downloaded. Nothing has changed.'
+if [[ $backups ]]; then
+  compose "$version" build --quiet backup || fail 'What makes the backups could not be prepared. Nothing has changed.'
+fi
 compose "$version" up --detach --wait --wait-timeout 60 db || fail 'The database does not answer.'
 
-# The backup before a migration goes here, with its service: issue #68.
+pending=$(pending_migrations "$version") || fail 'The database could not be asked about its migrations. Nothing has changed.'
+if [[ $backups && $pending == some ]]; then
+  say 'Making a backup before migrating'
+  { keep_settings "$version" && compose "$version" run --rm --no-deps -T backup now < /dev/null; } ||
+    fail "The backup failed, so nothing has been migrated. ${previous:+$previous is still running.}"
+fi
 
 say 'Migrating'
 compose "$version" run --rm --no-deps migrate ||
@@ -59,8 +91,21 @@ if [[ $broken ]]; then
 fi
 echo "$version" > .version
 
-if compose "$version" config --services | grep -qx tunnel; then
+problems=()
+if grep -qx tunnel <<< "$services"; then
   compose "$version" up --detach --no-deps --wait --wait-timeout 60 tunnel ||
-    fail "$version is running, but the tunnel does not connect: docker compose logs tunnel"
+    problems+=('the tunnel does not connect: docker compose logs tunnel')
 fi
+if [[ $backups ]]; then
+  # A new one each time, so that it has the values of today, and it makes a copy as soon as it starts.
+  say 'Making a backup'
+  { keep_settings "$version" && compose "$version" up --detach --no-deps --force-recreate --wait --wait-timeout 180 backup; } ||
+    problems+=('the backups fail: docker compose logs backup')
+else
+  compose "$version" --profile backup rm --stop --force backup > /dev/null 2>&1 ||
+    problems+=('the copies of before may go on: docker compose --profile backup ps')
+fi
+
 say "$version is running."
+[[ $backups ]] || say 'THERE ARE NO BACKUPS: losing this computer would lose the data of everyone. README.md says how to have them.'
+((${#problems[@]} == 0)) || fail "$(printf 'But %s\n' "${problems[@]}")"
