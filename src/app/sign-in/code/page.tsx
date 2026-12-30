@@ -30,7 +30,7 @@ function Code({ email, next, onlyAccounts, googleInstead }: Props) {
       <h1>{t('title')}</h1>
       <p>{t.rich(onlyAccounts ? 'sentIfAccount' : 'sentTo', { email, strong: (words) => <strong>{words}</strong> })}</p>
       {onlyAccounts && <p>{t('newToday', { google: String(googleInstead) })}</p>}
-      <CodeForm next={next} tryCode={tryCode} sendAgain={sendCodeAgain} problems={problems}>
+      <CodeForm next={next} tryCode={tryCode} sendAgain={sendCodeAgain} problems={problems} note={sending('stays')}>
         <Link href={step('email', next)}>{t('otherEmail')}</Link>
       </CodeForm>
     </Shell>

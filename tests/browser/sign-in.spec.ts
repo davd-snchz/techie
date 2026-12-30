@@ -15,6 +15,7 @@ test.describe('a new person who reads Spanish', () => {
     await page.getByLabel('Correo').fill(email);
     await page.getByRole('button', { name: 'Enviar código' }).click();
     await expect(page.getByText('Lo hemos enviado a lucia@example.com')).toBeVisible();
+    await expect(page.getByText('Tu sesión seguirá abierta 30 días en este dispositivo.')).toBeVisible();
 
     const sent = await lastEmail(email);
     const code = codeIn(sent);
@@ -48,6 +49,7 @@ test.describe('a new person who reads Spanish', () => {
       await phone.getByLabel('Email').fill(email);
       await phone.getByRole('button', { name: 'Send code' }).click();
       await expect(phone.getByText('We sent it to lucia@example.com')).toBeVisible();
+      await expect(phone.getByText('You stay signed in on this device for 30 days.')).toBeVisible();
       await phone.getByRole('button', { name: 'Send a new code' }).click();
       await expect(phone.getByText('We sent a new code.')).toBeVisible();
 

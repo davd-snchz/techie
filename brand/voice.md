@@ -173,6 +173,12 @@ The first line is the 5-second read of [`vision.md`](vision.md).
 | Empty Timeline, ways out | Look at the Feed, Connect your AI | Mirar el Feed, Conectar tu IA |
 | Settings | What Techie is, Go to your Timeline | Qué es Techie, Ir a tu Timeline |
 
+## Signing in
+
+| Moment | English | Spanish |
+|---|---|---|
+| Under "Continue with Google", and under the button of the code | You stay signed in on this device for 30 days. | Tu sesión seguirá abierta 30 días en este dispositivo. |
+
 ## Connecting an AI
 
 | Moment | English | Spanish |

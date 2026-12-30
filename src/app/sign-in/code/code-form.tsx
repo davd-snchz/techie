@@ -15,12 +15,14 @@ type Props = {
   sendAgain: (work: string) => Promise<'sent' | 'sent-if-account' | SendProblem>;
   /** What to say when no code can be sent today. */
   problems: Record<'few-left' | 'none-left', string>;
+  /** What is said under the button. */
+  note?: string;
   /** The link to do it in another way. */
   children: React.ReactNode;
 };
 
 /** Where a code is typed, and another one asked for. */
-export function CodeForm({ next, tryCode, sendAgain, problems, children }: Props) {
+export function CodeForm({ next, tryCode, sendAgain, problems, note, children }: Props) {
   const t = useTranslations('Code');
   const sending = useTranslations('SignIn');
   const [tried, tryIt] = useActionState(tryCode, null);
@@ -39,6 +41,7 @@ export function CodeForm({ next, tryCode, sendAgain, problems, children }: Props
           problem={tried ? problem(tried) : undefined}
         />
         <Button main>{t('continue')}</Button>
+        {note && <p className={styles.note}>{note}</p>}
       </form>
       <form action={sendIt} className={styles.form}>
         <div className={styles.ways}>

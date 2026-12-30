@@ -15,6 +15,7 @@ test('a new person signs up with Google and lands where they were going', async 
   await pretendGoogle(page, noether);
   await page.goto('/settings');
 
+  await expect(page.getByText('You stay signed in on this device for 30 days.')).toBeVisible();
   await page.getByRole('button', { name: 'Continue with Google' }).click();
   await page.getByRole('link', { name: 'Cancel' }).click();
   await expect(page).toHaveURL('/sign-in?next=%2Fsettings');
@@ -59,6 +60,7 @@ test.describe('someone who reads Spanish, with an email that Google does not vou
     const email = 'hipatia@example.com';
     await pretendGoogle(page, { ...noether, sub: '100000000000000000002', email });
     await page.goto('/settings');
+    await expect(page.getByText('Tu sesión seguirá abierta 30 días en este dispositivo.')).toBeVisible();
     await page.getByRole('button', { name: 'Continuar con Google' }).click();
     await page.getByRole('link', { name: 'Accept' }).click();
 
