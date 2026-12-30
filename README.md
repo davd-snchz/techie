@@ -62,6 +62,7 @@ Each commit of `main` that passes every check leaves an image in GHCR, and `prod
 | `src/i18n/`, `messages/` | The languages, and the words of each one |
 | `src/brand/tokens.ts` | Offers `brand/tokens.json` as CSS variables: `var(--space-4)`, `var(--role-text)` |
 | `production/` | What runs Techie for real: its Compose file and `deploy` |
+| `scripts/` | What is run by hand or on starting: the migrations, the mark of the Administrator and the tests of a previous version |
 | `tests/` | The browser tests, and what the tests share. The others are next to what they test |
 
 - **Colours** are asked for by role. `data-surface="day"` or `data-surface="night"` on an element gives the roles inside it their values.
