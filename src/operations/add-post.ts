@@ -1,10 +1,11 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
 import type { Database } from '@/database/client';
-import { opportunity, post, user } from '@/database/schema';
+import { opportunity, post } from '@/database/schema';
 import { readOpportunity, type OpportunityDraft, type Problem, type Status } from '@/rules/opportunity';
 import { isAhead } from '@/rules/post';
 import { isHidden } from './block';
 import { contentOf } from './content';
+import { lockAccount } from './lock-account';
 import { insertOpportunity } from './opportunities';
 import type { Person } from './sign-in';
 
@@ -31,10 +32,10 @@ export type AddedPost =
 export async function addPost(database: Database, person: Person, postId: string, draft: OpportunityDraft, now: Date): Promise<AddedPost> {
   return database.transaction(async (transaction) => {
     // One at a time for each person, so that the second of two at once finds the copy of the first.
-    const [account] = await transaction.select({ id: user.id }).from(user).where(eq(user.id, person.id)).for('no key update');
+    const exists = await lockAccount(transaction, person.id);
     // Until this ends the Post cannot be deleted.
     const [row] = await transaction.select().from(post).where(eq(post.id, postId)).for('key share');
-    if (!account || !row || (await isHidden(transaction, postId))) return { is: 'not-found' };
+    if (!exists || !row || (await isHidden(transaction, postId))) return { is: 'not-found' };
     if (row.userId === person.id) return { is: 'own' };
 
     const [copy] = await transaction
