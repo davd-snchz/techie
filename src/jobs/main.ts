@@ -8,6 +8,7 @@ import { forgetDeletedPosts } from '@/operations/feed';
 import { forgetExpired } from '@/operations/forget-expired';
 import { forgetReports } from '@/operations/reports';
 import { startDay } from '@/operations/running-days';
+import { noteServerError } from '@/server-error';
 import { reportsSummary } from './reports-summary';
 import { unusedAccounts } from './unused-accounts';
 
@@ -41,6 +42,7 @@ while (!stop.signal.aborted) {
     await look(now());
   } catch (error) {
     console.error('The jobs have not been done:', error);
+    noteServerError();
     next = minute;
   }
   await wait(next, undefined, { signal: stop.signal }).catch(() => {});
@@ -60,6 +62,7 @@ async function look(moment: Date): Promise<void> {
       console.log(`${name}: ${await run(database, moment)}`);
     } catch (error) {
       console.error(`${name}: failed`, error);
+      noteServerError();
     }
   }
 }

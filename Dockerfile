@@ -24,6 +24,8 @@ RUN npm ci --omit=dev && npm cache clean --force && rm -r node_modules/drizzle-k
 USER root
 RUN apk upgrade --no-cache && rm -r /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 USER node
+# Where `production/compose.yaml` puts the volume of the signs. Whoever is given it first, all can write there.
+RUN mkdir --mode 1777 signs
 COPY next.config.ts tsconfig.json ./
 COPY scripts ./scripts
 COPY src ./src

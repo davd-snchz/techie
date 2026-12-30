@@ -5,6 +5,7 @@ import { NotSent, sendEmail } from '@/mail/app';
 import type { ChangeMail } from '@/operations/change-email';
 import type { CodeMail } from '@/operations/sign-in';
 import { publicUrl } from '@/public-url';
+import { noteServerError } from '@/server-error';
 import { connectedAisPath } from '../settings/connected-ais/path';
 import { linkPath } from './steps';
 
@@ -52,7 +53,10 @@ export async function orNotSent<Answer>(send: () => Promise<Answer | 'no-work'>)
 export function afterAnswering(run: () => Promise<void>): void {
   after(() =>
     run().catch((error: unknown) => {
-      if (!(error instanceof NotSent)) throw error;
+      if (error instanceof NotSent) return;
+      // Next.js writes it in the logs, and does not count it as an error of the request.
+      noteServerError();
+      throw error;
     }),
   );
 }
