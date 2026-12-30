@@ -1041,7 +1041,7 @@ test('a person reports a Post, and the Administrator deletes it or leaves it, wi
     });
     await administrator.getByRole('link', { name: 'See the Reports' }).click();
     const reported = (title: string) => administrator.getByRole('article', { name: title });
-    await expect(reported('Win money from home')).toContainText('Misleading or fraudulent · 1 report');
+    await expect(reported('Win money from home')).toContainText('Misleading or fraudulent · 1 Report');
     await expect(reported('Win money from home')).toContainText('It asks for a card');
     await expect(main(administrator)).not.toContainText('Ursula');
 
@@ -1051,10 +1051,10 @@ test('a person reports a Post, and the Administrator deletes it or leaves it, wi
       await form.getByLabel('Title').fill('Honest evening course');
       await form.getByRole('button', { name: 'Save', exact: true }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Honest evening course');
-      await reported('Honest course').getByRole('button', { name: 'Dismiss report' }).click();
+      await reported('Honest course').getByRole('button', { name: 'Dismiss Report' }).click();
       await expect(main(administrator).getByRole('status')).toContainText('nothing has been done');
       await expect(reported('Honest evening course')).toContainText('Before its last edit');
-      await reported('Honest evening course').getByRole('button', { name: 'Dismiss report' }).click();
+      await reported('Honest evening course').getByRole('button', { name: 'Dismiss Report' }).click();
       await expect(main(administrator).getByRole('status')).toHaveText('Dismissed. The Post stays as it is.');
       await expect(reported('Honest evening course')).toHaveCount(0);
     });
