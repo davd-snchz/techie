@@ -38,7 +38,7 @@ type Props = {
   /** It is a part of a longer page, which goes first: the wheel, a vertical finger and two of them are for the page. */
   inPage?: boolean;
   /** Under how much time fits. */
-  lines?: React.ReactNode;
+  underPeriod?: React.ReactNode;
   /** Over the other buttons. */
   moreButtons?: React.ReactNode;
 };
@@ -47,7 +47,7 @@ type Props = {
  * The Galaxy to look at and to touch, with its panel and its buttons. Whoever shows it says which Stars there are and
  * keeps what is chosen. Without any Star, only its curves.
  */
-export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minutes, lines: curves, turn }, turnOrStop, openHole, inPage = false, lines, moreButtons }: Props) {
+export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minutes, lines, turn }, turnOrStop, openHole, inPage = false, underPeriod, moreButtons }: Props) {
   const t = useTranslations('Galaxy');
   const canvas = useRef<HTMLCanvasElement>(null);
   const sky = useRef<Sky>(null);
@@ -68,7 +68,7 @@ export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minu
   const selectedId = selected?.id ?? null;
   const isEmpty = stars.length === 0;
   const isHoleEmpty = passed.length === 0;
-  const hasPassed = t('passed', { count: passed.length });
+  const howManyPassed = t('passed', { count: passed.length });
   /** What was in the Black Hole the last time that the Stars were shown. */
   const wasInHole = useRef(new Set<string>());
 
@@ -89,7 +89,7 @@ export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minu
 
   const minutesPerTurn = turn === 'off' ? null : Number(minutes);
   // Empty, the curves are all there is, and nowhere says how to bring them back.
-  const hasLines = isEmpty || curves === 'with';
+  const hasLines = isEmpty || lines === 'with';
   useEffect(() => {
     const set = () => sky.current?.set({ minutesPerTurn, lines: hasLines });
     set();
@@ -104,8 +104,8 @@ export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minu
       arms: Object.fromEntries(arms.map((arm) => [arm, t(`arms.${arm}`)])) as Record<Arm, string>,
       distances: distances.map((days) => ({ days, words: t('distance', { days }) })),
     };
-    sky.current?.write(isEmpty ? null : signs, hasPassed);
-  }, [t, isEmpty, hasPassed]);
+    sky.current?.write(isEmpty ? null : signs, howManyPassed);
+  }, [t, isEmpty, howManyPassed]);
 
   useEffect(() => {
     sky.current?.show(stars, new Set(stars.map(({ id }) => id).filter((id) => wasInHole.current.has(id))));
@@ -151,9 +151,9 @@ export function GalaxyView({ ref, stars, passed, chosen, choose, options: { minu
             action={(form) => sky.current?.fit(periods[form.get('period') as Period])}
           />
         )}
-        {lines}
+        {underPeriod}
       </div>
-      {!(isEmpty && isHoleEmpty) && <StarList ref={list} stars={stars} selectedId={selectedId} passed={hasPassed} focus={focus} press={press} openHole={openHole} />}
+      {!(isEmpty && isHoleEmpty) && <StarList ref={list} stars={stars} selectedId={selectedId} passed={howManyPassed} focus={focus} press={press} openHole={openHole} />}
       {selected && <Panel key={selected.id} ref={panel} star={selected} />}
       {isEmpty ? (
         <div className={styles.buttons}>{stopButton}</div>

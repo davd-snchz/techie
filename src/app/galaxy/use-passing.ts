@@ -6,10 +6,10 @@ import { followPassing } from './passing';
 import type { Sky } from './sky';
 
 /** What was in the Black Hole at the moment when the server drew the page, and in how many milliseconds something else will be. */
-export type HasPassed = { at: Date; ids: string[]; next: number | null };
+export type InTheHole = { at: Date; ids: string[]; next: number | null };
 
 /** Has the Black Hole swallow what passes, and gives how many it has swallowed since the last visit that are still in it. */
-export function usePassing(sky: RefObject<Pick<Sky, 'swallow'> | null>, passed: HasPassed): number {
+export function usePassing(sky: RefObject<Pick<Sky, 'swallow'> | null>, passed: InTheHole): number {
   const router = useRouter();
   const address = usePathname();
   const isInSight = address === viewUnder(address);

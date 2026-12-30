@@ -486,9 +486,9 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit, opensHole }: 
       wake();
     },
     measureAgain: onScreenAgain,
-    write(words, hasPassed) {
+    write(words, howManyPassed) {
       signs = words;
-      passed = hasPassed;
+      passed = howManyPassed;
       wake();
     },
     fit: byHand,

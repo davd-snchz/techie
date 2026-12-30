@@ -12,14 +12,14 @@ import { Options } from './options';
 import type { Star } from './star';
 import { useGalaxyOptions } from './use-galaxy-options';
 import { useKeptFocus } from './use-kept-focus';
-import { usePassing, type HasPassed } from './use-passing';
+import { usePassing, type InTheHole } from './use-passing';
 
 type Props = {
   /** In the order of who speaks first. */
   stars: Star[];
   /** How many Opportunities are ahead, which may be more than the Stars. */
   total: number;
-  passed: HasPassed;
+  passed: InTheHole;
   /** The cookie with the options, as the server was given it. */
   kept: string | undefined;
 };
@@ -61,7 +61,7 @@ export function Galaxy({ stars: all, total, passed, kept }: Props) {
       options={options}
       turnOrStop={() => change({ turn: turn === 'on' ? 'off' : 'on' })}
       openHole={openHole}
-      lines={
+      underPeriod={
         <>
           {amount === 'all' && total > stars.length && (
             <p className={styles.line}>
