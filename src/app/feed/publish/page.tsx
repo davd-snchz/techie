@@ -43,9 +43,9 @@ function ChooseOpportunity({ own, now, timeZone }: { own: Publishable[]; now: Da
     <Layer title={t('choose')} under="/feed">
       <div className={styles.choose}>
         <ul>
-          {own.map(({ id, postId, original, title, ...dates }) => {
+          {own.map(({ id, postId, original, title, status, ...dates }) => {
             const existing = postId ?? original?.id;
-            const stands = standingOfPost(dates, now, timeZone);
+            const stands = standingOfPost(dates, now, timeZone, status);
             return (
               <li key={id}>
                 <div>

@@ -1,11 +1,12 @@
 import { expect, test, type Browser, type BrowserContext, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 import tokens from '../../brand/tokens.json' with { type: 'json' };
-import { signIn, signUp } from './account';
+import { signIn, signUp, startAtTimeline } from './account';
 import { setAdministrator } from './administrator';
 import { rgb } from './colour';
 import { pretendGoogle } from './google-page';
 import { visitorAt } from './known-proxy';
 import { codeIn, lastEmail } from './mail';
+import { giveMany } from './many';
 import { startOtherSite } from './other-site';
 import { previewOf } from './preview';
 
@@ -257,6 +258,26 @@ test('from the Feed a person chooses an Opportunity or writes one, and is told t
   await expect(form.getByLabel('Title')).toHaveValue('Closes tonight');
   await form.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(main(page).getByRole('listitem').first()).toContainText('Closes today, 23:59');
+});
+
+test('on the way to publish, only the closing date of what is still pending is red', async ({ browser }) => {
+  const page = await (await browser.newContext({ ...inMadrid, ...visitorAt('198.51.100.70') })).newPage();
+  await startAtTimeline(page, 'hertha@example.com', 'Hertha');
+  const closing = (title: string, status: 'pending' | 'applied') => ({ title, status, applicationWindow: { opens: null, closes: { date: '2027-03-10' } }, event: null });
+  await giveMany('hertha@example.com', [closing('Not sent yet', 'pending'), closing('Already sent', 'applied')]);
+
+  for (const [title, isRed] of [['Not sent yet', true], ['Already sent', false]] as const) {
+    await page.goto('/feed/publish');
+    const item = page.getByRole('dialog', { name: 'What do you want to publish?' }).getByRole('listitem').filter({ hasText: title });
+    const left = await item.getByText('4 days left').evaluate((words) => getComputedStyle(words).color);
+    expect.soft(left === red, `${title}, in the list`).toBe(isRed);
+
+    await item.getByRole('link', { name: 'Choose' }).click();
+    const closes = page.getByRole('dialog', { name: 'Publish in the Feed' }).getByRole('gridcell', { name: /10 March 2027/ });
+    await expect(closes).toBeVisible();
+    const point = await closes.evaluate((day) => getComputedStyle(day, '::before').backgroundColor);
+    expect.soft(point === red, `${title}, in the calendar of the preview`).toBe(isRed);
+  }
 });
 
 test('a Post leaves the Feed by the zone of whoever looks, and its page says that it has passed', async ({ browser }) => {

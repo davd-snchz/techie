@@ -35,6 +35,7 @@ function Preview({ person: { publicName, timeZone }, opportunity, under, now, sa
       <OpportunityForm
         save={publishChosen.bind(null, opportunity.id)}
         filledWith={opportunity}
+        own={opportunity.status}
         to="publish"
         now={now}
         timeZone={timeZone}

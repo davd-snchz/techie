@@ -49,6 +49,8 @@ type Props = {
   filledWith?: OpportunityContent;
   /** The Status it has or will have, which the calendar needs to know what is Urgent. */
   status?: Status;
+  /** The one of the Opportunity that is going to be published. The Post counts as pending, but its closing date is only urgent if this is too. */
+  own?: Status;
   /** The moment and the time zone of the person, for the calendar. */
   now: Date;
   timeZone: string;
@@ -63,7 +65,7 @@ type Props = {
   samePost?: SamePostSearch;
 };
 
-export function OpportunityForm({ save, filledWith, status = 'pending', now, timeZone, timeZones, others, intro, to = 'add', samePost }: Props) {
+export function OpportunityForm({ save, filledWith, status = 'pending', own = status, now, timeZone, timeZones, others, intro, to = 'add', samePost }: Props) {
   const t = useTranslations('OpportunityForm');
   const names = useTranslations('Opportunity');
   const id = useId();
@@ -200,7 +202,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', now, tim
       </div>
       <div className={beside.calendar}>
         <Calendar
-          dates={datesWritten({ ...draft, status }, now, timeZone).map(asWritten)}
+          dates={datesWritten({ ...draft, status: own }, now, timeZone).map(asWritten)}
           today={today}
           opensOn={filledWith ? monthToOpen({ ...filledWith, status }, now, timeZone) : monthOf(today)}
           picking={{ name: picking, onChoose: setPicking, onPick: pick }}
