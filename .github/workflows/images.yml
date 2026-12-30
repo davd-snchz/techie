@@ -31,7 +31,8 @@ jobs:
       - run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
         env:
           GH_TOKEN: ${{ github.token }}
-      # What is on main and what is running, which may be older. Without an answer the computer may be off.
+      # What is on main and what is running, which may be older. Without an answer the computer may be off, and the
+      # alert stays as it was. Anyone can read what this writes, so it only says how many flaws there are.
       - id: look
         run: |
           techie="ghcr.io/$GITHUB_REPOSITORY"
@@ -40,7 +41,7 @@ jobs:
           look() {
             local status=0
             docker pull --quiet "$techie:$1"
-            scripts/scan-images.sh "$techie:$1" > result.txt || status=$?
+            scripts/scan-images.sh --count "$techie:$1" > result.txt || status=$?
             { printf '## %s\n\n```\n' "$2"; cat result.txt; printf '```\n'; } | tee -a "$GITHUB_STEP_SUMMARY"
             [[ $status == 0 || $status == 10 ]] || exit "$status"
             [[ $status == 0 ]]
@@ -49,12 +50,11 @@ jobs:
             found=yes said='There are flaws to correct in what is on main.'
           elif [[ $running && $running != "$GITHUB_SHA" ]] && ! look "$running" 'Running'; then
             found=yes said='The version that is running has flaws that are corrected on main: deploy it.'
-          else
           elif [[ ! $running ]]; then
             found=unknown said='No flaws to correct in what is on main. Techie did not answer, so what is running has not been looked at.'
+          else
             found=no said='No flaws to correct.'
           fi
-          [[ $running ]] || said+=' Techie did not answer, so only what is on main has been looked at.'
           { echo "found=$found"; echo "said=$said"; } >> "$GITHUB_OUTPUT"
 
   # Apart, so that nothing that is scanned or that scans is beside the secret. With the secret it goes to the same
