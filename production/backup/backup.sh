@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+# The encrypted copies of Techie. README.md says when to use each command.
+set -euo pipefail
+umask 077
+
+home=/var/lib/postgresql
+settings=$home/settings
+# With it, /tmp/copied says when the last good copy of this container ended. The health of the service looks at it.
+copied=/tmp/copied
+# What marks a copy that `deploy` or a person asked for, such as the one before a migration. The next hourly one
+# would take its place otherwise.
+asked_for=asked-for
+
+export RESTIC_CACHE_DIR=$home/cache RESTIC_PROGRESS_FPS=0.01
+export PGHOST=db PGUSER=techie PGDATABASE=techie
+
+# When its container is stopped, it waits for restic, which is told too, to take its lock off the repository.
+trap 'exit 143' TERM INT
+
+say() { printf '%s\n' "$*" >&2; }
+fail() { say "$@"; exit 1; }
+
+# What comes from `.env` arrives in files, so that `docker inspect` does not show it.
+read_secrets() {
+  local file
+  for file in repository key_id key password postgres_password; do
+    [[ -s /run/secrets/$file ]] || fail 'The values of the backups are missing in .env: README.md says which ones.'
+  done
+  RESTIC_REPOSITORY=$(< /run/secrets/repository)
+  AWS_ACCESS_KEY_ID=$(< /run/secrets/key_id)
+  AWS_SECRET_ACCESS_KEY=$(< /run/secrets/key)
+  RESTIC_PASSWORD=$(< /run/secrets/password)
+  PGPASSWORD=$(< /run/secrets/postgres_password)
+  export RESTIC_REPOSITORY AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY RESTIC_PASSWORD PGPASSWORD
+}
+
+# Another command may be using the repository. A computer that was turned off suddenly leaves a lock that nobody owns.
+repository() { restic --retry-lock 10m "$@"; }
+
+# A folder of its own for each command, on disk, because the database may not fit in memory.
+make_work() {
+  work=$(mktemp -d "$home/work.XXXXXX")
+  trap 'rm -rf "$work"' EXIT
+}
+
+# One copy: the database, as it was at one moment, and the files that `deploy` left in `settings`. What it is given
+# goes to restic.
+copy() {
+  [[ -f $settings/.env ]] || fail 'There are no settings to copy yet: deploy a version first.'
+  make_work
+  cp -R "$settings" "$work/settings"
+  # Without compressing, so that restic finds what has not changed since the last copy. It compresses by itself.
+  pg_dump --format=custom --compress=none --file="$work/database.dump"
+  restic unlock --quiet
+  cd "$work"
+  # Always with the same name, because each container has another.
+  repository backup --quiet --host techie --group-by '' "$@" .
+}
+
+# What a person deletes must leave the copies too. Within 22 days there are always 4 weekly ones, counting this
+# week's. After that, Backblaze still keeps for 4 days what has been deleted here: 4 weeks in all.
+forget() {
+  repository forget --quiet --group-by '' --keep-hourly 24 --keep-daily 7 --keep-weekly 4 --keep-tag "$asked_for"
+  repository forget --quiet --group-by '' --keep-within 22d
+  # Forgetting only takes them off the list. This deletes what they had, once a day because it moves more data.
+  if [[ -z $(find "$home/pruned" -mmin -1430 2> /dev/null) ]]; then
+    repository prune --quiet --max-unused 0
+    touch "$home/pruned"
+  fi
+}
+
+every_hour() {
+  local next
+  # What a computer that was turned off suddenly left half done.
+  find "$home" -maxdepth 1 -name 'work.*' -mmin +1440 -exec rm -rf {} +
+  while :; do
+    # In a process of its own, so that the first error stops it.
+    if backup hour; then
+      touch "$copied"
+      say "$(date -u +%FT%TZ) Copied."
+      next=$(($(date +%s) + 3600))
+    else
+      say "$(date -u +%FT%TZ) THE BACKUP FAILED. It is tried again in 10 minutes."
+      next=$(($(date +%s) + 600))
+    fi
+    # Looking at the clock, because a computer that sleeps does not count that time.
+    while (($(date +%s) < next)); do sleep 30; done
+  done
+}
+
+# Brings the last copy, or the one that is asked for, to `$work`.
+bring() {
+  make_work
+  repository restore --quiet "${1:-latest}" --target "$work" >&2
+  [[ -s $work/database.dump && -f $work/settings/.env ]] || fail 'That copy is not whole.'
+}
+
+# In one transaction: all of it or nothing. What it says of an error may repeat a row, so only its first line is shown.
+restore_database() {
+  local errors=$work/errors
+  pg_restore --exit-on-error --single-transaction --no-owner --dbname "$PGDATABASE" "$work/database.dump" 2> "$errors" || {
+    grep '^pg_restore: error:' "$errors" >&2 || true
+    return 1
+  }
+}
+
+ask() { psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --command "$1"; }
+
+what_is_in_it() {
+  ask "select format('%s accounts, %s Opportunities and %s Posts', (select count(*) from \"user\"),
+    (select count(*) from opportunity), (select count(*) from post))"
+}
+
+# Restores the last copy into a Postgres of its own, inside this container, that nobody else reaches.
+rehearse() {
+  local name
+  say 'Reading all the copies, to see that none is damaged'
+  repository check --quiet --no-cache --read-data
+  say 'Bringing the last one'
+  repository snapshots --no-cache --compact latest
+  bring
+  for name in POSTGRES_PASSWORD AUTH_SECRET BACKUP_PASSWORD; do
+    grep -q "^$name=." "$work/settings/.env" || fail "$name is not in the .env of the copy."
+  done
+  [[ -s $work/settings/compose.yaml ]] || fail 'The copy has no compose.yaml.'
+
+  say 'Restoring it into a temporary database'
+  unset PGPASSWORD
+  export PGHOST=$work PGDATA=$work/postgres
+  initdb --username techie --auth trust > "$work/log" 2>&1 || fail 'The temporary database cannot be created.'
+  trap 'pg_ctl stop --silent --mode immediate || true; rm -rf "$work"' EXIT
+  pg_ctl start --silent --wait --log "$work/log" --options "-c listen_addresses= -c unix_socket_directories=$work"
+  createdb --maintenance-db postgres techie
+  restore_database || fail 'THE REHEARSAL FAILED: the database of the copy cannot be restored.'
+  say "It has $(what_is_in_it), and version $(cat "$work/settings/.version" 2> /dev/null || echo unknown)."
+  # When the last good rehearsal was, for whatever watches that the next one is not late.
+  touch "$home/rehearsed"
+  say 'THE REHEARSAL WORKED.'
+}
+
+# Fills an empty database, never one that has something.
+restore() {
+  [[ $(ask "select count(*) from pg_tables where schemaname not in ('pg_catalog', 'information_schema')") == 0 ]] ||
+    fail 'The database is not empty, so nothing has been restored over it.'
+  bring "${1:-}"
+  restore_database || fail 'The database could not be restored. It is still empty.'
+  say "Restored: $(what_is_in_it)."
+}
+
+command=${1:-}
+case $command in
+  # What `deploy` leaves here, from its standard input. With all of it or as it was.
+  keep-settings)
+    rm -rf "$settings.new"
+    mkdir "$settings.new"
+    tar -x -C "$settings.new"
+    [[ -f $settings.new/.env && -f $settings.new/compose.yaml ]] || fail 'The settings did not arrive.'
+    rm -rf "$settings"
+    mv "$settings.new" "$settings"
+    exit
+    ;;
+  # For a new computer, which has no `.env` yet: the values arrive through standard input, one in each line.
+  bring-settings)
+    IFS= read -r RESTIC_REPOSITORY && IFS= read -r AWS_ACCESS_KEY_ID && IFS= read -r AWS_SECRET_ACCESS_KEY && IFS= read -r RESTIC_PASSWORD
+    export RESTIC_REPOSITORY AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY RESTIC_PASSWORD
+    bring "${2:-}"
+    tar -c -C "$work/settings" .
+    exit
+    ;;
+esac
+
+read_secrets
+case $command in
+  every-hour) every_hour ;;
+  hour) copy; forget ;;
+  now) copy --tag "$asked_for" ;;
+  setup) restic init ;;
+  list) repository snapshots --group-by '' ;;
+  rehearse) rehearse ;;
+  restore) restore "${2:-}" ;;
+  *) fail 'Usage: backup now | setup | list | rehearse | restore [copy]' ;;
+esac
