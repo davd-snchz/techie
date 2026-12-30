@@ -92,7 +92,8 @@ is feminine in Spanish: "la Timeline".
 | Black Hole | What has passed. | Lo que ya pasó. |
 | Nothing in the list of what has passed | Nothing has passed. | Todavía no ha pasado nada. |
 | Pointing at the Black Hole | 2 have passed. 1 has passed. Nothing has passed | Ya pasaron 2. Ya pasó 1. Todavía no ha pasado nada |
-| Back in the Galaxy, with reduced motion | 2 have passed since your last visit | Han pasado 2 desde tu última visita |
+| The Black Hole, for a screen reader | Black Hole. 2 have passed | Agujero negro. Ya pasaron 2 |
+| Back in the Galaxy, with reduced motion or a screen reader | 2 have passed since your last visit | Han pasado 2 desde tu última visita |
 | Published | Published in the Feed. | Publicado en el Feed. |
 | Preview of a Post | Anyone will be able to see it, with your Public Name, Ada. What you change here only changes the Post. | Podrá verla cualquiera, con tu nombre público, Ada. Lo que cambies aquí solo cambia la publicación. |
 | The link is already in the Feed | There is already a Post with this link. | Ya hay una publicación con este enlace. |
