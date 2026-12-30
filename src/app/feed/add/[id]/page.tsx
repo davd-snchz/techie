@@ -1,4 +1,4 @@
-import { addressOfFeed, readFeedSearch } from '@/rules/feed-search';
+import { addressOfFeed, afterDoing, readFeedSearch } from '@/rules/feed-search';
 import { FeedView } from '../../feed-view';
 import { postToAdd } from '../post-to-add';
 import { AddPreview } from '../preview';
@@ -11,7 +11,7 @@ export default async function AddFromFeedPage({ params, searchParams }: PageProp
   return (
     <>
       <FeedView search={search} under={post.id} />
-      <AddPreview person={person} post={post} under={under} doneAt={`${under}${under.includes('?') ? '&' : '?'}added=${post.id}`} />
+      <AddPreview person={person} post={post} under={under} doneAt={afterDoing(under, 'added', post.id)} />
     </>
   );
 }

@@ -41,6 +41,10 @@ export function addressOfFeed(search: FeedSearch, path = '/feed'): string {
   return asked.size > 0 ? `${path}?${asked}` : path;
 }
 
+/** An address of the Feed that also says what has just been done to a Post. */
+export const afterDoing = (address: string, done: 'added' | 'reported', postId: string): string =>
+  `${address}${address.includes('?') ? '&' : '?'}${done}=${postId}`;
+
 /** The whole Feed in the same order. */
 export const cleared = ({ order }: FeedSearch): FeedSearch => ({ ...wholeFeed, order });
 

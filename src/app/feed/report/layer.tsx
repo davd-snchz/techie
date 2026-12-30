@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { appDatabase } from '@/database/app';
 import type { Post } from '@/operations/feed';
 import { postToReport } from '@/operations/reports';
+import { afterDoing } from '@/rules/feed-search';
 import { personOrSignIn } from '../../person';
 import { Layer } from '../../ui/layer';
 import { postAt } from '../[id]/post-at';
@@ -26,7 +27,7 @@ export async function postReported(id: string) {
 /** Where the reason is chosen, over the view from which the Post is reported. */
 export function ReportLayer({ post, seenEdits, under }: { post: Post; seenEdits: number | null; under: string }) {
   const t = useTranslations('Report');
-  const done = `${under}${under.includes('?') ? '&' : '?'}reported=${post.id}`;
+  const done = afterDoing(under, 'reported', post.id);
   return (
     <Layer title={t('title')} under={under}>
       {seenEdits === null ? <p>{t('blocked')}</p> : <ReportForm id={post.id} seenEdits={seenEdits} under={under} done={done} />}
