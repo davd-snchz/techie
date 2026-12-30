@@ -286,7 +286,7 @@
     "resend": "Sends our emails, so it sees your address and what they say.",
     "yourAi": "If you connect an AI, it sees your Opportunities and your time zone, and so does the company behind it. We do not tell it your name or your email.",
     "cookies": "Cookies",
-    "onlyNeeded": "Only the ones Techie needs: to keep you signed in, to send you codes, and to remember your language and how you like to see the Timeline and the Galaxy. None is for ads or to follow you.",
+    "onlyNeeded": "Only the ones Techie needs: to keep you signed in, to send you codes, to give the Upvote you pressed once you sign in, and to remember your language and how you like to see the Timeline and the Galaxy. None is for ads or to follow you.",
     "leaving": "How to take it or delete it",
     "inSettings": "In <settings>Settings</settings> you can change it, download it and delete your account. The download is a JSON file with all of it, except the keys that keep you signed in and your AIs connected.",
     "deleting": "Deleting your account is immediate and permanent. Whoever added one of your Posts to their Timeline keeps their copy, without your Public Name.",
