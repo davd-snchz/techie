@@ -10,6 +10,7 @@ import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icons';
 import { PassedInWords } from '../../ui/time-left';
 import unseen from '../../ui/unseen.module.css';
+import { useOver } from '../../use-over';
 import { saveStatus, StatusNotice } from '../opportunities/status-notice';
 import styles from './list.module.css';
 
@@ -21,6 +22,7 @@ export function PassedList({ passed }: { passed: Passed<Shown>[] }) {
   const status = useTranslations('Status');
   const words = useTranslations('Opportunity');
   const language = useLocale();
+  const over = useOver();
   const [answer, action] = useActionState(saveStatus, null);
   // Undoing it only puts it back in the list, where it can be seen.
   const shown = answer?.is === 'changed' && answer.status !== 'applied' ? null : answer;
@@ -33,7 +35,7 @@ export function PassedList({ passed }: { passed: Passed<Shown>[] }) {
         {passed.map(({ opportunity: { id, title, status: current }, last, asks }) => (
           <li key={id}>
             <div className={styles.words}>
-              <Link id={`passed-${id}`} href={`/opportunities/${id}`} scroll={false}>
+              <Link id={`passed-${id}`} href={over(`/opportunities/${id}`)} scroll={false}>
                 {title}
               </Link>
               <p className={styles.when}>

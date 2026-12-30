@@ -14,6 +14,7 @@ import { ButtonLink } from '../ui/button-link';
 import { Icon } from '../ui/icons';
 import { exactDate, timeLeftInText } from '../ui/time-left';
 import unseen from '../ui/unseen.module.css';
+import { over } from '../view';
 import { Galaxy } from './galaxy';
 import styles from './galaxy.module.css';
 import type { Star, StarDate } from './star';
@@ -92,7 +93,7 @@ function Empty({ hasPassed }: { hasPassed: boolean }) {
       <p>
         <strong>{t(`${words}.title`)}</strong> {t(`${words}.add`)}
       </p>
-      <ButtonLink main href="/opportunities/new">
+      <ButtonLink main href={over('/galaxy', '/opportunities/new')} scroll={false}>
         <Icon name="add" />
         {t('add')}
       </ButtonLink>

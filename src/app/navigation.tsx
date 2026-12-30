@@ -3,10 +3,12 @@ import { useTranslations } from 'next-intl';
 import styles from './navigation.module.css';
 import { ButtonLink } from './ui/button-link';
 import { Icon } from './ui/icons';
+import { over } from './view';
 
 export type Place = 'timeline' | 'galaxy' | 'feed' | 'settings';
 
-const newOpportunity = '/opportunities/new';
+/** The form opens over the view that the person is in, if it is one of those with their Opportunities. */
+const newOpportunity = (at: Place) => over(at === 'galaxy' ? '/galaxy' : '/', '/opportunities/new');
 
 /** The views that exist, with the way to add an Opportunity. Of the two, only the one that fits the screen is there. */
 export function WideNavigation({ at }: { at: Place }) {
@@ -22,7 +24,7 @@ export function WideNavigation({ at }: { at: Place }) {
       <FeedLink at={at} />
       <span className={styles.add}>
         {/* A view has one main button, and that of the Feed is its own. */}
-        <ButtonLink main={at !== 'feed'} href={newOpportunity} scroll={false}>
+        <ButtonLink main={at !== 'feed'} href={newOpportunity(at)} scroll={false}>
           <Icon name="add" />
           {t('add')}
         </ButtonLink>
@@ -65,7 +67,7 @@ export function NavigationBar({ at }: { at: Place }) {
         <Icon name="galaxy" />
         {t('galaxy')}
       </Link>
-      <Link href={newOpportunity} scroll={false} className={styles.main}>
+      <Link href={newOpportunity(at)} scroll={false} className={styles.main}>
         <Icon name="add" />
         {t('add')}
       </Link>
