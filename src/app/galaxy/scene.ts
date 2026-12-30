@@ -14,10 +14,13 @@ export type Signs = { arms: Record<Arm, string>; distances: { days: number; word
  */
 export type Floating = { star: Star; date: StarDate; radius: number; reach: number };
 
+/** A Star on its way into the Black Hole, stretched towards the centre. */
+export type Falling = { arm: Arm; date: Pick<StarDate, 'name' | 'daysLeft' | 'urgent'>; radius: number; reach: number; long: number; wide: number };
+
 type Size = { width: number; height: number };
 
 /** What the words take, which only a canvas knows. */
-export type Measure = { name: (star: Star) => Size; sign: (words: string) => Size; snippet: (star: Star, date: StarDate) => Size };
+export type Measure = { name: (star: Star) => Size; sign: (words: string) => Size; title: (words: string) => Size; snippet: (star: Star, date: StarDate) => Size };
 
 /** `quiet` is for all but the one that is selected and the one under the pointer. */
 export type StarSeen = { star: Star; date: StarDate; x: number; y: number; reach: number; quiet: boolean; isChosen: boolean };
@@ -40,6 +43,9 @@ export type Scene = {
   pointed: StarSeen | null;
   /** What it says. The Next Date of the one that is selected has a whole panel, and says nothing here. */
   snippet: { star: Star; date: StarDate; side: Side; box: Box } | null;
+  falling: (Spot & Pick<Falling, 'date' | 'reach' | 'long' | 'wide'>)[];
+  /** What the Black Hole says while it is under the pointer. */
+  passed: { words: string; box: Box } | null;
   signs: { kind: 'arm' | 'distance'; words: string; x: number; y: number }[];
 };
 
@@ -61,6 +67,9 @@ type Given = {
   floating: readonly Floating[];
   /** The one that is selected, with the Stars of its other dates. */
   selected: { id: string; others: readonly Floating[] } | null;
+  falling: readonly Falling[];
+  /** How many have passed, in words. */
+  passed: string;
   /** Where the mouse is. */
   pointer: Spot | null;
   signs: Signs | null;
@@ -72,7 +81,7 @@ type Given = {
 };
 
 /** Works out what is seen. It draws nothing, and remembers nothing. */
-export function compose({ view, daysThatFit, floating, selected, pointer, signs, measure, covered, before }: Given): Scene {
+export function compose({ view, daysThatFit, floating, selected, falling, passed, pointer, signs, measure, covered, before }: Given): Scene {
   const unit = unitOf(view);
   const scale = starScale(view);
   const screen = screenOf(view);
@@ -88,7 +97,8 @@ export function compose({ view, daysThatFit, floating, selected, pointer, signs,
   const there = [...seen, ...(selected?.others.map(place) ?? [])]
     .filter(({ isThere }) => isThere)
     .toSorted((one, other) => one.scale - other.scale);
-  const pointed = pointer && starAt(there, pointer, near.mouse);
+  const inHole = !!pointer && isInHole({ hole: holeReach, stars: there }, pointer);
+  const pointed = pointer && !inHole ? starAt(there, pointer, near.mouse) : null;
   if (pointed) pointed.quiet = false;
   const speaks = pointed && !(pointed.isChosen && isNext(pointed)) ? pointed : null;
 
@@ -112,6 +122,8 @@ export function compose({ view, daysThatFit, floating, selected, pointer, signs,
     { screen, stars: starBoxes, lines: along.flatMap(({ line }) => boxesOf(line)), closed, before: named.map(({ star }) => sides.get(star.id)) },
   ).flatMap((placed, index) => (placed && !isInTheWay(named[index]!, placed.box) ? [{ star: named[index]!.star, ...placed, clear: index === 0, quiet: named[index]!.quiet }] : []));
 
+  const holeSnippet = inHole ? passedSnippet(passed, { screen, closed, measure, holeReach, taken: [...starBoxes, ...names.map(({ box }) => box)] }) : null;
+
   return {
     arms: arms.map((arm) => curve(arm, view)),
     hole: holeReach,
@@ -123,7 +135,12 @@ export function compose({ view, daysThatFit, floating, selected, pointer, signs,
     check,
     pointed,
     snippet: speaks && snippetOf(speaks, { screen, closed, measure, before }),
-    signs: signs ? placeSigns(signs, { view, daysThatFit, screen, measure, taken: [...closed, ...starBoxes, ...names.map(({ box }) => box)] }) : [],
+    falling: falling.map(({ arm, radius, reach, ...one }) => {
+      const spot = lookAt(spotOn(arm, radius), view);
+      return { ...one, ...spot, reach: reach * scale * spot.scale };
+    }),
+    passed: holeSnippet,
+    signs: signs ? placeSigns(signs, { view, daysThatFit, screen, measure, taken: [...closed, ...starBoxes, ...names.map(({ box }) => box), ...(holeSnippet ? [holeSnippet.box] : [])] }) : [],
   };
 }
 
@@ -144,6 +161,10 @@ export function starAt<Placed extends Spot & { reach: number }>(stars: readonly 
   return closest;
 }
 
+/** Whether a place is in the Black Hole. A Star that is over it goes first, but only where it is drawn. */
+export const isInHole = ({ hole, stars }: { hole: number; stars: readonly (Spot & { reach: number })[] }, { x, y }: Spot): boolean =>
+  Math.hypot(x, y) < hole && !stars.some((star) => Math.hypot(star.x - x, star.y - y) < star.reach * 0.7);
+
 type Free = { screen: Box; closed: Box[]; measure: Measure; before: Scene | null };
 
 /** It may be over anything but the Black Hole and the buttons. */
@@ -152,6 +173,14 @@ function snippetOf({ star, date, x, y, reach }: StarSeen, { screen, closed, meas
   const side = last?.star.id === star.id && last.date.name === date.name ? last.side : undefined;
   const [placed] = placeNames([{ x, y, gap: gapOf(reach), ...measure.snippet(star, date) }], { screen, stars: [], closed, before: [side] });
   return placed ? { star, date, ...placed } : null;
+}
+
+type AroundTheHole = Pick<Free, 'screen' | 'closed' | 'measure'> & { holeReach: number; taken: Box[] };
+
+/** Beside the Black Hole, and over no name if it can be, because it could seem to be about that one. */
+function passedSnippet(words: string, { screen, closed, measure, holeReach, taken }: AroundTheHole): Scene['passed'] {
+  const [placed] = placeNames([{ x: 0, y: 0, gap: holeReach + margin, ...measure.title(words) }], { screen, stars: taken, closed, before: [] });
+  return placed ? { words, box: placed.box } : null;
 }
 
 /** The dates of an Opportunity that are Stars only while it is selected. */

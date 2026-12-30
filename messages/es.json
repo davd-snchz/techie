@@ -73,7 +73,9 @@
     },
     "distance": "{days, plural, =1 {mañana} =365 {1 año} other {# días}}",
     "firstOnes": "Se muestran las {shown} primeras de {total}.",
-    "all": "Ver todas en la Timeline"
+    "all": "Ver todas en la Timeline",
+    "passed": "{count, plural, =0 {Todavía no ha pasado nada} =1 {Ya pasó 1} other {Ya pasaron #}}",
+    "sinceVisit": "{count, plural, =1 {Ha pasado 1} other {Han pasado #}} desde tu última visita"
   },
   "SignIn": {
     "title": "Entrar",

@@ -7,6 +7,7 @@ import { timelineOpportunities, type Opportunity } from '@/operations/opportunit
 import { branchesOf, type Branch } from '@/rules/branches';
 import { surfaceOf } from '@/rules/day-or-night';
 import { armOf, mostStars } from '@/rules/galaxy';
+import { nextToPass, whatPassed } from '@/rules/passed';
 import { inOrder } from '@/rules/who-speaks-first';
 import { personOrSignIn } from '../person';
 import { Shell } from '../shell';
@@ -64,11 +65,17 @@ function OwnGalaxy({ opportunities, now, timeZone }: { opportunities: Opportunit
     return { ...next!, id, title, status, link, category, mode, place, arm: armOf(category), next: one.next, others };
   });
 
+  const next = nextToPass(opportunities, now, timeZone);
+  const passed = {
+    ids: whatPassed(opportunities, now, timeZone).map(({ opportunity }) => opportunity.id),
+    next: next && next.getTime() - now.getTime(),
+  };
+
   return (
     <Shell at="galaxy" ofTheView={ofTheGalaxy} full foot={false}>
       <main className={styles.stage}>
         <h1 className={unseen.unseen}>{navigation('galaxy')}</h1>
-        <Galaxy stars={stars} total={ahead.length} />
+        <Galaxy stars={stars} total={ahead.length} passed={passed} />
         {ahead.length === 0 && <Empty hasPassed={opportunities.length > 0} />}
         {/* The drawing says nothing to a screen reader. */}
         <ol className={unseen.unseen}>

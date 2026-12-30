@@ -1,10 +1,11 @@
-import { closer, movedApart, periods, radiusOf, type Spot } from '@/rules/galaxy';
+import { closer, hole, movedApart, periods, radiusOf, type Spot } from '@/rules/galaxy';
 import { isInside, type Box } from '@/rules/galaxy-names';
 import { isPhone, starScale, unitOf, usualSlant, type View } from './camera';
+import { createFalls, type Fallen } from './falls';
 import type { Hand } from './gestures';
 import { reachOf, readLook } from './look';
 import { createPainter } from './paint';
-import { areSeen, compose, near, otherStarsOf, starAt, type Floating, type Scene, type Signs } from './scene';
+import { areSeen, compose, isInHole, near, otherStarsOf, starAt, type Floating, type Scene, type Signs } from './scene';
 import type { Star, StarDate } from './star';
 
 type Options = {
@@ -15,10 +16,17 @@ type Options = {
 };
 
 export type Sky = {
-  /** The words that are not of any Star, or none when there is nothing to say. */
-  write: (signs: Signs | null) => void;
-  /** Which Stars there are, in the order of who speaks first. */
-  show: (stars: readonly Star[]) => void;
+  /** The words that are not of any Star, or none when there is nothing to say, and what the Black Hole says. */
+  write: (signs: Signs | null, passed: string) => void;
+  /** Which Stars there are, in the order of who speaks first. Those that are `back` had passed, and come out of the Black Hole. */
+  show: (stars: readonly Star[], back: ReadonlySet<string>) => void;
+  /**
+   * Takes the Stars that have passed into the Black Hole: from where they are or, if they passed while nobody was
+   * looking, from close to it. `done` is called when all of them have fallen.
+   */
+  swallow: (fallen: readonly Fallen[], done: () => void) => void;
+  /** What is beside the canvas has changed its size. */
+  measureAgain: () => void;
   /** The person chooses how many days fit. The Stars go to their new place along their Arms. */
   fit: (days: number) => void;
   /** The person comes closer by a factor. */
@@ -32,6 +40,8 @@ export type Sky = {
   point: (spot: Spot | null) => void;
   /** The Opportunity at a place, by its Star or its name. */
   at: (spot: Spot, hand: Hand) => string | null;
+  /** Whether the Black Hole is at a place. */
+  isHole: (spot: Spot) => boolean;
   close: () => void;
 };
 
@@ -41,6 +51,8 @@ const eagerness = 7;
 const pause = 120;
 /** The Star of the one that is selected is larger, and neither it nor those of its other dates are ever tiny. */
 const chosen = { larger: 1.4, least: 20, leastOfOthers: 14 };
+/** How many days are left for a Star that has passed while nobody was looking, when it begins to fall. */
+const justBefore = 1;
 /** How many days fit, at most, for a date that is very far away. Everything is then next to the Black Hole. */
 const furthestAway = 100_000;
 /** How many times the heavy part is done, at most, to see how far away is enough. */
@@ -56,8 +68,10 @@ type Moving = { star: Star; date: StarDate; reach: number; push: number; pushTo:
 export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): Sky {
   const look = readLook(canvas);
   const painter = createPainter(canvas, look);
+  const falls = createFalls(look);
 
   let signs: Signs | null = null;
+  let passed = '';
   let view: View = { turned: 0, slant: usualSlant(0), width: 0, height: 0, moved: { x: 0, y: 0 } };
   /** Where the disc is going, to make room for the panel. */
   let movedTo: Spot = { x: 0, y: 0 };
@@ -84,10 +98,12 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
   let frame: number | null = null;
   let lastFrame: number | null = null;
 
+  /** How much a Star takes in the disc for what it reaches. The disc leans, and what is one behind the other looks closer than it is. */
+  const reachInDisc = () => starScale(view) / unitOf(view) / Math.cos(usualSlant(view.width));
+
   /** The heavy part, which is done once for each change and never in every frame. */
   function pushesFor(days: number): { floating: number[]; others: number[] } {
-    // The disc leans, and what is one behind the other looks closer than it is.
-    const inDisc = starScale(view) / unitOf(view) / Math.cos(usualSlant(view.width));
+    const inDisc = reachInDisc();
     const bodies = (stars: Moving[]) => stars.map(({ star, date, reach }) => ({ arm: star.arm, daysLeft: date.daysLeft, reach: reach * inDisc }));
     const there = bodies(floating);
     const pushes = movedApart(there, days);
@@ -196,25 +212,37 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
       daysThatFit,
       floating: floating.map(now),
       selected: selected && { id: selected.id, others: selected.others.map(now) },
+      falling: falls.now(),
+      passed,
       pointer: pointer && fromCentre(pointer),
       signs,
       measure: painter.measure,
       covered,
       before: seen,
     });
-    canvas.style.cursor = seen.pointed ? 'pointer' : '';
+    canvas.style.cursor = seen.pointed || seen.passed ? 'pointer' : '';
     painter.paint(seen, view.moved, density);
   }
 
   /** From the corner of the canvas to the centre of the Galaxy, where it is now. */
   const fromCentre = ({ x, y }: Spot): Spot => ({ x: x - view.width / 2 - view.moved.x, y: y - view.height / 2 - view.moved.y });
 
+  const isOverHole = (spot: Spot | null): boolean => !!spot && !!seen && isInHole(seen, fromCentre(spot));
+
   function onFrame(time: number) {
     frame = null;
-    const moves = advance(time);
+    const falling = fall(time);
+    const moves = advance(time) || falling;
     lastFrame = moves ? time : null;
     draw();
     if (moves) wake();
+  }
+
+  /** Moves on the Stars that fall, and says whether there are more. */
+  function fall(time: number): boolean {
+    if (!still()) return falls.advance(lastFrame === null ? 0 : Math.min(0.05, (time - lastFrame) / 1000));
+    falls.finish();
+    return false;
   }
 
   function wake() {
@@ -285,16 +313,40 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
   document.fonts.addEventListener('loadingdone', onFonts);
 
   return {
-    show(stars) {
+    show(stars, back) {
       const before = new Map(floating.map((each) => [each.star.id, each]));
-      floating = stars.map((star) => ({ star, date: star, reach: reachOf(star.daysLeft, look), push: before.get(star.id)?.push ?? 0, pushTo: 0 }));
+      floating = stars.map((star) => ({ star, date: star, reach: reachOf(star.daysLeft, look), push: before.get(star.id)?.push ?? (back.has(star.id) ? hole - radiusOf(star.daysLeft, daysThatFit) : 0), pushTo: 0 }));
       measureCovered();
       moveApart();
-      if (before.size === 0) settle();
+      if (before.size === 0 && back.size === 0) settle();
       wake();
     },
-    write(words) {
+    swallow(fallen, done) {
+      if (fallen.length === 0) return done();
+      const ids = new Set(fallen.map(({ id }) => id));
+      const there = new Map(floating.map((each) => [each.star.id, each]));
+      floating = floating.filter(({ star }) => !ids.has(star.id));
+      moveApart();
+      // Those that nobody saw pass begin apart from the others, and from each other.
+      const inDisc = reachInDisc();
+      const reach = reachOf(0, look);
+      const bodies = floating.map(({ star, date, reach, pushTo }) => ({ arm: star.arm, daysLeft: date.daysLeft, reach: reach * inDisc, push: pushTo }));
+      const unseen = fallen.filter(({ id }) => !there.has(id));
+      const pushes = movedApart(unseen.map(({ arm }) => ({ arm, daysLeft: justBefore, reach: reach * inDisc })), daysThatFit, bodies);
+      falls.begin(
+        fallen.map(({ id, arm, name }) => {
+          const own = there.get(id);
+          const radius = own ? floatingAt(own, own.push, daysThatFit).radius : radiusOf(justBefore, daysThatFit) + pushes[unseen.findIndex((one) => one.id === id)]!;
+          return { arm, date: { name, daysLeft: 0, urgent: false }, radius, reach: own?.reach ?? reach };
+        }),
+        done,
+      );
+      wake();
+    },
+    measureAgain: onScreenAgain,
+    write(words, hasPassed) {
       signs = words;
+      passed = hasPassed;
       wake();
     },
     fit: byHand,
@@ -319,8 +371,8 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
     },
     point(spot) {
       pointer = spot;
-      const pointed = spot && seen && starAt(seen.stars, fromCentre(spot), near.mouse);
-      if (pointed?.star !== seen?.pointed?.star || pointed?.date !== seen?.pointed?.date) wake();
+      const pointed = spot && seen && !isOverHole(spot) ? starAt(seen.stars, fromCentre(spot), near.mouse) : null;
+      if (pointed?.star !== seen?.pointed?.star || pointed?.date !== seen?.pointed?.date || isOverHole(spot) !== !!seen?.passed) wake();
     },
     at(spot, hand) {
       if (!seen) return null;
@@ -329,6 +381,7 @@ export function openSky(canvas: HTMLCanvasElement, { still, onFit }: Options): S
       const named = seen.names.find(({ box }) => isInside({ left: place.x, right: place.x, top: place.y, bottom: place.y }, box));
       return (star ?? named)?.star.id ?? null;
     },
+    isHole: isOverHole,
     close() {
       if (frame !== null) cancelAnimationFrame(frame);
       sizes.disconnect();
