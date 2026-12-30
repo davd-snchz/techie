@@ -17,13 +17,14 @@ flock --nonblock 9 || fail 'Another deploy is running.'
 previous=$(cat .version 2> /dev/null || true)
 
 compose() { TECHIE_VERSION=$1 docker compose "${@:2}"; }
+# One command in a container of its own. Without `/dev/null` it would read what is meant for this one.
+run() { compose "$1" --progress quiet run --rm --no-deps -T "${@:2}" < /dev/null; }
 start() { compose "$1" up --detach --no-deps --wait --wait-timeout 60 "$2"; }
 
 # Versions from before `jobs` existed do not have it. With one of them, the `jobs` of another must not go on.
 start_jobs() {
   local has
-  has=$(compose "$1" --progress quiet run --rm --no-deps -T --entrypoint sh jobs \
-    -c 'if [ -f src/jobs/main.ts ]; then echo yes; else echo no; fi' < /dev/null)
+  has=$(run "$1" --entrypoint sh jobs -c 'if [ -f src/jobs/main.ts ]; then echo yes; else echo no; fi')
   case $has in
     yes) start "$1" jobs ;;
     no) compose "$1" rm --stop --force jobs ;;
@@ -34,8 +35,8 @@ start_jobs() {
 # Whether the version brings migrations that the database does not have. Those from before this question existed
 # do not know, so they count as bringing them. `all` is a new database, with nothing to copy.
 pending_migrations() {
-  compose "$1" --progress quiet run --rm --no-deps -T --entrypoint sh migrate \
-    -c 'if [ -f scripts/pending-migrations.ts ]; then node scripts/pending-migrations.ts; else echo some; fi' < /dev/null
+  run "$1" --entrypoint sh migrate \
+    -c 'if [ -f scripts/pending-migrations.ts ]; then node scripts/pending-migrations.ts; else echo some; fi'
 }
 
 # Gives `backup` what it cannot see from its container: the files of this folder that are not in the database.
@@ -45,43 +46,39 @@ keep_settings() {
   tar -c "${files[@]}" | compose "$1" --progress quiet run --rm --no-deps -T backup keep-settings
 }
 
+# Whether an optional service is wanted, which is to be in COMPOSE_PROFILES and to have its values in `.env`. It is given
+# their names and how many they are. With only one of both, someone has left it half done.
+wanted() {
+  local given
+  given=$(compose "$version" config --environment | grep -cE "^($2)=." || true)
+  if grep -qx "$1" <<< "$services"; then
+    [[ $given == "$3" ]] || fail "COMPOSE_PROFILES asks for \`$1\`, but in .env a value is missing of: $2. Nothing has changed."
+    echo yes
+  else
+    [[ $given == 0 ]] || fail "In .env there are values of: $2. But there is no \`$1\` in COMPOSE_PROFILES. Nothing has changed."
+  fi
+}
+
 services=$(compose "$version" config --services) || fail 'The settings are not right. Nothing has changed.'
-values=$(compose "$version" config --environment | grep -cE '^BACKUP_(REPOSITORY|KEY_ID|KEY|PASSWORD)=.' || true)
-if grep -qx backup <<< "$services"; then
-  [[ $values == 4 ]] || fail 'COMPOSE_PROFILES asks for backups, but a value of BACKUP_ is missing in .env. Nothing has changed.'
-  backups=yes
-else
-  [[ $values == 0 ]] || fail 'There are values of BACKUP_ in .env, but no `backup` in COMPOSE_PROFILES. Nothing has changed.'
-  backups=
-fi
-alerts_url=$(compose "$version" config --environment | grep -E '^ALERTS_URL=.' || true)
-if grep -qx alerts <<< "$services"; then
-  [[ $alerts_url ]] || fail 'COMPOSE_PROFILES asks for alerts, but ALERTS_URL is missing in .env. Nothing has changed.'
-  alerts=yes
-else
-  [[ ! $alerts_url ]] || fail 'There is an ALERTS_URL in .env, but no `alerts` in COMPOSE_PROFILES. Nothing has changed.'
-  alerts=
-fi
+backups=$(wanted backup 'BACKUP_REPOSITORY|BACKUP_KEY_ID|BACKUP_KEY|BACKUP_PASSWORD' 4)
+alerts=$(wanted alerts ALERTS_URL 1)
 
 say "Downloading $version"
 compose "$version" pull app || fail 'It could not be downloaded. Nothing has changed.'
-if [[ $backups ]]; then
-  compose "$version" build --quiet backup || fail 'What makes the backups could not be prepared. Nothing has changed.'
-fi
-if [[ $alerts ]]; then
-  compose "$version" build --quiet alerts || fail 'What sends the alerts could not be prepared. Nothing has changed.'
-fi
+for service in ${backups:+backup} ${alerts:+alerts}; do
+  compose "$version" build --quiet "$service" || fail "The image of $service could not be prepared. Nothing has changed."
+done
 compose "$version" up --detach --wait --wait-timeout 60 db || fail 'The database does not answer.'
 
 pending=$(pending_migrations "$version") || fail 'The database could not be asked about its migrations. Nothing has changed.'
 if [[ $backups && $pending == some ]]; then
   say 'Making a backup before migrating'
-  { keep_settings "$version" && compose "$version" run --rm --no-deps -T backup now < /dev/null; } ||
+  { keep_settings "$version" && run "$version" backup now; } ||
     fail "The backup failed, so nothing has been migrated. ${previous:+$previous is still running.}"
 fi
 
 say 'Migrating'
-compose "$version" run --rm --no-deps migrate ||
+run "$version" migrate ||
   fail "The migration failed, so $version was not started. ${previous:+$previous is still running.}"
 
 say "Starting $version"
@@ -119,7 +116,7 @@ fi
 if [[ $alerts ]]; then
   # A new one each time, so that it has the values of today.
   { compose "$version" up --detach --no-deps --force-recreate --wait --wait-timeout 60 alerts &&
-    compose "$version" --progress quiet run --rm --no-deps -T alerts reach < /dev/null; } ||
+    run "$version" alerts reach; } ||
     problems+=('the alerts do not leave: docker compose logs alerts')
 else
   compose "$version" --profile alerts rm --stop --force alerts > /dev/null 2>&1 ||
