@@ -74,7 +74,7 @@ In this folder:
 |---|---|
 | `docker compose ps` | What is running, and whether it answers |
 | `docker compose logs --follow app` | What `app` is saying |
-| `docker compose logs jobs` | What Techie has done by itself: how many accounts it has deleted and warned, never whose |
+| `docker compose logs jobs` | What Techie has done by itself each day: how many accounts it has deleted and warned, how many connections, Posts and Reports it has forgotten, and whether the summary of the Reports has left. Never whose |
 | `cat .version` | The last version that answered |
 | `docker compose stop tunnel` | Closes the public door, and Techie goes on inside |
 | `docker compose down` | Stops everything and keeps the data. Never add `--volumes`: it deletes them |
@@ -102,4 +102,4 @@ Once a day `jobs` deletes the accounts that nobody has used for 24 months, after
 
 An email has left when the mail server takes it. If the address does not exist, `jobs` is not told. At most `WARNINGS_PER_DAY` leave in a day, and none when it would leave new people without codes.
 
-It also forgets the Reports of Posts that no longer exist, once they are a day old, and deletes the connections of AIs that nobody has used for 90 days, the programs that nobody has connected in a month, and expired access.
+It also forgets when the deleted Posts were published, and the Reports of Posts that no longer exist, once they are a day old, sends the Administrator a summary of the Reports if any waits, and deletes the connections of AIs that nobody has used for 90 days, the programs that nobody has connected in a month, and expired access.
