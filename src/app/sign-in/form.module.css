@@ -52,7 +52,7 @@
   height: 26px;
   border: var(--border-outline) solid var(--role-text);
   border-radius: var(--radius-none);
-  background: var(--role-panel);
+  background: var(--role-soft);
 }
 
 .age input:checked::before {

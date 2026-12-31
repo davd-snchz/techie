@@ -47,7 +47,7 @@
     var(--corner) 0 100% / var(--tall),
     var(--corner) 100% 100% / var(--long),
     var(--corner) 100% 100% / var(--tall),
-    var(--role-panel);
+    var(--role-soft);
   background-repeat: no-repeat;
 }
 

@@ -14,6 +14,19 @@ export function faded(colour: string, ground: string, least: number): string {
   return write(to);
 }
 
+/** What a view draws its shapes and its words with, by role. */
+type Faded<Role extends string> = Record<'shape' | 'words', Record<Role, string>>;
+
+/**
+ * Each colour as it is while something else is selected: the shapes keep a contrast of 3:1 with the ground and the words
+ * one of 4.5:1, as WCAG 2.2 AA asks, and the brand with it. The red fades less, because it has less to lose.
+ */
+export function fadedOn<Role extends string>(ground: string, colours: Record<Role, string>): Faded<Role> {
+  const all = (least: number) =>
+    Object.fromEntries(Object.entries<string>(colours).map(([role, colour]) => [role, faded(colour, ground, least)])) as Record<Role, string>;
+  return { shape: all(3), words: all(4.5) };
+}
+
 /** Between two colours: 0 is the first one, and 1 the second. */
 const mix = (one: Colour, other: Colour, part: number) => one.map((level, index) => Math.round(level + (other[index]! - level) * part)) as Colour;
 
