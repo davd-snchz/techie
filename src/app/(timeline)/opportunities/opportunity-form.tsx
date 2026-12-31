@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { unstable_rethrow } from 'next/navigation';
-import { useActionState, useId, useRef, useState } from 'react';
+import { useActionState, useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { monthOf, monthToOpen } from '@/rules/calendar';
 import { calendarDay } from '@/rules/day';
@@ -30,6 +30,7 @@ import { Calendar } from './calendar';
 import { DateField } from './date-field';
 import { draftIn, fieldsIn, fieldsOf, unfinished } from './draft';
 import styles from './opportunity-form.module.css';
+import { isPhone } from './use-phone';
 import { useSamePost, useSamePostWarning, type SamePostSearch } from './use-same-post';
 import { useWarningWords } from './warning-words';
 
@@ -159,6 +160,12 @@ export function OpportunityForm({ save, filledWith, status = 'pending', own = st
     return <Options label={label} name={name} options={[{ value: '', words: t('notSet') }, ...given]} chosen={defaultValue} />;
   };
 
+  // Not with `autoFocus`: on a phone it would open the keyboard over the form, and the server does not know the screen.
+  useEffect(() => {
+    if (!form.current || isPhone() || form.current.contains(document.activeElement)) return;
+    fieldOf(form.current, 'title')?.focus();
+  }, []);
+
   return (
     <form
       ref={form}
@@ -181,7 +188,7 @@ export function OpportunityForm({ save, filledWith, status = 'pending', own = st
           )}
         </div>
       )}
-      <Field {...field('title')} warnings={warningsOf('title')} autoComplete="off" autoFocus />
+      <Field {...field('title')} warnings={warningsOf('title')} autoComplete="off" />
       <div className={styles.dates} role="group" aria-describedby={datesMissing ? `${id}-dates` : `${id}-enough`}>
         {datesMissing ? (
           <ProblemWords id={`${id}-dates`}>{t('problems.dates-missing')}</ProblemWords>
