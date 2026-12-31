@@ -555,3 +555,86 @@ test.describe('with the wheel', () => {
     });
   });
 });
+
+test.describe('with a mouse that takes its time', () => {
+  test.use(visitorAt('198.51.100.88'));
+
+  test('the way up to the block crosses other spikes and does not select them, unless it stops', async ({ page }) => {
+    await page.goto('/sign-in');
+    await signUp(page, 'beatriz@example.com', 'Beatriz');
+    await add(page, 'Hack the North', { Closes: '2027-03-10' });
+    await add(page, 'Open data day', { Starts: '2027-03-20' });
+    // Right above the one before.
+    await add(page, 'Summer school', { Closes: '2027-03-20' });
+    const main = page.getByRole('main');
+    const panel = main.getByRole('region');
+    const spike = (name: string) => main.getByRole('list', { name: 'Opportunities' }).getByRole('button', { name });
+    const selected = main.getByRole('list', { name: 'Opportunities' }).getByRole('button', { pressed: true });
+    const middleOf = async (name: string) => {
+      const { x, y, width, height } = await boxOf(spike(name));
+      return { x: x + width / 2, y: y + height / 2 };
+    };
+    type Place = Awaited<ReturnType<typeof middleOf>>;
+    /**
+     * Two pixels at a time, with a pause after each, and a hand that trembles. The page itself does it, so that a busy
+     * computer does not make a pause look like a stop.
+     */
+    const goSlowly = (from: Place, to: Place) =>
+      page.evaluate(
+        async ([from, to]) => {
+          const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 2);
+          for (let step = 0; step <= steps; step++) {
+            const tremble = step % 2;
+            const [clientX, clientY] = [from.x + ((to.x - from.x) * step) / steps + tremble, from.y + ((to.y - from.y) * step) / steps];
+            document.elementFromPoint(clientX, clientY)!.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX, clientY }));
+            await new Promise((resolve) => setTimeout(resolve, 15));
+          }
+        },
+        [from, to] as const,
+      );
+    const selectTheEvent = async () => {
+      const { x, y } = await middleOf('Open data day');
+      await page.mouse.move(x, y + 5);
+      await page.mouse.move(x, y, { steps: 2 });
+      await expect(spike('Open data day')).toHaveAttribute('aria-pressed', 'true');
+      return { x, y };
+    };
+    const longEnough = () => page.waitForTimeout(300);
+
+    await test.step('going up slowly keeps the one selected, all the way to the block', async () => {
+      const from = await selectTheEvent();
+      const block = await boxOf(panel);
+      const to = { x: from.x, y: block.y + block.height - 8 };
+      await goSlowly(from, to);
+      await page.mouse.move(to.x, to.y);
+      await longEnough();
+      await expect(spike('Open data day')).toHaveAttribute('aria-pressed', 'true');
+      await expect(panel).toContainText('Open data day');
+      await expect(panel).toHaveCSS('background-color', lighter);
+    });
+
+    await test.step('stopping on a spike on the way selects it', async () => {
+      const from = await selectTheEvent();
+      await goSlowly(from, { x: from.x, y: (await middleOf('Summer school')).y });
+      await expect(spike('Summer school')).toHaveAttribute('aria-pressed', 'true');
+      await expect(panel).toContainText('Summer school');
+    });
+
+    await test.step('going sideways slowly selects what it crosses, with no need to stop', async () => {
+      await selectTheEvent();
+      const { x, y } = await middleOf('Summer school');
+      await goSlowly({ x: x - 60, y }, { x: x + 60, y });
+      await expect(spike('Summer school')).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    await test.step('with nothing selected, going up slowly selects what it crosses', async () => {
+      const { x, y } = await middleOf('Summer school');
+      await page.mouse.move(600, 5);
+      await page.keyboard.press('Escape');
+      await expect(selected).toHaveCount(0);
+      // From the dates of the line, where there is no spike.
+      await goSlowly({ x, y: y + 60 }, { x, y: y - 120 });
+      await expect(spike('Summer school')).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+});

@@ -69,7 +69,7 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
     const focused = document.activeElement;
     if (buttons.current?.contains(focused) && focused !== buttonOf(id)) buttonOf(id)?.focus({ preventScroll: true, focusVisible: false });
   };
-  const pointing = usePointing(choose);
+  const pointing = usePointing(choose, selected !== undefined);
   /** Whether what was last pressed was with a finger, which cannot look before pressing. */
   const byFinger = useRef(false);
 
