@@ -24,6 +24,9 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     return [x + width / 2, y + height / 2] as const;
   };
   const awayFromAll = () => page.mouse.move(600, 5);
+  /** A spike as it is drawn, with no blade at its tip. */
+  const drawn = async (name: string) => main.locator(`path[data-spike="${await spike(name).getAttribute('data-id')}"]`);
+  const reach = async (name: string) => (await boxOf(await drawn(name))).height;
   const selected = spikes.getByRole('button', { pressed: true });
   /** For what is pointed at to be selected, if it were going to be. */
   const longEnough = () => page.waitForTimeout(200);
@@ -44,6 +47,14 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await expect(panel.getByRole('heading', { name: 'Hack the North' })).toBeVisible();
     await expect(panel).toContainText('Wed 10 Mar 2027');
     await expect(spikes.getByRole('button')).toHaveText([/Hack the North.*4 days left.*Wed 10 Mar 2027/, /Open data day.*Starts in 14 days/, /Summer school.*65 days left.*17:00/]);
+  });
+
+  await test.step('the one that speaks first is out, and the others half retracted: the closer, the longer', async () => {
+    expect(await reach('Hack the North')).toBeGreaterThan(135);
+    const [near, far] = [await reach('Open data day'), await reach('Summer school')];
+    expect(near).toBeLessThan(66);
+    expect(far).toBeLessThan(near);
+    expect(far).toBeGreaterThan(24);
   });
 
   await test.step('the view of a phone is not there, and nothing moves while the page loads', async () => {
@@ -81,6 +92,31 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await page.keyboard.press('Escape');
     await expect(panel).toContainText('Hack the North');
     await expect(selected).toHaveCount(0);
+  });
+
+  await test.step('the selected spike comes out while the one before goes back in, and Escape undoes it', async () => {
+    await expect.poll(() => reach('Open data day')).toBeLessThan(54);
+    const id = await spike('Open data day').getAttribute('data-id');
+    await page.evaluate((id) => {
+      const path = document.querySelector<SVGPathElement>(`path[data-spike="${id}"]`)!;
+      const heights: number[] = [];
+      new MutationObserver(() => heights.push(path.getBBox().height)).observe(path, { attributes: true, attributeFilter: ['d'] });
+      Object.assign(window, { heights });
+    }, id);
+    const rest = await reach('Open data day');
+    // A little beyond its tip it can be pointed at too.
+    const { x, y, width, height } = await boxOf(await drawn('Open data day'));
+    await page.mouse.move(x + width, y + height + 20, { steps: 2 });
+    await expect(spike('Open data day')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => reach('Open data day')).toBeGreaterThan(135);
+    await expect.poll(() => reach('Hack the North')).toBeLessThan(66);
+    const heights = await page.evaluate(() => (window as unknown as { heights: number[] }).heights);
+    expect(heights.some((one) => one > rest + 5 && one < 130)).toBe(true);
+
+    await awayFromAll();
+    await page.keyboard.press('Escape');
+    await expect.poll(() => reach('Hack the North')).toBeGreaterThan(135);
+    await expect.poll(() => reach('Open data day')).toBeCloseTo(rest, 0);
   });
 
   await test.step('crossing the line quickly selects nothing, and neither does the line that moves under a still pointer', async () => {
@@ -274,6 +310,8 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await spike('Open data day').focus();
     await expect(panel).toContainText('Open data day');
     expect(await moving()).toBe(0);
+    expect(await reach('Open data day')).toBeGreaterThan(135);
+    expect(await reach('Summer school')).toBeLessThan(66);
     await spike('Summer school').focus();
     await today.click();
     expect((await boxOf(date)).x).toBe(x);

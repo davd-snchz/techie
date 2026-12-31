@@ -1,27 +1,38 @@
-.rest,
-.outlined {
-  stroke: currentcolor;
-  stroke-width: var(--border-outline);
-}
-
-.rest,
-.solid {
-  fill: currentcolor;
+/* It begins at its base, and is drawn out of its own box. */
+.spike {
+  position: absolute;
+  overflow: visible;
+  width: 1px;
+  height: 1px;
+  color: var(--role-text);
 }
 
 .urgent {
   color: var(--role-urgent);
 }
 
+/* It stands out from the ones behind it, with no box. */
+.speaks {
+  z-index: 1;
+}
+
+.outlined {
+  stroke: currentcolor;
+  stroke-width: var(--border-outline);
+}
+
+.solid {
+  fill: currentcolor;
+}
+
 .hollow {
   fill: var(--role-bg);
 }
 
-/* It stands out from the ones behind it, with no box. */
-.speaks {
+.around {
+  fill: none;
   stroke: var(--role-bg);
   stroke-width: 6px;
-  paint-order: stroke;
 }
 
 .halo path {
@@ -33,25 +44,5 @@
 @media (prefers-reduced-motion: no-preference) {
   .tip {
     transition: opacity var(--motion-quick) var(--motion-ease-out);
-  }
-
-  .grows {
-    animation: grow var(--motion-move) var(--motion-ease-out);
-  }
-
-  .appears {
-    animation: appear var(--motion-move) var(--motion-ease-out);
-  }
-}
-
-@keyframes grow {
-  from {
-    transform: scale(var(--from));
-  }
-}
-
-@keyframes appear {
-  from {
-    opacity: 0;
   }
 }
