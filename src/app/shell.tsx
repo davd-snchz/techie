@@ -20,6 +20,8 @@ type Props = {
   signIn?: boolean;
   slim?: boolean;
   foot?: boolean;
+  /** For a view that already has a heavy block, which the foot is anywhere else. */
+  lightFoot?: boolean;
   /** How the view is, unless the person has chosen one for all: day, except the Galaxy. */
   ofTheView?: Surface;
   /** Whether it takes just the screen, with what is inside filling what the header leaves. Any other page scrolls under it. */
@@ -28,7 +30,7 @@ type Props = {
 };
 
 /** What surrounds a page. */
-export async function Shell({ at, signIn = false, slim = false, foot = true, ofTheView = 'day', full = false, children }: Props) {
+export async function Shell({ at, signIn = false, slim = false, foot = true, lightFoot = false, ofTheView = 'day', full = false, children }: Props) {
   const t = await getTranslations('Header');
   const privacy = await getTranslations('Privacy');
   const person = await currentPerson();
@@ -56,7 +58,7 @@ export async function Shell({ at, signIn = false, slim = false, foot = true, ofT
         </header>
         {slim ? <main className={styles.slim}>{children}</main> : children}
         {foot && (
-          <footer className={styles.footer} data-surface={surface === 'day' ? 'night' : 'day'}>
+          <footer className={`${styles.footer} ${lightFoot ? styles.light : styles.heavy}`} data-surface={lightFoot ? surface : surface === 'day' ? 'night' : 'day'}>
             <LanguageSwitch />
             <Link className={styles.link} href="/privacy">
               {privacy('title')}
