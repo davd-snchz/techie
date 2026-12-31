@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import tokens from '../../brand/tokens.json' with { type: 'json' };
-import { contrast, faded, fadedOn } from './contrast';
+import { tokensCss } from '../brand/tokens';
+import { contrast, faded } from './contrast';
 
-const { paper, white: page, soft, ink, muted, edge, 'muted-on-ink': mutedOnInk, 'edge-on-ink': edgeOnInk } = tokens.color;
+const { paper, white: page, ink, muted, edge, 'muted-on-ink': mutedOnInk, 'edge-on-ink': edgeOnInk } = tokens.color;
 const grey = (level: number) => `#${level.toString(16).padStart(2, '0').repeat(3)}`;
 const [black, white] = [grey(0), grey(255)];
 
@@ -33,21 +34,35 @@ test('what is already too quiet stays as it is', () => {
   expect(faded(grey(0xee), white, 3)).toBe(grey(0xee));
 });
 
-describe('what steps back while something else is selected', () => {
-  test.each([
-    ['by day', page.$value, { text: ink.$value, muted: muted.$value, urgent: edge.$value }],
-    ['at night', ink.$value, { text: paper.$value, muted: mutedOnInk.$value, urgent: edgeOnInk.$value }],
-  ])('keeps 3:1 for shapes and 4.5:1 for words %s, and the red is still red', (_, ground, colours) => {
-    const { shape, words } = fadedOn(ground, colours);
-    for (const colour of Object.values(shape)) expect(contrast(colour, ground)).toBeGreaterThanOrEqual(3);
-    for (const colour of Object.values(words)) expect(contrast(colour, ground)).toBeGreaterThanOrEqual(4.5);
-    for (const { urgent } of [shape, words]) {
-      const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(urgent.slice(at, at + 2), 16)) as [number, number, number];
+/** The roles of a surface, as every view gets them. */
+function rolesOf(surface: string): Record<string, string> {
+  const [, inside] = new RegExp(`\\[data-surface="${surface}"\\]\\{([^}]*)\\}`).exec(tokensCss)!;
+  return Object.fromEntries(inside!.split(';').map((one) => one.split(':') as [string, string]));
+}
+
+describe.each(['day', 'night'])('by %s', (surface) => {
+  const roles = rolesOf(surface);
+  const role = (name: string) => roles[`--role-${name}`]!;
+
+  test.each(['bg', 'softer'])('what steps back keeps 3:1 for shapes and 4.5:1 for words on "%s", and the red is still red', (ground) => {
+    for (const [kind, least] of [['shape', 3], ['words', 4.5]] as const) {
+      for (const name of ['text', 'text-muted', 'urgent']) {
+        const quiet = role(`faded-${kind}-${name}`);
+        expect(contrast(quiet, role(ground))).toBeGreaterThanOrEqual(least);
+        expect(contrast(quiet, role(ground))).toBeLessThan(contrast(role(name), role(ground)));
+      }
+      const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(role(`faded-${kind}-urgent`).slice(at, at + 2), 16)) as [number, number, number];
       expect(red - Math.max(green, blue)).toBeGreaterThan(80);
     }
   });
-});
 
-test('every text and the red can be read on the soft surface by day', () => {
-  for (const colour of [ink, muted, edge]) expect(contrast(colour.$value, soft.$value)).toBeGreaterThanOrEqual(4.5);
+  test.each(['soft', 'softer'])('every text and the red can be read on "%s"', (ground) => {
+    for (const name of ['text', 'text-muted', 'urgent']) expect(contrast(role(name), role(ground))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('"softer" is between the background and "soft"', () => {
+    const from = (name: string) => contrast(role(name), role('bg'));
+    expect(from('softer')).toBeGreaterThan(1.04);
+    expect(from('softer')).toBeLessThan(from('soft'));
+  });
 });

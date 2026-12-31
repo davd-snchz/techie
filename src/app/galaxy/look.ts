@@ -1,3 +1,4 @@
+import { fadedOn } from '@/rules/contrast';
 import { bezier, type Easing } from '@/rules/galaxy-fall';
 
 /** The values of `brand/tokens.json` that the drawing uses, as they are on its surface: by day or at night. */
@@ -28,8 +29,8 @@ export function readLook(element: Element): Look {
   const step = (name: string) => ({ days: size(`time-${name}-max-days`) || Infinity, reach: size(`time-${name}-star`) / 2 });
 
   const [ground, text, muted, urgent] = ['bg', 'text', 'text-muted', 'urgent'].map((role) => token(`role-${role}`)) as [string, string, string, string];
-  const shape = (role: string) => token(`role-faded-shape-${role}`);
-  const words = (role: string) => token(`role-faded-words-${role}`);
+  // Nothing in the drawing has a box under it, so it fades over the background alone.
+  const quiet = fadedOn(ground, { text, muted, urgent });
 
   return {
     colours: {
@@ -40,7 +41,7 @@ export function readLook(element: Element): Look {
       urgent,
       focus: token('role-focus'),
     },
-    quiet: { shape: { text: shape('text'), urgent: shape('urgent') }, words: { text: words('text'), muted: words('text-muted'), urgent: words('urgent') } },
+    quiet,
     fonts: { name: display(size('font-size-body-s')), count: mono, arm: display(size('font-size-meta')), distance: mono, title: display(size('font-size-body')) },
     hairline: size('border-hairline'),
     outline: size('border-outline'),

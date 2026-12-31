@@ -11,7 +11,8 @@ const tokens = readTokens(source, []);
  * A role has the same name by day and at night, `--role-text`, and takes its value from the nearest
  * `data-surface`. The plain colours are left out: a style asks for a role, never for a colour.
  *
- * What steps back while something else is selected has its own, worked out over the background of the surface:
+ * What steps back while something else is selected has its own, worked out over `softer`, because it can be pointed at.
+ * On the background it stands out a little more:
  * `--role-faded-shape-…` and `--role-faded-words-…`, for `text`, `text-muted` and `urgent`.
  */
 export const tokensCss = [
@@ -25,7 +26,7 @@ function surface(name: string, colorScheme: string) {
     .filter(({ path }) => path[0] === 'role' && path[1] === name)
     .map((token) => ({ ...token, path: ['role', ...token.path.slice(2)] }));
   const colour = (role: string) => String(roles.find(({ path }) => path[1] === role)!.value);
-  const faded = fadedOn(colour('bg'), { text: colour('text'), 'text-muted': colour('text-muted'), urgent: colour('urgent') });
+  const faded = fadedOn(colour('softer'), { text: colour('text'), 'text-muted': colour('text-muted'), urgent: colour('urgent') });
   const fadedRoles = Object.entries(faded).flatMap(([kind, colours]) =>
     Object.entries(colours).map(([role, value]) => ({ path: ['role', 'faded', kind, role], type: 'color', value })),
   );

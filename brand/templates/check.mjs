@@ -18,7 +18,7 @@ const TEXT = 4.5, SHAPE = 3;
 const pairs = [];
 for (const mode of ['day', 'night']) {
   const role = (name) => tokens[`role.${mode}.${name}`];
-  for (const bg of ['bg', 'panel', 'soft']) {
+  for (const bg of ['bg', 'panel', 'soft', 'softer']) {
     for (const text of ['text', 'text-muted', 'urgent']) pairs.push([`${mode}: ${text} on ${bg}`, role(text), role(bg), TEXT]);
     pairs.push([`${mode}: focus on ${bg}`, role('focus'), role(bg), SHAPE]);
   }
