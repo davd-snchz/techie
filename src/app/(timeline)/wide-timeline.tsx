@@ -7,7 +7,7 @@ import { plant, rulerOf, scales, type Scale } from '@/rules/spikes';
 import { Choice } from '../ui/choice';
 import { exactDate, TimeLeft } from '../ui/time-left';
 import { useEscape } from '../ui/use-escape';
-import { Applied, Facts, Title, Ways, type Shown } from './opportunity-words';
+import { Applied, Facts, Title, useDetails, Ways, type Shown } from './opportunity-words';
 import { PassedLink } from './passed/link';
 import { SpikeLine } from './spike-line';
 import type { ViewProps } from './timeline';
@@ -24,19 +24,21 @@ export function WideTimeline({ limbs, everyone, today, hasPassed, choice, none }
   const t = useTranslations('Timeline');
   const scroller = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<Scale>('weeks');
-  const [pointed, setPointed] = useState<string | null>(null);
-  const [focused, setFocused] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  /** The `id` of the only one that is selected, however it was, or none. */
+  const [selectedId, select] = useState<string | null>(null);
 
   const ruler = useMemo(() => rulerOf(scale, everyone), [scale, everyone]);
   const spikes = useMemo(() => plant(limbs, ruler), [limbs, ruler]);
   const allSpikes = useMemo(() => plant(everyone, ruler), [everyone, ruler]);
-  const find = (id: string | null) => spikes.find(({ opportunity }) => opportunity.id === id);
-  const spoken = find(pointed) ?? find(focused) ?? find(selected) ?? spikes[0];
+  const selected = spikes.find(({ opportunity }) => opportunity.id === selectedId);
+  const spoken = selected ?? spikes[0];
+  // The one that the options leave out, or that is no longer there, does not come back selected.
+  if (selectedId && !selected) select(null);
 
-  const keepSight = useStillSight(scroller, spikes, ruler, find(selected));
+  const keepSight = useStillSight(scroller, spikes, ruler, selected);
+  const openDetails = useDetails();
 
-  useEscape(() => setSelected(null));
+  useEscape(() => select(null));
 
   return (
     <div className={styles.view}>
@@ -62,12 +64,11 @@ export function WideTimeline({ limbs, everyone, today, hasPassed, choice, none }
         spikes={spikes}
         everyone={allSpikes}
         spoken={spoken}
-        selected={find(selected)}
+        selected={selected}
         today={today}
         ruler={ruler}
-        point={setPointed}
-        focus={setFocused}
-        select={(id) => setSelected(id === selected ? null : id)}
+        select={select}
+        open={openDetails}
       />
     </div>
   );
