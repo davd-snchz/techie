@@ -608,6 +608,28 @@ test('a person publishes and another one adds it: a visitor comes back from sign
   await context.close();
 });
 
+test('the header stays in sight in the Feed of a visitor, and coming back from signing in leaves the list where it was', async ({ browser }) => {
+  for (const [options, height] of [[{}, 60], [phone, 56]] as const) {
+    await asVisitor(browser, async (visitor) => {
+      await visitor.goto('/feed');
+      const signIn = visitor.getByRole('banner').first().getByRole('link', { name: 'Sign in' });
+      await main(visitor).getByRole('button', { name: 'Show more' }).scrollIntoViewIfNeeded();
+      const scrolled = () => visitor.evaluate(() => Math.round(scrollY));
+      const before = await scrolled();
+      expect(before).toBeGreaterThan(300);
+      await expect(signIn).toBeInViewport({ ratio: 1 });
+      const { y, height: tall } = (await visitor.getByRole('banner').first().boundingBox())!;
+      expect([y, tall]).toEqual([0, height]);
+
+      await signIn.click();
+      await expect(visitor).toHaveURL('/sign-in?next=%2Ffeed');
+      await visitor.goBack();
+      await expect(main(visitor).getByRole('button', { name: 'Show more' })).toBeVisible();
+      await expect.poll(async () => Math.abs((await scrolled()) - before)).toBeLessThan(5);
+    }, options);
+  }
+});
+
 test('adding from the middle of the Feed leaves the list as it was, and says if it could be repeated', async ({ page, browser }) => {
   await page.goto('/opportunities/new');
   await signUp(page, 'grete@example.com', 'Grete');

@@ -45,6 +45,36 @@
   }
 }
 
+/* Always in sight in a page that scrolls. Layers and menus open over it. */
+.stays {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: var(--page-header);
+  border-bottom: var(--border-hairline) solid var(--role-border);
+  padding-block: 0;
+  background: var(--role-bg);
+}
+
+/* Nothing that gets the focus or that an anchor leads to is left under it. */
+:global(html):has(.stays) {
+  --page-header: 60px;
+  --under-header: calc(var(--page-header) + var(--space-6));
+
+  scroll-padding-top: var(--under-header);
+}
+
+/* What is in the header is always in sight, so for the browser it is where the page begins: getting the focus moves nothing. */
+.stays * {
+  scroll-margin-block: calc(-1 * var(--under-header)) var(--under-header);
+}
+
+@media (width <= 640px) {
+  :global(html):has(.stays) {
+    --page-header: 56px;
+  }
+}
+
 .link {
   display: grid;
   align-content: center;

@@ -1,6 +1,8 @@
 /* From one side of the screen to the other, as the Galaxy is in its own view. */
 .galaxy {
   position: relative;
+  /* Nothing of it goes over the header. */
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   margin-inline: calc(-1 * var(--space-6));
