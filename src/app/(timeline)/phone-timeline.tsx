@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { firstAndLine, type Group } from '@/rules/branches';
 import { monthOver } from '@/rules/day';
+import fading from '../ui/faded.module.css';
 import { star, stars } from '../ui/shapes';
 import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
 import { Block } from './block';
@@ -113,7 +114,7 @@ function OneBranch({ branch, look, toggle }: { branch: Placed; look: Look; toggl
   const language = useLocale();
   const id = useId();
   return (
-    <div className={`${styles.branch} ${isNext ? '' : styles.later} ${styles[look] ?? ''}`}>
+    <div className={`${styles.branch} ${isNext ? '' : styles.later} ${look === 'faded' ? fading.faded : (styles[look] ?? '')}`}>
       <button type="button" aria-expanded={look === 'open'} aria-controls={id} onClick={toggle}>
         <BranchShape branch={branch} applied={opportunity.status === 'applied'} />
         <span className={styles.words}>

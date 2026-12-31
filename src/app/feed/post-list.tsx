@@ -12,6 +12,7 @@ import { aheadEverywhere, isAhead, pageSize } from '@/rules/post';
 import { Button } from '../ui/button';
 import { ButtonLink } from '../ui/button-link';
 import { Dates } from '../ui/facts';
+import fading from '../ui/faded.module.css';
 import { Problem } from '../ui/field';
 import { Icon } from '../ui/icons';
 import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
@@ -250,7 +251,7 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
             key={post.id}
             tabIndex={-1}
             data-post={post.id}
-            className={isOneOpen ? (post.id === open ? styles.chosen : styles.faded) : undefined}
+            className={isOneOpen ? (post.id === open ? styles.chosen : `${styles.faded} ${fading.faded}`) : undefined}
             onClick={(event) => {
               if (isForTheBox(event.target)) toggle(post.id);
             }}
