@@ -24,6 +24,15 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     return [x + width / 2, y + height / 2] as const;
   };
   const awayFromAll = () => page.mouse.move(600, 5);
+  const selected = spikes.getByRole('button', { pressed: true });
+  /** For what is pointed at to be selected, if it were going to be. */
+  const longEnough = () => page.waitForTimeout(200);
+  const details = page.getByRole('dialog', { name: 'Details' });
+  const closeDetails = async () => {
+    await expect(page.locator('dialog:modal')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
 
   await add(page, 'Summer school', { Closes: '2027-05-10' }, { closesAt: '17:00', link: 'https://www.example.com/summer', category: 'Course', place: 'Turin' });
   await add(page, 'Hack the North', { Closes: '2027-03-10', Starts: '2027-04-10', Ends: '2027-04-12' });
@@ -58,29 +67,75 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     expect(down.y).toBeGreaterThanOrEqual(date.y + date.height);
   });
 
-  await test.step('pointing at a spike speaks about it, and selecting it keeps it', async () => {
+  await test.step('pointing at a spike selects it, and it stays so when the pointer leaves, until Escape', async () => {
     const before = await boxOf(panel);
-    await page.mouse.move(...(await middleOf('Open data day')));
+    await expect(selected).toHaveCount(0);
+    await page.mouse.move(...(await middleOf('Open data day')), { steps: 2 });
     await expect(panel).toContainText('Starts in 14 days');
+    await expect(spike('Open data day')).toHaveAttribute('aria-pressed', 'true');
     expect(await boxOf(panel)).toEqual(before);
     await awayFromAll();
-    await expect(panel).toContainText('Hack the North');
-
-    await page.mouse.click(...(await middleOf('Open data day')));
-    await awayFromAll();
+    await longEnough();
     await expect(panel).toContainText('Open data day');
-    await expect(spike('Open data day')).toHaveAttribute('aria-pressed', 'true');
+
+    await page.keyboard.press('Escape');
+    await expect(panel).toContainText('Hack the North');
+    await expect(selected).toHaveCount(0);
   });
 
-  await test.step('its name and a button open the details, and it is still selected after them', async () => {
-    const details = page.getByRole('dialog', { name: 'Details' });
+  await test.step('crossing the line quickly selects nothing, and neither does the line that moves under a still pointer', async () => {
+    const [x, y] = await middleOf('Open data day');
+    // All at once, however busy the computer is.
+    await page.evaluate(
+      ([x, y]) => {
+        for (let at = x! - 100; at <= x! + 100; at += 5) {
+          document.elementFromPoint(at, y!)!.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: at, clientY: y }));
+        }
+      },
+      [x, y],
+    );
+    await longEnough();
+    await expect(selected).toHaveCount(0);
+
+    await page.mouse.move(x - 100, y, { steps: 2 });
+    await page.evaluate(
+      ([x, y]) => {
+        const under = document.elementFromPoint(x!, y!)!;
+        const line = [...document.querySelectorAll('main *')].find((one) => one.contains(under) && getComputedStyle(one).overflowX === 'auto')!;
+        line.scrollLeft = 100;
+        // What browsers send then.
+        under.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: x, clientY: y }));
+        line.scrollLeft = 0;
+      },
+      [x - 100, y],
+    );
+    await longEnough();
+    await expect(selected).toHaveCount(0);
+  });
+
+  await test.step('a click on a spike opens its details, and it is still selected after them, whatever is under the pointer', async () => {
+    await page.mouse.click(...(await middleOf('Open data day')));
+    await expect(details.getByRole('heading', { name: 'Open data day' })).toBeVisible();
+    await page.mouse.move(...(await middleOf('Hack the North')), { steps: 2 });
+    await closeDetails();
+    await longEnough();
+    await expect(panel).toContainText('Open data day');
+    await awayFromAll();
+
     for (const way of ['Open data day', 'See details']) {
       await panel.getByRole('link', { name: way }).click();
       await expect(details.getByRole('heading', { name: 'Open data day' })).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await closeDetails();
       await expect(panel).toContainText('Open data day');
     }
+  });
+
+  await test.step('pressing an empty part of the line changes nothing', async () => {
+    const [x, y] = await middleOf('Open data day');
+    await page.mouse.click(x - 120, y);
+    await longEnough();
+    await expect(panel).toContainText('Open data day');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(panel).toContainText('Hack the North');
   });
@@ -93,14 +148,15 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await expect(further).toBeVisible();
     await expect(today).toBeHidden();
 
-    // It begins on a spike, and it does not select it.
+    // It begins on a spike, and it does not open it.
     const [fromX, fromY] = await middleOf('Open data day');
     await page.mouse.move(fromX, fromY);
     await page.mouse.down();
     await page.mouse.move(fromX - 200, fromY, { steps: 5 });
     await page.mouse.up();
     expect(await boxOf(date)).toMatchObject({ x: x - 200, y });
-    await expect(spike('Open data day')).toHaveAttribute('aria-pressed', 'false');
+    await longEnough();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await today.click();
     await expect(today).toBeHidden();
@@ -128,9 +184,25 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await expect(panel).toContainText('65 days left');
     await expect(panel).toContainText('Course');
     await expect(panel).toContainText('Turin');
+    await expect(spike('Summer school')).toHaveAttribute('aria-pressed', 'true');
 
     await page.keyboard.press('Enter');
+    await expect(details.getByRole('heading', { name: 'Summer school' })).toBeVisible();
+    await closeDetails();
+    await expect(spike('Summer school')).toBeFocused();
     await expect(spike('Summer school')).toHaveAttribute('aria-pressed', 'true');
+    // The mouse and the keyboard share the one selected.
+    await main.getByRole('button', { name: 'Back to today' }).click();
+    await expect(main.getByRole('button', { name: 'Back to today' })).toBeHidden();
+    await spike('Hack the North').focus();
+    await page.mouse.move(...(await middleOf('Open data day')), { steps: 2 });
+    await expect(panel).toContainText('Open data day');
+    await page.keyboard.press('Enter');
+    await expect(details.getByRole('heading', { name: 'Open data day' })).toBeVisible();
+    await closeDetails();
+    await page.keyboard.press('End');
+    await expect(panel).toContainText('Summer school');
+
     // Leaving through the options, to the buttons of the panel.
     for (let stop = 0; stop < 10; stop++) await page.keyboard.press('Shift+Tab');
     await expect(panel.getByRole('link', { name: 'See details' })).toBeFocused();
@@ -142,7 +214,8 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await expect(main.getByRole('button', { name: '1 further on' })).toBeFocused();
   });
 
-  await test.step('the filter does not move the line, even when it leaves nothing', async () => {
+  await test.step('the filter does not move the line, even when it leaves nothing, and lets go of the one that it leaves out', async () => {
+    await expect(panel).toContainText('Summer school');
     const today = main.getByText('Sat 6 Mar 2027');
     const before = await boxOf(today);
     await main.getByRole('button', { name: 'Applied', exact: true }).click();
@@ -151,6 +224,8 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     expect(await boxOf(today)).toEqual(before);
     await main.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'All' }).click();
     await expect(spikes.getByRole('button')).toHaveCount(3);
+    await expect(panel).toContainText('Hack the North');
+    await expect(selected).toHaveCount(0);
   });
 
   await test.step('what has passed is one quiet link away, once something has', async () => {
@@ -182,6 +257,7 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
       await expect(panel).toContainText('Open data day');
       expect(await boxOf(panel)).toEqual(whole);
       await spike('Open data day').blur();
+      await page.keyboard.press('Escape');
     }
   });
 
@@ -207,5 +283,31 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await page.setViewportSize({ width: 400, height: 800 });
     await expect(main.getByRole('heading', { name: 'This week' })).toBeVisible();
     await expect(panel).toHaveCount(0);
+  });
+});
+
+test.describe('with a finger on a wide screen', () => {
+  test.use({ viewport: { width: 1024, height: 800 }, hasTouch: true, isMobile: true, ...visitorAt('198.51.100.83') });
+
+  test('the first touch selects a spike, and touching the selected one opens its details', async ({ page }) => {
+    await page.goto('/sign-in');
+    await signUp(page, 'nadia@example.com', 'Nadia');
+    await add(page, 'Hack the North', { Closes: '2027-03-10' });
+    await add(page, 'Open data day', { Starts: '2027-03-20' });
+    const panel = page.getByRole('main').getByRole('region');
+    const touch = async (name: string) => {
+      const { x, y, width, height } = await boxOf(page.getByRole('main').getByRole('button', { name }));
+      await page.touchscreen.tap(x + width / 2, y + height / 2);
+    };
+    // The one that speaks first is not selected either.
+    for (const name of ['Open data day', 'Hack the North']) {
+      await touch(name);
+      await expect(page.getByRole('main').getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+      await expect(panel).toContainText(name);
+      await page.waitForTimeout(200);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+    await touch('Hack the North');
+    await expect(page.getByRole('dialog', { name: 'Details' }).getByRole('heading', { name: 'Hack the North' })).toBeVisible();
   });
 });
