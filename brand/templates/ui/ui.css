@@ -1,6 +1,6 @@
 /* The interface of Techie. Every value comes from brand/tokens.json; a surface sets the roles. */
-.day{--bg:var(--role-day-bg);--panel:var(--role-day-panel);--text:var(--role-day-text);--muted:var(--role-day-text-muted);--line:var(--role-day-border);--urgent:var(--role-day-urgent);--action:var(--role-day-action);--on-action:var(--role-day-on-action);--focus:var(--role-day-focus)}
-.night{--bg:var(--role-night-bg);--panel:var(--role-night-panel);--text:var(--role-night-text);--muted:var(--role-night-text-muted);--line:var(--role-night-border);--urgent:var(--role-night-urgent);--action:var(--role-night-action);--on-action:var(--role-night-on-action);--focus:var(--role-night-focus)}
+.day{--bg:var(--role-day-bg);--panel:var(--role-day-panel);--soft:var(--role-day-soft);--text:var(--role-day-text);--muted:var(--role-day-text-muted);--line:var(--role-day-border);--urgent:var(--role-day-urgent);--action:var(--role-day-action);--on-action:var(--role-day-on-action);--focus:var(--role-day-focus)}
+.night{--bg:var(--role-night-bg);--panel:var(--role-night-panel);--soft:var(--role-night-soft);--text:var(--role-night-text);--muted:var(--role-night-text-muted);--line:var(--role-night-border);--urgent:var(--role-night-urgent);--action:var(--role-night-action);--on-action:var(--role-night-on-action);--focus:var(--role-night-focus)}
 button,input,textarea{font:inherit;color:inherit;background:none;border:0;padding:0;border-radius:0}
 button{cursor:pointer}
 a{color:inherit}
@@ -65,7 +65,7 @@ ul{list-style:none;padding:0}
 /* Fields */
 .field{display:grid;gap:6px;align-content:start}
 .field label,.label{font:var(--font-weight-medium) 14px/1.4 var(--font-family-text)}
-.field .box{display:flex;align-items:center;gap:var(--space-2);min-height:48px;padding:0 14px;background:var(--panel);border:var(--border-hairline) solid var(--muted)}
+.field .box{display:flex;align-items:center;gap:var(--space-2);min-height:48px;padding:0 14px;background:var(--soft);border:var(--border-hairline) solid var(--muted)}
 .field .box:hover{border-color:var(--text)}
 .field input,.field textarea{width:100%;outline:0;padding:12px 0;resize:none;min-width:0}
 .field ::placeholder{color:var(--muted);opacity:1}
@@ -76,7 +76,7 @@ ul{list-style:none;padding:0}
 .error{display:flex;gap:var(--space-2);font-weight:var(--font-weight-medium);font-size:14px;align-items:flex-start}
 .error .icon{width:20px;height:20px}
 .codes{display:flex;gap:var(--space-2)}
-.codes span{display:grid;place-items:center;width:48px;height:60px;background:var(--panel);border:1px solid var(--muted);font:var(--font-weight-black) 28px/1 var(--font-family-display);font-stretch:125%}
+.codes span{display:grid;place-items:center;width:48px;height:60px;background:var(--soft);border:1px solid var(--muted);font:var(--font-weight-black) 28px/1 var(--font-family-display);font-stretch:125%}
 .codes .now{outline:2.5px solid var(--focus);outline-offset:-1px}
 .month{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font:14px/40px var(--font-family-mono)}
 .month .in{background:var(--line)}
@@ -84,7 +84,7 @@ ul{list-style:none;padding:0}
 .month .today{outline:var(--border-outline) solid var(--text);outline-offset:-3px}
 
 /* Surfaces */
-.panel{background:var(--panel);border:var(--border-hairline) solid var(--line);padding:var(--space-6)}
+.panel{background:var(--soft);border:var(--border-hairline) solid var(--line);padding:var(--space-6)}
 .slab{background:var(--bg);color:var(--text);padding:calc(var(--space-8) + 6px) var(--space-8) var(--space-8);clip-path:polygon(0 var(--cut-large),100% 0,100% 100%,0 100%)}
 .notice{display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-4);align-items:center;padding:var(--space-3) var(--space-4);border:var(--border-outline) solid var(--text)}
 .notice>p{flex:1 1 200px}
@@ -130,7 +130,7 @@ ul{list-style:none;padding:0}
 .aside .about{grid-template-columns:minmax(0,1fr);gap:var(--space-4);align-content:end}
 .aside .count.xl.word b{font-size:64px}
 .check{display:inline-flex;align-items:center;gap:var(--space-3);min-height:44px;text-align:left}
-.check>span{width:26px;height:26px;border:var(--border-outline) solid var(--text);display:grid;place-items:center;background:var(--panel);flex:none}
+.check>span{width:26px;height:26px;border:var(--border-outline) solid var(--text);display:grid;place-items:center;background:var(--soft);flex:none}
 .check .icon{width:18px;height:18px}
 .check:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .picks{display:flex;flex-wrap:wrap;gap:0 4px}
@@ -164,7 +164,7 @@ ul{list-style:none;padding:0}
 .empty{display:grid;justify-items:center;text-align:center;gap:var(--space-4);padding:var(--space-8) var(--space-4)}
 .phone-only{display:none}
 .quote{border-left:var(--border-outline) solid var(--text);padding-left:var(--space-4)}
-.address{display:flex;gap:var(--space-3);align-items:center;border:1px solid var(--muted);background:var(--panel);padding-left:var(--space-4);min-height:52px}
+.address{display:flex;gap:var(--space-3);align-items:center;border:1px solid var(--muted);background:var(--soft);padding-left:var(--space-4);min-height:52px}
 .address code{flex:1;min-width:0;overflow-wrap:anywhere;font:14px/1.4 var(--font-family-mono)}
 
 @container screen (max-width:700px){

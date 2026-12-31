@@ -50,7 +50,7 @@
   gap: var(--space-4);
   border: var(--border-hairline) solid var(--role-border);
   padding: var(--space-6);
-  background: var(--role-panel);
+  background: var(--role-soft);
 }
 
 .accounts {
