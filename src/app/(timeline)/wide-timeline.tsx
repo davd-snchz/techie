@@ -12,15 +12,18 @@ import { PassedLink } from './passed/link';
 import { SpikeLine } from './spike-line';
 import type { ViewProps } from './timeline';
 import { useStillSight } from './use-still-sight';
+import { useWheel } from './use-wheel';
 import styles from './wide-timeline.module.css';
 
 type Props = ViewProps & {
   /** With the ones that the options leave out. */
   everyone: ViewProps['limbs'];
+  /** Whether it is one part of a longer page, which the wheel then always moves. */
+  inPage?: boolean;
 };
 
 /** The Timeline of a wide screen: quiet spikes on a line that runs through time, and a panel about one of them. */
-export function WideTimeline({ limbs, everyone, today, hasPassed, choice, none }: Props) {
+export function WideTimeline({ limbs, everyone, today, hasPassed, choice, none, inPage = false }: Props) {
   const t = useTranslations('Timeline');
   const scroller = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<Scale>('weeks');
@@ -36,6 +39,7 @@ export function WideTimeline({ limbs, everyone, today, hasPassed, choice, none }
   if (selectedId && !selected) select(null);
 
   const keepSight = useStillSight(scroller, spikes, ruler, selected);
+  useWheel(scroller, inPage);
   const openDetails = useDetails();
 
   useEscape(() => select(null));
