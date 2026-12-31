@@ -40,7 +40,8 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
     expect(await block.boundingBox()).toMatchObject({ x: 0, y: 56, width: 360 });
     await expect(main.getByRole('heading', { level: 2 })).toHaveText(['Hack the North', 'April', 'May']);
     await expect(main.getByRole('listitem')).toHaveCount(3);
-    await expect(main.getByText('Nothing for 4 weeks')).toHaveCount(2);
+    // Between April and May. From today there are only four days with nothing, until the one in the block.
+    await expect(main.getByText('Nothing for')).toHaveText(['Nothing for 4 weeks']);
     await expect(main.getByText('Turin')).toBeHidden();
 
     // The filter and today go under it, and then the line.

@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { inGroups, type Group } from '@/rules/branches';
+import { firstAndLine, type Group } from '@/rules/branches';
 import { monthOver } from '@/rules/day';
 import { star, stars } from '../ui/shapes';
 import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
@@ -23,9 +23,7 @@ export function PhoneTimeline({ limbs, today, todayInWords, hasPassed, choice, n
   /** The only branch that is open, or none. */
   const [openKey, setOpenKey] = useState<string | null>(null);
 
-  const all = inGroups(limbs);
-  const first = all[0]?.branches[0];
-  const groups = all.map(({ name, branches }) => ({ name, branches: branches.filter((branch) => branch !== first) })).filter(({ branches }) => branches.length > 0);
+  const { first, groups } = firstAndLine(limbs);
   const open = groups.flatMap(({ branches }) => branches).find((branch) => keyOf(branch) === openKey);
   // The one that the filter leaves out, or that is no longer there, does not come back open.
   if (openKey && !open) setOpenKey(null);

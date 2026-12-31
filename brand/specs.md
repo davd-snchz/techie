@@ -115,7 +115,7 @@ The Timeline and the names of the Galaxy use this same order.
 - A branch is a box that starts where the line ends. Touching anywhere in it unfolds it in place, with the Category, the place and the buttons, which do only their own job. Touching it again folds it. "See details" opens the full details. Only one is open at a time.
 - The open one is on `soft`. The other dates of the same Opportunity are on `softer` and do not fade. The others fade, never below 3:1 for shapes and 4.5:1 for words, so the red ones fade less. Nothing has a border or is underlined. Under a pointer, a branch is on `softer`, and nothing fades.
 - It unfolds in `motion.unfold`, with everything under it moving along, or at once with reduced motion.
-- The branches are grouped under "This week" and then by month. An empty stretch of three weeks or more is written down.
+- The branches are grouped under "This week" and then by month. An empty stretch of three weeks or more is written down. The one under today counts until the first date of all, also when it is the one in the block.
 - What goes after all the others is under a heading of its own, "No rush", at the end.
 - One filter: all, pending or applied. There is no scale and no number of Opportunities to choose.
 - The Galaxy has its names as on a wide screen, as many as fit. Touching a Star selects it at once and the panel rises from the bottom; touching the background closes it. One finger turns the Galaxy and selects, two change the zoom. Stars cannot be pulled.

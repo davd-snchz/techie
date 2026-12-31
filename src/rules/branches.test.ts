@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { branchesOf, eventLasts, inGroups, type Limb } from './branches';
+import { branchesOf, eventLasts, firstAndLine, inGroups, type Limb } from './branches';
 import type { OpportunityDates, Status } from './opportunity';
 import { inOrder } from './who-speaks-first';
 
@@ -185,6 +185,26 @@ test('an empty stretch counts neither what goes last nor forgets the one at the 
       opportunity('applied window', 'applied', { closes: '2028-01-01' }),
     ),
   ).toEqual(['null: top closes*', 'week: top starts', '2027-05: (4 weeks) later closes*', 'last: applied window closes*']);
+});
+
+test('with the first one apart, the stretch under today is empty of its date too', () => {
+  const line = (...given: Named[]) => {
+    const { first, groups } = firstAndLine(limbs(given));
+    return [first?.opportunity.name, ...groups.map(({ name, branches }) => `${name}: ${branches.map(({ opportunity, date, emptyWeeks }) => `${opportunity.name} ${date.name}, ${emptyWeeks} weeks`).join('; ')}`)];
+  };
+  // It closes in 4 days, so the next weeks are not empty, however far the rest is.
+  expect(line(opportunity('hackathon', 'pending', { closes: '2027-03-10', starts: '2027-04-10' }), opportunity('course', 'pending', { closes: '2027-05-10' }))).toEqual([
+    'hackathon',
+    '2027-04: hackathon starts, 0 weeks',
+    '2027-05: course closes, 4 weeks',
+  ]);
+  // In 60 days and in 91: from today there is nothing for 8 weeks, and not for 4.
+  expect(line(opportunity('grant', 'pending', { closes: '2027-05-05' }), opportunity('course', 'pending', { closes: '2027-06-05' }))).toEqual(['grant', '2027-06: course closes, 8 weeks']);
+  // Another date comes sooner, so the stretch is already the one from today.
+  expect(line(opportunity('grant', 'pending', { closes: '2027-05-10', starts: '2027-04-01' }))).toEqual(['grant', '2027-04: grant starts, 3 weeks']);
+  // What goes last has no place in time.
+  expect(line(opportunity('grant', 'pending', { closes: '2027-05-05' }), opportunity('applied window', 'applied', { closes: '2027-03-20' }))).toEqual(['grant', 'last: applied window closes, 0 weeks']);
+  expect(line()).toEqual([undefined]);
 });
 
 test('nothing ahead has no groups', () => {
