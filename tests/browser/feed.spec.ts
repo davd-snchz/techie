@@ -1644,6 +1644,25 @@ test.describe('what a visitor presses goes on after signing in', () => {
     });
   });
 
+  test('going to the Feed again after signing in somewhere else starts afresh', async ({ browser }) => {
+    await asVisitor(browser, async (page) => {
+      await page.goto('/feed');
+      await main(page).getByRole('button', { name: 'Show more' }).click();
+      await expect(itemsOf(page).nth(20)).toBeAttached();
+      await titleOf(page, 'Course 4').click();
+      await expect(titleOf(page, 'Course 4')).toHaveAttribute('aria-expanded', 'true');
+      await startAtTimeline(page, 'messier@example.com', 'Messier');
+      await page.getByRole('navigation').getByRole('link', { name: 'Feed' }).click();
+      await expect(page).toHaveURL('/feed');
+      await expect(itemsOf(page)).toHaveCount(20);
+      // For the Post to be looked for, if it were going to be.
+      await page.waitForTimeout(1000);
+      await expect(itemsOf(page)).toHaveCount(20);
+      await expect(main(page).getByRole('button', { expanded: true })).toHaveCount(0);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+    }, ofThisFile);
+  });
+
   test('adding from far down opens the preview over the same place', async ({ browser }) => {
     await asVisitor(browser, async (page) => {
       await page.goto('/feed');

@@ -8,6 +8,7 @@ import { surfaceOf, type Surface } from '@/rules/day-or-night';
 import { landingPath } from '@/rules/language';
 import { signInPath } from '@/rules/return-path';
 import { addressHeader } from './address-header';
+import { OnlyComingBack } from './feed/only-coming-back';
 import { LanguageSwitch } from './language-switch';
 import { NavigationBar, VisitorNavigation, WideNavigation, type Place } from './navigation';
 import { currentPerson } from './person';
@@ -67,6 +68,7 @@ export async function Shell({ at, signIn = false, slim = false, foot = true, lig
         )}
       </div>
       {at && person && <NavigationBar at={at} />}
+      {person && <OnlyComingBack />}
     </div>
   );
 }
