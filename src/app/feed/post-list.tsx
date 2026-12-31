@@ -231,13 +231,15 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
   const about = (post: Post): ItemProps => ({
     post,
     viewer,
-    hasAccount: !!timeZone,
-    blocked,
     copy: copies[post.id],
-    preview: addressOfFeed(search, `/feed/add/${post.id}`),
-    report: addressOfFeed(search, `/feed/report/${post.id}`),
-    reported: reports.includes(post.id),
-    from: address,
+    acting: {
+      hasAccount: !!timeZone,
+      blocked,
+      from: address,
+      preview: addressOfFeed(search, `/feed/add/${post.id}`),
+      report: addressOfFeed(search, `/feed/report/${post.id}`),
+      reported: reports.includes(post.id),
+    },
     isOpen: post.id === open,
     toggle: () => toggle(post.id),
   });
@@ -272,14 +274,21 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
 }
 
 type PostProps = { post: Post; viewer: Viewer | null; copy: Copy | undefined };
-/** `from` is the address of the list, `preview` where it is added, and `report` where it is reported. */
-type ItemProps = PostProps & {
+/** What the buttons of a Post need to know. */
+type Acting = {
   hasAccount: boolean;
+  /** Whether they can neither upvote nor report. */
   blocked: boolean;
+  /** The address of the list, to come back to it. */
+  from: string;
+  /** Where it is added, and where it is reported. */
   preview: string;
   report: string;
+  /** Whether they have already reported it. */
   reported: boolean;
-  from: string;
+};
+type ItemProps = PostProps & {
+  acting: Acting;
   isOpen: boolean;
   toggle: () => void;
 };
@@ -330,7 +339,8 @@ function Title({ post, isOpen, toggle, opens, children }: TitleProps) {
 
 const neverChanges = () => () => {};
 
-function WidePost({ post, viewer, hasAccount, blocked, copy, preview, report, reported, from, isOpen, toggle }: ItemProps) {
+function WidePost({ post, viewer, copy, acting, isOpen, toggle }: ItemProps) {
+  const { hasAccount, blocked, from, preview, report, reported } = acting;
   const t = useTranslations('Feed');
   const language = useLocale();
   const id = useId();
@@ -417,7 +427,8 @@ function WaysToRead({ post }: { post: Post }) {
 }
 
 /** The thin row of a phone. */
-function Row({ post, viewer, hasAccount, blocked, copy, preview, report, reported, from, isOpen, toggle }: ItemProps) {
+function Row({ post, viewer, copy, acting, isOpen, toggle }: ItemProps) {
+  const { hasAccount, blocked, from, preview, report, reported } = acting;
   const add = useTranslations('AddPost');
   const id = useId();
   const upvote = useUpvote(post, from);
