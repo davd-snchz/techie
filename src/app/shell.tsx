@@ -22,7 +22,7 @@ type Props = {
   foot?: boolean;
   /** How the view is, unless the person has chosen one for all: day, except the Galaxy. */
   ofTheView?: Surface;
-  /** Whether it takes just the screen, with what is inside filling what the header leaves. */
+  /** Whether it takes just the screen, with what is inside filling what the header leaves. Any other page scrolls under it. */
   full?: boolean;
   children: React.ReactNode;
 };
@@ -40,7 +40,7 @@ export async function Shell({ at, signIn = false, slim = false, foot = true, ofT
   return (
     <div data-surface={surface} className={full ? styles.full : undefined}>
       <div className={styles.page}>
-        <header className={styles.header}>
+        <header className={full ? styles.header : `${styles.header} ${styles.stays}`}>
           <Link href={person ? '/' : landingPath(await getLocale())}>
             <Image src={surface === 'day' ? lockupDay : lockupNight} alt="Techie" height={32} loading="eager" />
           </Link>

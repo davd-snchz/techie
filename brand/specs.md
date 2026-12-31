@@ -228,6 +228,7 @@ writes a page with all of them, by day and at night, wide and on a phone.
 - **Category**: eight fixed ones, each with its icon and its name.
 - **Day or night** is chosen only in Settings: By view, Day or Night. By view is the default: day for the Timeline, the Feed and everything else, night for the Galaxy. It does not follow the theme of the device. No view has a switch of its own.
 - **Navigation**: Timeline, Galaxy, Feed. The current one has a blade under it. On a phone, a bar at the bottom with Add in the centre.
+- **Header**: it stays at the top of every page that scrolls, for a visitor too, and never hides on scrolling. It has the background of its surface and a hairline under it, and is 60 px high, or 56 on a phone. What gets the focus, or an anchor, stops under it, and layers and menus open over it. The Galaxy does not scroll, and its header has neither the line nor that height.
 - **Navigation without an account**: only the mark, which leads to the landing, the Feed and "Sign in". On a phone they are at the top, with no bar at the bottom.
 - **Layers** (publish, add, report) sit in the centre, or rise from the bottom on a phone.
 - **A number never goes without its verb**: "Opens in 12 days", not "12 days".
