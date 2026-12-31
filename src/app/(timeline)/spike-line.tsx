@@ -128,7 +128,7 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
           }}
         >
           <Scale everyone={everyone} today={today} ruler={ruler} />
-          <div className={styles.spikes} aria-hidden="true">
+          <div className={styles.spikes} data-selected={selected !== undefined} aria-hidden="true">
             {spikes.map((spike) => (
               <SpikeShape key={spike.opportunity.id} spike={spike} speaks={spike === spoken} base={base[spike.side]} />
             ))}

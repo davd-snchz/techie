@@ -11,6 +11,15 @@
   color: var(--role-urgent);
 }
 
+/* The others, while one is selected. */
+[data-selected='true'] > .spike:not(.speaks) {
+  color: var(--role-faded-shape-text);
+}
+
+[data-selected='true'] > .urgent:not(.speaks) {
+  color: var(--role-faded-shape-urgent);
+}
+
 /* It stands out from the ones behind it, with no box. */
 .speaks {
   z-index: 1;
@@ -42,6 +51,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .spike {
+    transition: color var(--motion-move) var(--motion-ease-out);
+  }
+
   .tip {
     transition: opacity var(--motion-quick) var(--motion-ease-out);
   }

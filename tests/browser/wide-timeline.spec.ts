@@ -2,6 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import tokens from '../../brand/tokens.json' with { type: 'json' };
 import { signUp } from './account';
 import { add } from './add';
+import { contrast } from '../../src/rules/contrast';
 import { rgb } from './colour';
 import { visitorAt } from './known-proxy';
 
@@ -117,6 +118,34 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await page.keyboard.press('Escape');
     await expect.poll(() => reach('Hack the North')).toBeGreaterThan(135);
     await expect.poll(() => reach('Open data day')).toBeCloseTo(rest, 0);
+  });
+
+  await test.step('while one is selected the others fade, still clear to see, and the urgent one still red', async () => {
+    const [white, ink] = [tokens.color.white.$value, tokens.color.ink.$value];
+    /** As `#0B0B0C`. */
+    const colourOf = async (name: string) => {
+      const channels = await (await drawn(name)).evaluate((path) => getComputedStyle(path).stroke.match(/\d+/g)!.map(Number));
+      return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+    };
+    const colours = async () => [await colourOf('Hack the North'), await colourOf('Open data day'), await colourOf('Summer school')];
+    const urgent = tokens.color.edge.$value.toUpperCase();
+    await expect.poll(colours).toEqual([urgent, ink, ink]);
+
+    await page.mouse.move(...(await middleOf('Open data day')), { steps: 2 });
+    await expect(spike('Open data day')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => contrast(await colourOf('Summer school'), white)).toBeLessThan(5);
+    // Once they are no longer changing.
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+    const [hack, open, summer] = await colours();
+    expect(open).toBe(ink);
+    expect(hack).not.toBe(urgent);
+    for (const faded of [hack!, summer!]) expect(contrast(faded, white)).toBeGreaterThanOrEqual(3);
+    const [r, g, b] = [1, 3, 5].map((start) => Number.parseInt(hack!.slice(start, start + 2), 16));
+    expect(r! - Math.max(g!, b!)).toBeGreaterThan(100);
+
+    await awayFromAll();
+    await page.keyboard.press('Escape');
+    await expect.poll(colours).toEqual([urgent, ink, ink]);
   });
 
   await test.step('crossing the line quickly selects nothing, and neither does the line that moves under a still pointer', async () => {
@@ -306,6 +335,8 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     const moving = () => page.evaluate(() => document.getAnimations().length);
     await spike('Summer school').focus();
     expect(await moving()).toBeGreaterThan(0);
+    // What was already moving ends as it began.
+    await expect.poll(moving).toBe(0);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await spike('Open data day').focus();
     await expect(panel).toContainText('Open data day');

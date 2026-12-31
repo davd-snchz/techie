@@ -256,6 +256,8 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
   await test.step('with reduced motion it is where the hand is, and comes back at once', async () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.mouse.move(600, 5);
+    // Back at rest, where its tip was taken before.
+    await page.keyboard.press('Escape');
     const straight = await shape('Thursday');
     await take();
     await page.mouse.move(x - 90, y);

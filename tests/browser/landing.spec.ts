@@ -51,12 +51,26 @@ test('the example is the Timeline, dated from today, to be pointed at and select
   await expect(example(page).getByText('Sat 6 Mar 2027')).toBeVisible();
 
   const robotics = spikes.filter({ hasText: 'Robotics talk' });
+  /** How far a spike reaches from the line, and its colour. */
+  const drawn = async (name: string) => {
+    const id = await spikes.filter({ hasText: name }).getAttribute('data-id');
+    const path = example(page).locator(`path[data-spike="${id}"]`);
+    return { height: (await path.boundingBox())!.height, colour: await path.evaluate((one) => getComputedStyle(one).stroke) };
+  };
+  const [first, talkAtRest] = [await drawn('City hackathon'), await drawn('Robotics talk')];
+  expect(first.height).toBeGreaterThan(135);
+  expect(talkAtRest.height).toBeLessThan(70);
   await robotics.scrollIntoViewIfNeeded();
   const talk = (await robotics.boundingBox())!;
   await page.mouse.click(talk.x + talk.width / 2, talk.y + 20);
   await page.mouse.move(600, 5);
   await expect(panel).toContainText('Starts in 9 days');
   await expect(robotics).toHaveAttribute('aria-pressed', 'true');
+  // It answers like the real one: it comes out, and the others go back in and fade.
+  await expect.poll(async () => (await drawn('Robotics talk')).height).toBeGreaterThan(135);
+  await expect.poll(async () => (await drawn('City hackathon')).height).toBeLessThan(70);
+  await expect.poll(async () => (await drawn('City hackathon')).colour).not.toBe(first.colour);
+  expect((await drawn('Robotics talk')).colour).toBe(talkAtRest.colour);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page).toHaveURL('/en');
   await expect(panel.getByText('Starts in 9 days')).not.toHaveCSS('color', red);
