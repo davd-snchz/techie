@@ -39,7 +39,7 @@ one point is red: the date that comes next.
 - Errors use an icon and words. Destructive actions say what they do.
 - A view asks for a role: `bg` for the page, `soft` for boxes, selection and fields, `softer` for a box that is only pointed at and for what goes with the selected one, and `panel` for layers and menus.
 - What steps back while something else is selected fades towards the background, by day and at night: never below 3:1 for shapes and 4.5:1 for words, also on `softer`, so the red fades less. Never with transparency.
-- `npm run check` in `templates/` verifies every pair, on `bg`, `panel`, `soft`, `softer` and `lit` (WCAG 2.2 AA).
+- `npm run check` in `templates/` verifies every text and the focus on `bg`, `panel`, `soft` and `softer`, and every text on `lit` (WCAG 2.2 AA). The tests of the app, in `src/rules/contrast.test.ts`, verify what fades.
 
 ## 03 Type
 
@@ -115,7 +115,7 @@ The Timeline and the names of the Galaxy use this same order.
 - A branch is a box that starts where the line ends. Touching anywhere in it unfolds it in place, with the Category, the place and the buttons, which do only their own job. Touching it again folds it. "See details" opens the full details. Only one is open at a time.
 - The open one is on `soft`. The other dates of the same Opportunity are on `softer` and do not fade. The others fade, never below 3:1 for shapes and 4.5:1 for words, so the red ones fade less. Nothing has a border or is underlined. Under a pointer, a branch is on `softer`, and nothing fades.
 - It unfolds in `motion.unfold`, with everything under it moving along, or at once with reduced motion.
-- The branches are grouped under "This week" and then by month. An empty stretch of three weeks or more is written down.
+- The branches are grouped under "This week" and then by month. An empty stretch of three weeks or more is written down. The one under today counts until the first date of all, also when it is the one in the block.
 - What goes after all the others is under a heading of its own, "No rush", at the end.
 - One filter: all, pending or applied. There is no scale and no number of Opportunities to choose.
 - The Galaxy has its names as on a wide screen, as many as fit. Touching a Star selects it at once and the panel rises from the bottom; touching the background closes it. One finger turns the Galaxy and selects, two change the zoom. Stars cannot be pulled.
@@ -172,7 +172,7 @@ The list of what has passed, over the Timeline or the Galaxy, and the one of the
 - **Calendar**: two months, or one on a phone, with arrows. It opens on the month of the Next Date. The days of the Application Window are a grey band, the closing date is a black point, or red if it is urgent, and each day of the Event is a burst. A key says so in words, and the dates are always written too.
 - **Details**: the title, the very large count, every date, the website, the Category, the place, where it came from and the description. At the foot, the Status as three tabs, "Edit" as the main button, and "More" with Duplicate, the Feed button and Delete. The website is a link that shows its domain.
 - **Form**: first the title and four dates: Opens, Closes, Starts, Ends. Closes is chosen at the beginning. A date is picked on the calendar, which is always in sight, or typed. Its time is added only if wanted, and the time zone appears with it.
-- On a wide screen the form opens with the cursor in the title. On a phone it opens with no field in focus, so that the keyboard hides nothing: the focus is on the button that closes the layer.
+- With a mouse or a trackpad the form opens with the cursor in the title, also in a narrow window. On a phone or a tablet, held in any way, it opens with no field in focus, so that the keyboard hides nothing: the focus is on the button that closes the layer. Saving with something missing leads to that field everywhere.
 - The link, the Category, the mode, the place and the description are under "More details", folded when adding from nothing.
 - **Preview of a Post**: publishing and adding from the Feed use the same form, filled in and with "More details" open. A line at the top says that it will be public, or that it is the person's own copy.
 - **Warnings** are written next to what they are about, with a calendar icon, and never prevent saving. **Errors** have the look of any field error. On trying to save, what is missing is also written above the button, and the form moves to the first one.
@@ -254,6 +254,7 @@ writes a page with all of them, by day and at night, wide and on a phone.
 - An Event under way goes last from the day it starts, instead of the day after.
 - The Timeline on a phone, with nameless spikes and a panel, instead of branches with words.
 - The Timeline on a wide screen without the scale of days, and with the spikes of the Events crossing the dates written under the line. Those dates must stay clear.
+- The one that speaks on a wide screen, as a plain panel instead of the black block from side to side, and pointing at a spike as something apart from selecting it.
 - The details and the form as two pages, instead of one layer with a calendar.
 - The Feed on a phone, with the whole Post in the list instead of thin rows.
 - The person's own Post with a disabled Upvote button, and "My Posts" away from "Publish".

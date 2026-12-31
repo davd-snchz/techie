@@ -12,19 +12,21 @@ import { aheadEverywhere, isAhead, pageSize } from '@/rules/post';
 import { Button } from '../ui/button';
 import { ButtonLink } from '../ui/button-link';
 import { Dates } from '../ui/facts';
+import fading from '../ui/faded.module.css';
 import { Problem } from '../ui/field';
 import { Icon } from '../ui/icons';
 import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
-import { useEscape } from '../ui/use-escape';
+import { useOnlyCloses } from '../ui/use-only-closes';
 import unseen from '../ui/unseen.module.css';
 import { writtenByPeople } from '../ui/web-link';
 import { moreOfTheFeed } from './actions';
 import { AddButton } from './add/button';
-import { keepOpen, keptOpen } from './open-in-tab';
+import { keptOpen } from './open-in-tab';
 import styles from './post-list.module.css';
 import { Byline, PostFacts, PostShape } from './post-words';
 import { PostMore } from './report/more';
 import { UpvoteButton, UpvoteCount, UpvoteProblem, useUpvote } from './upvote';
+import { boxIn, useOpenPost } from './use-open-post';
 import { datesFor, standingFor, useViewer, type Viewer } from './viewer';
 
 type Loaded = FeedPage & {
@@ -100,44 +102,17 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
   const [last, setLast] = useState(() => goOn(first, search.order, address, reader, isBack));
   const [failed, setFailed] = useState(false);
   const list = useRef<HTMLUListElement>(null);
+  const onlyCloses = useOnlyCloses();
   /** Where the next Posts begin, to go on reading from there. */
   const goTo = useRef<number | null>(null);
   /** The Post that has just been found again. */
   const found = useRef<{ id: string; wasPressed: boolean } | null>(null);
-  /** Where a Post was when it was pressed, to keep it there while another one closes above it. */
-  const pressed = useRef<{ id: string; top: number } | null>(null);
 
   const loaded = last.first === first ? last : goOn(first, search.order, address, reader, isBack);
   const { posts, more, shown, open } = loaded;
   const ahead = posts.filter((post) => (viewer ? isAhead(post, viewer.now, viewer.timeZone) : aheadEverywhere(post, now)));
   const inSight = ahead.slice(0, shown);
   const isOneOpen = has({ posts: inSight, more }, open ?? '');
-
-  const boxOf = (id: string) => list.current?.querySelector<HTMLElement>(`[data-post="${CSS.escape(id)}"]`);
-
-  function toggle(id: string) {
-    const box = boxOf(id);
-    pressed.current = box ? { id, top: box.getBoundingClientRect().top } : null;
-    setLast({ ...loaded, open: id === open ? null : id });
-  }
-
-  useLayoutEffect(() => {
-    if (!pressed.current) return;
-    const { id, top } = pressed.current;
-    pressed.current = null;
-    const box = boxOf(id);
-    if (box) scrollBy({ top: box.getBoundingClientRect().top - top, behavior: 'instant' });
-  }, [last]);
-
-  useEscape(() => {
-    if (!isOneOpen || !open) return;
-    const box = boxOf(open);
-    // What had the focus may go away. One of the two titles is not in sight, and does not get it.
-    if (box?.contains(document.activeElement)) {
-      for (const title of box.querySelectorAll<HTMLElement>('h2 a')) title.focus({ preventScroll: true });
-    }
-    toggle(open);
-  });
 
   useEffect(() => {
     if (goTo.current === null) return;
@@ -162,7 +137,7 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
     found.current = { id: goal, wasPressed: goal === sought };
     setLast({ ...next, shown: Math.ceil((place + 1) / pageSize) * pageSize, open });
   });
-  // Before the effect that remembers how the list is now.
+  // Before the effects that remember how the list is now, and which one is open.
   useEffect(() => {
     if (!reader || (left?.address === address && left.reader === reader)) return;
     const kept = keptOpen(address);
@@ -174,7 +149,7 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
   useEffect(() => {
     if (!found.current) return;
     const { id, wasPressed } = found.current;
-    const post = boxOf(id);
+    const post = boxIn(list.current, id);
     found.current = null;
     post?.scrollIntoView({ block: 'center', behavior: 'instant' });
     if (covered || !wasPressed) return;
@@ -192,8 +167,10 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
 
   useEffect(() => {
     remember({ ...loaded, address, reader, covered, height: scrollY });
-    keepOpen({ address, hasAccount: !!reader, open });
   });
+  // After the effect that reads what this tab had open, because it writes over it.
+  const change = (open: string | null) => setLast({ ...loaded, open });
+  const toggle = useOpenPost({ list, open, isInSight: isOneOpen, change, address, hasAccount: !!reader });
 
   // The button that was pressed is no longer there, and what replaces it says that it was added.
   useEffect(() => {
@@ -228,13 +205,15 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
   const about = (post: Post): ItemProps => ({
     post,
     viewer,
-    hasAccount: !!timeZone,
-    blocked,
     copy: copies[post.id],
-    preview: addressOfFeed(search, `/feed/add/${post.id}`),
-    report: addressOfFeed(search, `/feed/report/${post.id}`),
-    reported: reports.includes(post.id),
-    from: address,
+    acting: {
+      hasAccount: !!timeZone,
+      blocked,
+      from: address,
+      preview: addressOfFeed(search, `/feed/add/${post.id}`),
+      report: addressOfFeed(search, `/feed/report/${post.id}`),
+      reported: reports.includes(post.id),
+    },
     isOpen: post.id === open,
     toggle: () => toggle(post.id),
   });
@@ -242,13 +221,13 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
   if (viewer && ahead.length === 0 && !more) return nothing;
   return (
     <>
-      <ul ref={list} className={styles.list}>
+      <ul ref={list} className={styles.list} {...onlyCloses}>
         {inSight.map((post) => (
           <li
             key={post.id}
             tabIndex={-1}
             data-post={post.id}
-            className={isOneOpen ? (post.id === open ? styles.chosen : styles.faded) : undefined}
+            className={isOneOpen ? (post.id === open ? styles.chosen : `${styles.faded} ${fading.faded}`) : undefined}
             onClick={(event) => {
               if (isForTheBox(event.target)) toggle(post.id);
             }}
@@ -269,14 +248,21 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
 }
 
 type PostProps = { post: Post; viewer: Viewer | null; copy: Copy | undefined };
-/** `from` is the address of the list, `preview` where it is added, and `report` where it is reported. */
-type ItemProps = PostProps & {
+/** What the buttons of a Post need to know. */
+type Acting = {
   hasAccount: boolean;
+  /** Whether they can neither upvote nor report. */
   blocked: boolean;
+  /** The address of the list, to come back to it. */
+  from: string;
+  /** Where it is added, and where it is reported. */
   preview: string;
   report: string;
+  /** Whether they have already reported it. */
   reported: boolean;
-  from: string;
+};
+type ItemProps = PostProps & {
+  acting: Acting;
   isOpen: boolean;
   toggle: () => void;
 };
@@ -327,7 +313,8 @@ function Title({ post, isOpen, toggle, opens, children }: TitleProps) {
 
 const neverChanges = () => () => {};
 
-function WidePost({ post, viewer, hasAccount, blocked, copy, preview, report, reported, from, isOpen, toggle }: ItemProps) {
+function WidePost({ post, viewer, copy, acting, isOpen, toggle }: ItemProps) {
+  const { hasAccount, blocked, from, preview, report, reported } = acting;
   const t = useTranslations('Feed');
   const language = useLocale();
   const id = useId();
@@ -414,7 +401,8 @@ function WaysToRead({ post }: { post: Post }) {
 }
 
 /** The thin row of a phone. */
-function Row({ post, viewer, hasAccount, blocked, copy, preview, report, reported, from, isOpen, toggle }: ItemProps) {
+function Row({ post, viewer, copy, acting, isOpen, toggle }: ItemProps) {
+  const { hasAccount, blocked, from, preview, report, reported } = acting;
   const add = useTranslations('AddPost');
   const id = useId();
   const upvote = useUpvote(post, from);

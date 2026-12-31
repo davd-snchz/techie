@@ -84,7 +84,7 @@ class Hand {
   }
 
   #allOut(): Growths<string> {
-    return new Map(this.#out ? [[this.#out, { grown: 1, speed: 0 }]] : []);
+    return new Map(this.#out ? [[this.#out, { at: 1, speed: 0 }]] : []);
   }
 
   #rest() {
@@ -95,7 +95,7 @@ class Hand {
   #wake() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.#rest();
-      const bends = new Map([...this.#goals].filter(([, by]) => by !== 0).map(([one, by]) => [one, { by, speed: 0 }]));
+      const bends = new Map([...this.#goals].filter(([, by]) => by !== 0).map(([one, by]) => [one, { at: by, speed: 0 }]));
       this.#become(bends, this.#allOut());
     } else if (this.#frame === null) {
       this.#last = null;
@@ -126,8 +126,8 @@ class Hand {
     const spike = this.#spikes.get(id);
     const drawing = this.#drawing?.querySelector(`[data-drawn="${id}"]`);
     if (!spike || !drawing) return;
-    const by = this.#bends.get(spike)?.by ?? 0;
-    const { blade, around, tip, tipIs } = drawnAs(spike, this.#growths?.get(id)?.grown ?? 0, by);
+    const by = this.#bends.get(spike)?.at ?? 0;
+    const { blade, around, tip, tipIs } = drawnAs(spike, this.#growths?.get(id)?.at ?? 0, by);
     const behind = drawing.querySelector('[data-around]')!;
     behind.setAttribute('d', blade);
     behind.setAttribute('opacity', String(around));

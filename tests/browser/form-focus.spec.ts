@@ -5,26 +5,27 @@ import { visitorAt } from './known-proxy';
 test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', ...visitorAt('198.51.100.81') });
 
 const screens = {
-  phone: { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true },
-  'wide screen': { viewport: { width: 1280, height: 800 } },
+  phone: { hasMouse: false, screen: { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true } },
+  'phone held sideways': { hasMouse: false, screen: { viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true } },
+  'wide screen': { hasMouse: true, screen: { viewport: { width: 1280, height: 800 } } },
+  'narrow window': { hasMouse: true, screen: { viewport: { width: 360, height: 740 } } },
 };
 
-for (const [name, screen] of Object.entries(screens)) {
+for (const [name, { hasMouse, screen }] of Object.entries(screens)) {
   test.describe(`on a ${name}`, () => {
     test.use(screen);
 
-    const isPhone = name === 'phone';
-    test(isPhone ? 'the form opens with the focus in its layer and in no field' : 'the form opens with the cursor in the title', async ({ page }) => {
+    test(hasMouse ? 'the form opens with the cursor in the title' : 'the form opens with the focus in its layer and in no field', async ({ page }) => {
       const opened = async (form: Locator) => {
         // Until then the layer has not placed the focus yet.
         await expect(form.and(page.locator('dialog:modal'))).toBeVisible();
-        await expect(isPhone ? form.getByRole('link', { name: 'Close' }) : form.getByLabel('Title')).toBeFocused();
+        await expect(hasMouse ? form.getByLabel('Title') : form.getByRole('link', { name: 'Close' })).toBeFocused();
       };
       const adding = page.getByRole('dialog', { name: 'Add an Opportunity' });
       const details = page.getByRole('dialog', { name: 'Details' });
 
       await page.goto('/opportunities/new');
-      await signUp(page, isPhone ? 'form.phone@example.com' : 'form.wide@example.com', isPhone ? 'Form on a phone' : 'Form on a wide screen');
+      await signUp(page, `form.${name.replaceAll(' ', '.')}@example.com`, `Form ${name}`);
 
       await test.step('adding, from its own address and from the Timeline', async () => {
         await expect(page).toHaveURL('/opportunities/new');

@@ -8,6 +8,8 @@ import { visitorAt } from './known-proxy';
 
 /** The one of the night, which is what the block is. */
 const red = rgb(tokens.color['edge-on-ink'].$value);
+/** The background of the block, and what it has under the pointer. */
+const [black, lighter] = [rgb(tokens.color.ink.$value), rgb(tokens.color['panel-on-ink'].$value)];
 
 test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 1280, height: 800 }, ...visitorAt('198.51.100.38') });
 
@@ -82,20 +84,20 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     const block = await boxOf(panel);
     const header = await boxOf(page.getByRole('banner').first());
     expect(block).toMatchObject({ x: 0, y: header.height, width: 1280 });
-    await expect(panel).toHaveCSS('background-color', rgb('#0B0B0C'));
+    await expect(panel).toHaveCSS('background-color', black);
     expect((await boxOf(main.getByRole('group', { name: 'Show' }))).y).toBeGreaterThanOrEqual(block.y + block.height);
-    await expect(page.locator('html')).toHaveCSS('background-color', rgb('#FFFFFF'));
+    await expect(page.locator('html')).toHaveCSS('background-color', rgb(tokens.color.white.$value));
   });
 
   await test.step('all of it gets a little lighter under the pointer, and nothing is underlined', async () => {
     const name = panel.getByRole('link', { name: 'Hack the North' });
     await page.mouse.move(...(await emptyPartOfTheBlock()));
-    await expect(panel).toHaveCSS('background-color', rgb('#18181A'));
+    await expect(panel).toHaveCSS('background-color', lighter);
     await name.hover();
-    await expect(panel).toHaveCSS('background-color', rgb('#18181A'));
+    await expect(panel).toHaveCSS('background-color', lighter);
     await expect(name).toHaveCSS('text-decoration-line', 'none');
     await awayFromAll();
-    await expect(panel).toHaveCSS('background-color', rgb('#0B0B0C'));
+    await expect(panel).toHaveCSS('background-color', black);
   });
 
   await test.step('Applications go up and Events go down, and never over the dates of the line', async () => {
@@ -332,7 +334,7 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await page.route('https://www.example.com/**', (route) => route.fulfill({ contentType: 'text/html', body: 'Its own website' }));
     await spike('Summer school').focus();
     await panel.getByRole('link', { name: 'Open website' }).hover();
-    await expect(panel).toHaveCSS('background-color', rgb('#0B0B0C'));
+    await expect(panel).toHaveCSS('background-color', black);
     await panel.getByRole('link', { name: 'Open website' }).click();
     await expect(page).toHaveURL('https://www.example.com/summer');
     await page.goBack();

@@ -96,22 +96,22 @@ test('it always gets to where the hand can take it, however far the hand goes', 
   const held = spike(0);
   const seen = after(1, 60, new Map(), pulled(held, 5000, [held]), held);
   expect(sway(seen.at(-1)!, pulled(held, 5000, [held]), 1 / 60, held)).toBe(seen.at(-1));
-  expect(seen.at(-1)!.get(held)!.by).toBeLessThan(140);
+  expect(seen.at(-1)!.get(held)!.at).toBeLessThan(140);
 });
 
 test('it follows the hand, and once there nothing changes any more', () => {
   const held = spike(0);
   const goals = new Map([[held, 60]]);
   const seen = after(1, 60, new Map(), goals, held);
-  expect(seen[9]!.get(held)!.by).toBeGreaterThan(48);
-  expect(seen.at(-1)!.get(held)).toEqual({ by: 60, speed: 0 });
+  expect(seen[9]!.get(held)!.at).toBeGreaterThan(48);
+  expect(seen.at(-1)!.get(held)).toEqual({ at: 60, speed: 0 });
   expect(sway(seen.at(-1)!, goals, 1 / 60, held)).toBe(seen.at(-1));
 });
 
 test('on letting go it comes back with one soft sway, and then it is at rest', () => {
   const one = spike(0);
   for (const frames of [30, 60, 144]) {
-    const path = after(2, frames, new Map([[one, { by: 80, speed: 0 }]]), new Map()).map((bends) => bends.get(one)?.by ?? 0);
+    const path = after(2, frames, new Map([[one, { at: 80, speed: 0 }]]), new Map()).map((bends) => bends.get(one)?.at ?? 0);
     const beyond = Math.min(...path);
     expect(beyond).toBeLessThan(-2);
     expect(beyond).toBeGreaterThan(-16);
@@ -119,11 +119,11 @@ test('on letting go it comes back with one soft sway, and then it is at rest', (
     expect(Math.max(...path.slice(path.indexOf(beyond)))).toBeLessThan(1);
     expect(path[Math.round(1.2 * frames)]).toBe(0);
   }
-  expect(after(2, 60, new Map([[one, { by: 80, speed: 0 }]]), new Map()).at(-1)!.size).toBe(0);
+  expect(after(2, 60, new Map([[one, { at: 80, speed: 0 }]]), new Map()).at(-1)!.size).toBe(0);
 });
 
 test('a page that was stopped for a while does not throw it out of place', () => {
   const one = spike(0);
-  const [, next] = after(60, 1 / 60, new Map([[one, { by: 80, speed: 0 }]]), new Map());
-  expect(Math.abs(next!.get(one)?.by ?? 0)).toBeLessThanOrEqual(80);
+  const [, next] = after(60, 1 / 60, new Map([[one, { at: 80, speed: 0 }]]), new Map());
+  expect(Math.abs(next!.get(one)?.at ?? 0)).toBeLessThanOrEqual(80);
 });

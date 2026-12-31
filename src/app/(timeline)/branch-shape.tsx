@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { Branch } from '@/rules/branches';
 import { inLastWeek } from '@/rules/next-date';
 import { closeness } from '@/rules/spikes';
+import fading from '../ui/faded.module.css';
 import { Hatch, star, stars } from '../ui/shapes';
 import styles from './branch-shape.module.css';
 
@@ -26,7 +27,7 @@ export function BranchShape({ branch: { date, isNext, lasts }, applied, first = 
   const opening = date.name === 'opens';
   const isEvent = date.name === 'starts' || date.name === 'ends';
   const closesToday = date.name === 'closes' && date.daysLeft === 0 && isNext && !applied;
-  const look = `${styles.shape} ${first ? styles.first : ''} ${isNext ? '' : styles.later} ${date.urgent && isNext ? styles.urgent : ''}`;
+  const look = `${styles.shape} ${fading.shape} ${first ? styles.first : ''} ${isNext ? '' : styles.later} ${date.urgent && isNext ? styles.urgent : ''}`;
 
   return (
     <svg className={look} viewBox={`0 0 ${size.width} ${height}`} aria-hidden="true">

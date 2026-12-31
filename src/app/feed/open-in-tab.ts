@@ -24,3 +24,13 @@ export function keptOpen(address: string): Kept | null {
     return null;
   }
 }
+
+/** Forgets what was open while they had no account. */
+export function forgetAsVisitor(): void {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(key) ?? 'null') as Kept | null;
+    if (kept?.hasAccount === false) sessionStorage.removeItem(key);
+  } catch {
+    // Without storage there is nothing to forget.
+  }
+}

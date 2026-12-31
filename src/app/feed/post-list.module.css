@@ -35,22 +35,9 @@
   border-top-color: transparent;
 }
 
-/* All that it says, but never its menu, which is over everything. */
+/* What is not inside anything else in it. */
 .list > .faded {
   color: var(--role-faded-words-text);
-}
-
-.faded :not(:has([popover]), [popover], [popover] *) {
-  --role-text: var(--role-faded-words-text);
-  --role-text-muted: var(--role-faded-words-text-muted);
-  --role-urgent: var(--role-faded-words-urgent);
-  --role-action: var(--role-faded-words-text);
-}
-
-.faded :is(.shape, .shape *) {
-  --role-text: var(--role-faded-shape-text);
-  --role-text-muted: var(--role-faded-shape-text-muted);
-  --role-urgent: var(--role-faded-shape-urgent);
 }
 
 /* It only gets the focus to go on from the first of the new ones. */

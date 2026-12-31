@@ -149,20 +149,8 @@
   background: var(--role-soft);
 }
 
-/* Each part asks for its colour again, so that they all change at the same time. */
-.faded {
-  --role-text: var(--role-faded-words-text);
-  --role-text-muted: var(--role-faded-words-text-muted);
-  --role-urgent: var(--role-faded-words-urgent);
-}
-
-.faded > button > svg {
-  --role-text: var(--role-faded-shape-text);
-  --role-text-muted: var(--role-faded-shape-text-muted);
-  --role-urgent: var(--role-faded-shape-urgent);
-}
-
-/* The ones that are not in ink say so in their own styles. */
+/* Each part asks for its colour again, so that they all change at the same time. The shapes that are not in ink say so
+   in their own styles. */
 :where(.branch > button > svg) {
   color: var(--role-text);
 }

@@ -9,7 +9,7 @@ import { giveMany } from './many';
 
 /** The red and the background of the black block. */
 const [redInBlock, ink] = [rgb(tokens.color['edge-on-ink'].$value), rgb(tokens.color.ink.$value)];
-const [soft, softer] = [rgb('#EFEFEF'), rgb('#F6F6F6')];
+const [soft, softer] = [rgb(tokens.color.soft.$value), rgb(tokens.color.softer.$value)];
 
 test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 
@@ -40,7 +40,8 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
     expect(await block.boundingBox()).toMatchObject({ x: 0, y: 56, width: 360 });
     await expect(main.getByRole('heading', { level: 2 })).toHaveText(['Hack the North', 'April', 'May']);
     await expect(main.getByRole('listitem')).toHaveCount(3);
-    await expect(main.getByText('Nothing for 4 weeks')).toHaveCount(2);
+    // Between April and May. From today there are only four days with nothing, until the one in the block.
+    await expect(main.getByText('Nothing for')).toHaveText(['Nothing for 4 weeks']);
     await expect(main.getByText('Turin')).toBeHidden();
 
     // The filter and today go under it, and then the line.
@@ -54,6 +55,19 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
     await expect(page.getByRole('dialog', { name: 'Details' }).getByRole('heading', { name: 'Hack the North' })).toBeVisible();
     await page.getByRole('dialog').getByRole('link', { name: 'Close' }).tap();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  await test.step('it does not stay lighter after the finger that pressed it', async () => {
+    await page.evaluate(() => scrollTo(0, 0));
+    await block.getByRole('heading').tap();
+    await expect(page.locator('dialog:modal')).toBeVisible();
+    // For it to change, if it were going to.
+    await page.waitForTimeout(400);
+    await expect(block).toHaveCSS('background-color', ink);
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.waitForTimeout(400);
+    await expect(block).toHaveCSS('background-color', ink);
   });
 
   await test.step('touching a branch opens it in place, and its details open over the Timeline', async () => {
@@ -193,11 +207,11 @@ test.describe('one branch at a time', () => {
     for (const words of [name(closes, 'Robotics fair'), same]) await expect(words).toHaveCSS('text-decoration-line', 'none');
     for (const [index, one] of others.entries()) {
       await expect.poll(() => colourOf(one)).not.toBe(loud[index]);
-      await expect.poll(async () => contrast(hex(await colourOf(one)), '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+      await expect.poll(async () => contrast(hex(await colourOf(one)), tokens.color.white.$value)).toBeGreaterThanOrEqual(4.5);
     }
     for (const [index, one] of shapes.entries()) {
       await expect.poll(() => colourOf(one)).not.toBe(loudShapes[index]);
-      await expect.poll(async () => contrast(hex(await colourOf(one)), '#FFFFFF')).toBeGreaterThanOrEqual(3);
+      await expect.poll(async () => contrast(hex(await colourOf(one)), tokens.color.white.$value)).toBeGreaterThanOrEqual(3);
     }
     // What speaks first keeps its place and its colours.
     await expect(block).toHaveCSS('background-color', ink);

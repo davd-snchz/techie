@@ -2,8 +2,9 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { inGroups, type Group } from '@/rules/branches';
+import { firstAndLine, type Group } from '@/rules/branches';
 import { monthOver } from '@/rules/day';
+import fading from '../ui/faded.module.css';
 import { star, stars } from '../ui/shapes';
 import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
 import { Block } from './block';
@@ -23,15 +24,13 @@ export function PhoneTimeline({ limbs, today, todayInWords, hasPassed, choice, n
   /** The only branch that is open, or none. */
   const [openKey, setOpenKey] = useState<string | null>(null);
 
-  const all = inGroups(limbs);
-  const first = all[0]?.branches[0];
-  const groups = all.map(({ name, branches }) => ({ name, branches: branches.filter((branch) => branch !== first) })).filter(({ branches }) => branches.length > 0);
+  const { first, groups } = firstAndLine(limbs);
   const open = groups.flatMap(({ branches }) => branches).find((branch) => keyOf(branch) === openKey);
   // The one that the filter leaves out, or that is no longer there, does not come back open.
   if (openKey && !open) setOpenKey(null);
 
-  /** How a branch stands beside the one that is open. */
-  const standingOf = (branch: Placed): Standing => {
+  /** How a branch looks beside the one that is open. */
+  const lookOf = (branch: Placed): Look => {
     if (!open) return 'quiet';
     if (branch === open) return 'open';
     return branch.opportunity.id === open.opportunity.id ? 'same' : 'faded';
@@ -61,7 +60,7 @@ export function PhoneTimeline({ limbs, today, todayInWords, hasPassed, choice, n
               {branches.map((branch, index) => (
                 <li key={keyOf(branch)}>
                   {index > 0 && branch.emptyWeeks > 0 && <p className={styles.empty}>{t('empty', { weeks: branch.emptyWeeks })}</p>}
-                  <OneBranch branch={branch} standing={standingOf(branch)} toggle={() => setOpenKey(branch === open ? null : keyOf(branch))} />
+                  <OneBranch branch={branch} look={lookOf(branch)} toggle={() => setOpenKey(branch === open ? null : keyOf(branch))} />
                 </li>
               ))}
             </ol>
@@ -107,16 +106,16 @@ function First({ branch, none }: { branch: Placed | undefined; none: React.React
 }
 
 /** `same` is another date of the Opportunity that is open, and `quiet` any of them while none is. */
-type Standing = 'open' | 'same' | 'faded' | 'quiet';
+type Look = 'open' | 'same' | 'faded' | 'quiet';
 
 /** A box that unfolds with the Category, the place and the buttons. Its button covers it all, except for what has its own job. */
-function OneBranch({ branch, standing, toggle }: { branch: Placed; standing: Standing; toggle: () => void }) {
+function OneBranch({ branch, look, toggle }: { branch: Placed; look: Look; toggle: () => void }) {
   const { opportunity, date, isNext, begun } = branch;
   const language = useLocale();
   const id = useId();
   return (
-    <div className={`${styles.branch} ${isNext ? '' : styles.later} ${styles[standing] ?? ''}`}>
-      <button type="button" aria-expanded={standing === 'open'} aria-controls={id} onClick={toggle}>
+    <div className={`${styles.branch} ${isNext ? '' : styles.later} ${look === 'faded' ? fading.faded : (styles[look] ?? '')}`}>
+      <button type="button" aria-expanded={look === 'open'} aria-controls={id} onClick={toggle}>
         <BranchShape branch={branch} applied={opportunity.status === 'applied'} />
         <span className={styles.words}>
           <span className={`${styles.when} ${date.urgent && isNext ? styles.urgent : ''}`}>

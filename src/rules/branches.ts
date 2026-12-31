@@ -98,3 +98,20 @@ export function inGroups<Dated>(limbs: readonly Limb<Dated>[]): Group<Dated>[] {
   }
   return groups;
 }
+
+/**
+ * The branch of the one that speaks first, which the phone draws apart, and the groups of the line without it. The
+ * stretch right under today goes on being the one from today to the first date of all, which is often the one apart:
+ * counted from there on, it would say that there is nothing while that one is about to come.
+ */
+export function firstAndLine<Dated>(limbs: readonly Limb<Dated>[]): { first: Group<Dated>['branches'][number] | undefined; groups: Group<Dated>[] } {
+  const [top, ...rest] = inGroups(limbs);
+  if (!top) return { first: undefined, groups: [] };
+  const [first, ...others] = top.branches;
+  const [next, ...further] = others.length > 0 ? [{ ...top, branches: others }, ...rest] : rest;
+  if (!first || !next) return { first, groups: [] };
+  // With no group of its own, another date comes sooner. What goes last is not in order of time.
+  if (top.name === null || next.name === 'last') return { first, groups: [next, ...further] };
+  const [soonest, ...after] = next.branches;
+  return { first, groups: [{ ...next, branches: [{ ...soonest!, emptyWeeks: first.emptyWeeks }, ...after] }, ...further] };
+}

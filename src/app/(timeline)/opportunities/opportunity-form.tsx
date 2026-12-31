@@ -29,8 +29,8 @@ import beside from './beside-calendar.module.css';
 import { Calendar } from './calendar';
 import { DateField } from './date-field';
 import { draftIn, fieldsIn, fieldsOf, unfinished } from './draft';
+import { hasMouse } from './has-mouse';
 import styles from './opportunity-form.module.css';
-import { isPhone } from './use-phone';
 import { useSamePost, useSamePostWarning, type SamePostSearch } from './use-same-post';
 import { useWarningWords } from './warning-words';
 
@@ -160,9 +160,9 @@ export function OpportunityForm({ save, filledWith, status = 'pending', own = st
     return <Options label={label} name={name} options={[{ value: '', words: t('notSet') }, ...given]} chosen={defaultValue} />;
   };
 
-  // Not with `autoFocus`: on a phone it would open the keyboard over the form, and the server does not know the screen.
+  // Not with `autoFocus`: on a touch screen it would open the keyboard over the form, and the server does not know what they have.
   useEffect(() => {
-    if (!form.current || isPhone() || form.current.contains(document.activeElement)) return;
+    if (!form.current || !hasMouse() || form.current.contains(document.activeElement)) return;
     fieldOf(form.current, 'title')?.focus();
   }, []);
 
