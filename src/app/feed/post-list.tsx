@@ -16,17 +16,17 @@ import fading from '../ui/faded.module.css';
 import { Problem } from '../ui/field';
 import { Icon } from '../ui/icons';
 import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
-import { useEscape } from '../ui/use-escape';
 import { useOnlyCloses } from '../ui/use-only-closes';
 import unseen from '../ui/unseen.module.css';
 import { writtenByPeople } from '../ui/web-link';
 import { moreOfTheFeed } from './actions';
 import { AddButton } from './add/button';
-import { keepOpen, keptOpen } from './open-in-tab';
+import { keptOpen } from './open-in-tab';
 import styles from './post-list.module.css';
 import { Byline, PostFacts, PostShape } from './post-words';
 import { PostMore } from './report/more';
 import { UpvoteButton, UpvoteCount, UpvoteProblem, useUpvote } from './upvote';
+import { boxIn, useOpenPost } from './use-open-post';
 import { datesFor, standingFor, useViewer, type Viewer } from './viewer';
 
 type Loaded = FeedPage & {
@@ -107,40 +107,12 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
   const goTo = useRef<number | null>(null);
   /** The Post that has just been found again. */
   const found = useRef<{ id: string; wasPressed: boolean } | null>(null);
-  /** Where a Post was when it was pressed, to keep it there while another one closes above it. */
-  const pressed = useRef<{ id: string; top: number } | null>(null);
 
   const loaded = last.first === first ? last : goOn(first, search.order, address, reader, isBack);
   const { posts, more, shown, open } = loaded;
   const ahead = posts.filter((post) => (viewer ? isAhead(post, viewer.now, viewer.timeZone) : aheadEverywhere(post, now)));
   const inSight = ahead.slice(0, shown);
   const isOneOpen = has({ posts: inSight, more }, open ?? '');
-
-  const boxOf = (id: string) => list.current?.querySelector<HTMLElement>(`[data-post="${CSS.escape(id)}"]`);
-
-  function toggle(id: string) {
-    const box = boxOf(id);
-    pressed.current = box ? { id, top: box.getBoundingClientRect().top } : null;
-    setLast({ ...loaded, open: id === open ? null : id });
-  }
-
-  useLayoutEffect(() => {
-    if (!pressed.current) return;
-    const { id, top } = pressed.current;
-    pressed.current = null;
-    const box = boxOf(id);
-    if (box) scrollBy({ top: box.getBoundingClientRect().top - top, behavior: 'instant' });
-  }, [last]);
-
-  useEscape(() => {
-    if (!isOneOpen || !open) return;
-    const box = boxOf(open);
-    // What had the focus may go away. One of the two titles is not in sight, and does not get it.
-    if (box?.contains(document.activeElement)) {
-      for (const title of box.querySelectorAll<HTMLElement>('h2 a')) title.focus({ preventScroll: true });
-    }
-    toggle(open);
-  });
 
   useEffect(() => {
     if (goTo.current === null) return;
@@ -165,7 +137,7 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
     found.current = { id: goal, wasPressed: goal === sought };
     setLast({ ...next, shown: Math.ceil((place + 1) / pageSize) * pageSize, open });
   });
-  // Before the effect that remembers how the list is now.
+  // Before the effects that remember how the list is now, and which one is open.
   useEffect(() => {
     if (!reader || (left?.address === address && left.reader === reader)) return;
     const kept = keptOpen(address);
@@ -177,7 +149,7 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
   useEffect(() => {
     if (!found.current) return;
     const { id, wasPressed } = found.current;
-    const post = boxOf(id);
+    const post = boxIn(list.current, id);
     found.current = null;
     post?.scrollIntoView({ block: 'center', behavior: 'instant' });
     if (covered || !wasPressed) return;
@@ -195,8 +167,10 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
 
   useEffect(() => {
     remember({ ...loaded, address, reader, covered, height: scrollY });
-    keepOpen({ address, hasAccount: !!reader, open });
   });
+  // After the effect that reads what this tab had open, because it writes over it.
+  const change = (open: string | null) => setLast({ ...loaded, open });
+  const toggle = useOpenPost({ list, open, isInSight: isOneOpen, change, address, hasAccount: !!reader });
 
   // The button that was pressed is no longer there, and what replaces it says that it was added.
   useEffect(() => {
