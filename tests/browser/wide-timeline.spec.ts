@@ -313,7 +313,7 @@ test.describe('with a finger on a wide screen', () => {
 });
 
 test.describe('with the wheel', () => {
-  test.use({ viewport: { width: 1280, height: 480 }, ...visitorAt('198.51.100.85') });
+  test.use({ viewport: { width: 1280, height: 600 }, ...visitorAt('198.51.100.85') });
 
   test('it moves the line through time, and at its ends the page', async ({ page }) => {
     await page.goto('/sign-in');
