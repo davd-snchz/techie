@@ -56,6 +56,9 @@ test('the example is the Timeline, dated from today, to be pointed at and select
   await page.mouse.click(talk.x + talk.width / 2, talk.y + 20);
   await page.mouse.move(600, 5);
   await expect(panel).toContainText('Starts in 9 days');
+  await expect(robotics).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL('/en');
   await expect(panel.getByText('Starts in 9 days')).not.toHaveCSS('color', red);
 
   await example(page).getByRole('button', { name: 'Months' }).click();

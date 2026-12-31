@@ -83,9 +83,9 @@ This is the rule of the Timeline on a wide screen. On a phone, every branch of t
 
 - In the Timeline, an Opportunity that is not selected is only a shape: no name, no number, no date. The scale is always written.
 - The panel speaks about one Opportunity: the count, the name, the date, the Category and the place. It keeps its size. Its name and a button both open the full details.
-- **Timeline**: with nothing selected, the panel is about the one that speaks first. It only changes when the person points at, focuses or selects another spike, never on its own. Its spike grows, and the blade or burst of its next date appears at the tip, with no box behind it. The panel has no box either: it stands on the background.
+- **Timeline**: with nothing selected, the panel is about the one that speaks first. It only changes when the person selects another spike, never on its own. Pointing at one, focusing it or touching it is what selects it, so there is one selection or none. Its spike grows, and the blade or burst of its next date appears at the tip, with no box behind it. The panel has no box either: it stands on the background.
 - **Galaxy**: up to eight Stars, the first ones in the order below, have their name and their count with its verb written next to them. A name that does not fit is left out. The first one is always written, even over another Star. There is no preview that changes on its own.
-- With a mouse, the spike or the Star under the pointer speaks too, without selecting it: in the panel of the Timeline, and in the Galaxy in a small snippet with the name, the count with its verb and the exact date. The keyboard focus does the same. There is never more than one snippet.
+- In the Galaxy, with a mouse, the Star under the pointer speaks too, without selecting it: in a small snippet with the name, the count with its verb and the exact date. The keyboard focus does the same. There is never more than one snippet.
 - The panel of the Galaxy only exists while a Star is selected. The other Stars and names fade, but never below a contrast of 3:1 for shapes and 4.5:1 for words, so the red ones fade less. The disc makes room for the panel. The pointer can still bring up the snippet of another one, to compare. Letting go removes the panel.
 
 ### Who speaks first
@@ -111,12 +111,15 @@ The Timeline and the names of the Galaxy use this same order.
 
 ### The Timeline answers
 
-`npm run timeline` in `templates/` writes a page to play with. It is the reference for everything here.
+`npm run timeline` in `templates/` writes a page to play with. It is the reference for bending and moving.
 
-- **Bend**, with a mouse: a spike can be taken by its tip and bent sideways, like grass. Its base stays on its date, it bends its neighbours, and its blade hides meanwhile. On letting go, all of them come back with one soft sway.
+- **Select**, with a mouse: a spike is selected after 70 ms under the pointer, so that crossing the line does not wake every one on the way, and it stays so when the pointer leaves. The line moving under a still pointer selects nothing. Escape goes back to the one that speaks first, and so does an option that leaves out the one selected. Pressing an empty part of the line changes nothing.
+- **Open**, with a mouse: a click on a spike opens its details, unless it was the end of a drag. In the example of the landing it only selects it.
+- **With a finger**: the first touch selects a spike, and touching the selected one opens its details.
+- **Bend**, with a mouse: a spike can be taken by its tip, which selects it at once, and bent sideways, like grass. Its base stays on its date, it bends its neighbours, and its blade hides meanwhile. On letting go, all of them come back with one soft sway. It is still selected, and nothing opens.
 - **Move**: dragging anywhere else moves the line through time. A button says how many are further on, and another one goes back to today.
 - **Dates**: they are written in a strip of their own under the line, one a week; in days every day has its own, and in months one of every two weeks. The Events go down from under that strip, so no spike crosses a date. After five years no date is written, and what is later stands together there.
-- **With a keyboard**: all the spikes are one stop of the Tab key, as in the Galaxy. The arrows go to the next or the previous one in the order of who speaks first, Home and End to the ends, Enter selects and Escape lets go.
+- **With a keyboard**: all the spikes are one stop of the Tab key, as in the Galaxy. The arrows go to the next or the previous one in the order of who speaks first, Home and End to the ends. The focus selects, Enter opens the details, and closing them goes back to the same spike. Escape goes back to the one that speaks first.
 - **Options**: all, pending or applied; all the Opportunities or only the next 30 or 8; and days, weeks or months. It always opens in weeks: the scale never changes on its own, however full the week is.
 - **What has passed**: a quiet link opens the same list as the Black Hole, on a phone too. Marking one as applied there, when its Event is still ahead, brings it back.
 - **Days** is for a full week: each day has its weekday and date, and the spikes of one day stand apart, so that each can be pointed at. In weeks and months they stand close together.
@@ -157,6 +160,7 @@ The list of what has passed, over the Timeline or the Galaxy, and the one of the
 - **Calendar**: two months, or one on a phone, with arrows. It opens on the month of the Next Date. The days of the Application Window are a grey band, the closing date is a black point, or red if it is urgent, and each day of the Event is a burst. A key says so in words, and the dates are always written too.
 - **Details**: the title, the very large count, every date, the website, the Category, the place, where it came from and the description. At the foot, the Status as three tabs, "Edit" as the main button, and "More" with Duplicate, the Feed button and Delete. The website is a link that shows its domain.
 - **Form**: first the title and four dates: Opens, Closes, Starts, Ends. Closes is chosen at the beginning. A date is picked on the calendar, which is always in sight, or typed. Its time is added only if wanted, and the time zone appears with it.
+- On a wide screen the form opens with the cursor in the title. On a phone it opens with no field in focus, so that the keyboard hides nothing: the focus is on the button that closes the layer.
 - The link, the Category, the mode, the place and the description are under "More details", folded when adding from nothing.
 - **Preview of a Post**: publishing and adding from the Feed use the same form, filled in and with "More details" open. A line at the top says that it will be public, or that it is the person's own copy.
 - **Warnings** are written next to what they are about, with a calendar icon, and never prevent saving. **Errors** have the look of any field error. On trying to save, what is missing is also written above the button, and the form moves to the first one.

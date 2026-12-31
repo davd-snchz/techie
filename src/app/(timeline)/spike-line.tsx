@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl';
+import { usePathname } from 'next/navigation';
 import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { isTip } from '@/rules/bend';
 import { dayInWords, shortDay, weekdayAndDay } from '@/rules/day';
@@ -12,6 +13,7 @@ import { Applied, type Shown } from './opportunity-words';
 import styles from './spike-line.module.css';
 import { SpeakingSpike, SpikesAtRest } from './spike-shape';
 import { useBend } from './use-bend';
+import { usePointing } from './use-pointing';
 
 /** What the one that speaks needs beyond the end of its spike. */
 const aroundTheTip = 30;
@@ -32,14 +34,14 @@ type Props = {
   selected: Spike<Shown> | undefined;
   today: string;
   ruler: Ruler;
-  /** What these three are given is the `id` of an Opportunity. */
-  point: (id: string | null) => void;
-  focus: (id: string | null) => void;
-  select: (id: string | null) => void;
+  /** What it is given is the `id` of an Opportunity. */
+  select: (id: string) => void;
+  /** Leads to its details, if it has them. */
+  open: (opportunity: Shown) => void;
 };
 
 /** The line, which moves through time, with every spike on it. The keyboard has all of them in one stop. */
-export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today, ruler, point, focus, select }: Props) {
+export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today, ruler, select, open }: Props) {
   const t = useTranslations('Timeline');
   const buttons = useRef<HTMLOListElement>(null);
   const [stop, setStop] = useState<string | null>(null);
@@ -59,10 +61,32 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
     return spike ? { spike, id: spike.opportunity.id, byTip: isTip(spike, away) } : null;
   };
 
-  const press = (id: string | null) => {
-    if (id) setStop(id);
+  const buttonOf = (id: string) => buttons.current?.querySelector<HTMLElement>(`[data-id="${id}"]`);
+  const choose = (id: string) => {
+    setStop(id);
     select(id);
+    // The focus, if it is on another spike, goes along: Enter opens the one selected.
+    const focused = document.activeElement;
+    if (buttons.current?.contains(focused) && focused !== buttonOf(id)) buttonOf(id)?.focus({ preventScroll: true, focusVisible: false });
   };
+  const pointing = usePointing(choose);
+  /** Whether what was last pressed was with a finger, which cannot look before pressing. */
+  const byFinger = useRef(false);
+
+  const press = (id: string) => {
+    choose(id);
+    const spike = spikes.find(({ opportunity }) => opportunity.id === id);
+    if (spike) open(spike.opportunity);
+  };
+
+  // The keyboard goes back to the spike that it opened, once its layer closes.
+  const opener = useRef<HTMLElement | null>(null);
+  const isInSight = usePathname() === '/';
+  useEffect(() => {
+    if (!isInSight) return;
+    opener.current?.focus({ preventScroll: true });
+    opener.current = null;
+  }, [isInSight]);
 
   const walk = (event: React.KeyboardEvent) => {
     const at = spikes.findIndex(({ opportunity }) => opportunity.id === stopAt);
@@ -78,21 +102,29 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
           style={{ width: Math.max(0, ...everyone.map(({ x }) => x)) + afterTheLast, height, cursor: dragging ? undefined : 'grab' }}
           onPointerDown={(event) => {
             const pointed = under(event);
-            const tip = pointed?.byTip && event.pointerType === 'mouse' ? pointed : null;
-            if (tip) point(tip.id);
+            const tip = pointed?.byTip && event.pointerType === 'mouse' && event.button === 0 ? pointed : null;
+            byFinger.current = event.pointerType !== 'mouse';
+            pointing.forget();
+            if (tip) choose(tip.id);
             drag.start(event, tip?.spike);
           }}
           onPointerMove={(event) => {
-            if (!drag.move(event) && event.pointerType === 'mouse') point(under(event)?.id ?? null);
+            if (!drag.move(event) && event.pointerType === 'mouse') pointing.at(under(event)?.id);
           }}
           onPointerUp={drag.end}
           onPointerCancel={drag.end}
-          onPointerLeave={() => point(null)}
+          onPointerLeave={pointing.forget}
           onClick={(event) => {
             // A keyboard or a screen reader presses the button itself; a pointer, whatever is nearest.
             const button = (event.target as Element).closest<HTMLElement>('[data-id]');
-            if (button) press(button.dataset.id!);
-            else if (!drag.moved()) press(under(event)?.id ?? null);
+            if (button) {
+              opener.current = button;
+              return press(button.dataset.id!);
+            }
+            const id = drag.moved() ? undefined : under(event)?.id;
+            if (!id) return;
+            if (byFinger.current && id !== selected?.opportunity.id) choose(id);
+            else press(id);
           }}
         >
           <Drawing spikes={spikes} everyone={everyone} today={today} ruler={ruler} />
@@ -117,11 +149,7 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
                   length={spike === spoken ? speaking.length : spike.length}
                   isSelected={spike === selected}
                   isStop={id === stopAt}
-                  focus={() => {
-                    setStop(id);
-                    focus(id);
-                  }}
-                  leave={() => focus(null)}
+                  focus={() => choose(id)}
                 />
               );
             })}
@@ -179,11 +207,10 @@ type SpikeButtonProps = {
   /** Whether the Tab key stops at this one. */
   isStop: boolean;
   focus: () => void;
-  leave: () => void;
 };
 
 /** What a spike says to whoever does not see it, and what gets the focus. The pointer goes by the drawing. */
-function SpikeButton({ spike: { opportunity, branch, side, x }, length, isSelected, isStop, focus, leave }: SpikeButtonProps) {
+function SpikeButton({ spike: { opportunity, branch, side, x }, length, isSelected, isStop, focus }: SpikeButtonProps) {
   const language = useLocale();
   const beside = 12;
   return (
@@ -196,7 +223,6 @@ function SpikeButton({ spike: { opportunity, branch, side, x }, length, isSelect
         aria-pressed={isSelected}
         tabIndex={isStop ? 0 : -1}
         onFocus={focus}
-        onBlur={leave}
       >
         <span className={unseen.unseen}>
           {opportunity.title}. <Applied status={opportunity.status} />

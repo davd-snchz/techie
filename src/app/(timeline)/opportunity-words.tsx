@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import type { OpportunityFacts, Status } from '@/rules/opportunity';
 import { ButtonLink } from '../ui/button-link';
 import { Icon } from '../ui/icons';
@@ -12,6 +13,15 @@ export type Shown = { id: string; title: string; status: Status } & Pick<Opportu
     /** It is of an example, so it has no details to open. */
     invented?: true;
   };
+
+/** Opens the details of one, as its name does. */
+export function useDetails(): (of: Shown) => void {
+  const over = useOver();
+  const router = useRouter();
+  return ({ id, invented }) => {
+    if (!invented) router.push(over(`/opportunities/${id}`), { scroll: false });
+  };
+}
 
 /** Its name, which opens the details. */
 export function Title({ of: { id, title, invented } }: { of: Shown }) {
