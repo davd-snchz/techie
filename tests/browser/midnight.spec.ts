@@ -16,7 +16,7 @@ test('a Timeline left open counts from the new day, at midnight and when the per
     await page.clock.install();
     await page.goto(techie.url);
     // Until the page answers, it also has the view of a wide screen, hidden.
-    const count = page.getByRole('main').getByRole('listitem');
+    const count = page.getByRole('main').getByRole('region').filter({ visible: true });
     const today = page.getByText(/^Today, /).filter({ visible: true });
     await expect(count).toContainText('6 days left');
     await expect(today).toHaveText('Today, Sat 6 Mar 2027');

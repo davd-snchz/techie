@@ -21,16 +21,25 @@ export function ExampleTimeline({ now }: { now: string }) {
   const limbs = useMemo(() => example.ahead.map((ahead) => ({ ...ahead, branches: branchesOf(ahead, example.now, example.timeZone) })), [example]);
 
   const today = calendarDay(example.now, example.timeZone);
+  const note = <p className={styles.note}>{t('example')}</p>;
   const view = {
     today,
     todayInWords: t('today', { day: dayInWords(today, language) }),
     hasPassed: false,
-    choice: <p className={styles.note}>{t('example')}</p>,
     none: null,
   };
   return (
     <section aria-label={t('example')}>
-      <ByScreen phone={<PhoneTimeline {...view} limbs={limbs.slice(0, onAPhone)} />} wide={<WideTimeline {...view} limbs={limbs} everyone={limbs} inPage />} />
+      <ByScreen
+        phone={
+          <>
+            {/* Under the block it would be out of sight. */}
+            {note}
+            <PhoneTimeline {...view} choice={null} limbs={limbs.slice(0, onAPhone)} />
+          </>
+        }
+        wide={<WideTimeline {...view} choice={note} limbs={limbs} everyone={limbs} inPage />}
+      />
     </section>
   );
 }

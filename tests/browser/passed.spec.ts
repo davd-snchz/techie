@@ -63,9 +63,10 @@ test('a person opens what has passed from the Timeline and brings some of it bac
 
     await list.getByRole('link', { name: 'Close' }).tap();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(main.getByRole('listitem')).toHaveCount(1);
-    await expect(main.getByRole('listitem')).toContainText('Aurora congress');
-    await expect(main.getByRole('listitem')).toContainText('Starts in 35 days');
+    // It is the only one, so it speaks and there is no other branch.
+    await expect(main.getByRole('region')).toContainText('Aurora congress');
+    await expect(main.getByRole('region')).toContainText('Starts in 35 days');
+    await expect(main.getByRole('listitem')).toHaveCount(0);
   });
 
   await test.step('on a wide screen, each one opens its details, where a corrected date brings it back', async () => {

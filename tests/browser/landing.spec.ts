@@ -134,14 +134,24 @@ for (const [name, screen] of Object.entries({ phone, tablet: { viewport: { width
 test.describe('with a finger', () => {
   test.use(phone);
 
-  test('a phone shows only a few branches, which open in place', async ({ page }) => {
+  test('a phone shows the black block and only a few branches, which open in place', async ({ page }) => {
     await page.goto('/en');
-    await expect(example(page).getByRole('listitem')).toHaveCount(5);
+    const block = example(page).getByRole('region', { name: 'City hackathon' });
+    await expect(block).toHaveCSS('background-color', ink);
+    expect(await block.boundingBox()).toMatchObject({ x: 0, width: 360 });
+    await expect(block.getByText('4 days left')).toHaveCSS('color', redInBlock);
+    await block.getByRole('heading').tap();
+    await expect(page).toHaveURL('/en');
+    await expect(example(page).getByRole('listitem')).toHaveCount(4);
     const talk = example(page).getByRole('button', { name: 'Robotics talk' });
     await talk.tap();
     await expect(talk).toHaveAttribute('aria-expanded', 'true');
     await expect(example(page).getByText('Córdoba')).toBeVisible();
     await expect(example(page).getByRole('link')).toHaveCount(0);
+    await expect(example(page).getByText('See details')).toHaveCount(0);
+    await talk.tap();
+    await expect(talk).toHaveAttribute('aria-expanded', 'false');
+    await expect(example(page).getByText('Córdoba')).toBeHidden();
   });
 });
 
