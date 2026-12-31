@@ -53,7 +53,13 @@ test('it stands as far as its date, and the closer the date, the longer it is', 
   expect(week!.length).toBeGreaterThan(month!.length);
   expect(month!.length).toBeGreaterThan(year!.length);
   // However far it is, it can be seen.
-  expect(later!.length).toBeGreaterThan(40);
+  expect(later!.length).toBeGreaterThan(24);
+});
+
+test('at rest it is half retracted: 55 % of what it was, from 120 pixels today to 50 the furthest ones', () => {
+  const [today, later] = spikes(...['2027-03-06', '2029-03-06'].map((closes) => opportunity(closes, { closes })));
+  expect(today!.length).toBe(66);
+  expect(later!.length).toBe(28);
 });
 
 test('those of one day stand together without covering each other, and never reach the next day', () => {
@@ -121,6 +127,16 @@ test('pointing takes the nearest spike of that side, along its slant', () => {
   const besideTheTip = { side: 'up' as const, x: one!.x - 40, away: 140 };
   expect(spikeAt(besideTheTip, planted)).toBeUndefined();
   expect(spikeAt(besideTheTip, planted, one)).toBe(one);
+});
+
+test('at rest it can be pointed at from a little further than its tip, but not from anywhere above it', () => {
+  const [one] = spikes(opportunity('far', { closes: '2029-03-06' }));
+  const above = (beyond: number) => spikeAt({ side: 'up', x: one!.x + (one!.length + beyond) / 5, away: one!.length + beyond }, [one!]);
+  expect(above(0)).toBe(one);
+  // Its whole length was 50, and it was reached from 64.
+  expect(one!.length + 36).toBe(64);
+  expect(above(36)).toBe(one);
+  expect(above(50)).toBeUndefined();
 });
 
 test('how many are further on, and where to go to see the first of them', () => {

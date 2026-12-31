@@ -181,6 +181,8 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
   /** How the spike is drawn, without what speaks over it. */
   const drawn = async (name: string) => main.locator(`path[data-spike="${await spike(name).getAttribute('data-id')}"]`);
   const shape = async (name: string) => (await drawn(name)).last().getAttribute('d');
+  /** Its blade, at its tip. */
+  const tip = async (name: string) => main.locator(`svg:has(> path[data-spike="${await spike(name).getAttribute('data-id')}"]) > [data-tip]`);
 
   await group(page, 'Scale').getByRole('button', { name: 'Days' }).click();
   const sunday = main.getByText('Sun 7 Mar', { exact: true });
@@ -201,14 +203,15 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
     const neighbour = await shape(beside);
     const far = await shape('June 01');
     await take();
-    await page.mouse.move(x - 90, y + 20, { steps: 6 });
+    // Far enough for those at rest, which are short, to be in its way.
+    await page.mouse.move(x - 160, y + 20, { steps: 6 });
     const reach = async () => (await boxOf((await drawn('Thursday')).last())).x;
     await expect.poll(reach).toBeLessThan(thursday.x - 40);
     await expect.poll(() => shape(beside)).not.toBe(neighbour);
     expect(await shape('June 01')).toBe(far);
     expect(await boxOf(sunday)).toEqual(place);
     await expect(panel).toContainText('Thursday');
-    await expect(main.locator('[data-tip]')).toHaveCSS('opacity', '0');
+    await expect(await tip('Thursday')).toHaveCSS('opacity', '0');
 
     // Held still, nothing runs.
     await page.waitForTimeout(700);
@@ -232,7 +235,7 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
     expect(Math.max(...seen)).toBeGreaterThan(seen.at(-1)! + 1);
     await expect(spike('Thursday')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(main.locator('[data-tip]')).toHaveCSS('opacity', '1');
+    await expect(await tip('Thursday')).toHaveCSS('opacity', '1');
     const before = await frames();
     await page.waitForTimeout(300);
     expect(await frames()).toBe(before);
@@ -253,6 +256,8 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
   await test.step('with reduced motion it is where the hand is, and comes back at once', async () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.mouse.move(600, 5);
+    // Back at rest, where its tip was taken before.
+    await page.keyboard.press('Escape');
     const straight = await shape('Thursday');
     await take();
     await page.mouse.move(x - 90, y);
