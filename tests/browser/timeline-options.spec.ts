@@ -64,7 +64,7 @@ test('a person looks at a full week or a whole year, and chooses what to see', a
     };
     await expect.poll(settled).toBe(true);
     const { x, y, width, height } = await boxOf(spike('June 10'));
-    await page.mouse.click(x + width / 2, y + height / 2);
+    await page.mouse.move(x + width / 2, y + height / 2, { steps: 2 });
     await expect(spike('June 10')).toHaveAttribute('aria-pressed', 'true');
     for (const scale of ['Days', 'Months', 'Weeks']) {
       await option('Scale', scale).click();
@@ -96,7 +96,7 @@ test('a person looks at a full week or a whole year, and chooses what to see', a
     for (const name of ['Thursday', 'June 03']) {
       await spike(name).focus();
       await page.keyboard.press('Enter');
-      await panel.getByRole('link', { name: 'See details' }).click();
+      await expect(page.locator('dialog:modal')).toBeVisible();
       await page.getByRole('dialog').getByRole('button', { name: 'Applied' }).click();
       await expect(page.getByRole('status')).toContainText('Applied.');
       await page.keyboard.press('Escape');
@@ -186,11 +186,11 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
   const sunday = main.getByText('Sun 7 Mar', { exact: true });
   const place = await boxOf(sunday);
   const thursday = await boxOf(spike('Thursday'));
-  /** By its tip, once it speaks. */
+  /** By its tip, which selects it at once. */
   const take = async () => {
     await page.mouse.move(thursday.x + thursday.width - 14, thursday.y + 6);
-    await expect(panel).toContainText('Thursday');
     await page.mouse.down();
+    await expect(panel).toContainText('Thursday');
   };
   const [x, y] = [thursday.x + thursday.width - 14, thursday.y + 6];
 
@@ -217,7 +217,7 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
     expect(await frames()).toBe(before);
   });
 
-  await test.step('on letting go all of them come back with one soft sway, and nothing is selected', async () => {
+  await test.step('on letting go all of them come back with one soft sway, and it is still selected, with nothing open', async () => {
     const straight = await shape('June 01');
     await page.evaluate((id) => {
       const path = [...document.querySelectorAll(`path[data-spike="${id}"]`)].at(-1)!;
@@ -230,7 +230,8 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
     const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
     // It goes a little beyond its place, and ends in it.
     expect(Math.max(...seen)).toBeGreaterThan(seen.at(-1)! + 1);
-    await expect(spike('Thursday')).toHaveAttribute('aria-pressed', 'false');
+    await expect(spike('Thursday')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(main.locator('[data-tip]')).toHaveCSS('opacity', '1');
     const before = await frames();
     await page.waitForTimeout(300);
