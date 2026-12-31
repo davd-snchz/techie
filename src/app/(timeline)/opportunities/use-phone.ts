@@ -7,8 +7,7 @@ export function usePhone(): boolean | null {
   return useSyncExternalStore(subscribe, isPhone, () => null);
 }
 
-/** The same, asked once in the browser. */
-export function isPhone(): boolean {
+function isPhone(): boolean {
   return matchMedia(phone).matches;
 }
 
