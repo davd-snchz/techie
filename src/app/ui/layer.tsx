@@ -31,7 +31,7 @@ export function Layer({ title, under, wide = false, foot, children }: Props) {
   useEffect(() => {
     const dialog = layer.current;
     if (!dialog || dialog.matches(':modal')) return;
-    // A form has already put the person in its first field, and opening the dialog again would take them out.
+    // A form may have already put the person in its first field, and opening the dialog again would take them out.
     const inside = dialog.contains(document.activeElement) ? document.activeElement : null;
     dialog.close();
     dialog.showModal();
