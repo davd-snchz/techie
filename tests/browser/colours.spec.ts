@@ -35,6 +35,8 @@ test('the Timeline has one heavy block, which is the one that speaks, and with N
   const footer = page.getByRole('contentinfo');
   const [ink, white] = [rgb('#0B0B0C'), rgb('#FFFFFF')];
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  // It is still where it pressed "Add", which can be over the block, and then it is lighter.
+  await page.mouse.move(0, 0);
   await expect(block).toHaveCSS('background-color', ink);
   await expect(footer).toHaveCSS('background-color', white);
   await expect(footer).toHaveCSS('border-top-width', '1px');
