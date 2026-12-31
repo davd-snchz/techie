@@ -124,7 +124,7 @@ The Timeline and the names of the Galaxy use this same order.
 
 `npm run timeline` in `templates/` writes a page to play with. It is the reference for bending and moving.
 
-- **Select**, with a mouse: a spike is selected after 70 ms under the pointer, so that crossing the line does not wake every one on the way, and it stays so when the pointer leaves. The line moving under a still pointer selects nothing. Escape goes back to the one that speaks first, and so does an option that leaves out the one selected. Pressing an empty part of the line changes nothing.
+- **Select**, with a mouse: a spike is selected after 70 ms under the pointer, so that crossing the line does not wake every one on the way, and it stays so when the pointer leaves. While one is selected, those on the way up to the block do not count as long as the pointer moves: it has to stop on one, for 150 ms, to select it. Going along the line is as quick as ever. The line moving under a still pointer selects nothing. Escape goes back to the one that speaks first, and so does an option that leaves out the one selected. Pressing an empty part of the line changes nothing.
 - **Come out**: the selected spike comes out with a soft spring, a little beyond its place, while the one before goes back in. It is one drawing, so both can be interrupted with no jump, and it can be bent meanwhile. One at rest can be pointed at from a little further than its tip. With reduced motion all change at once.
 - **Open**, with a mouse: a click on a spike opens its details, unless it was the end of a drag. In the example of the landing it only selects it.
 - **With a finger**: the first touch selects a spike, and touching the selected one opens its details.
