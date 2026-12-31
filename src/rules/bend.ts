@@ -1,15 +1,12 @@
 import { slant, speaking, type Spike } from './spikes';
-import { hasArrived, inSteps, inTheHand, speedAfter, type Spring } from './spring';
+import { inTheHand, pullAll, type Moving, type Spring } from './spring';
 
 /** How a spike bends in the hand, like grass, and how it comes back. */
 
 type Standing = Pick<Spike<unknown>, 'x' | 'side' | 'length'>;
 
-/** How far the tip of a spike is from its place, sideways, and how fast it goes, in pixels and seconds. */
-type Bend = { by: number; speed: number };
-
-/** Only those that are not at rest. */
-export type Bends<One extends Standing> = ReadonlyMap<One, Bend>;
+/** How far the tip of each spike is from its place, sideways, in pixels. Only those that are not at rest. */
+export type Bends<One extends Standing> = ReadonlyMap<One, Moving>;
 
 /** Whether a spike pointed at this far from the line is taken by its tip. Nearer the line, the hand moves the line. */
 export const isTip = ({ length }: Pick<Standing, 'length'>, away: number): boolean => away > length * 0.6;
@@ -67,32 +64,10 @@ function howMuch(one: Standing, other: { x: number; line: ReturnType<typeof bent
 
 /** Softly, once the hand lets go of it. */
 const onItsOwn: Spring = { pull: 150, drag: 15 };
-/** In seconds. */
-const longestStep = 1 / 480;
 
 /** The bends some seconds later. Those with no goal go back to rest. When nothing moves, it gives back the same ones. */
 export function sway<One extends Standing>(bends: Bends<One>, goals: ReadonlyMap<One, number>, seconds: number, held?: One): Bends<One> {
-  const { steps, step } = inSteps(seconds, longestStep);
-  const after = new Map<One, Bend>();
-  let moves = false;
-  for (const one of new Set([...bends.keys(), ...goals.keys()])) {
-    const before = bends.get(one) ?? { by: 0, speed: 0 };
-    const goal = goals.get(one) ?? 0;
-    if (before.by === goal && before.speed === 0) {
-      after.set(one, before);
-      continue;
-    }
-    moves = true;
-    let { by, speed } = before;
-    const spring = one === held ? inTheHand : onItsOwn;
-    for (let done = 0; done < steps; done++) {
-      speed = speedAfter(speed, goal - by, spring, step);
-      by += speed * step;
-    }
-    if (!hasArrived(goal - by, speed)) after.set(one, { by, speed });
-    else if (goal !== 0) after.set(one, { by: goal, speed: 0 });
-  }
-  return moves ? after : bends;
+  return pullAll(bends, goals, (one) => (one === held ? inTheHand : onItsOwn), seconds);
 }
 
 /** No spike goes as far as to lie on the line. */

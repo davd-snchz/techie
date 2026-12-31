@@ -8,8 +8,8 @@ function after(seconds: number, frames: number, begin: Growths<string>, out?: st
   return seen;
 }
 
-const out = (id: string): Growths<string> => new Map([[id, { grown: 1, speed: 0 }]]);
-const pathOf = (id: string, seen: Growths<string>[]) => seen.map((growths) => growths.get(id)?.grown ?? 0);
+const out = (id: string): Growths<string> => new Map([[id, { at: 1, speed: 0 }]]);
+const pathOf = (id: string, seen: Growths<string>[]) => seen.map((growths) => growths.get(id)?.at ?? 0);
 
 test('its length goes from the one at rest to the one of what speaks', () => {
   expect(lengthOf({ length: 60 }, 0)).toBe(60);
@@ -55,7 +55,7 @@ test('once all have arrived nothing changes any more', () => {
 });
 
 test('a page that was stopped for a while does not throw it out of place', () => {
-  const grown = grow(new Map(), 'one', 60).get('one')!.grown;
+  const grown = grow(new Map(), 'one', 60).get('one')!.at;
   expect(grown).toBeGreaterThan(0);
   expect(grown).toBeLessThan(1);
 });
