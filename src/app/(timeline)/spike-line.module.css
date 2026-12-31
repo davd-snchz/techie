@@ -31,6 +31,13 @@
   height: 100%;
 }
 
+/* The one that speaks is over the others, and under the line. */
+.spikes {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+
 /* A blade that gets thinner as time goes. */
 .blade {
   position: absolute;

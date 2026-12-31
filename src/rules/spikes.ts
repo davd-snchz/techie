@@ -33,6 +33,8 @@ export function rulerOf(scale: Scale, limbs: readonly Limb<unknown>[]): Ruler {
 /** Where today is on the line. */
 export const nowAt = 160;
 
+/** At rest they are half retracted: this much of the length that goes with their date, from the furthest one to today. */
+const atRest = 0.55;
 const shortest = 50;
 const longest = 120;
 
@@ -83,7 +85,7 @@ export function plant<Dated>(limbs: readonly Limb<Dated>[], { perDay, together, 
       branch,
       side,
       x: nowAt + day * perDay + all.indexOf(limb) * apart,
-      length: Math.round(shortest + (longest - shortest) * closeness(branch.date.daysLeft)),
+      length: Math.round(atRest * (shortest + (longest - shortest) * closeness(branch.date.daysLeft))),
     };
   });
 }
@@ -105,6 +107,8 @@ type Pointer = { side: Spike<unknown>['side']; x: number; /** From the line. */ 
 
 /** How far from a spike it can still be pointed at. */
 const near = 18;
+/** How far beyond its tip: further for one at rest, which is short. */
+const beyond = { speaking: 14, atRest: 38 };
 
 /** The spike that is pointed at, if any: the nearest one, or the one that speaks by the drawing at its tip. */
 export function spikeAt<Dated>({ side, x, away }: Pointer, spikes: readonly Spike<Dated>[], spoken?: Spike<Dated>): Spike<Dated> | undefined {
@@ -116,8 +120,8 @@ export function spikeAt<Dated>({ side, x, away }: Pointer, spikes: readonly Spik
   let nearest: { spike: Spike<Dated>; distance: number } | undefined;
   for (const spike of spikes) {
     const distance = Math.abs(x - spike.x - away * slant);
-    const length = spike === spoken ? speaking.length : spike.length;
-    if (spike.side === side && away <= length + 14 && distance < (nearest?.distance ?? near)) nearest = { spike, distance };
+    const reach = spike === spoken ? speaking.length + beyond.speaking : spike.length + beyond.atRest;
+    if (spike.side === side && away <= reach && distance < (nearest?.distance ?? near)) nearest = { spike, distance };
   }
   return nearest?.spike;
 }

@@ -26,6 +26,7 @@ one point is red: the date that comes next.
 |---|---|---|
 | White | `color.white` | Day background, layers and menus |
 | Soft | `color.soft` | Day boxes and fields, and what is selected. At night, `color.panel-on-ink` |
+| Lit | `color.lit-on-ink` | The black block under the pointer, with Night chosen for all, and nothing else |
 | Softer | `color.softer`, `color.softer-on-ink` | A box under the pointer, and the other dates of the selected Opportunity |
 | Paper | `color.paper` | Text on night, and nothing else |
 | Ink | `color.ink`, `color.panel-on-ink` | Text and blades, night background, and its boxes, fields, layers and menus |
@@ -38,7 +39,7 @@ one point is red: the date that comes next.
 - Errors use an icon and words. Destructive actions say what they do.
 - A view asks for a role: `bg` for the page, `soft` for boxes, selection and fields, `softer` for a box that is only pointed at and for what goes with the selected one, and `panel` for layers and menus.
 - What steps back while something else is selected fades towards the background, by day and at night: never below 3:1 for shapes and 4.5:1 for words, also on `softer`, so the red fades less. Never with transparency.
-- `npm run check` in `templates/` verifies every pair, on `bg`, `panel`, `soft` and `softer` (WCAG 2.2 AA).
+- `npm run check` in `templates/` verifies every pair, on `bg`, `panel`, `soft`, `softer` and `lit` (WCAG 2.2 AA).
 
 ## 03 Type
 
@@ -52,7 +53,8 @@ one point is red: the date that comes next.
 
 - Square corners everywhere. No shadows: a hairline separates, or a change of surface.
 - Buttons, tags and tabs have slanted ends (`cut`), leaning right like the blades.
-- One heavy ink block per view at most, with its top edge slightly tilted.
+- One heavy ink block per view at most, from side to side, with one edge slightly tilted. In the Timeline it is the one that speaks, right under the header, with its lower edge cut, so its footer is light, with a hairline. In any other page it is the footer, with its top edge cut. The landing has both: the block belongs to its example.
+- With Night chosen for all, the block of the one that speaks has the night panel colour, so that it is still apart from the background.
 
 ## 05 Image
 
@@ -87,8 +89,9 @@ The scale, layout and interaction were tried in the prototypes of the
 This is the rule of the Timeline on a wide screen. On a phone, every branch of the Timeline has its words, and in the Galaxy the next eight have their names. In every view, only one has the very large count.
 
 - In the Timeline, an Opportunity that is not selected is only a shape: no name, no number, no date. The scale is always written.
-- The panel speaks about one Opportunity: the count, the name, the date, the Category and the place. It keeps its size. Its name and a button both open the full details.
-- **Timeline**: with nothing selected, the panel is about the one that speaks first. It only changes when the person selects another spike, never on its own. Pointing at one, focusing it or touching it is what selects it, so there is one selection or none. Its spike grows, and the blade or burst of its next date appears at the tip, with no box behind it. The panel has no box either: it stands on the background.
+- The panel speaks about one Opportunity: the count, the name, the date, the Category and the place. It keeps its size, and what it says changes with a short fade, or at once with reduced motion.
+- On a wide screen the panel of the Timeline is the black block, a night surface with the night pair of each role, red included. Pressing anywhere in it opens the full details. For the keyboard and screen readers that is one link, its name; "See details" is only a sign of it. The website button does only its own job. Under the pointer the whole block gets a little lighter, and nothing is underlined. When a filter leaves nothing, the block says so. The options and the line go under it.
+- **Timeline**: with nothing selected, the panel is about the one that speaks first. It only changes when the person selects another spike, never on its own. Pointing at one, focusing it or touching it is what selects it, so there is one selection or none. The other spikes rest half retracted, at 55 % of the length that goes with their date, so the closer one is still the longer. Its own comes out whole, with the blade or burst of its next date at the tip and no box behind it. With nothing selected nothing is faded; while one is selected the others fade, and the urgent ones are still red.
 - **Galaxy**: up to eight Stars, the first ones in the order below, have their name and their count with its verb written next to them. A name that does not fit is left out. The first one is always written, even over another Star. There is no preview that changes on its own.
 - In the Galaxy, with a mouse, the Star under the pointer speaks too, without selecting it: in a small snippet with the name, the count with its verb and the exact date. The keyboard focus does the same. There is never more than one snippet.
 - The panel of the Galaxy only exists while a Star is selected. The other Stars and names fade, but never below a contrast of 3:1 for shapes and 4.5:1 for words, so the red ones fade less. The disc makes room for the panel. The pointer can still bring up the snippet of another one, to compare. Letting go removes the panel.
@@ -119,10 +122,11 @@ The Timeline and the names of the Galaxy use this same order.
 `npm run timeline` in `templates/` writes a page to play with. It is the reference for bending and moving.
 
 - **Select**, with a mouse: a spike is selected after 70 ms under the pointer, so that crossing the line does not wake every one on the way, and it stays so when the pointer leaves. The line moving under a still pointer selects nothing. Escape goes back to the one that speaks first, and so does an option that leaves out the one selected. Pressing an empty part of the line changes nothing.
+- **Come out**: the selected spike comes out with a soft spring, a little beyond its place, while the one before goes back in. It is one drawing, so both can be interrupted with no jump, and it can be bent meanwhile. One at rest can be pointed at from a little further than its tip. With reduced motion all change at once.
 - **Open**, with a mouse: a click on a spike opens its details, unless it was the end of a drag. In the example of the landing it only selects it.
 - **With a finger**: the first touch selects a spike, and touching the selected one opens its details.
 - **Bend**, with a mouse: a spike can be taken by its tip, which selects it at once, and bent sideways, like grass. Its base stays on its date, it bends its neighbours, and its blade hides meanwhile. On letting go, all of them come back with one soft sway. It is still selected, and nothing opens.
-- **Move**: dragging anywhere else moves the line through time. A button says how many are further on, and another one goes back to today.
+- **Move**: dragging anywhere else moves the line through time, and so does turning the wheel over it, softly. At an end of the line the wheel moves the page. The push that reaches the end does not go on with the page: it takes a new one, after a quarter of a second. A gesture that is already sideways and the zoom of the browser are left alone, and in the example of the landing the wheel always moves the page. With reduced motion the line is there at once. A button says how many are further on, and another one goes back to today.
 - **Dates**: they are written in a strip of their own under the line, one a week; in days every day has its own, and in months one of every two weeks. The Events go down from under that strip, so no spike crosses a date. After five years no date is written, and what is later stands together there.
 - **With a keyboard**: all the spikes are one stop of the Tab key, as in the Galaxy. The arrows go to the next or the previous one in the order of who speaks first, Home and End to the ends. The focus selects, Enter opens the details, and closing them goes back to the same spike. Escape goes back to the one that speaks first.
 - **Options**: all, pending or applied; all the Opportunities or only the next 30 or 8; and days, weeks or months. It always opens in weeks: the scale never changes on its own, however full the week is.
@@ -205,7 +209,7 @@ What a visitor without an account finds first. It was agreed in
 - **Order**: the line of the brand, what Techie is for, the buttons and the example Timeline, already in sight without scrolling; the example Galaxy, at night; your AI; the Feed; the buttons again, with privacy and language at the foot. No testimonials, user numbers or prices.
 - **Addresses**: `/en` and `/es`. The front page leads a visitor to the one of their language. Whoever opens the other one goes on in it, unless they had chosen a language. With an account it is always in the language of the account.
 - **Buttons**: "Get started" is the main one, with "See the Feed" outlined beside it. "Sign in" is quiet, at the top right. "Get started" and "Sign in" lead to the same screen.
-- **Examples**: the real views with invented Opportunities, the same ones in both. They say that they are an example, and their dates are counted from today. They can be pointed at and selected, never edited or saved.
+- **Examples**: the real views with invented Opportunities, the same ones in both. They say that they are an example, and their dates are counted from today. They can be pointed at and selected, never edited or saved. The example Timeline has the same black block, but it has no details to open, so neither the block nor the name leads anywhere or answers to the pointer.
 - **The Feed**: its words beside three invented Posts, from the same examples, with their time left and their shape. They say that they are an example. They have no author and no Upvotes, so as not to make up people, and none is red. Real Posts never come here: nobody reviews them before they are published.
 - **Scrolling comes first**: the wheel and a vertical finger always move the page. The Galaxy turns by dragging with a mouse or with a horizontal finger, and its zoom only has buttons. The Galaxy is drawn when it is about to be seen, turns only while it is in sight, and a link that appears with the keyboard skips it. The Timeline follows the same rule. On a phone it shows only a few branches.
 - **The example Galaxy** goes from one side of the screen to the other, with its words over it and four fifths of the screen for the drawing. It is at night, unless the person has chosen Day for all. Its options are not there, and nothing that is chosen in it is remembered, not even that the turn is stopped. The Black Hole says that nothing has passed, and does not open. Without JavaScript the whole part is left out.
@@ -224,7 +228,7 @@ The elements and views are drawn as real HTML in [`templates/ui/`](templates/ui/
 writes a page with all of them, by day and at night, wide and on a phone.
 
 - **Buttons**: one main button per view, solid ink. The "Add" of the navigation does not count. The others are outlined, or quiet when they delete. 44 px at least.
-- **States**: hover makes the edge of a button heavier; a box that is pointed at has `softer` and one that is selected `soft`, with no border and nothing underlined, and the others fade when one is selected. Focus adds an outline (`border.focus`) 3 px away, or closer where there is no room, as in the days of the calendar, a menu or the bar of a phone, loading turns a star, disabled is dashed.
+- **States**: hover makes the edge of a button heavier; the black block of the Timeline gets a little lighter, `panel`, or `lit` with Night chosen for all; a box that is pointed at has `softer` and one that is selected `soft`, with no border and nothing underlined, and the others fade when one is selected. Focus adds an outline (`border.focus`) 3 px away, or closer where there is no room, as in the days of the calendar, a menu or the bar of a phone, loading turns a star, disabled is dashed.
 - **Fields and boxes**: `soft`, square, so that they stand out from the page and from a layer. A field has its label above. An error is a heavy lower edge, an icon and how to fix it.
 - **Deleting** is never red. It has the bin, says what it deletes and asks first, because it is permanent. Undo is only for changes of Status.
 - **Icons**: solid, on a 24 px grid, with cut ends. An icon alone always has a name for screen readers.

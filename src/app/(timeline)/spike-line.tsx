@@ -11,7 +11,7 @@ import { exactDate, TimeLeftInWords } from '../ui/time-left';
 import unseen from '../ui/unseen.module.css';
 import { Applied, type Shown } from './opportunity-words';
 import styles from './spike-line.module.css';
-import { SpeakingSpike, SpikesAtRest } from './spike-shape';
+import { SpikeShape } from './spike-shape';
 import { useBend } from './use-bend';
 import { usePointing } from './use-pointing';
 
@@ -58,7 +58,7 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
     const side = y <= base.up ? 'up' : 'down';
     const away = Math.abs(y - base[side]);
     const spike = spikeAt({ side, x: clientX - left, away }, spikes, spoken);
-    return spike ? { spike, id: spike.opportunity.id, byTip: isTip(spike, away) } : null;
+    return spike ? { spike, id: spike.opportunity.id, byTip: isTip(spike === spoken ? speaking : spike, away) } : null;
   };
 
   const buttonOf = (id: string) => buttons.current?.querySelector<HTMLElement>(`[data-id="${id}"]`);
@@ -114,6 +114,8 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
           onPointerUp={drag.end}
           onPointerCancel={drag.end}
           onPointerLeave={pointing.forget}
+          // What was pointed at goes away with the line.
+          onWheel={pointing.forget}
           onClick={(event) => {
             // A keyboard or a screen reader presses the button itself; a pointer, whatever is nearest.
             const button = (event.target as Element).closest<HTMLElement>('[data-id]');
@@ -127,12 +129,12 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
             else press(id);
           }}
         >
-          <Drawing spikes={spikes} everyone={everyone} today={today} ruler={ruler} />
-          {spoken && (
-            <svg className={styles.drawing} aria-hidden="true">
-              <SpeakingSpike key={spoken.opportunity.id} spike={spoken} base={base[spoken.side]} />
-            </svg>
-          )}
+          <Scale everyone={everyone} today={today} ruler={ruler} />
+          <div className={styles.spikes} data-selected={selected !== undefined} aria-hidden="true">
+            {spikes.map((spike) => (
+              <SpikeShape key={spike.opportunity.id} spike={spike} speaks={spike === spoken} base={base[spike.side]} />
+            ))}
+          </div>
           <div className={styles.blade} style={{ '--now': `${nowAt}px`, top: base.up } as React.CSSProperties} />
           <div className={styles.edge} style={{ top: base.down }} />
           <svg className={styles.drawing} aria-hidden="true">
@@ -161,8 +163,8 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
   );
 }
 
-/** All that does not change while the person points: the spikes at rest and the dates under the line. */
-const Drawing = memo(function Drawing({ spikes, everyone, today, ruler }: Pick<Props, 'spikes' | 'everyone' | 'today' | 'ruler'>) {
+/** What is under the line, which does not change while the person points: its dates, and a tick for each day. */
+const Scale = memo(function Scale({ everyone, today, ruler }: Pick<Props, 'everyone' | 'today' | 'ruler'>) {
   const language = useLocale();
   const { perDay, datesEvery } = ruler;
   const inWords = datesEvery === 1 ? weekdayAndDay : shortDay;
@@ -178,7 +180,6 @@ const Drawing = memo(function Drawing({ spikes, everyone, today, ruler }: Pick<P
           })}
         </pattern>
         <rect x={nowAt + perDay / 2} y={base.up} width="100%" height={strip} fill={`url(#${ticks})`} />
-        <SpikesAtRest spikes={spikes} base={base} />
       </svg>
       {datesWritten(everyone, today, ruler).map(({ day, x }) => (
         <span key={day} className={styles.date} style={{ left: x, top: base.up + 23 }}>

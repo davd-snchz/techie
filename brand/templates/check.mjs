@@ -26,6 +26,9 @@ for (const mode of ['day', 'night']) {
   pairs.push([`${mode}: on-urgent on urgent`, role('on-urgent'), role('urgent'), TEXT]);
 }
 
+// The block of the one that speaks, under the pointer with Night chosen for all.
+for (const text of ['text', 'text-muted', 'urgent']) pairs.push([`night: ${text} on lit`, tokens[`role.night.${text}`], tokens['role.night.lit'], TEXT]);
+
 let failed = 0;
 for (const [name, a, b, min] of pairs) {
   const ratio = contrast(a, b);

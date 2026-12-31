@@ -113,13 +113,20 @@
   text-wrap: balance;
 }
 
-/* The one heavy block of the view, with its top edge cut. */
 .footer {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-6);
   align-items: center;
   justify-content: space-between;
+}
+
+.light {
+  border-top: var(--border-hairline) solid var(--role-border);
+}
+
+/* The one heavy block of the view, with its top edge cut. */
+.heavy {
   padding-top: calc(var(--cut-large) + var(--space-6));
   clip-path: polygon(0 var(--cut-large), 100% 0, 100% 100%, 0 100%);
 }
