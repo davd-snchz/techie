@@ -25,7 +25,8 @@ one point is red: the date that comes next.
 | Name | Token | Use |
 |---|---|---|
 | White | `color.white` | Day background, layers and menus |
-| Soft | `color.soft` | Day boxes and fields, and what is pointed at or selected. At night, `color.panel-on-ink` |
+| Soft | `color.soft` | Day boxes and fields, and what is selected. At night, `color.panel-on-ink` |
+| Softer | `color.softer`, `color.softer-on-ink` | A box under the pointer, and the other dates of the selected Opportunity |
 | Paper | `color.paper` | Text on night, and nothing else |
 | Ink | `color.ink`, `color.panel-on-ink` | Text and blades, night background, and its boxes, fields, layers and menus |
 | Grey | `color.muted`, `color.line` and their night pairs | Secondary text, hairlines. Neutral by day |
@@ -35,9 +36,9 @@ one point is red: the date that comes next.
 - An opening, an Event or anything already applied to is never red. Size and the count say it is close.
 - Never red: buttons, links, focus, errors, the Feed's Upvotes, decoration.
 - Errors use an icon and words. Destructive actions say what they do.
-- A view asks for a role: `bg` for the page, `soft` for boxes, hover, selection and fields, and `panel` for layers and menus.
-- What steps back while something else is selected fades towards the background, by day and at night: never below 3:1 for shapes and 4.5:1 for words, so the red fades less. Never with transparency.
-- `npm run check` in `templates/` verifies every pair, on `bg`, `panel` and `soft` (WCAG 2.2 AA).
+- A view asks for a role: `bg` for the page, `soft` for boxes, selection and fields, `softer` for a box that is only pointed at and for what goes with the selected one, and `panel` for layers and menus.
+- What steps back while something else is selected fades towards the background, by day and at night: never below 3:1 for shapes and 4.5:1 for words, also on `softer`, so the red fades less. Never with transparency.
+- `npm run check` in `templates/` verifies every pair, on `bg`, `panel`, `soft` and `softer` (WCAG 2.2 AA).
 
 ## 03 Type
 
@@ -219,7 +220,7 @@ The elements and views are drawn as real HTML in [`templates/ui/`](templates/ui/
 writes a page with all of them, by day and at night, wide and on a phone.
 
 - **Buttons**: one main button per view, solid ink. The "Add" of the navigation does not count. The others are outlined, or quiet when they delete. 44 px at least.
-- **States**: hover makes the edge of a button heavier; a box that is pointed at or selected has `soft`, with no border and nothing underlined, and the others fade when one is selected. Focus adds an outline (`border.focus`) 3 px away, or closer where there is no room, as in the days of the calendar, a menu or the bar of a phone, loading turns a star, disabled is dashed.
+- **States**: hover makes the edge of a button heavier; a box that is pointed at has `softer` and one that is selected `soft`, with no border and nothing underlined, and the others fade when one is selected. Focus adds an outline (`border.focus`) 3 px away, or closer where there is no room, as in the days of the calendar, a menu or the bar of a phone, loading turns a star, disabled is dashed.
 - **Fields and boxes**: `soft`, square, so that they stand out from the page and from a layer. A field has its label above. An error is a heavy lower edge, an icon and how to fix it.
 - **Deleting** is never red. It has the bin, says what it deletes and asks first, because it is permanent. Undo is only for changes of Status.
 - **Icons**: solid, on a 24 px grid, with cut ends. An icon alone always has a name for screen readers.
