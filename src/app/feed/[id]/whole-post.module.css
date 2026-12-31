@@ -81,7 +81,7 @@
   align-items: center;
   border: var(--border-hairline) solid var(--role-text-muted);
   padding: var(--space-4);
-  background: var(--role-panel);
+  background: var(--role-soft);
   text-decoration: none;
 }
 
