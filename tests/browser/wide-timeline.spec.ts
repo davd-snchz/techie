@@ -418,7 +418,8 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
   await test.step('a narrow window turns it into the Timeline of a phone', async () => {
     await page.setViewportSize({ width: 400, height: 800 });
     await expect(main.getByRole('heading', { name: 'This week' })).toBeVisible();
-    await expect(panel).toHaveCount(0);
+    await expect(spikes).toHaveCount(0);
+    expect(await boxOf(panel)).toMatchObject({ x: 0, y: 56, width: 400 });
   });
 });
 

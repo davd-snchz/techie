@@ -1,6 +1,6 @@
 /* From one side of the page to the other, whatever its margins are, with its lower edge cut. */
 .block {
-  --side: var(--space-6);
+  --side: var(--page-side, var(--space-6));
 
   position: relative;
   margin-inline: calc(-1 * var(--side));

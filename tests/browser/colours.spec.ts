@@ -35,6 +35,8 @@ test('the Timeline has one heavy block, which is the one that speaks, and with N
   const footer = page.getByRole('contentinfo');
   const [ink, white] = [rgb('#0B0B0C'), rgb('#FFFFFF')];
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  // The pointer is where the layer was closed, which can be over the block.
+  await page.mouse.move(0, 0);
   await expect(block).toHaveCSS('background-color', ink);
   await expect(footer).toHaveCSS('background-color', white);
   await expect(footer).toHaveCSS('border-top-width', '1px');
@@ -53,6 +55,11 @@ test('the Timeline has one heavy block, which is the one that speaks, and with N
   await block.getByRole('link', { name: 'Hack the North' }).hover();
   await expect(block).toHaveCSS('background-color', rgb('#1E1E20'));
   await expect(footer).toHaveCSS('background-color', ink);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.mouse.move(0, 0);
+  await expect(block).toHaveCSS('background-color', rgb('#18181A'));
+  expect(await block.boundingBox()).toMatchObject({ x: 0, y: 56, width: 390 });
 });
 
 test('the Galaxy is drawn with the same colours as always, also what steps back from the selected Star', async ({ page }) => {

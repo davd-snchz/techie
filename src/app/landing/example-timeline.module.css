@@ -3,3 +3,9 @@
   color: var(--role-text-muted);
   font-size: var(--font-size-body-s);
 }
+
+@media (width <= 640px) {
+  .note {
+    padding-bottom: var(--space-2);
+  }
+}

@@ -1,3 +1,39 @@
+/* The block of the one that speaks first. */
+.first,
+.count,
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+/* Its blade leaves the edge of the screen. */
+.count > svg {
+  margin-left: calc(-1 * var(--side));
+}
+
+.first h2 {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-title);
+  font-stretch: calc(var(--font-stretch-black) * 1%);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--font-tracking-display);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.first h2 svg {
+  margin-right: var(--space-2);
+}
+
+.first > :last-child:not(:first-child) {
+  padding-top: var(--space-1);
+}
+
+.choice {
+  padding-top: var(--space-3);
+}
+
 /* The line: a blade that gets thinner as time goes. Everything in it leaves room for it. */
 .line {
   --blade: 14px;
@@ -72,53 +108,63 @@
   list-style: none;
 }
 
-.empty,
 .none {
+  color: var(--role-text-muted);
+}
+
+.empty {
   padding: var(--space-4) 0 var(--space-4) var(--space-8);
   color: var(--role-text-muted);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-meta);
 }
 
-/* Every branch leaves the middle of the line. */
-.first,
+/* The whole box is what is touched. It starts where the line ends, and nothing in it goes over the header. */
 .branch {
-  margin-left: calc(var(--blade) / 2);
+  position: relative;
+  isolation: isolate;
+  margin-left: var(--blade);
+  padding-right: var(--space-2);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.first {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
-  padding-bottom: var(--space-4);
+/* A hollow shape is filled with the background that it has behind. */
+.same {
+  --role-bg: var(--role-softer);
+
+  background: var(--role-softer);
 }
 
-.first > :not(svg) {
-  margin-left: calc(var(--space-8) - var(--blade) / 2);
+@media (hover: hover) {
+  .branch:not(.open):hover {
+    --role-bg: var(--role-softer);
+
+    background: var(--role-softer);
+  }
 }
 
-.title {
-  font-family: var(--font-family-display);
-  font-size: var(--font-size-title);
-  font-stretch: calc(var(--font-stretch-black) * 1%);
-  font-weight: var(--font-weight-black);
-  letter-spacing: var(--font-tracking-display);
-  line-height: 1.15;
-  overflow-wrap: anywhere;
+.open {
+  --role-bg: var(--role-soft);
+
+  background: var(--role-soft);
 }
 
-.title a {
-  text-decoration: none;
+/* Each part asks for its colour again, so that they all change at the same time. */
+.faded {
+  --role-text: var(--role-faded-words-text);
+  --role-text-muted: var(--role-faded-words-text-muted);
+  --role-urgent: var(--role-faded-words-urgent);
 }
 
-.title a:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 4px;
+.faded > button > svg {
+  --role-text: var(--role-faded-shape-text);
+  --role-text-muted: var(--role-faded-shape-text-muted);
+  --role-urgent: var(--role-faded-shape-urgent);
 }
 
-.title svg {
-  margin-right: var(--space-2);
+/* The ones that are not in ink say so in their own styles. */
+:where(.branch > button > svg) {
+  color: var(--role-text);
 }
 
 .date {
@@ -133,8 +179,15 @@
   align-items: center;
   width: 100%;
   min-height: 72px;
-  padding: var(--space-1) 0;
+  padding: var(--space-2) 0;
   text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.branch > button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
 .words {
@@ -144,6 +197,7 @@
 }
 
 .when {
+  color: var(--role-text);
   font-family: var(--font-family-display);
   font-size: var(--font-size-row);
   font-stretch: calc(var(--font-stretch-bold) * 1%);
@@ -163,6 +217,7 @@
 }
 
 .name {
+  color: var(--role-text);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -177,33 +232,50 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* The other dates of the one that is open. */
-.same .title a,
-.same .name {
-  color: var(--role-text);
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 4px;
+/* Folded, it is neither seen nor found with the keyboard. */
+.folds {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+
+.open > .folds {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+
+.folds > div {
+  overflow: hidden;
+  min-height: 0;
 }
 
 .more {
-  padding: var(--space-1) 0 var(--space-4) calc(clamp(84px, 28vw, 124px) + var(--space-2));
-}
-
-.about {
   display: grid;
   gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-4) var(--space-4);
+}
+
+/* Over the button that covers the box. */
+.more a {
+  position: relative;
+  z-index: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .more {
-    animation: open var(--motion-move) var(--motion-ease-out);
+  .branch {
+    transition: background var(--motion-move);
   }
-}
 
-@keyframes open {
-  from {
-    opacity: 0;
-    transform: translateY(calc(-1 * var(--space-2)));
+  .branch > button > svg,
+  .when,
+  .name,
+  .branch .date {
+    transition: color var(--motion-move) var(--motion-ease-out);
+  }
+
+  .folds {
+    transition:
+      grid-template-rows var(--motion-unfold) var(--motion-ease-out),
+      visibility var(--motion-unfold);
   }
 }
