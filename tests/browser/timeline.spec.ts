@@ -57,6 +57,19 @@ test('a person on a phone sees what is next, opens a branch and filters', async 
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
+  await test.step('it does not stay lighter after the finger that pressed it', async () => {
+    await page.evaluate(() => scrollTo(0, 0));
+    await block.getByRole('heading').tap();
+    await expect(page.locator('dialog:modal')).toBeVisible();
+    // For it to change, if it were going to.
+    await page.waitForTimeout(400);
+    await expect(block).toHaveCSS('background-color', ink);
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.waitForTimeout(400);
+    await expect(block).toHaveCSS('background-color', ink);
+  });
+
   await test.step('touching a branch opens it in place, and its details open over the Timeline', async () => {
     const summer = branch('Summer school');
     await expect(summer).toContainText('65 days left');

@@ -8,17 +8,20 @@
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut-large)), 0 100%);
 }
 
-.block:has(.whole:hover) {
-  --role-bg: var(--role-panel);
-}
-
 /* With Night chosen for all it is still apart from the background. */
 :global([data-surface='night']) .block {
   --role-bg: var(--role-panel);
 }
 
-:global([data-surface='night']) .block:has(.whole:hover) {
-  --role-bg: var(--role-lit);
+/* A finger would leave it lighter after pressing it. */
+@media (hover: hover) {
+  .block:has(.whole:hover) {
+    --role-bg: var(--role-panel);
+  }
+
+  :global([data-surface='night']) .block:has(.whole:hover) {
+    --role-bg: var(--role-lit);
+  }
 }
 
 /* The link of the name covers the block, and what is over it keeps its own job. */
