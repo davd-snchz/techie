@@ -39,7 +39,7 @@ one point is red: the date that comes next.
 - Errors use an icon and words. Destructive actions say what they do.
 - A view asks for a role: `bg` for the page, `soft` for boxes, selection and fields, `softer` for a box that is only pointed at and for what goes with the selected one, and `panel` for layers and menus.
 - What steps back while something else is selected fades towards the background, by day and at night: never below 3:1 for shapes and 4.5:1 for words, also on `softer`, so the red fades less. Never with transparency.
-- `npm run check` in `templates/` verifies every pair, on `bg`, `panel`, `soft`, `softer` and `lit` (WCAG 2.2 AA).
+- `npm run check` in `templates/` verifies every text and the focus on `bg`, `panel`, `soft` and `softer`, and every text on `lit` (WCAG 2.2 AA). The tests of the app, in `src/rules/contrast.test.ts`, verify what fades.
 
 ## 03 Type
 
@@ -254,6 +254,7 @@ writes a page with all of them, by day and at night, wide and on a phone.
 - An Event under way goes last from the day it starts, instead of the day after.
 - The Timeline on a phone, with nameless spikes and a panel, instead of branches with words.
 - The Timeline on a wide screen without the scale of days, and with the spikes of the Events crossing the dates written under the line. Those dates must stay clear.
+- The one that speaks on a wide screen, as a plain panel instead of the black block from side to side, and pointing at a spike as something apart from selecting it.
 - The details and the form as two pages, instead of one layer with a calendar.
 - The Feed on a phone, with the whole Post in the list instead of thin rows.
 - The person's own Post with a disabled Upvote button, and "My Posts" away from "Publish".
