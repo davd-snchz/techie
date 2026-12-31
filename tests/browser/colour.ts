@@ -4,7 +4,7 @@ export function rgb(hex: string): string {
   return `rgb(${channels.join(', ')})`;
 }
 
-/** And back: `rgb(11, 11, 12)` as `#0b0b0c`. */
-export function hex(colour: string): string {
-  return `#${colour.match(/\d+/g)!.slice(0, 3).map((level) => Number(level).toString(16).padStart(2, '0')).join('')}`;
+/** The other way round. */
+export function hex(rgb: string): string {
+  return `#${rgb.match(/\d+/g)!.slice(0, 3).map((channel) => Number(channel).toString(16).padStart(2, '0')).join('')}`;
 }

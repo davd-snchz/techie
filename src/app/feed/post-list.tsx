@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Copies, Copy } from '@/operations/add-post';
 import type { FeedPage, Post } from '@/operations/feed';
 import { alreadyHad, joinPages } from '@/rules/feed-page';
 import { addressOfFeed, type FeedSearch, type Order } from '@/rules/feed-search';
+import type { DateSeen } from '@/rules/next-date';
 import { aheadEverywhere, isAhead, pageSize } from '@/rules/post';
 import { Button } from '../ui/button';
 import { ButtonLink } from '../ui/button-link';
@@ -14,10 +15,12 @@ import { Dates } from '../ui/facts';
 import { Problem } from '../ui/field';
 import { Icon } from '../ui/icons';
 import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
+import { useEscape } from '../ui/use-escape';
 import unseen from '../ui/unseen.module.css';
 import { writtenByPeople } from '../ui/web-link';
 import { moreOfTheFeed } from './actions';
 import { AddButton } from './add/button';
+import { keepOpen, keptOpen } from './open-in-tab';
 import styles from './post-list.module.css';
 import { Byline, PostFacts, PostShape } from './post-words';
 import { PostMore } from './report/more';
@@ -27,7 +30,7 @@ import { datesFor, standingFor, useViewer, type Viewer } from './viewer';
 type Loaded = FeedPage & {
   first: FeedPage;
   shown: number;
-  /** The row that is open on a phone. */
+  /** The Post that is open in place. */
   open: string | null;
 };
 
@@ -100,12 +103,41 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
   /** Where the next Posts begin, to go on reading from there. */
   const goTo = useRef<number | null>(null);
   /** The Post that has just been found again. */
-  const found = useRef<string | null>(null);
+  const found = useRef<{ id: string; wasPressed: boolean } | null>(null);
+  /** Where a Post was when it was pressed, to keep it there while another one closes above it. */
+  const pressed = useRef<{ id: string; top: number } | null>(null);
 
   const loaded = last.first === first ? last : goOn(first, search.order, address, reader, isBack);
   const { posts, more, shown, open } = loaded;
   const ahead = posts.filter((post) => (viewer ? isAhead(post, viewer.now, viewer.timeZone) : aheadEverywhere(post, now)));
   const inSight = ahead.slice(0, shown);
+  const isOneOpen = has({ posts: inSight, more }, open ?? '');
+
+  const boxOf = (id: string) => list.current?.querySelector<HTMLElement>(`[data-post="${CSS.escape(id)}"]`);
+
+  function toggle(id: string) {
+    const box = boxOf(id);
+    pressed.current = box ? { id, top: box.getBoundingClientRect().top } : null;
+    setLast({ ...loaded, open: id === open ? null : id });
+  }
+
+  useLayoutEffect(() => {
+    if (!pressed.current) return;
+    const { id, top } = pressed.current;
+    pressed.current = null;
+    const box = boxOf(id);
+    if (box) scrollBy({ top: box.getBoundingClientRect().top - top, behavior: 'instant' });
+  }, [last]);
+
+  useEscape(() => {
+    if (!isOneOpen || !open) return;
+    const box = boxOf(open);
+    // What had the focus may go away. One of the two titles is not in sight, and does not get it.
+    if (box?.contains(document.activeElement)) {
+      for (const title of box.querySelectorAll<HTMLElement>('h2 a')) title.focus({ preventScroll: true });
+    }
+    toggle(open);
+  });
 
   useEffect(() => {
     if (goTo.current === null) return;
@@ -116,31 +148,36 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
 
   // Signing in draws the list from its beginning, for someone else than the visitor who was in it, and with Google the
   // page is even another one. So whoever comes back is taken again to the Post in which they pressed something.
-  const seek = useEffectEvent(async (sought: string) => {
+  const seek = useEffectEvent(async (goal: string, open: string | null) => {
     if (!viewer) return;
+    const wanted = open ? [goal, open] : [goal];
     let next = loaded;
     try {
-      for (let pages = 1; pages < mostPages && next.more && !has(next, sought); pages += 1) next = await withMore(next, viewer.timeZone);
+      for (let pages = 1; pages < mostPages && next.more && !wanted.every((id) => has(next, id)); pages += 1) next = await withMore(next, viewer.timeZone);
     } catch {
       // They are at the beginning of the Feed, which is also right.
     }
-    if (!has(next, sought)) return;
-    const place = next.posts.findIndex(({ id }) => id === sought);
-    found.current = sought;
-    setLast({ ...next, shown: Math.ceil((place + 1) / pageSize) * pageSize, open: sought });
+    if (!has(next, goal)) return;
+    const place = Math.max(...wanted.map((wanted) => next.posts.findIndex(({ id }) => id === wanted)));
+    found.current = { id: goal, wasPressed: goal === sought };
+    setLast({ ...next, shown: Math.ceil((place + 1) / pageSize) * pageSize, open });
   });
   // Before the effect that remembers how the list is now.
   useEffect(() => {
-    if (!sought || !reader || (left?.address === address && left.reader === reader)) return;
-    void Promise.resolve().then(() => seek(sought));
+    if (!reader || (left?.address === address && left.reader === reader)) return;
+    const kept = keptOpen(address);
+    // Whoever only signed in goes back to the one that they had open.
+    const goal = sought ?? (kept?.hasAccount === false ? kept.open : null);
+    if (goal) void Promise.resolve().then(() => seek(goal, kept ? kept.open : goal));
   }, [sought, reader, address]);
 
   useEffect(() => {
     if (!found.current) return;
-    const post = list.current?.querySelector(`[data-post="${CSS.escape(found.current)}"]`);
+    const { id, wasPressed } = found.current;
+    const post = boxOf(id);
     found.current = null;
     post?.scrollIntoView({ block: 'center', behavior: 'instant' });
-    if (covered) return;
+    if (covered || !wasPressed) return;
     // One of the two is not in sight, and does not get the focus.
     for (const button of post?.querySelectorAll<HTMLElement>('button[aria-pressed]') ?? []) button.focus({ preventScroll: true });
   }, [last, covered]);
@@ -153,7 +190,10 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
     };
   }, [address, covered]);
 
-  useEffect(() => remember({ ...loaded, address, reader, covered, height: scrollY }));
+  useEffect(() => {
+    remember({ ...loaded, address, reader, covered, height: scrollY });
+    keepOpen({ address, hasAccount: !!reader, open });
+  });
 
   // The button that was pressed is no longer there, and what replaces it says that it was added.
   useEffect(() => {
@@ -195,6 +235,8 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
     report: addressOfFeed(search, `/feed/report/${post.id}`),
     reported: reports.includes(post.id),
     from: address,
+    isOpen: post.id === open,
+    toggle: () => toggle(post.id),
   });
 
   if (viewer && ahead.length === 0 && !more) return nothing;
@@ -202,9 +244,17 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
     <>
       <ul ref={list} className={styles.list}>
         {inSight.map((post) => (
-          <li key={post.id} tabIndex={-1} data-post={post.id}>
+          <li
+            key={post.id}
+            tabIndex={-1}
+            data-post={post.id}
+            className={isOneOpen ? (post.id === open ? styles.chosen : styles.faded) : undefined}
+            onClick={(event) => {
+              if (isForTheBox(event.target)) toggle(post.id);
+            }}
+          >
             <WidePost {...about(post)} />
-            <Row {...about(post)} isOpen={post.id === open} toggle={() => setLast({ ...loaded, open: post.id === open ? null : post.id })} />
+            <Row {...about(post)} />
           </li>
         ))}
       </ul>
@@ -220,7 +270,20 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
 
 type PostProps = { post: Post; viewer: Viewer | null; copy: Copy | undefined };
 /** `from` is the address of the list, `preview` where it is added, and `report` where it is reported. */
-type ItemProps = PostProps & { hasAccount: boolean; blocked: boolean; preview: string; report: string; reported: boolean; from: string };
+type ItemProps = PostProps & {
+  hasAccount: boolean;
+  blocked: boolean;
+  preview: string;
+  report: string;
+  reported: boolean;
+  from: string;
+  isOpen: boolean;
+  toggle: () => void;
+};
+
+/** Whether what was pressed is the Post itself: neither something with its own job, nor the end of selecting its text. */
+const isForTheBox = (pressed: EventTarget) =>
+  pressed instanceof Element && !pressed.closest('a, button, [popover]') && getSelection()?.isCollapsed !== false;
 
 /** The Next Date of a Post of the list. None of them has passed. */
 function nextOf({ post, viewer, copy }: PostProps) {
@@ -228,10 +291,47 @@ function nextOf({ post, viewer, copy }: PostProps) {
   return stands?.is === 'ahead' ? stands.next : null;
 }
 
-function WidePost({ post, viewer, hasAccount, blocked, copy, preview, report, reported, from }: ItemProps) {
+type TitleProps = Pick<ItemProps, 'post' | 'isOpen' | 'toggle'> & {
+  /** The id of what it opens. */
+  opens: string;
+  children: React.ReactNode;
+};
+
+/**
+ * What opens a Post in place. It is a link to its page, for another tab and for when there is no JavaScript, and a
+ * button as soon as there is.
+ */
+function Title({ post, isOpen, toggle, opens, children }: TitleProps) {
+  const isReady = useSyncExternalStore(neverChanges, () => true, () => false);
+  const asButton = isReady && ({ role: 'button', 'aria-expanded': isOpen, 'aria-controls': isOpen ? opens : undefined } as const);
+  return (
+    <Link
+      {...asButton}
+      href={`/feed/${post.id}`}
+      prefetch={false}
+      onNavigate={(event) => {
+        event.preventDefault();
+        toggle();
+      }}
+      onKeyDown={(event) => {
+        // A link only knows of Enter.
+        if (event.key !== ' ') return;
+        event.preventDefault();
+        if (!event.repeat) toggle();
+      }}
+    >
+      {children}
+    </Link>
+  );
+}
+
+const neverChanges = () => () => {};
+
+function WidePost({ post, viewer, hasAccount, blocked, copy, preview, report, reported, from, isOpen, toggle }: ItemProps) {
   const t = useTranslations('Feed');
   const language = useLocale();
   const id = useId();
+  const opens = useId();
   const upvote = useUpvote(post, from);
   const next = nextOf({ post, viewer, copy });
   return (
@@ -240,24 +340,36 @@ function WidePost({ post, viewer, hasAccount, blocked, copy, preview, report, re
         <UpvoteButton post={post} upvote={upvote} hasAccount={hasAccount} blocked={blocked} describedBy={id} />
       </div>
       <h2 id={id} className={styles.title}>
-        <Link href={`/feed/${post.id}`} prefetch={false}>
+        <Title post={post} isOpen={isOpen} toggle={toggle} opens={opens}>
           {post.title}
-        </Link>
+        </Title>
       </h2>
-      <p className={styles.when}>
-        {next && (
-          <>
-            <strong className={next.urgent ? styles.urgent : undefined}>
-              <TimeLeftInWords date={next} />
-            </strong>{' '}
-            <span className={styles.date}>{exactDate(next, language)}</span>
-          </>
-        )}
-      </p>
-      <div className={styles.shape}>{next && viewer && <PostShape post={post} next={next} viewer={viewer} />}</div>
-      <PostFacts post={post} />
-      <Byline post={post} viewer={viewer} />
-      <UpvoteProblem upvote={upvote} />
+      {isOpen && next && viewer ? (
+        <div id={opens} className={styles.open}>
+          <OpenPost post={post} next={next} viewer={viewer} copy={copy} />
+          <UpvoteProblem upvote={upvote} />
+          <div className={styles.buttons}>
+            <WaysToRead post={post} />
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className={styles.when}>
+            {next && (
+              <>
+                <strong className={next.urgent ? styles.urgent : undefined}>
+                  <TimeLeftInWords date={next} />
+                </strong>{' '}
+                <span className={styles.date}>{exactDate(next, language)}</span>
+              </>
+            )}
+          </p>
+          <div className={styles.shape}>{next && viewer && <PostShape post={post} next={next} viewer={viewer} />}</div>
+          <PostFacts post={post} />
+          <Byline post={post} viewer={viewer} />
+          <UpvoteProblem upvote={upvote} />
+        </>
+      )}
       {post.mine ? (
         <p className={styles.mine}>{t('yours')}</p>
       ) : (
@@ -270,11 +382,39 @@ function WidePost({ post, viewer, hasAccount, blocked, copy, preview, report, re
   );
 }
 
-type RowProps = ItemProps & { isOpen: boolean; toggle: () => void };
+/** What an open Post says, on any screen. Only then it has the very large count. */
+function OpenPost({ post, next, viewer, copy }: { post: Post; next: DateSeen; viewer: Viewer; copy: Copy | undefined }) {
+  return (
+    <>
+      <TimeLeft standing={{ is: 'ahead', next }} />
+      <Byline post={post} viewer={viewer} />
+      <Dates dates={datesFor(post, viewer, copy)} />
+      <PostFacts post={post} />
+      {post.description && <p className={styles.description}>{post.description}</p>}
+    </>
+  );
+}
 
-/** A thin row that opens in place. Only then it has the very large count. */
-function Row({ post, viewer, hasAccount, blocked, copy, preview, report, reported, from, isOpen, toggle }: RowProps) {
+/** Its website, if it has one, and its own page. */
+function WaysToRead({ post }: { post: Post }) {
   const t = useTranslations('Feed');
+  return (
+    <>
+      {post.link && (
+        <ButtonLink href={post.link} rel={writtenByPeople}>
+          <Icon name="open" />
+          {t('website')}
+        </ButtonLink>
+      )}
+      <ButtonLink href={`/feed/${post.id}`} prefetch={false}>
+        {t('readAll')}
+      </ButtonLink>
+    </>
+  );
+}
+
+/** The thin row of a phone. */
+function Row({ post, viewer, hasAccount, blocked, copy, preview, report, reported, from, isOpen, toggle }: ItemProps) {
   const add = useTranslations('AddPost');
   const id = useId();
   const upvote = useUpvote(post, from);
@@ -282,7 +422,7 @@ function Row({ post, viewer, hasAccount, blocked, copy, preview, report, reporte
   return (
     <article className={styles.row}>
       <h2>
-        <button type="button" aria-expanded={isOpen} aria-controls={isOpen ? id : undefined} onClick={toggle}>
+        <Title post={post} isOpen={isOpen} toggle={toggle} opens={id}>
           <span className={styles.title}>{post.title}</span>{' '}
           {copy && (
             <span className={styles.check}>
@@ -292,28 +432,16 @@ function Row({ post, viewer, hasAccount, blocked, copy, preview, report, reporte
           )}{' '}
           <span className={`${styles.when} ${next?.urgent ? styles.urgent : ''}`}>{next && <TimeLeftInWords date={next} />}</span>{' '}
           <UpvoteCount upvotes={upvote.upvotes} className={styles.upvotes} />
-        </button>
+        </Title>
       </h2>
       {isOpen && next && viewer && (
         <div id={id} className={styles.open}>
-          <TimeLeft standing={{ is: 'ahead', next }} />
-          <Byline post={post} viewer={viewer} />
-          <Dates dates={datesFor(post, viewer, copy)} />
-          <PostFacts post={post} />
-          {post.description && <p className={styles.description}>{post.description}</p>}
+          <OpenPost post={post} next={next} viewer={viewer} copy={copy} />
           <UpvoteProblem upvote={upvote} />
           <div className={styles.buttons}>
             {!post.mine && <AddButton copy={copy} preview={preview} />}
             {!post.mine && <UpvoteButton post={post} upvote={upvote} hasAccount={hasAccount} blocked={blocked} flat />}
-            {post.link && (
-              <ButtonLink href={post.link} rel={writtenByPeople}>
-                <Icon name="open" />
-                {t('website')}
-              </ButtonLink>
-            )}
-            <ButtonLink href={`/feed/${post.id}`} prefetch={false}>
-              {t('readAll')}
-            </ButtonLink>
+            <WaysToRead post={post} />
             {!post.mine && <PostMore reported={reported} blocked={blocked} report={report} />}
           </div>
         </div>
