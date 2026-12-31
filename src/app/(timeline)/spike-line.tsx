@@ -114,6 +114,8 @@ export function SpikeLine({ scroller, spikes, everyone, spoken, selected, today,
           onPointerUp={drag.end}
           onPointerCancel={drag.end}
           onPointerLeave={pointing.forget}
+          // What was pointed at goes away with the line.
+          onWheel={pointing.forget}
           onClick={(event) => {
             // A keyboard or a screen reader presses the button itself; a pointer, whatever is nearest.
             const button = (event.target as Element).closest<HTMLElement>('[data-id]');
