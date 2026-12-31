@@ -1555,6 +1555,63 @@ test.describe('what a visitor presses goes on after signing in', () => {
     }, { ...phone, ...ofThisFile });
   });
 
+  test('on a wide screen the same Post is open after signing in, whichever one was pressed', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const isOpen = (page: Page) => main(page).getByRole('button', { expanded: true });
+    const arrive = async (page: Page, open: string | null) => {
+      await page.goto('/feed');
+      await main(page).getByRole('button', { name: 'Show more' }).click();
+      await expect(itemsOf(page).nth(20)).toBeAttached();
+      if (open) await titleOf(page, open).click();
+    };
+
+    await test.step('with Google, the Upvote of a Post that was not the open one', async () => {
+      await asVisitor(browser, async (page) => {
+        await pretendGoogle(page, asGoogle('100000000000000000663', 'flamsteed@gmail.com'));
+        await arrive(page, 'Course 4');
+        await upvoteOf(page, 'Course 8').click();
+        await page.getByRole('button', { name: 'Continue with Google' }).click();
+        await page.getByRole('link', { name: 'Accept' }).click();
+        await page.getByLabel('Public Name').fill('Flamsteed');
+        await page.getByLabel('I am 14 or older').check();
+        await page.getByRole('button', { name: 'Create my account' }).click();
+        await expect(page).toHaveURL(/\/feed\?upvoted=/);
+        await expect(upvoteOf(page, 'Course 8')).toBeFocused();
+        await expect(isOpen(page)).toHaveText(['Course 4']);
+
+        // Adding another one leaves it open too.
+        await itemsOf(page).filter({ hasText: 'Course 7' }).getByRole('link', { name: 'Add', exact: true }).click();
+        const preview = page.getByRole('dialog', { name: 'Add to your Timeline' });
+        await preview.getByRole('button', { name: 'Add', exact: true }).click();
+        await expect(page.getByText('Added to your Timeline.')).toBeAttached();
+        await expect(isOpen(page)).toHaveText(['Course 4']);
+      }, ofThisFile);
+    });
+
+    await test.step('with nothing open, nothing opens', async () => {
+      await asVisitor(browser, async (page) => {
+        await arrive(page, null);
+        await itemsOf(page).filter({ hasText: 'Course 8' }).getByRole('link', { name: 'Add', exact: true }).click();
+        await signUp(page, 'halleys.friend@example.com', 'Halleys friend');
+        await page.getByRole('dialog').getByRole('link', { name: 'Close' }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(itemsOf(page).filter({ hasText: 'Course 8' })).toBeInViewport();
+        await expect(isOpen(page)).toHaveCount(0);
+      }, ofThisFile);
+    });
+
+    await test.step('from "Sign in", at the top', async () => {
+      await asVisitor(browser, async (page) => {
+        await arrive(page, 'Course 4');
+        await page.getByRole('link', { name: 'Sign in' }).click();
+        await signUp(page, 'bradley@example.com', 'Bradley');
+        await expect(page).toHaveURL('/feed');
+        await expect(isOpen(page)).toHaveText(['Course 4']);
+        await expect(isOpen(page)).toBeInViewport({ ratio: 1 });
+      }, ofThisFile);
+    });
+  });
+
   test('adding from far down opens the preview over the same place', async ({ browser }) => {
     await asVisitor(browser, async (page) => {
       await page.goto('/feed');

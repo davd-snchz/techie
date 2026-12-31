@@ -20,6 +20,7 @@ import unseen from '../ui/unseen.module.css';
 import { writtenByPeople } from '../ui/web-link';
 import { moreOfTheFeed } from './actions';
 import { AddButton } from './add/button';
+import { keepOpen, keptOpen } from './open-in-tab';
 import styles from './post-list.module.css';
 import { Byline, PostFacts, PostShape } from './post-words';
 import { PostMore } from './report/more';
@@ -102,7 +103,7 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
   /** Where the next Posts begin, to go on reading from there. */
   const goTo = useRef<number | null>(null);
   /** The Post that has just been found again. */
-  const found = useRef<string | null>(null);
+  const found = useRef<{ id: string; wasPressed: boolean } | null>(null);
   /** Where a Post was when it was pressed, to keep it there while another one closes above it. */
   const pressed = useRef<{ id: string; top: number } | null>(null);
 
@@ -147,31 +148,36 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
 
   // Signing in draws the list from its beginning, for someone else than the visitor who was in it, and with Google the
   // page is even another one. So whoever comes back is taken again to the Post in which they pressed something.
-  const seek = useEffectEvent(async (sought: string) => {
+  const seek = useEffectEvent(async (goal: string, open: string | null) => {
     if (!viewer) return;
+    const wanted = open ? [goal, open] : [goal];
     let next = loaded;
     try {
-      for (let pages = 1; pages < mostPages && next.more && !has(next, sought); pages += 1) next = await withMore(next, viewer.timeZone);
+      for (let pages = 1; pages < mostPages && next.more && !wanted.every((id) => has(next, id)); pages += 1) next = await withMore(next, viewer.timeZone);
     } catch {
       // They are at the beginning of the Feed, which is also right.
     }
-    if (!has(next, sought)) return;
-    const place = next.posts.findIndex(({ id }) => id === sought);
-    found.current = sought;
-    setLast({ ...next, shown: Math.ceil((place + 1) / pageSize) * pageSize, open: sought });
+    if (!has(next, goal)) return;
+    const place = Math.max(...wanted.map((wanted) => next.posts.findIndex(({ id }) => id === wanted)));
+    found.current = { id: goal, wasPressed: goal === sought };
+    setLast({ ...next, shown: Math.ceil((place + 1) / pageSize) * pageSize, open });
   });
   // Before the effect that remembers how the list is now.
   useEffect(() => {
-    if (!sought || !reader || (left?.address === address && left.reader === reader)) return;
-    void Promise.resolve().then(() => seek(sought));
+    if (!reader || (left?.address === address && left.reader === reader)) return;
+    const kept = keptOpen(address);
+    // Whoever only signed in goes back to the one that they had open.
+    const goal = sought ?? (kept?.hasAccount === false ? kept.open : null);
+    if (goal) void Promise.resolve().then(() => seek(goal, kept ? kept.open : goal));
   }, [sought, reader, address]);
 
   useEffect(() => {
     if (!found.current) return;
-    const post = list.current?.querySelector(`[data-post="${CSS.escape(found.current)}"]`);
+    const { id, wasPressed } = found.current;
+    const post = boxOf(id);
     found.current = null;
     post?.scrollIntoView({ block: 'center', behavior: 'instant' });
-    if (covered) return;
+    if (covered || !wasPressed) return;
     // One of the two is not in sight, and does not get the focus.
     for (const button of post?.querySelectorAll<HTMLElement>('button[aria-pressed]') ?? []) button.focus({ preventScroll: true });
   }, [last, covered]);
@@ -184,7 +190,10 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
     };
   }, [address, covered]);
 
-  useEffect(() => remember({ ...loaded, address, reader, covered, height: scrollY }));
+  useEffect(() => {
+    remember({ ...loaded, address, reader, covered, height: scrollY });
+    keepOpen({ address, hasAccount: !!reader, open });
+  });
 
   // The button that was pressed is no longer there, and what replaces it says that it was added.
   useEffect(() => {
