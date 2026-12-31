@@ -311,3 +311,108 @@ test.describe('with a finger on a wide screen', () => {
     await expect(page.getByRole('dialog', { name: 'Details' }).getByRole('heading', { name: 'Hack the North' })).toBeVisible();
   });
 });
+
+test.describe('with the wheel', () => {
+  test.use({ viewport: { width: 1280, height: 600 }, ...visitorAt('198.51.100.85') });
+
+  test('it moves the line through time, and at its ends the page', async ({ page }) => {
+    await page.goto('/sign-in');
+    await signUp(page, 'marina@example.com', 'Marina');
+    await add(page, 'Hack the North', { Closes: '2027-03-10' });
+    await add(page, 'Open data day', { Starts: '2027-03-20' });
+    await add(page, 'Summer school', { Closes: '2027-04-22' });
+    const main = page.getByRole('main');
+    const spikes = main.getByRole('list', { name: 'Opportunities' });
+    const spike = (name: string) => spikes.getByRole('button', { name });
+    const today = main.getByText('Sat 6 Mar 2027');
+    const scrolled = () => page.evaluate(() => window.scrollY);
+    /** Turns the wheel, and says how far the line and the page have gone once they are still. */
+    const turn = async (down: number, across = 0) => {
+      const [line, view] = [(await boxOf(today)).x, await scrolled()];
+      await page.mouse.wheel(across, down);
+      await page.waitForTimeout(700);
+      return { line: Math.round(line - (await boxOf(today)).x), page: (await scrolled()) - view };
+    };
+    /** Everywhere the line is seen in the next second. */
+    const placesOfTheLine = () =>
+      page.evaluate(() => {
+        const line = [...document.querySelectorAll('main *')].find((one) => getComputedStyle(one).overflowX === 'auto' && one.scrollWidth > one.clientWidth)!;
+        return new Promise<number[]>((resolve) => {
+          const seen = new Set<number>();
+          line.addEventListener('scroll', () => seen.add(line.scrollLeft));
+          setTimeout(() => resolve([...seen]), 1000);
+        });
+      });
+    const overTheLine = async () => {
+      const { x, y, height } = await boxOf(spike('Hack the North'));
+      await page.mouse.move(x + 100, y + height / 2, { steps: 2 });
+    };
+    await overTheLine();
+
+    await test.step('at today, turning it towards the past is for the page', async () => {
+      await page.evaluate(() => window.scrollTo(0, 40));
+      expect(await turn(-30)).toEqual({ line: 0, page: -30 });
+    });
+
+    await test.step('over the line it goes through time, not all at once, and the page stays', async () => {
+      const { x } = await boxOf(today);
+      const places = placesOfTheLine();
+      expect(await turn(100)).toEqual({ line: 100, page: 0 });
+      expect((await places).length).toBeGreaterThan(3);
+      expect(await turn(-60)).toEqual({ line: -60, page: 0 });
+      expect((await boxOf(today)).x).toBe(x - 40);
+    });
+
+    await test.step('what comes under the still pointer is not selected', async () => {
+      const first = await boxOf(spike('Hack the North'));
+      const pointer = first.x + first.width / 2 - 90;
+      await page.mouse.move(pointer, first.y + first.height / 2, { steps: 2 });
+      expect(await turn(90)).toEqual({ line: 90, page: 0 });
+      const { x, width } = await boxOf(spike('Hack the North'));
+      expect(x + width / 2).toBeCloseTo(pointer);
+      await expect(spikes.getByRole('button', { pressed: true })).toHaveCount(0);
+      expect(await turn(-90)).toEqual({ line: -90, page: 0 });
+    });
+
+    await test.step('a gesture that is already sideways is still for the line', async () => {
+      expect(await turn(0, 50)).toEqual({ line: 50, page: 0 });
+      expect(await turn(0, -50)).toEqual({ line: -50, page: 0 });
+    });
+
+    await test.step('the push that reaches the end does not go on with the page, and a new one does', async () => {
+      const before = await scrolled();
+      // One after another with no pause, however busy the computer is.
+      await Promise.all(Array.from({ length: 12 }, () => page.mouse.wheel(0, 200)));
+      await expect(main.getByRole('button', { name: 'further on' })).toBeHidden();
+      await page.waitForTimeout(300);
+      expect(await scrolled()).toBe(before);
+      await page.mouse.wheel(0, 100);
+      await expect.poll(scrolled).toBe(before + 100);
+    });
+
+    await test.step('back to today wins over the wheel', async () => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await overTheLine();
+      await turn(-200);
+      await page.mouse.wheel(0, -100);
+      await main.getByRole('button', { name: 'Back to today' }).press('Enter');
+      await expect(main.getByRole('button', { name: 'Back to today' })).toBeHidden();
+    });
+
+    await test.step('outside the line it moves the page', async () => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const { x, y } = await boxOf(main.getByRole('region'));
+      await page.mouse.move(x + 20, y + 20);
+      expect(await turn(60)).toEqual({ line: 0, page: 60 });
+    });
+
+    await test.step('with reduced motion the line is there at once', async () => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await overTheLine();
+      const places = placesOfTheLine();
+      expect(await turn(100)).toEqual({ line: 100, page: 0 });
+      expect(await places).toEqual([100]);
+    });
+  });
+});

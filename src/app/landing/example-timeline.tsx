@@ -30,7 +30,7 @@ export function ExampleTimeline({ now }: { now: string }) {
   };
   return (
     <section aria-label={t('example')}>
-      <ByScreen phone={<PhoneTimeline {...view} limbs={limbs.slice(0, onAPhone)} />} wide={<WideTimeline {...view} limbs={limbs} everyone={limbs} />} />
+      <ByScreen phone={<PhoneTimeline {...view} limbs={limbs.slice(0, onAPhone)} />} wide={<WideTimeline {...view} limbs={limbs} everyone={limbs} inPage />} />
     </section>
   );
 }
