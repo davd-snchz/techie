@@ -51,9 +51,9 @@ function OwnTimeline({ person: { timeZone }, opportunities, now, optionsKept }: 
   const today = <Today now={now.toISOString()} accountTimeZone={timeZone} />;
 
   return (
-    <Shell at="timeline">
+    <Shell at="timeline" lightFoot>
       <NewDay drawnAt={now.toISOString()} left={untilTomorrow(now, timeZone)} />
-      <main className={styles.timeline}>
+      <main className={`${styles.timeline} ${limbs.length > 0 ? styles.underHeader : ''}`}>
         <h1 className={unseen.unseen}>{t('timeline')}</h1>
         {limbs.length > 0 ? (
           <Timeline

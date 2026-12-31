@@ -1,0 +1,70 @@
+/* From one side of the page to the other, whatever its margins are, with its lower edge cut. */
+.block {
+  --side: var(--space-6);
+
+  position: relative;
+  margin-inline: calc(-1 * var(--side));
+  padding: var(--space-4) var(--side) calc(var(--space-4) + var(--cut-large));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut-large)), 0 100%);
+}
+
+.block:has(.whole:hover) {
+  --role-bg: var(--role-panel);
+}
+
+/* With Night chosen for all it is still apart from the background. */
+:global([data-surface='night']) .block {
+  --role-bg: var(--role-panel);
+}
+
+:global([data-surface='night']) .block:has(.whole:hover) {
+  --role-bg: var(--role-lit);
+}
+
+/* The link of the name covers the block, and what is over it keeps its own job. */
+.whole {
+  outline: none;
+  text-decoration: none;
+}
+
+.whole::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* Inside, because what is out of the block is cut. */
+.whole:focus-visible::before {
+  content: '';
+  position: absolute;
+  inset: var(--border-focus-offset) var(--border-focus-offset) calc(var(--cut-large) + var(--border-focus-offset));
+  outline: var(--border-focus) solid var(--role-focus);
+  outline-offset: calc(-1 * var(--border-focus));
+}
+
+.over {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.over > a {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .block {
+    transition: background var(--motion-quick);
+  }
+
+  .changed .said {
+    animation: said var(--motion-move) var(--motion-ease-out);
+  }
+}
+
+@keyframes said {
+  from {
+    opacity: 0;
+  }
+}

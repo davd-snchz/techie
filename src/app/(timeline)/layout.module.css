@@ -3,6 +3,13 @@
   min-width: 0;
 }
 
+/* The block of the one that speaks is right under the header. */
+@media (width > 640px) {
+  .underHeader {
+    padding-top: 0;
+  }
+}
+
 @media (width <= 640px) {
   .timeline {
     padding: var(--space-2) var(--space-4) var(--space-6);

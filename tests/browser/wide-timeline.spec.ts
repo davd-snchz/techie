@@ -5,7 +5,8 @@ import { add } from './add';
 import { rgb } from './colour';
 import { visitorAt } from './known-proxy';
 
-const red = rgb(tokens.color.edge.$value);
+/** The one of the night, which is what the block is. */
+const red = rgb(tokens.color['edge-on-ink'].$value);
 
 test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 1280, height: 800 }, ...visitorAt('198.51.100.38') });
 
@@ -22,6 +23,11 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
   const middleOf = async (name: string) => {
     const { x, y, width, height } = await boxOf(spike(name));
     return [x + width / 2, y + height / 2] as const;
+  };
+  /** Where the block has no words. */
+  const emptyPartOfTheBlock = async () => {
+    const { x, y } = await boxOf(panel);
+    return [x + 8, y + 8] as const;
   };
   const awayFromAll = () => page.mouse.move(600, 5);
   const selected = spikes.getByRole('button', { pressed: true });
@@ -58,6 +64,26 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
         }),
     );
     expect(moved).toBeLessThan(0.01);
+  });
+
+  await test.step('it is in a black block from side to side, right under the header, with the options and the line under it on white', async () => {
+    const block = await boxOf(panel);
+    const header = await boxOf(page.getByRole('banner').first());
+    expect(block).toMatchObject({ x: 0, y: header.height, width: 1280 });
+    await expect(panel).toHaveCSS('background-color', rgb('#0B0B0C'));
+    expect((await boxOf(main.getByRole('group', { name: 'Show' }))).y).toBeGreaterThanOrEqual(block.y + block.height);
+    await expect(page.locator('html')).toHaveCSS('background-color', rgb('#FFFFFF'));
+  });
+
+  await test.step('all of it gets a little lighter under the pointer, and nothing is underlined', async () => {
+    const name = panel.getByRole('link', { name: 'Hack the North' });
+    await page.mouse.move(...(await emptyPartOfTheBlock()));
+    await expect(panel).toHaveCSS('background-color', rgb('#18181A'));
+    await name.hover();
+    await expect(panel).toHaveCSS('background-color', rgb('#18181A'));
+    await expect(name).toHaveCSS('text-decoration-line', 'none');
+    await awayFromAll();
+    await expect(panel).toHaveCSS('background-color', rgb('#0B0B0C'));
   });
 
   await test.step('Applications go up and Events go down, and never over the dates of the line', async () => {
@@ -122,8 +148,11 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await expect(panel).toContainText('Open data day');
     await awayFromAll();
 
-    for (const way of ['Open data day', 'See details']) {
-      await panel.getByRole('link', { name: way }).click();
+    // Anywhere in the block, with one single link.
+    await expect(panel.getByRole('link')).toHaveCount(1);
+    for (const where of ['Open data day', 'See details', 'Starts in 14 days', 'Sat 20 Mar 2027', null]) {
+      const words = where && (await boxOf(panel.getByText(where, { exact: true }).first()));
+      await page.mouse.click(...(words ? ([words.x + words.width / 2, words.y + words.height / 2] as const) : await emptyPartOfTheBlock()));
       await expect(details.getByRole('heading', { name: 'Open data day' })).toBeVisible();
       await closeDetails();
       await expect(panel).toContainText('Open data day');
@@ -203,9 +232,12 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await page.keyboard.press('End');
     await expect(panel).toContainText('Summer school');
 
-    // Leaving through the options, to the buttons of the panel.
+    // Leaving through the options, to the block: its button and the name, which is all of it.
     for (let stop = 0; stop < 10; stop++) await page.keyboard.press('Shift+Tab');
-    await expect(panel.getByRole('link', { name: 'See details' })).toBeFocused();
+    await expect(panel.getByRole('link', { name: 'Open website' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(panel.getByRole('link', { name: 'Summer school' })).toBeFocused();
+    await expect(panel.getByRole('link')).toHaveCount(2);
     await expect(panel).toContainText('Summer school');
     await expect(panel.getByRole('link', { name: 'Open website' })).toHaveAttribute('href', 'https://www.example.com/summer');
 
@@ -218,14 +250,29 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await expect(panel).toContainText('Summer school');
     const today = main.getByText('Sat 6 Mar 2027');
     const before = await boxOf(today);
+    const block = main.locator('[data-surface="night"]');
+    const blockBefore = await boxOf(block);
     await main.getByRole('button', { name: 'Applied', exact: true }).click();
-    await expect(main.getByText('Nothing applied to ahead.')).toBeVisible();
+    await expect(block.getByText('Nothing applied to ahead.')).toBeVisible();
+    expect(await boxOf(block)).toEqual(blockBefore);
     await expect(spikes.getByRole('button')).toHaveCount(0);
     expect(await boxOf(today)).toEqual(before);
     await main.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'All' }).click();
     await expect(spikes.getByRole('button')).toHaveCount(3);
     await expect(panel).toContainText('Hack the North');
     await expect(selected).toHaveCount(0);
+  });
+
+  await test.step('the website button does only its own job', async () => {
+    await page.route('https://www.example.com/**', (route) => route.fulfill({ contentType: 'text/html', body: 'Its own website' }));
+    await spike('Summer school').focus();
+    await panel.getByRole('link', { name: 'Open website' }).hover();
+    await expect(panel).toHaveCSS('background-color', rgb('#0B0B0C'));
+    await panel.getByRole('link', { name: 'Open website' }).click();
+    await expect(page).toHaveURL('https://www.example.com/summer');
+    await page.goBack();
+    await expect(panel).toContainText('Hack the North');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   await test.step('what has passed is one quiet link away, once something has', async () => {
@@ -277,6 +324,26 @@ test('a person on a wide screen reads about one spike at a time, and moves throu
     await spike('Summer school').focus();
     await today.click();
     expect((await boxOf(date)).x).toBe(x);
+  });
+
+  await test.step('what the block says changes with a fade, and at once with reduced motion', async () => {
+    const block = main.locator('[data-surface="night"]');
+    /** How many things begin to move in the block when another one speaks. */
+    const fades = async (name: string) => {
+      const count = await block.evaluateHandle((element) => {
+        const seen = { count: 0 };
+        element.addEventListener('animationstart', () => seen.count++);
+        return seen;
+      });
+      await spike(name).focus();
+      await expect(panel).toContainText(name);
+      await page.waitForTimeout(100);
+      return count.evaluate((seen) => seen.count);
+    };
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await fades('Open data day')).toBeGreaterThan(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await fades('Summer school')).toBe(0);
   });
 
   await test.step('a narrow window turns it into the Timeline of a phone', async () => {
