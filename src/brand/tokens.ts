@@ -1,3 +1,4 @@
+import { fadedOn } from '@/rules/contrast';
 import source from '@brand/tokens.json';
 
 type Token = { path: string[]; type: string | undefined; value: unknown };
@@ -9,6 +10,9 @@ const tokens = readTokens(source, []);
  *
  * A role has the same name by day and at night, `--role-text`, and takes its value from the nearest
  * `data-surface`. The plain colours are left out: a style asks for a role, never for a colour.
+ *
+ * What steps back while something else is selected has its own, worked out over the background of the surface:
+ * `--role-faded-shape-…` and `--role-faded-words-…`, for `text`, `text-muted` and `urgent`.
  */
 export const tokensCss = [
   rule(':root', tokens.filter(({ path }) => path[0] !== 'color' && path[0] !== 'role')),
@@ -20,7 +24,12 @@ function surface(name: string, colorScheme: string) {
   const roles = tokens
     .filter(({ path }) => path[0] === 'role' && path[1] === name)
     .map((token) => ({ ...token, path: ['role', ...token.path.slice(2)] }));
-  return rule(`[data-surface="${name}"]`, roles, `color-scheme:${colorScheme};`);
+  const colour = (role: string) => String(roles.find(({ path }) => path[1] === role)!.value);
+  const faded = fadedOn(colour('bg'), { text: colour('text'), 'text-muted': colour('text-muted'), urgent: colour('urgent') });
+  const fadedRoles = Object.entries(faded).flatMap(([kind, colours]) =>
+    Object.entries(colours).map(([role, value]) => ({ path: ['role', 'faded', kind, role], type: 'color', value })),
+  );
+  return rule(`[data-surface="${name}"]`, [...roles, ...fadedRoles], `color-scheme:${colorScheme};`);
 }
 
 function rule(selector: string, content: Token[], extra = '') {
