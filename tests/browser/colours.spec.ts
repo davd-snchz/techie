@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { startAtTimeline } from './account';
+import { add } from './add';
 import { atRest, listenToCanvas, pixelsOf, stopTheTurn, wordsDrawn } from './canvas';
 import { rgb } from './colour';
 import { visitorAt } from './known-proxy';
@@ -24,6 +25,34 @@ test('the day is white with grey fields, and the night keeps its colours', async
   await expect(field).toHaveCSS('background-color', rgb('#18181A'));
   await page.mouse.move(0, 0);
   await expect(field).toHaveCSS('border-color', rgb('#A5A39C'));
+});
+
+test('the Timeline has one heavy block, which is the one that speaks, and with Night chosen for all it is still apart', async ({ page }) => {
+  await startAtTimeline(page, 'malevich@example.com', 'Malevich');
+  await add(page, 'Hack the North', { Closes: '2027-03-10' });
+  const header = page.getByRole('banner').first();
+  const block = page.getByRole('main').getByRole('region', { name: 'Hack the North' });
+  const footer = page.getByRole('contentinfo');
+  const [ink, white] = [rgb('#0B0B0C'), rgb('#FFFFFF')];
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(block).toHaveCSS('background-color', ink);
+  await expect(footer).toHaveCSS('background-color', white);
+  await expect(footer).toHaveCSS('border-top-width', '1px');
+
+  await page.goto('/feed');
+  await expect(footer).toHaveCSS('background-color', ink);
+
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Night', exact: true }).click();
+  await expect(page.locator('html')).toHaveCSS('background-color', ink);
+  await page.goto('/');
+  await expect(header).toHaveCSS('background-color', ink);
+  await expect(header).toHaveCSS('border-bottom-color', rgb('#38383B'));
+  await expect(block).toHaveCSS('background-color', rgb('#18181A'));
+  await expect(block.getByText('4 days left')).toHaveCSS('color', rgb('#F0483A'));
+  await block.getByRole('link', { name: 'Hack the North' }).hover();
+  await expect(block).toHaveCSS('background-color', rgb('#1E1E20'));
+  await expect(footer).toHaveCSS('background-color', ink);
 });
 
 test('the Galaxy is drawn with the same colours as always, also what steps back from the selected Star', async ({ page }) => {

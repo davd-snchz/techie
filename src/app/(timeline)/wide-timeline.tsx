@@ -7,6 +7,8 @@ import { plant, rulerOf, scales, type Scale } from '@/rules/spikes';
 import { Choice } from '../ui/choice';
 import { exactDate, TimeLeft } from '../ui/time-left';
 import { useEscape } from '../ui/use-escape';
+import { Block } from './block';
+import block from './block.module.css';
 import { Applied, Facts, Title, useDetails, Ways, type Shown } from './opportunity-words';
 import { PassedLink } from './passed/link';
 import { SpikeLine } from './spike-line';
@@ -46,7 +48,7 @@ export function WideTimeline({ limbs, everyone, today, hasPassed, choice, none, 
 
   return (
     <div className={styles.view}>
-      {spoken ? <Panel opportunity={spoken.opportunity} branch={spoken.branch} /> : <p className={`${styles.panel} ${styles.none}`}>{none}</p>}
+      <Panel spoken={spoken} none={none} />
       <div className={styles.options}>
         {choice}
         <Choice
@@ -78,24 +80,40 @@ export function WideTimeline({ limbs, everyone, today, hasPassed, choice, none, 
   );
 }
 
-/** What there is to say about one Opportunity. It is always as big, whatever it says. */
-function Panel({ opportunity, branch: { date } }: { opportunity: Shown; branch: Branch }) {
+type PanelProps = { spoken: { opportunity: Shown; branch: Branch } | undefined; none: React.ReactNode };
+
+/** What there is to say about one Opportunity, or that there is none. It is always as big, whatever it says. */
+function Panel({ spoken, none }: PanelProps) {
   const language = useLocale();
-  const id = useId();
+  const heading = useId();
+  if (!spoken) {
+    return (
+      <Block about={null} className={styles.panel}>
+        <p className={`${styles.none} ${block.said}`}>{none}</p>
+      </Block>
+    );
+  }
+  const {
+    opportunity,
+    branch: { date },
+  } = spoken;
+  const { id, title, status } = opportunity;
   return (
-    <section className={styles.panel} aria-labelledby={id}>
-      <div className={styles.count}>
+    <Block about={id} className={styles.panel} aria-labelledby={heading}>
+      <div key={id} className={`${styles.count} ${block.said}`}>
         <TimeLeft standing={{ is: 'ahead', next: date }} />
       </div>
       <div className={styles.words}>
-        <h2 id={id} className={opportunity.title.length > 60 ? styles.long : ''}>
-          <Applied status={opportunity.status} />
-          <Title of={opportunity} />
+        <h2 id={heading} className={title.length > 60 ? styles.long : ''}>
+          <Applied status={status} />
+          <Title of={opportunity} inBlock />
         </h2>
-        <p className={styles.date}>{exactDate(date, language)}</p>
-        <Facts opportunity={opportunity} inOneLine />
+        <div key={id} className={`${styles.facts} ${block.said}`}>
+          <p className={styles.date}>{exactDate(date, language)}</p>
+          <Facts opportunity={opportunity} inOneLine />
+        </div>
       </div>
-      <Ways to={opportunity} main />
-    </section>
+      <Ways to={opportunity} main inBlock />
+    </Block>
   );
 }

@@ -7,6 +7,8 @@ import { moved } from './moved';
 import { imageAt, previewOf } from './preview';
 
 const red = rgb(tokens.color.edge.$value);
+/** The same red and the background of the black block. */
+const [redInBlock, ink] = [rgb(tokens.color['edge-on-ink'].$value), rgb(tokens.color.ink.$value)];
 const inMadrid = { locale: 'en-GB', timezoneId: 'Europe/Madrid' };
 const phone = { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true };
 
@@ -46,7 +48,18 @@ test('the example is the Timeline, dated from today, to be pointed at and select
 
   await expect(panel).toContainText('City hackathon');
   await expect(panel).toContainText('Wed 10 Mar 2027');
-  await expect(panel.getByText('4 days left')).toHaveCSS('color', red);
+  await expect(panel.getByText('4 days left')).toHaveCSS('color', redInBlock);
+  const [block, { width }] = [(await panel.boundingBox())!, page.viewportSize()!];
+  expect(block).toMatchObject({ x: 0, width });
+  await expect(panel).toHaveCSS('background-color', ink);
+  // It does not answer as something that can be pressed.
+  await panel.getByRole('heading', { name: 'City hackathon' }).hover();
+  await page.waitForTimeout(200);
+  await expect(panel).toHaveCSS('background-color', ink);
+  await expect(panel.getByText('See details')).toHaveCount(0);
+  await panel.getByRole('heading', { name: 'City hackathon' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL('/en');
   await expect(spikes).toHaveCount(8);
   await expect(example(page).getByText('Sat 6 Mar 2027')).toBeVisible();
 
@@ -73,7 +86,7 @@ test('the example is the Timeline, dated from today, to be pointed at and select
   expect((await drawn('Robotics talk')).colour).toBe(talkAtRest.colour);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page).toHaveURL('/en');
-  await expect(panel.getByText('Starts in 9 days')).not.toHaveCSS('color', red);
+  await expect(panel.getByText('Starts in 9 days')).not.toHaveCSS('color', redInBlock);
 
   await example(page).getByRole('button', { name: 'Months' }).click();
   await expect(example(page).getByRole('button', { name: 'Months' })).toHaveAttribute('aria-pressed', 'true');
