@@ -449,6 +449,38 @@ test('the buttons of a Post only do their job, and the title still opens in anot
       if (isOpen === 'false') await aurora.click();
     }
 
+    await test.step('the click that closes the menu does nothing else, on its own Post or on another one', async () => {
+      const again = titleOf(visitor, 'Aurora again');
+      const other = main(visitor).getByRole('listitem').filter({ hasText: 'Aurora again' });
+      const report = visitor.getByRole('link', { name: 'Report' });
+      for (const press of [
+        () => item.click({ position: { x: 300, y: 8 } }),
+        () => other.click({ position: { x: 300, y: 8 } }),
+        () => again.click(),
+      ]) {
+        await more.click();
+        await expect(report).toBeVisible();
+        await press();
+        await expect(report).toBeHidden();
+        await expect(aurora).toHaveAttribute('aria-expanded', 'true');
+        await expect(again).toHaveAttribute('aria-expanded', 'false');
+      }
+      // Its own button closes it too, and what is in it goes on working.
+      await more.click();
+      await more.click();
+      await expect(report).toBeHidden();
+      await more.click();
+      await report.click();
+      await expect(visitor).toHaveURL(/\/sign-in\?next=/);
+      await visitor.goBack();
+      await expect(aurora).toHaveAttribute('aria-expanded', 'true');
+      // With no menu open, a click is again for the Post.
+      await again.click();
+      await expect(again).toHaveAttribute('aria-expanded', 'true');
+      await aurora.click();
+      await expect(aurora).toHaveAttribute('aria-expanded', 'true');
+    });
+
     const [tab] = await Promise.all([visitor.context().waitForEvent('page'), aurora.click({ modifiers: ['ControlOrMeta'] })]);
     await expect(tab.getByRole('heading', { level: 1 })).toHaveText(sneaky);
     await tab.close();

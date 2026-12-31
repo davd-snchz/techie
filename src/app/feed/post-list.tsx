@@ -16,6 +16,7 @@ import { Problem } from '../ui/field';
 import { Icon } from '../ui/icons';
 import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
 import { useEscape } from '../ui/use-escape';
+import { useOnlyCloses } from '../ui/use-only-closes';
 import unseen from '../ui/unseen.module.css';
 import { writtenByPeople } from '../ui/web-link';
 import { moreOfTheFeed } from './actions';
@@ -100,6 +101,7 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
   const [last, setLast] = useState(() => goOn(first, search.order, address, reader, isBack));
   const [failed, setFailed] = useState(false);
   const list = useRef<HTMLUListElement>(null);
+  const onlyCloses = useOnlyCloses();
   /** Where the next Posts begin, to go on reading from there. */
   const goTo = useRef<number | null>(null);
   /** The Post that has just been found again. */
@@ -242,7 +244,7 @@ export function PostList({ first, search, now, reader, timeZone, blocked, copies
   if (viewer && ahead.length === 0 && !more) return nothing;
   return (
     <>
-      <ul ref={list} className={styles.list}>
+      <ul ref={list} className={styles.list} {...onlyCloses}>
         {inSight.map((post) => (
           <li
             key={post.id}
