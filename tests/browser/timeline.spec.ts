@@ -9,7 +9,7 @@ import { giveMany } from './many';
 
 /** The red and the background of the black block. */
 const [redInBlock, ink] = [rgb(tokens.color['edge-on-ink'].$value), rgb(tokens.color.ink.$value)];
-const [soft, softer] = [rgb('#EFEFEF'), rgb('#F6F6F6')];
+const [soft, softer] = [rgb(tokens.color.soft.$value), rgb(tokens.color.softer.$value)];
 
 test.use({ locale: 'en-GB', timezoneId: 'Europe/Madrid', viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 
@@ -207,11 +207,11 @@ test.describe('one branch at a time', () => {
     for (const words of [name(closes, 'Robotics fair'), same]) await expect(words).toHaveCSS('text-decoration-line', 'none');
     for (const [index, one] of others.entries()) {
       await expect.poll(() => colourOf(one)).not.toBe(loud[index]);
-      await expect.poll(async () => contrast(hex(await colourOf(one)), '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+      await expect.poll(async () => contrast(hex(await colourOf(one)), tokens.color.white.$value)).toBeGreaterThanOrEqual(4.5);
     }
     for (const [index, one] of shapes.entries()) {
       await expect.poll(() => colourOf(one)).not.toBe(loudShapes[index]);
-      await expect.poll(async () => contrast(hex(await colourOf(one)), '#FFFFFF')).toBeGreaterThanOrEqual(3);
+      await expect.poll(async () => contrast(hex(await colourOf(one)), tokens.color.white.$value)).toBeGreaterThanOrEqual(3);
     }
     // What speaks first keeps its place and its colours.
     await expect(block).toHaveCSS('background-color', ink);
