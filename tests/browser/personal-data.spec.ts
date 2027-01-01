@@ -35,6 +35,9 @@ for (const { locale, title, controller, mailbox, basis, settings, unused } of [
       await expect(page.getByText(/Backblaze|backup|copias de seguridad/)).toHaveCount(0);
       await expect(page.getByRole('main').getByRole('link', { name: settings })).toHaveAttribute('href', '/settings');
 
+      // What the Feed keeps in the tab is not a cookie, but it is told too.
+      await expect(page.getByText(/the tab also remembers which Post is open|la pestaña también recuerda qué publicación tienes abierta/)).toBeVisible();
+
       // Reading leaves nothing in the browser, so there is nothing to ask permission for.
       expect(await context.cookies()).toEqual([]);
     });
