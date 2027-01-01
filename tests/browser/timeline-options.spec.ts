@@ -64,7 +64,7 @@ test('a person looks at a full week or a whole year, and chooses what to see', a
     };
     await expect.poll(settled).toBe(true);
     const { x, y, width, height } = await boxOf(spike('June 10'));
-    await page.mouse.click(x + width / 2, y + height / 2);
+    await page.mouse.move(x + width / 2, y + height / 2, { steps: 2 });
     await expect(spike('June 10')).toHaveAttribute('aria-pressed', 'true');
     for (const scale of ['Days', 'Months', 'Weeks']) {
       await option('Scale', scale).click();
@@ -96,7 +96,7 @@ test('a person looks at a full week or a whole year, and chooses what to see', a
     for (const name of ['Thursday', 'June 03']) {
       await spike(name).focus();
       await page.keyboard.press('Enter');
-      await panel.getByRole('link', { name: 'See details' }).click();
+      await expect(page.locator('dialog:modal')).toBeVisible();
       await page.getByRole('dialog').getByRole('button', { name: 'Applied' }).click();
       await expect(page.getByRole('status')).toContainText('Applied.');
       await page.keyboard.press('Escape');
@@ -181,16 +181,18 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
   /** How the spike is drawn, without what speaks over it. */
   const drawn = async (name: string) => main.locator(`path[data-spike="${await spike(name).getAttribute('data-id')}"]`);
   const shape = async (name: string) => (await drawn(name)).last().getAttribute('d');
+  /** Its blade, at its tip. */
+  const tip = async (name: string) => main.locator(`svg:has(> path[data-spike="${await spike(name).getAttribute('data-id')}"]) > [data-tip]`);
 
   await group(page, 'Scale').getByRole('button', { name: 'Days' }).click();
   const sunday = main.getByText('Sun 7 Mar', { exact: true });
   const place = await boxOf(sunday);
   const thursday = await boxOf(spike('Thursday'));
-  /** By its tip, once it speaks. */
+  /** By its tip, which selects it at once. */
   const take = async () => {
     await page.mouse.move(thursday.x + thursday.width - 14, thursday.y + 6);
-    await expect(panel).toContainText('Thursday');
     await page.mouse.down();
+    await expect(panel).toContainText('Thursday');
   };
   const [x, y] = [thursday.x + thursday.width - 14, thursday.y + 6];
 
@@ -201,14 +203,15 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
     const neighbour = await shape(beside);
     const far = await shape('June 01');
     await take();
-    await page.mouse.move(x - 90, y + 20, { steps: 6 });
+    // Far enough for those at rest, which are short, to be in its way.
+    await page.mouse.move(x - 160, y + 20, { steps: 6 });
     const reach = async () => (await boxOf((await drawn('Thursday')).last())).x;
     await expect.poll(reach).toBeLessThan(thursday.x - 40);
     await expect.poll(() => shape(beside)).not.toBe(neighbour);
     expect(await shape('June 01')).toBe(far);
     expect(await boxOf(sunday)).toEqual(place);
     await expect(panel).toContainText('Thursday');
-    await expect(main.locator('[data-tip]')).toHaveCSS('opacity', '0');
+    await expect(await tip('Thursday')).toHaveCSS('opacity', '0');
 
     // Held still, nothing runs.
     await page.waitForTimeout(700);
@@ -217,7 +220,7 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
     expect(await frames()).toBe(before);
   });
 
-  await test.step('on letting go all of them come back with one soft sway, and nothing is selected', async () => {
+  await test.step('on letting go all of them come back with one soft sway, and it is still selected, with nothing open', async () => {
     const straight = await shape('June 01');
     await page.evaluate((id) => {
       const path = [...document.querySelectorAll(`path[data-spike="${id}"]`)].at(-1)!;
@@ -230,11 +233,53 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
     const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
     // It goes a little beyond its place, and ends in it.
     expect(Math.max(...seen)).toBeGreaterThan(seen.at(-1)! + 1);
-    await expect(spike('Thursday')).toHaveAttribute('aria-pressed', 'false');
-    await expect(main.locator('[data-tip]')).toHaveCSS('opacity', '1');
+    await expect(spike('Thursday')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(await tip('Thursday')).toHaveCSS('opacity', '1');
     const before = await frames();
     await page.waitForTimeout(300);
     expect(await frames()).toBe(before);
+  });
+
+  await test.step('taken while it is still coming out, it bends and goes on growing at once, with no jump', async () => {
+    await page.mouse.move(600, 5);
+    await page.keyboard.press('Escape');
+    const id = await spike('Thursday').getAttribute('data-id');
+    const growing = main.locator(`path[data-spike="${id}"]`);
+    const straight = (await shape('June 01'))!.split('L').length;
+    await expect.poll(async () => (await boxOf(growing)).height).toBeLessThan(80);
+    // Each frame of its drawing: how high it is, and whether it is bent.
+    await growing.evaluate((path: SVGPathElement, straight) => {
+      const drawings: { height: number; bent: boolean }[] = [];
+      new MutationObserver(() => drawings.push({ height: path.getBBox().height, bent: path.getAttribute('d')!.split('L').length > straight })).observe(path, { attributes: true, attributeFilter: ['d'] });
+      Object.assign(window, { drawings });
+    }, straight);
+    // Its tip at rest. All in one go, so that the hand moves before the spike is out, however busy the computer is.
+    const { x, y, width } = await boxOf(growing);
+    await growing.evaluate(
+      (path, [x, y]) => {
+        const world = document.elementFromPoint(x!, y!)!;
+        const send = (type: string, clientX: number, buttons: number) =>
+          world.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: type === 'pointermove' ? -1 : 0, buttons, clientX, clientY: y }));
+        send('pointerdown', x!, 1);
+        requestAnimationFrame(() => requestAnimationFrame(() => [30, 60, 90].forEach((by) => send('pointermove', x! - by, 1))));
+      },
+      [x + width - 2, y + 3],
+    );
+    const drawings = () => page.evaluate(() => (window as unknown as { drawings: { height: number; bent: boolean }[] }).drawings);
+    await expect.poll(async () => (await drawings()).at(-1)!.height).toBeGreaterThan(110);
+    const seen = await drawings();
+    const bentAt = seen.findIndex(({ bent }) => bent);
+    expect(seen[bentAt]!.height).toBeLessThan(110);
+    // It goes on growing once it is bent.
+    expect(Math.max(...seen.slice(bentAt).map(({ height }) => height))).toBeGreaterThan(seen[bentAt]!.height + 20);
+    expect(await spike('Thursday').getAttribute('aria-pressed')).toBe('true');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await growing.evaluate((path) => path.closest('[data-drawn]')!.parentElement!.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, pointerType: 'mouse' })));
+    await expect.poll(async () => (await shape('Thursday'))!.split('L').length).toBe(straight);
+    expect((await boxOf(growing)).height).toBeGreaterThan(135);
+    await expect(spike('Thursday')).toHaveAttribute('aria-pressed', 'true');
   });
 
   await test.step('nearer the line, the hand moves the line', async () => {
@@ -252,6 +297,8 @@ test('a spike bends in the hand, like grass, and comes back', async ({ page }) =
   await test.step('with reduced motion it is where the hand is, and comes back at once', async () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.mouse.move(600, 5);
+    // Back at rest, where its tip was taken before.
+    await page.keyboard.press('Escape');
     const straight = await shape('Thursday');
     await take();
     await page.mouse.move(x - 90, y);

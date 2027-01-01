@@ -36,7 +36,7 @@ Techie is a child of the [my-space-base](https://github.com/davd-snchz/my-space-
 | Type | Geist with a serif accent | Wide, black Archivo, with Geist to read |
 | Feeling | Introspective, elevated | Awake, direct, on your side |
 
-What stays: ink on paper, the sky, manga as a reference, Geist, and empty space.
+What stays: ink, the sky, manga as a reference, Geist, and empty space.
 
 ## Who it is for
 
@@ -53,7 +53,7 @@ What stays: ink on paper, the sky, manga as a reference, Geist, and empty space.
 
 ## How it looks
 
-- **Paper, ink and one red.** No other colour.
+- **White, ink and one red.** No other colour.
 - **Shape says what it is, size says how close it is.** Colour is never the only sign.
 - **Day for the Timeline and the Feed, night for the Galaxy.** Those are the defaults. Every
   view has both versions.

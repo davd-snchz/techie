@@ -18,13 +18,16 @@ const TEXT = 4.5, SHAPE = 3;
 const pairs = [];
 for (const mode of ['day', 'night']) {
   const role = (name) => tokens[`role.${mode}.${name}`];
-  for (const bg of ['bg', 'panel']) {
+  for (const bg of ['bg', 'panel', 'soft', 'softer']) {
     for (const text of ['text', 'text-muted', 'urgent']) pairs.push([`${mode}: ${text} on ${bg}`, role(text), role(bg), TEXT]);
     pairs.push([`${mode}: focus on ${bg}`, role('focus'), role(bg), SHAPE]);
   }
   pairs.push([`${mode}: on-action on action`, role('on-action'), role('action'), TEXT]);
   pairs.push([`${mode}: on-urgent on urgent`, role('on-urgent'), role('urgent'), TEXT]);
 }
+
+// The block of the one that speaks, under the pointer with Night chosen for all.
+for (const text of ['text', 'text-muted', 'urgent']) pairs.push([`night: ${text} on lit`, tokens[`role.night.${text}`], tokens['role.night.lit'], TEXT]);
 
 let failed = 0;
 for (const [name, a, b, min] of pairs) {

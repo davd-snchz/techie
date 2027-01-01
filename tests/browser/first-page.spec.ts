@@ -36,7 +36,7 @@ test('day and night are drawn with the colours of the brand', async ({ page }) =
   await page.goto('/');
 
   const day = page.locator('html');
-  await expect(day).toHaveCSS('background-color', rgb(tokens.color.paper.$value));
+  await expect(day).toHaveCSS('background-color', rgb(tokens.color.white.$value));
   await expect(day).toHaveCSS('color', rgb(tokens.color.ink.$value));
 
   const night = page.getByRole('contentinfo');

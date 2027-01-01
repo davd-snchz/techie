@@ -7,6 +7,8 @@ import { moved } from './moved';
 import { imageAt, previewOf } from './preview';
 
 const red = rgb(tokens.color.edge.$value);
+/** The same red and the background of the black block. */
+const [redInBlock, ink] = [rgb(tokens.color['edge-on-ink'].$value), rgb(tokens.color.ink.$value)];
 const inMadrid = { locale: 'en-GB', timezoneId: 'Europe/Madrid' };
 const phone = { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true };
 
@@ -46,17 +48,45 @@ test('the example is the Timeline, dated from today, to be pointed at and select
 
   await expect(panel).toContainText('City hackathon');
   await expect(panel).toContainText('Wed 10 Mar 2027');
-  await expect(panel.getByText('4 days left')).toHaveCSS('color', red);
+  await expect(panel.getByText('4 days left')).toHaveCSS('color', redInBlock);
+  const [block, { width }] = [(await panel.boundingBox())!, page.viewportSize()!];
+  expect(block).toMatchObject({ x: 0, width });
+  await expect(panel).toHaveCSS('background-color', ink);
+  // It does not answer as something that can be pressed.
+  await panel.getByRole('heading', { name: 'City hackathon' }).hover();
+  await page.waitForTimeout(200);
+  await expect(panel).toHaveCSS('background-color', ink);
+  await expect(panel.getByText('See details')).toHaveCount(0);
+  await panel.getByRole('heading', { name: 'City hackathon' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL('/en');
   await expect(spikes).toHaveCount(8);
   await expect(example(page).getByText('Sat 6 Mar 2027')).toBeVisible();
 
   const robotics = spikes.filter({ hasText: 'Robotics talk' });
+  /** How far a spike reaches from the line, and its colour. */
+  const drawn = async (name: string) => {
+    const id = await spikes.filter({ hasText: name }).getAttribute('data-id');
+    const path = example(page).locator(`path[data-spike="${id}"]`);
+    return { height: (await path.boundingBox())!.height, colour: await path.evaluate((one) => getComputedStyle(one).stroke) };
+  };
+  const [first, talkAtRest] = [await drawn('City hackathon'), await drawn('Robotics talk')];
+  expect(first.height).toBeGreaterThan(135);
+  expect(talkAtRest.height).toBeLessThan(70);
   await robotics.scrollIntoViewIfNeeded();
   const talk = (await robotics.boundingBox())!;
   await page.mouse.click(talk.x + talk.width / 2, talk.y + 20);
   await page.mouse.move(600, 5);
   await expect(panel).toContainText('Starts in 9 days');
-  await expect(panel.getByText('Starts in 9 days')).not.toHaveCSS('color', red);
+  await expect(robotics).toHaveAttribute('aria-pressed', 'true');
+  // It answers like the real one: it comes out, and the others go back in and fade.
+  await expect.poll(async () => (await drawn('Robotics talk')).height).toBeGreaterThan(135);
+  await expect.poll(async () => (await drawn('City hackathon')).height).toBeLessThan(70);
+  await expect.poll(async () => (await drawn('City hackathon')).colour).not.toBe(first.colour);
+  expect((await drawn('Robotics talk')).colour).toBe(talkAtRest.colour);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL('/en');
+  await expect(panel.getByText('Starts in 9 days')).not.toHaveCSS('color', redInBlock);
 
   await example(page).getByRole('button', { name: 'Months' }).click();
   await expect(example(page).getByRole('button', { name: 'Months' })).toHaveAttribute('aria-pressed', 'true');
@@ -104,14 +134,24 @@ for (const [name, screen] of Object.entries({ phone, tablet: { viewport: { width
 test.describe('with a finger', () => {
   test.use(phone);
 
-  test('a phone shows only a few branches, which open in place', async ({ page }) => {
+  test('a phone shows the black block and only a few branches, which open in place', async ({ page }) => {
     await page.goto('/en');
-    await expect(example(page).getByRole('listitem')).toHaveCount(5);
+    const block = example(page).getByRole('region', { name: 'City hackathon' });
+    await expect(block).toHaveCSS('background-color', ink);
+    expect(await block.boundingBox()).toMatchObject({ x: 0, width: 360 });
+    await expect(block.getByText('4 days left')).toHaveCSS('color', redInBlock);
+    await block.getByRole('heading').tap();
+    await expect(page).toHaveURL('/en');
+    await expect(example(page).getByRole('listitem')).toHaveCount(4);
     const talk = example(page).getByRole('button', { name: 'Robotics talk' });
     await talk.tap();
     await expect(talk).toHaveAttribute('aria-expanded', 'true');
     await expect(example(page).getByText('Córdoba')).toBeVisible();
     await expect(example(page).getByRole('link')).toHaveCount(0);
+    await expect(example(page).getByText('See details')).toHaveCount(0);
+    await talk.tap();
+    await expect(talk).toHaveAttribute('aria-expanded', 'false');
+    await expect(example(page).getByText('Córdoba')).toBeHidden();
   });
 });
 

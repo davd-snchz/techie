@@ -5,6 +5,13 @@
 
 @media (width <= 640px) {
   .timeline {
-    padding: var(--space-2) var(--space-4) var(--space-6);
+    --page-side: var(--space-4);
+
+    padding: var(--space-2) var(--page-side) var(--space-6);
   }
+}
+
+/* The block of the one that speaks is right under the header. */
+.underHeader {
+  padding-top: 0;
 }

@@ -14,7 +14,7 @@
   border: var(--border-hairline) solid var(--role-text-muted);
   border-radius: var(--radius-none);
   padding: var(--space-3);
-  background: var(--role-panel);
+  background: var(--role-soft);
   color: inherit;
   font: inherit;
 }

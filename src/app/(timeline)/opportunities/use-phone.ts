@@ -4,7 +4,11 @@ const phone = '(width <= 640px)';
 
 /** Whether it is the screen of a phone. The server cannot know and it is `null`, so there the styles have to hide what does not go. */
 export function usePhone(): boolean | null {
-  return useSyncExternalStore(subscribe, () => matchMedia(phone).matches, () => null);
+  return useSyncExternalStore(subscribe, isPhone, () => null);
+}
+
+function isPhone(): boolean {
+  return matchMedia(phone).matches;
 }
 
 function subscribe(changed: () => void) {

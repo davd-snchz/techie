@@ -1,8 +1,9 @@
 import { expect, test, type Browser, type BrowserContext, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 import tokens from '../../brand/tokens.json' with { type: 'json' };
+import { contrast } from '../../src/rules/contrast';
 import { signIn, signUp, startAtTimeline } from './account';
 import { setAdministrator } from './administrator';
-import { rgb } from './colour';
+import { hex, rgb } from './colour';
 import { pretendGoogle } from './google-page';
 import { visitorAt } from './known-proxy';
 import { codeIn, lastEmail } from './mail';
@@ -28,6 +29,15 @@ async function asVisitor(browser: Browser, visit: (page: Page) => Promise<void>,
 const main = (page: Page) => page.getByRole('main');
 /** Each Post is there twice, for a wide screen and for a phone, and only one is in sight. */
 const seen = (where: Locator, words: string) => where.getByText(words).filter({ visible: true });
+
+/** The title of a Post in the list, which opens it in place. Before the page has its JavaScript it leads to its page. */
+const titleOf = (page: Page, title: string) => main(page).getByRole('listitem').getByRole('button', { name: title });
+
+/** Opens a Post in the list and goes to its page. */
+async function readAll(page: Page, title: string) {
+  await titleOf(page, title).click();
+  await main(page).getByRole('link', { name: 'Read it all' }).click();
+}
 
 /** Presses it and waits for the server to have answered. */
 async function pressAndSave(page: Page, button: Locator) {
@@ -97,7 +107,7 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
     await expect(first).toContainText('Your Post');
     await expect(first).toContainText('Wed 10 Mar 2027');
     await expect(seen(first, '4 days left')).toHaveCSS('color', red);
-    await first.getByRole('link', { name: 'Aurora grant' }).click();
+    await readAll(page, 'Aurora grant');
     await expect(page).toHaveURL(/\/feed\/[^/?]+$/);
     postAddress = page.url();
     expect(postAddress).not.toContain(opportunity);
@@ -131,7 +141,7 @@ test('a person publishes an Opportunity after changing its preview, and anyone r
     const first = main(visitor).getByRole('listitem').first();
     await expect(seen(first, '4 days left')).toBeVisible();
     await expect(first).not.toContainText('Your Post');
-    await first.getByRole('link', { name: 'Aurora grant' }).click();
+    await readAll(visitor, 'Aurora grant');
 
     await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(sneaky);
     await expect(visitor).toHaveTitle(`${sneaky} · Techie`);
@@ -287,7 +297,7 @@ test('a Post leaves the Feed by the zone of whoever looks, and its page says tha
   let address = '';
   await asVisitor(browser, async (visitor) => {
     await visitor.goto('/feed');
-    await main(visitor).getByRole('link', { name: 'Closes tonight' }).click();
+    await readAll(visitor, 'Closes tonight');
     await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('Closes tonight');
     await expect(main(visitor).getByText('Closes today')).toBeVisible();
     await expect(main(visitor).getByText('This Post has passed.')).toHaveCount(0);
@@ -340,6 +350,164 @@ test('on a phone the Feed is thin rows, and only one is open', async ({ browser 
   );
 });
 
+test('a Post opens in place on any screen, one at a time, and the others fade but can still be read', async ({ browser }) => {
+  const { soft, softer, ink } = tokens.color;
+  for (const options of [{}, phone]) {
+    await asVisitor(browser, async (visitor) => {
+      await visitor.goto('/feed');
+      const items = main(visitor).getByRole('listitem');
+      const [aurora, again] = ['Aurora grant', 'Aurora again'].map((title) => titleOf(visitor, title)) as [Locator, Locator];
+      const box = (title: string) => items.filter({ hasText: title });
+      const colour = (title: string) => titleOf(visitor, title).evaluate((one) => getComputedStyle(one).color);
+      const contrastOf = async (words: Locator) => contrast(hex(await words.evaluate((one) => getComputedStyle(one).color)), softer.$value);
+
+      if (!('isMobile' in options)) {
+        await test.step('pointing marks the whole box, and nothing fades nor is underlined', async () => {
+          await expect(box('Aurora grant')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          await aurora.hover();
+          await expect(box('Aurora grant')).toHaveCSS('background-color', rgb(softer.$value));
+          await expect(aurora).toHaveCSS('text-decoration-line', 'none');
+          for (const title of ['Aurora grant', 'Aurora again']) expect(await colour(title)).toBe(rgb(ink.$value));
+        });
+      }
+
+      await test.step('opening it shows the same everywhere', async () => {
+        await aurora.click();
+        await expect(visitor).toHaveURL('/feed');
+        await expect(aurora).toHaveAttribute('aria-expanded', 'true');
+        const open = box('Aurora grant');
+        await expect(open).toHaveCSS('background-color', rgb(soft.$value));
+        await expect(open.getByText('4', { exact: true }).filter({ visible: true })).toBeVisible();
+        for (const words of ['Wed 10 Mar 2027', 'Sat 10 Apr 2027', 'Shafi · 6 Mar', 'Read javascript:alert(1)']) await expect(seen(open, words)).toBeVisible();
+        await expect(open.getByRole('link', { name: 'Open website' })).toHaveAttribute('href', 'https://www.example.com/aurora');
+        await expect(open.getByRole('link', { name: 'Read it all' })).toBeVisible();
+      });
+
+      await test.step('the others fade, and can still be read', async () => {
+        expect(await colour('Aurora grant')).toBe(rgb(ink.$value));
+        expect(await colour('Aurora again')).not.toBe(rgb(ink.$value));
+        expect(await contrastOf(again)).toBeGreaterThanOrEqual(4.5);
+        const urgent = seen(box('Closes tonight'), 'Closes today');
+        expect(await contrastOf(urgent)).toBeGreaterThanOrEqual(4.5);
+        expect(await urgent.evaluate((one) => getComputedStyle(one).color)).not.toBe(red);
+      });
+
+      await test.step('opening another one closes it, and so do pressing it again and Escape', async () => {
+        await again.click();
+        await expect(aurora).toHaveAttribute('aria-expanded', 'false');
+        await expect(again).toHaveAttribute('aria-expanded', 'true');
+        await expect(again).toBeInViewport({ ratio: 1 });
+        await expect(main(visitor).getByRole('link', { name: 'Read it all' })).toHaveCount(1);
+        await again.click();
+        await expect(main(visitor).getByRole('button', { expanded: true })).toHaveCount(0);
+        expect(await colour('Aurora grant')).toBe(rgb(ink.$value));
+
+        // Anywhere in the box, and not only the title.
+        await seen(box('Aurora grant'), '4 days left').click();
+        await expect(aurora).toHaveAttribute('aria-expanded', 'true');
+        await seen(box('Aurora grant'), 'Wed 10 Mar 2027').click();
+        await expect(aurora).toHaveAttribute('aria-expanded', 'false');
+        await aurora.click();
+        await visitor.keyboard.press('Escape');
+        await expect(aurora).toHaveAttribute('aria-expanded', 'false');
+      });
+
+      await test.step('with the keyboard, and Escape gives the focus back to its title', async () => {
+        await aurora.focus();
+        for (const key of ['Enter', 'Space']) {
+          await visitor.keyboard.press(key);
+          await expect(aurora).toHaveAttribute('aria-expanded', 'true');
+          await visitor.keyboard.press(key);
+          await expect(aurora).toHaveAttribute('aria-expanded', 'false');
+        }
+        await visitor.keyboard.press('Enter');
+        await main(visitor).getByRole('link', { name: 'Read it all' }).focus();
+        await visitor.keyboard.press('Escape');
+        await expect(aurora).toHaveAttribute('aria-expanded', 'false');
+        await expect(aurora).toBeFocused();
+      });
+
+      expect(await visitor.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }, options);
+  }
+});
+
+test('the buttons of a Post only do their job, and the title still opens in another tab', async ({ browser }) => {
+  await asVisitor(browser, async (visitor) => {
+    await visitor.goto('/feed');
+    const item = main(visitor).getByRole('listitem').filter({ hasText: 'Aurora grant' });
+    const aurora = titleOf(visitor, 'Aurora grant');
+    const more = item.getByRole('button', { name: 'More' });
+    for (const isOpen of ['false', 'true']) {
+      await more.click();
+      await expect(visitor.getByRole('link', { name: 'Report' })).toBeVisible();
+      await expect(aurora).toHaveAttribute('aria-expanded', isOpen);
+      // Escape is for the menu, and not for what is under it.
+      await visitor.keyboard.press('Escape');
+      await expect(visitor.getByRole('link', { name: 'Report' })).toBeHidden();
+      await expect(aurora).toHaveAttribute('aria-expanded', isOpen);
+      if (isOpen === 'false') await aurora.click();
+    }
+
+    await test.step('the click that closes the menu does nothing else, on its own Post or on another one', async () => {
+      const again = titleOf(visitor, 'Aurora again');
+      const other = main(visitor).getByRole('listitem').filter({ hasText: 'Aurora again' });
+      const report = visitor.getByRole('link', { name: 'Report' });
+      for (const press of [
+        () => item.click({ position: { x: 300, y: 8 } }),
+        () => other.click({ position: { x: 300, y: 8 } }),
+        () => again.click(),
+      ]) {
+        await more.click();
+        await expect(report).toBeVisible();
+        await press();
+        await expect(report).toBeHidden();
+        await expect(aurora).toHaveAttribute('aria-expanded', 'true');
+        await expect(again).toHaveAttribute('aria-expanded', 'false');
+      }
+      // Its own button closes it too, and what is in it goes on working.
+      await more.click();
+      await more.click();
+      await expect(report).toBeHidden();
+      await more.click();
+      await report.click();
+      await expect(visitor).toHaveURL(/\/sign-in\?next=/);
+      await visitor.goBack();
+      await expect(aurora).toHaveAttribute('aria-expanded', 'true');
+      // With no menu open, a click is again for the Post.
+      await again.click();
+      await expect(again).toHaveAttribute('aria-expanded', 'true');
+      await aurora.click();
+      await expect(aurora).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    const [tab] = await Promise.all([visitor.context().waitForEvent('page'), aurora.click({ modifiers: ['ControlOrMeta'] })]);
+    await expect(tab.getByRole('heading', { level: 1 })).toHaveText(sneaky);
+    await tab.close();
+    await expect(aurora).toHaveAttribute('aria-expanded', 'true');
+
+    // On coming back from its page the same one is open.
+    await item.getByRole('link', { name: 'Read it all' }).click();
+    await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(sneaky);
+    await visitor.goBack();
+    await expect(aurora).toHaveAttribute('aria-expanded', 'true');
+
+    // The website of another one, which is not opened by it.
+    await visitor.route('https://www.example.com/**', (route) => route.fulfill({ body: 'Outside' }));
+    await titleOf(visitor, 'Aurora again').click();
+    await item.getByRole('link', { name: 'www.example.com' }).filter({ visible: true }).click();
+    await expect(visitor).toHaveURL('https://www.example.com/aurora');
+  });
+
+  for (const options of [{}, phone]) {
+    await asVisitor(browser, async (visitor) => {
+      await visitor.goto('/feed');
+      await main(visitor).getByRole('link', { name: 'Aurora grant' }).click();
+      await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(sneaky);
+    }, { ...options, javaScriptEnabled: false });
+  }
+});
+
 test('the Feed gives twenty at a time, is as long as it was on coming back, and stops who publishes too much', async ({ page, browser }) => {
   test.setTimeout(120_000);
   await page.goto('/feed/publish/new');
@@ -371,10 +539,23 @@ test('the Feed gives twenty at a time, is as long as it was on coming back, and 
     await expect(items).toHaveCount(27);
     await expect(items.nth(20)).toBeFocused();
     await expect(main(visitor).getByRole('button', { name: 'Show more' })).toHaveCount(0);
-    await main(visitor).getByRole('link', { name: 'Aurora grant' }).click();
+    await readAll(visitor, 'Aurora grant');
     await expect(visitor.getByRole('heading', { level: 1 })).toContainText('Aurora grant');
     await visitor.goBack();
     await expect(items).toHaveCount(27);
+    await expect(titleOf(visitor, 'Aurora grant')).toHaveAttribute('aria-expanded', 'true');
+
+    // The one that is pressed stays where it is, though the one above it closes.
+    for (const viewport of [undefined, phone.viewport]) {
+      if (viewport) await visitor.setViewportSize(viewport);
+      await titleOf(visitor, 'Course 12').click();
+      const next = titleOf(visitor, 'Course 11');
+      await next.evaluate((one) => one.scrollIntoView({ block: 'center' }));
+      const before = (await next.boundingBox())!.y;
+      await next.click();
+      await expect(next).toHaveAttribute('aria-expanded', 'true');
+      expect(Math.abs((await next.boundingBox())!.y - before)).toBeLessThan(2);
+    }
   });
 });
 
@@ -476,7 +657,7 @@ test('deleting the account takes its Posts away, and their addresses no longer e
   await form.getByLabel('Title').fill('Soon gone');
   await form.getByLabel('Starts').fill('2027-06-10');
   await form.getByRole('button', { name: 'Publish', exact: true }).click();
-  await main(page).getByRole('link', { name: 'Soon gone' }).click();
+  await readAll(page, 'Soon gone');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Soon gone');
   const address = page.url();
   await page.goto('/settings/delete');
@@ -505,7 +686,7 @@ test('a person publishes and another one adds it: a visitor comes back from sign
   await publishing.getByLabel('Starts').fill('2027-04-12');
   await publishing.getByLabel('Link').fill('https://drones.example/2027');
   await publishing.getByRole('button', { name: 'Publish', exact: true }).click();
-  await main(page).getByRole('link', { name: 'Drone contest' }).click();
+  await readAll(page, 'Drone contest');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Drone contest');
   const post = page.url();
   // It is theirs, so they already have it.
@@ -606,6 +787,28 @@ test('a person publishes and another one adds it: a visitor comes back from sign
     await expect(other.getByRole('heading', { level: 1 })).toHaveText('This Post does not exist');
   });
   await context.close();
+});
+
+test('the header stays in sight in the Feed of a visitor, and coming back from signing in leaves the list where it was', async ({ browser }) => {
+  for (const [options, height] of [[{}, 60], [phone, 56]] as const) {
+    await asVisitor(browser, async (visitor) => {
+      await visitor.goto('/feed');
+      const signIn = visitor.getByRole('banner').first().getByRole('link', { name: 'Sign in' });
+      await main(visitor).getByRole('button', { name: 'Show more' }).scrollIntoViewIfNeeded();
+      const scrolled = () => visitor.evaluate(() => Math.round(scrollY));
+      const before = await scrolled();
+      expect(before).toBeGreaterThan(300);
+      await expect(signIn).toBeInViewport({ ratio: 1 });
+      const { y, height: tall } = (await visitor.getByRole('banner').first().boundingBox())!;
+      expect([y, tall]).toEqual([0, height]);
+
+      await signIn.click();
+      await expect(visitor).toHaveURL('/sign-in?next=%2Ffeed');
+      await visitor.goBack();
+      await expect(main(visitor).getByRole('button', { name: 'Show more' })).toBeVisible();
+      await expect.poll(async () => Math.abs((await scrolled()) - before)).toBeLessThan(5);
+    }, options);
+  }
 });
 
 test('adding from the middle of the Feed leaves the list as it was, and says if it could be repeated', async ({ page, browser }) => {
@@ -812,7 +1015,7 @@ test('a visitor signs in to upvote a Post, the number changes at once and the li
     await form.getByRole('button', { name: 'Publish', exact: true }).click();
     await expect(page.getByText('Published in the Feed.')).toBeVisible();
   }
-  await main(page).getByRole('link', { name: 'Sky survey' }).click();
+  await readAll(page, 'Sky survey');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sky survey');
   const address = page.url();
   const reads: string[] = [];
@@ -897,7 +1100,7 @@ test('a visitor signs in to upvote a Post, the number changes at once and the li
       await expect(items.first()).toContainText('Sky survey');
       await voter.waitForLoadState('networkidle');
 
-      await main(voter).getByRole('link', { name: 'Star party' }).click();
+      await readAll(voter, 'Star party');
       await expect(voter.getByRole('heading', { level: 1 })).toHaveText('Star party');
       await expect(button).toHaveAccessibleName('Upvote 1');
       await button.click();
@@ -950,7 +1153,7 @@ test('a visitor signs in to upvote a Post, the number changes at once and the li
     await expect(first).toContainText('Star party');
     await expect(seen(first, 'Upvote')).toHaveText('Upvote');
     await expect(main(page).getByRole('listitem').filter({ hasText: 'Your Post' }).getByRole('button', { name: 'Upvote' })).toHaveCount(0);
-    await first.getByRole('link', { name: 'Star party' }).click();
+    await readAll(page, 'Star party');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Star party');
     await expect(main(page).getByRole('button', { name: 'Upvote' })).toHaveCount(0);
     reads.push(await (await page.request.get('/settings/download')).text());
@@ -974,7 +1177,7 @@ test('a person reports a Post, and the Administrator deletes it or leaves it, wi
     await publishing.getByLabel('Title').fill(title);
     await publishing.getByLabel('Closes').fill('2027-05-10');
     await publishing.getByRole('button', { name: 'Publish', exact: true }).click();
-    await main(page).getByRole('link', { name: title }).click();
+    await readAll(page, title);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     addresses.push(page.url());
     // One's own is not reported.
@@ -1128,7 +1331,7 @@ test('the Administrator blocks an account and undoes it, and what was open when 
     await form.getByLabel('Title').fill(title);
     await form.getByLabel('Closes').fill('2027-05-12');
     await form.getByRole('button', { name: 'Publish', exact: true }).click();
-    await main(page).getByRole('link', { name: title }).click();
+    await readAll(page, title);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     return page.url();
   };
@@ -1368,7 +1571,7 @@ test.describe('what a visitor presses goes on after signing in', () => {
       await main(page).getByRole('button', { name: 'Show more' }).click();
       await expect(itemsOf(page).nth(20)).toBeAttached();
       const row = itemsOf(page).nth(20).getByRole('button').first();
-      const title = (await itemsOf(page).nth(20).locator('h2 button span').first().innerText()).trim();
+      const title = (await itemsOf(page).nth(20).locator('h2 a span').first().innerText()).trim();
       await row.click();
       await upvoteOf(page, title).click();
       await page.getByRole('button', { name: 'Continue with Google' }).click();
@@ -1382,6 +1585,82 @@ test.describe('what a visitor presses goes on after signing in', () => {
       await expect(button).toBeInViewport({ ratio: 1 });
       await expect(main(page).getByRole('button', { expanded: true })).toHaveAccessibleName(new RegExp(`^${title}`));
     }, { ...phone, ...ofThisFile });
+  });
+
+  test('on a wide screen the same Post is open after signing in, whichever one was pressed', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const isOpen = (page: Page) => main(page).getByRole('button', { expanded: true });
+    const arrive = async (page: Page, open: string | null) => {
+      await page.goto('/feed');
+      await main(page).getByRole('button', { name: 'Show more' }).click();
+      await expect(itemsOf(page).nth(20)).toBeAttached();
+      if (open) await titleOf(page, open).click();
+    };
+
+    await test.step('with Google, the Upvote of a Post that was not the open one', async () => {
+      await asVisitor(browser, async (page) => {
+        await pretendGoogle(page, asGoogle('100000000000000000663', 'flamsteed@gmail.com'));
+        await arrive(page, 'Course 4');
+        await upvoteOf(page, 'Course 8').click();
+        await page.getByRole('button', { name: 'Continue with Google' }).click();
+        await page.getByRole('link', { name: 'Accept' }).click();
+        await page.getByLabel('Public Name').fill('Flamsteed');
+        await page.getByLabel('I am 14 or older').check();
+        await page.getByRole('button', { name: 'Create my account' }).click();
+        await expect(page).toHaveURL(/\/feed\?upvoted=/);
+        await expect(upvoteOf(page, 'Course 8')).toBeFocused();
+        await expect(isOpen(page)).toHaveText(['Course 4']);
+
+        // Adding another one leaves it open too.
+        await itemsOf(page).filter({ hasText: 'Course 7' }).getByRole('link', { name: 'Add', exact: true }).click();
+        const preview = page.getByRole('dialog', { name: 'Add to your Timeline' });
+        await preview.getByRole('button', { name: 'Add', exact: true }).click();
+        await expect(page.getByText('Added to your Timeline.')).toBeAttached();
+        await expect(isOpen(page)).toHaveText(['Course 4']);
+      }, ofThisFile);
+    });
+
+    await test.step('with nothing open, nothing opens', async () => {
+      await asVisitor(browser, async (page) => {
+        await arrive(page, null);
+        await itemsOf(page).filter({ hasText: 'Course 8' }).getByRole('link', { name: 'Add', exact: true }).click();
+        await signUp(page, 'halleys.friend@example.com', 'Halleys friend');
+        await page.getByRole('dialog').getByRole('link', { name: 'Close' }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(itemsOf(page).filter({ hasText: 'Course 8' })).toBeInViewport();
+        await expect(isOpen(page)).toHaveCount(0);
+      }, ofThisFile);
+    });
+
+    await test.step('from "Sign in", at the top', async () => {
+      await asVisitor(browser, async (page) => {
+        await arrive(page, 'Course 4');
+        await page.getByRole('link', { name: 'Sign in' }).click();
+        await signUp(page, 'bradley@example.com', 'Bradley');
+        await expect(page).toHaveURL('/feed');
+        await expect(isOpen(page)).toHaveText(['Course 4']);
+        await expect(isOpen(page)).toBeInViewport({ ratio: 1 });
+      }, ofThisFile);
+    });
+  });
+
+  test('going to the Feed again after signing in somewhere else starts afresh', async ({ browser }) => {
+    await asVisitor(browser, async (page) => {
+      await page.goto('/feed');
+      await main(page).getByRole('button', { name: 'Show more' }).click();
+      await expect(itemsOf(page).nth(20)).toBeAttached();
+      await titleOf(page, 'Course 4').click();
+      await expect(titleOf(page, 'Course 4')).toHaveAttribute('aria-expanded', 'true');
+      await startAtTimeline(page, 'messier@example.com', 'Messier');
+      await page.getByRole('navigation').getByRole('link', { name: 'Feed' }).click();
+      await expect(page).toHaveURL('/feed');
+      await expect(itemsOf(page)).toHaveCount(20);
+      // For the Post to be looked for, if it were going to be.
+      await page.waitForTimeout(1000);
+      await expect(itemsOf(page)).toHaveCount(20);
+      await expect(main(page).getByRole('button', { expanded: true })).toHaveCount(0);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+    }, ofThisFile);
   });
 
   test('adding from far down opens the preview over the same place', async ({ browser }) => {

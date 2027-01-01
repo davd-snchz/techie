@@ -2,10 +2,13 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { inGroups, type Group } from '@/rules/branches';
+import { firstAndLine, type Group } from '@/rules/branches';
 import { monthOver } from '@/rules/day';
+import fading from '../ui/faded.module.css';
 import { star, stars } from '../ui/shapes';
 import { exactDate, TimeLeft, TimeLeftInWords } from '../ui/time-left';
+import { Block } from './block';
+import block from './block.module.css';
 import { BranchShape } from './branch-shape';
 import { Applied, Facts, Title, Ways, type Shown } from './opportunity-words';
 import { PassedLink } from './passed/link';
@@ -14,24 +17,31 @@ import type { ViewProps } from './timeline';
 
 type Placed = Group<Shown>['branches'][number];
 
-/** The Timeline of a phone: a line that runs down the left edge, with a branch for each date still ahead. */
+/** The Timeline of a phone: a block with the one that speaks first, over a line that runs down with a branch for each of the other dates still ahead. */
 export function PhoneTimeline({ limbs, today, todayInWords, hasPassed, choice, none }: ViewProps) {
   const t = useTranslations('Timeline');
   const language = useLocale();
-  /** The branch that the person has touched, which is open. The first one always is. */
-  const [touched, setTouched] = useState<string | null>(null);
+  /** The only branch that is open, or none. */
+  const [openKey, setOpenKey] = useState<string | null>(null);
 
-  const groups = inGroups(limbs);
-  const all = groups.flatMap(({ branches }) => branches);
-  const open = all.find((branch) => keyOf(branch) === touched);
-  /** Of the same Opportunity as the one that is open. */
-  const isAnotherDate = (branch: Placed) => branch !== open && branch.opportunity.id === open?.opportunity.id;
+  const { first, groups } = firstAndLine(limbs);
+  const open = groups.flatMap(({ branches }) => branches).find((branch) => keyOf(branch) === openKey);
+  // The one that the filter leaves out, or that is no longer there, does not come back open.
+  if (openKey && !open) setOpenKey(null);
+
+  /** How a branch looks beside the one that is open. */
+  const lookOf = (branch: Placed): Look => {
+    if (!open) return 'quiet';
+    if (branch === open) return 'open';
+    return branch.opportunity.id === open.opportunity.id ? 'same' : 'faded';
+  };
 
   const heading = (name: string) => (name === 'week' || name === 'last' ? t(name) : monthOver(name, today, language));
 
   return (
     <>
-      {choice}
+      <First branch={first} none={none} />
+      {choice && <div className={styles.choice}>{choice}</div>}
       <div className={styles.line}>
         <div className={styles.top}>
           <p className={styles.now}>
@@ -42,25 +52,15 @@ export function PhoneTimeline({ limbs, today, todayInWords, hasPassed, choice, n
           </p>
           {hasPassed && <PassedLink />}
         </div>
-        {all.length === 0 && <p className={styles.none}>{none}</p>}
         {groups.map(({ name, branches }) => (
-          <section key={name ?? 'top'} className={styles.group}>
+          <section key={name} className={styles.group}>
             {branches[0]!.emptyWeeks > 0 && <p className={styles.empty}>{t('empty', { weeks: branches[0]!.emptyWeeks })}</p>}
             {name && <h2>{heading(name)}</h2>}
             <ol>
               {branches.map((branch, index) => (
                 <li key={keyOf(branch)}>
                   {index > 0 && branch.emptyWeeks > 0 && <p className={styles.empty}>{t('empty', { weeks: branch.emptyWeeks })}</p>}
-                  {branch === all[0] ? (
-                    <First branch={branch} isAnotherDate={isAnotherDate(branch)} touch={() => setTouched(keyOf(branch))} />
-                  ) : (
-                    <OneBranch
-                      branch={branch}
-                      isOpen={branch === open}
-                      isAnotherDate={isAnotherDate(branch)}
-                      toggle={() => setTouched(branch === open ? null : keyOf(branch))}
-                    />
-                  )}
+                  <OneBranch branch={branch} look={lookOf(branch)} toggle={() => setOpenKey(branch === open ? null : keyOf(branch))} />
                 </li>
               ))}
             </ol>
@@ -73,41 +73,49 @@ export function PhoneTimeline({ limbs, today, todayInWords, hasPassed, choice, n
 
 const keyOf = ({ opportunity, date }: Placed) => `${opportunity.id} ${date.name}`;
 
-type FirstProps = { branch: Placed; isAnotherDate: boolean; touch: () => void };
-
-/** The one that speaks first: the only one with the very large count, and always open. */
-function First({ branch, isAnotherDate, touch }: FirstProps) {
-  const { opportunity, date } = branch;
+/** The one that speaks first, or that there is none: the only one with the very large count, and always in sight. */
+function First({ branch, none }: { branch: Placed | undefined; none: React.ReactNode }) {
   const language = useLocale();
+  const heading = useId();
+  if (!branch) {
+    return (
+      <Block about={null}>
+        <p className={`${styles.none} ${block.said}`}>{none}</p>
+      </Block>
+    );
+  }
+  const { opportunity, date } = branch;
+  const { id, status } = opportunity;
   return (
-    <div className={`${styles.first} ${isAnotherDate ? styles.same : ''}`} onClick={touch} onFocus={touch}>
-      <BranchShape branch={branch} applied={opportunity.status === 'applied'} first />
-      <TimeLeft standing={{ is: 'ahead', next: date }} />
-      <p className={styles.title}>
-        <Applied status={opportunity.status} />
-        <Title of={opportunity} />
-      </p>
-      <p className={styles.date}>{exactDate(date, language)}</p>
-      <About opportunity={opportunity} first />
-    </div>
+    <Block about={id} className={styles.first} aria-labelledby={heading}>
+      <div key={`${id} count`} className={`${styles.count} ${block.said}`}>
+        <BranchShape branch={branch} applied={status === 'applied'} first />
+        <TimeLeft standing={{ is: 'ahead', next: date }} />
+      </div>
+      <h2 id={heading}>
+        <Applied status={status} />
+        <Title of={opportunity} inBlock />
+      </h2>
+      <div key={`${id} facts`} className={`${styles.facts} ${block.said}`}>
+        <p className={styles.date}>{exactDate(date, language)}</p>
+        <Facts opportunity={opportunity} />
+      </div>
+      <Ways to={opportunity} main inBlock />
+    </Block>
   );
 }
 
-type BranchProps = {
-  branch: Placed;
-  isOpen: boolean;
-  /** Whether it is of the same Opportunity as the one that is open. */
-  isAnotherDate: boolean;
-  toggle: () => void;
-};
+/** `same` is another date of the Opportunity that is open, and `quiet` any of them while none is. */
+type Look = 'open' | 'same' | 'faded' | 'quiet';
 
-function OneBranch({ branch, isOpen, isAnotherDate, toggle }: BranchProps) {
+/** A box that unfolds with the Category, the place and the buttons. Its button covers it all, except for what has its own job. */
+function OneBranch({ branch, look, toggle }: { branch: Placed; look: Look; toggle: () => void }) {
   const { opportunity, date, isNext, begun } = branch;
   const language = useLocale();
   const id = useId();
   return (
-    <div className={`${styles.branch} ${isNext ? '' : styles.later} ${isAnotherDate ? styles.same : ''}`}>
-      <button type="button" aria-expanded={isOpen} aria-controls={isOpen ? id : undefined} onClick={toggle}>
+    <div className={`${styles.branch} ${isNext ? '' : styles.later} ${look === 'faded' ? fading.faded : (styles[look] ?? '')}`}>
+      <button type="button" aria-expanded={look === 'open'} aria-controls={id} onClick={toggle}>
         <BranchShape branch={branch} applied={opportunity.status === 'applied'} />
         <span className={styles.words}>
           <span className={`${styles.when} ${date.urgent && isNext ? styles.urgent : ''}`}>
@@ -117,21 +125,14 @@ function OneBranch({ branch, isOpen, isAnotherDate, toggle }: BranchProps) {
           <span className={styles.name}>{opportunity.title}</span> <span className={styles.date}>{exactDate(date, language)}</span>
         </span>
       </button>
-      {isOpen && (
-        <div id={id} className={styles.more}>
-          <About opportunity={opportunity} />
+      <div id={id} className={styles.folds}>
+        <div>
+          <div className={styles.more}>
+            <Facts opportunity={opportunity} />
+            <Ways to={opportunity} main={false} />
+          </div>
         </div>
-      )}
-    </div>
-  );
-}
-
-/** What an open branch adds: the Category, the place and the buttons. Only the first one has the main button. */
-function About({ opportunity, first = false }: { opportunity: Shown; first?: boolean }) {
-  return (
-    <div className={styles.about}>
-      <Facts opportunity={opportunity} />
-      <Ways to={opportunity} main={first} />
+      </div>
     </div>
   );
 }
