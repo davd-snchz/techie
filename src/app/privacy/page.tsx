@@ -62,6 +62,7 @@ function Privacy({ name, google, backups }: { name: string; google: boolean; bac
       <section className={styles.part}>
         <h2>{t('cookies')}</h2>
         <p>{t('onlyNeeded')}</p>
+        <p>{t('inTheTab')}</p>
       </section>
       <section className={styles.part}>
         <h2>{t('leaving')}</h2>
